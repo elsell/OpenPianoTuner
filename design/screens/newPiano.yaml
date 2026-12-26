@@ -3,7 +3,7 @@ layout: form
 opensAs: sheet
 body:
   - section:
-      footer: "If you know its lowest plain string, where the bass changes from copper-wound to bare wire, set it in Settings once the piano is open."
+      footer: "If you know its lowest plain string, where the bass changes from copper-wound to bare wire, set it in its settings once the piano is open."
       children:
         - textField: { title: Name, placeholder: "Client, room, model", value: $piano.newName, action: { do: piano.setNewName } }
         - button: { title: Add piano, role: primary, enabled: $piano.canAdd, action: { do: piano.add } }

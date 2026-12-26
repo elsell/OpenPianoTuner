@@ -52,6 +52,7 @@ enum ScreenId: String, Decodable, Identifiable {
     case news = "news"
     case octave = "octave"
     case piano = "piano"
+    case pianoSettings = "pianoSettings"
     case plan = "plan"
     case recording = "recording"
     case selfCheck = "selfCheck"
@@ -129,6 +130,8 @@ enum StateKey: String, Decodable {
     case pianoNewName = "piano.newName"
     case pianoCanAdd = "piano.canAdd"
     case pianoRename = "piano.rename"
+    case pianoA4 = "piano.a4"
+    case pianoStrings = "piano.strings"
     case pianoPlainLow = "piano.plainLow"
     case pianoPlainLowOptions = "piano.plainLowOptions"
     case pianoVisitInfo = "piano.visitInfo"
@@ -302,10 +305,11 @@ enum StateKey: String, Decodable {
     case lastNone = "last.none"
     case lastMethods = "last.methods"
     case settingsA4 = "settings.a4"
+    case settingsCurve = "settings.curve"
+    case settingsTemperament = "settings.temperament"
     case settingsTheme = "settings.theme"
     case settingsNewDetector = "settings.newDetector"
     case settingsStorage = "settings.storage"
-    case settingsCurve = "settings.curve"
     case settingsVersion = "settings.version"
     case settingsScreens = "settings.screens"
     case settingsAccountTitle = "settings.accountTitle"
@@ -350,6 +354,8 @@ enum StateKey: String, Decodable {
     var pianoNewName: String = ""
     var pianoCanAdd: Bool = false
     var pianoRename: String = ""
+    var pianoA4: Double = 0
+    var pianoStrings: String = ""
     var pianoPlainLow: String = ""
     var pianoPlainLowOptions: [Option] = []
     var pianoVisitInfo: String = ""
@@ -523,10 +529,11 @@ enum StateKey: String, Decodable {
     var lastNone: Bool = false
     var lastMethods: [Row] = []
     var settingsA4: Double = 0
+    var settingsCurve: String = ""
+    var settingsTemperament: String = ""
     var settingsTheme: String = ""
     var settingsNewDetector: Bool = false
     var settingsStorage: String = ""
-    var settingsCurve: String = ""
     var settingsVersion: String = ""
     var settingsScreens: String = ""
     var settingsAccountTitle: String = ""
@@ -571,6 +578,8 @@ enum StateKey: String, Decodable {
         if let v = c.pianoNewName { pianoNewName = v }
         if let v = c.pianoCanAdd { pianoCanAdd = v }
         if let v = c.pianoRename { pianoRename = v }
+        if let v = c.pianoA4 { pianoA4 = v }
+        if let v = c.pianoStrings { pianoStrings = v }
         if let v = c.pianoPlainLow { pianoPlainLow = v }
         if let v = c.pianoPlainLowOptions { pianoPlainLowOptions = v }
         if let v = c.pianoVisitInfo { pianoVisitInfo = v }
@@ -744,10 +753,11 @@ enum StateKey: String, Decodable {
         if let v = c.lastNone { lastNone = v }
         if let v = c.lastMethods { lastMethods = v }
         if let v = c.settingsA4 { settingsA4 = v }
+        if let v = c.settingsCurve { settingsCurve = v }
+        if let v = c.settingsTemperament { settingsTemperament = v }
         if let v = c.settingsTheme { settingsTheme = v }
         if let v = c.settingsNewDetector { settingsNewDetector = v }
         if let v = c.settingsStorage { settingsStorage = v }
-        if let v = c.settingsCurve { settingsCurve = v }
         if let v = c.settingsVersion { settingsVersion = v }
         if let v = c.settingsScreens { settingsScreens = v }
         if let v = c.settingsAccountTitle { settingsAccountTitle = v }
@@ -785,6 +795,7 @@ enum StateKey: String, Decodable {
         case .pianoVisit: pianoVisit
         case .pianoNewName: pianoNewName
         case .pianoRename: pianoRename
+        case .pianoStrings: pianoStrings
         case .pianoPlainLow: pianoPlainLow
         case .pianoVisitInfo: pianoVisitInfo
         case .pianoWrongPiano: pianoWrongPiano
@@ -889,9 +900,10 @@ enum StateKey: String, Decodable {
         case .stepsTitle: stepsTitle
         case .lastHeadline: lastHeadline
         case .lastSummary: lastSummary
+        case .settingsCurve: settingsCurve
+        case .settingsTemperament: settingsTemperament
         case .settingsTheme: settingsTheme
         case .settingsStorage: settingsStorage
-        case .settingsCurve: settingsCurve
         case .settingsVersion: settingsVersion
         case .settingsScreens: settingsScreens
         case .settingsAccountTitle: settingsAccountTitle
@@ -960,6 +972,7 @@ enum StateKey: String, Decodable {
     }
     func number(_ key: StateKey) -> Double {
         switch key {
+        case .pianoA4: pianoA4
         case .tuneProgress: tuneProgress
         case .checkOffBy: checkOffBy
         case .octaveTestWidth: octaveTestWidth
@@ -1043,6 +1056,8 @@ private struct StateChanges: Decodable {
     let pianoNewName: String?
     let pianoCanAdd: Bool?
     let pianoRename: String?
+    let pianoA4: Double?
+    let pianoStrings: String?
     let pianoPlainLow: String?
     let pianoPlainLowOptions: [Option]?
     let pianoVisitInfo: String?
@@ -1216,10 +1231,11 @@ private struct StateChanges: Decodable {
     let lastNone: Bool?
     let lastMethods: [Row]?
     let settingsA4: Double?
+    let settingsCurve: String?
+    let settingsTemperament: String?
     let settingsTheme: String?
     let settingsNewDetector: Bool?
     let settingsStorage: String?
-    let settingsCurve: String?
     let settingsVersion: String?
     let settingsScreens: String?
     let settingsAccountTitle: String?
@@ -1261,6 +1277,8 @@ private struct StateChanges: Decodable {
         case pianoNewName = "piano.newName"
         case pianoCanAdd = "piano.canAdd"
         case pianoRename = "piano.rename"
+        case pianoA4 = "piano.a4"
+        case pianoStrings = "piano.strings"
         case pianoPlainLow = "piano.plainLow"
         case pianoPlainLowOptions = "piano.plainLowOptions"
         case pianoVisitInfo = "piano.visitInfo"
@@ -1434,10 +1452,11 @@ private struct StateChanges: Decodable {
         case lastNone = "last.none"
         case lastMethods = "last.methods"
         case settingsA4 = "settings.a4"
+        case settingsCurve = "settings.curve"
+        case settingsTemperament = "settings.temperament"
         case settingsTheme = "settings.theme"
         case settingsNewDetector = "settings.newDetector"
         case settingsStorage = "settings.storage"
-        case settingsCurve = "settings.curve"
         case settingsVersion = "settings.version"
         case settingsScreens = "settings.screens"
         case settingsAccountTitle = "settings.accountTitle"
@@ -1481,6 +1500,8 @@ enum ActionName: String, Codable {
     case pianoAdd = "piano.add"
     case pianoSetName = "piano.setName"
     case pianoSetPlainLow = "piano.setPlainLow"
+    case pianoSetA4 = "piano.setA4"
+    case pianoExport = "piano.export"
     case pianoAskNewVisit = "piano.askNewVisit"
     case pianoCancelNewVisit = "piano.cancelNewVisit"
     case pianoStartVisit = "piano.startVisit"
@@ -1543,10 +1564,11 @@ enum ActionName: String, Codable {
     case planReset = "plan.reset"
     case stepsGo = "steps.go"
     case settingsSetA4 = "settings.setA4"
+    case settingsSetCurve = "settings.setCurve"
+    case settingsSetTemperament = "settings.setTemperament"
     case settingsSetTheme = "settings.setTheme"
     case settingsSetTestPiano = "settings.setTestPiano"
     case settingsSetNewDetector = "settings.setNewDetector"
-    case settingsExport = "settings.export"
     case settingsSignIn = "settings.signIn"
     case settingsSignOut = "settings.signOut"
     case settingsSync = "settings.sync"

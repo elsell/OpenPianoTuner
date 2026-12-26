@@ -39,7 +39,7 @@ show tune light -S --ez sample true; sleep 5
 for t in light dark; do for s in tune sweep check octave client; do tab $s $t; shot $s-$t; done; done
 if [ "$kind" = phone ]; then
   tab tune light
-  for s in settings methods plan piano testPiano; do show $s light; shot $s-light; swipe_up; swipe_up; shot $s-light-further; done
+  for s in settings methods plan piano pianoSettings testPiano; do show $s light; shot $s-light; swipe_up; swipe_up; shot $s-light-further; done
   for s in recording lastTuning newPiano; do show $s light; shot $s-light; done
   tab tune dark
   for s in settings testPiano; do show $s dark; shot $s-dark; done
@@ -64,7 +64,7 @@ if [ "$kind" = phone ]; then
   tab tune light; words tune; see "Cents of this key over the last six seconds. Tap to enlarge"
   tap Beats; shot touch-1-beats; see "The strings of this key beating against each other. Tap to enlarge"
   tap Check; shot touch-2-check-tab; see "Upper key"
-  tap Settings; shot touch-3-settings; see "This piano"
+  tap Settings; shot touch-3-settings; see "New pianos start with"
   tap Close; shot touch-4-closed; see "Upper key"
   tap "Practice piano"; shot touch-5-pianos; see "New piano"
   adb shell input keyevent BACK; sleep 1.5; shot touch-6-back; see "Upper key"
