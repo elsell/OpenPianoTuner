@@ -103,7 +103,7 @@ for test in json.loads((folder / "manifest.json").read_text()):
             shutil.copy(folder / a["exportedFileName"], f"{sys.argv[2]}-{a['suggestedHumanReadableName'].split('_')[0]}.png")
 P
   sips -r 270 "$out/$name"-sideways-*.png > /dev/null 2>&1 # they come out as the device lies, not as it is held
-  if [ $result = 0 ]; then echo "$name: touches worked"; else echo "$name: touches FAILED"; tail -40 "$log"; fi
+  if [ $result = 0 ]; then echo "$name: touches worked"; else echo "$name: touches FAILED"; grep -E "error: |^Test Case|t = .*(Tap|Swipe|Pinch|Waiting)" "$log" | tail -60; fi
   return $result
 }
 part="${2:-all}" failed=0

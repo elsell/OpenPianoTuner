@@ -6,6 +6,7 @@ import XCTest
     private let app = XCUIApplication()
 
     override func setUp() async throws { continueAfterFailure = false }
+    override func tearDown() async throws { if testRun?.hasSucceeded == false { keep("stopped-here") } }
 
     /// What only a finger can show: a choice, a sheet with the screen behind it in use, a screen pushed inside a sheet, a tab.
     func testTouches() {
