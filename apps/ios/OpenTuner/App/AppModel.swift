@@ -34,9 +34,6 @@ import SwiftUI
         #endif
         core.start(hearing: sound) { [weak self] in self?.take($0) }
         show(tab: tab)
-        #if DEBUG
-        review()
-        #endif
     }
 
     func act(_ action: ActionCall) { core.act(action.json) }
@@ -68,7 +65,7 @@ import SwiftUI
         guard !ready else { return }
         ready = true
         #if DEBUG
-        try? Data().write(to: .temporaryDirectory.appending(path: "ready")) // review.sh waits for this
+        Task { await review() }
         #endif
     }
 
@@ -114,9 +111,11 @@ import SwiftUI
     #if DEBUG
     /// For looking at the app from a script: `-screen check` opens a screen, `-act '{"do":"check.strike"}'` does one thing on it,
     /// and `-sample records.json` replaces everything saved with what is in that file.
-    private func review() {
+    private func review() async {
+        try? await Task.sleep(for: .milliseconds(500)) // a sheet asked for before its window is there may never open
         if let screen = Self.argument("screen").flatMap({ ScreenId(rawValue: $0) }) { open(screen) }
         if let action = Self.argument("act") { core.act(action) }
+        try? Data().write(to: .temporaryDirectory.appending(path: "ready")) // review.sh waits for this
     }
     private static func argument(_ name: String) -> String? {
         let all = ProcessInfo.processInfo.arguments

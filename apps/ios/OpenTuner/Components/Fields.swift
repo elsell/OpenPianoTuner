@@ -14,7 +14,7 @@ struct ChoiceView: View {
             if let title {
                 LabeledContent(title) { picker(title).pickerStyle(.segmented).fixedSize() }
             } else {
-                picker("").pickerStyle(.segmented).labelsHidden().fixedSize(horizontal: place == .row && n.base.grow == nil, vertical: true)
+                picker("").pickerStyle(.segmented).labelsHidden().fixedSize(horizontal: place == .row, vertical: true)
             }
         case .menu:
             if let title, place == .form {

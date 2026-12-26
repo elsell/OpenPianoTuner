@@ -49,7 +49,7 @@ import XCTest
             app.launchArguments = ["-screen", screen] + (strike.isEmpty ? [] : ["-act", "{\"do\":\"\(strike)\"}"])
             app.launch()
             XCTAssert(app.buttons.firstMatch.waitForExistence(timeout: 30), "The app didn't open")
-            Thread.sleep(forTimeInterval: 2)
+            Thread.sleep(forTimeInterval: 3)
             keep("sideways-\(screen)")
         }
         XCUIDevice.shared.orientation = .portrait
