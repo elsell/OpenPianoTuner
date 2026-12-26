@@ -17,6 +17,10 @@ use std::collections::BTreeMap;
 const RATE: f64 = 32_000.0;
 /// Samples in one saved piece: three seconds.
 const PIECE: usize = 96_000;
+const WRONG: &str = "not the key asked for";
+/// After another key, this long in milliseconds for the right one to come before the take is given up. People often start from
+/// the key before, or slip and strike again at once.
+const SECOND_CHANCE: f64 = 2000.0;
 /// Cents a take may read off and still be the key asked for.
 const REACH: f64 = 55.0;
 
@@ -182,6 +186,8 @@ struct Running {
     recent: Vec<i16>,
     /// A strike that waits for the release or the room sound to finish.
     open: Option<Take>,
+    /// Another key was struck. The take still counts if the right one follows before this time.
+    wrong: Option<(Take, f64)>,
     let_go: Option<usize>,
     last: Option<(Vec<u8>, f64)>,
     message: (String, Tone),
@@ -282,6 +288,7 @@ impl Core {
             aligned: None,
             recent: Vec::new(),
             open: None,
+            wrong: None,
             let_go: None,
             last: None,
             message: (String::new(), Tone::Secondary),
@@ -378,6 +385,7 @@ impl Core {
     fn finish_take(&mut self, take: Take) {
         let (now, source) = (self.now, if self.ear.mic_on { "microphone" } else { "test piano" });
         let Some(r) = &mut self.recording.now else { return };
+        r.wrong = None;
         let Some(item) = r.part.items.get(r.at) else { return };
         let keys = item.keys().to_vec();
         let split = if keys.is_empty() { "halves" } else if keys[0] % 6 == 3 { "test" } else { "train" };
@@ -403,6 +411,10 @@ impl Core {
     pub(crate) fn recording_tick(&mut self) {
         let now = self.now;
         let Some(r) = &mut self.recording.now else { return };
+        if let Some((take, _)) = r.wrong.take_if(|w| now >= w.1) {
+            self.stale = true;
+            return self.finish_take(take);
+        }
         if r.until.is_none_or(|t| now < t) {
             return;
         }
@@ -480,31 +492,49 @@ impl Core {
         let read = json!({ "heard": judged.map(|j| j.0), "sure": sure, "as": read, "peak": peak });
         let take = |status: &str, why: &str| Take { status: status.into(), why: why.into(), onset: Some(onset), read: read.clone(), ..Take::default() };
         let heard = judged.filter(|j| strike.analysis.is_accepted() && !item.keys().contains(&j.0) && j.1 >= 0.9).map(|j| j.0);
-        // an octave or two up lands on the partials of the key asked for, so the reading alone can't tell them apart
-        let good = good && !(tries < 2 && item.act != Act::Pair && heard.is_some_and(|h| h > item.keys[0] && matches!(h - item.keys[0], 12 | 19 | 24 | 28 | 31 | 36)));
+        // The reading alone can't tell: a key an octave or a fifth away lands on the partials of the key asked for. Two keys
+        // together do sound like one far below, so there it says nothing.
+        let good = good && !(tries < 2 && item.act != Act::Pair && heard.is_some());
         let heard = heard.map(wording::name);
+        // Hearing the key asked for settles it, even where its reading is off, as in the lowest and highest octaves of an untuned
+        // piano. Less than sure, or with only one of two keys read, it is taken the second time.
+        let right = judged.is_some_and(|j| item.keys().contains(&j.0)) && (item.act != Act::Pair || reads.iter().any(|r| r.1));
+        let good = good || right && item.act != Act::Pair && sure >= 0.9;
+        if !right && !near && peak < 0.01 {
+            return; // a noise in the room
+        }
         let refused = if peak >= 0.98 {
             Some(("clipped", "Too loud for the microphone. Play it softer, or move further away.".to_owned()))
-        } else if good && peak < 0.004 {
+        } else if (good || right) && peak < 0.004 {
             Some(("too quiet", "Too quiet to measure. Play it firmer, or move closer.".to_owned()))
-        } else if good {
+        } else if good || right && tries >= 1 {
             None
         } else if heard.is_none() && sure < 0.5 && !near {
             return;
         } else if tries >= 2 && near && heard.is_none() {
             None
         } else {
-            Some(("not the key asked for", heard.map_or_else(|| format!("{names} didn't read clearly. Play it again and let it ring."), |h| format!("That sounded like {h}. Play {names}."))))
+            Some((WRONG, heard.map_or_else(|| format!("{names} didn't read clearly. Play it again and let it ring."), |h| format!("That sounded like {h}. Play {names}."))))
         };
         if let Some((why, message)) = refused {
             let take = take("again", why);
             if let Some(r) = &mut self.recording.now {
                 r.message = (message, Tone::Near);
+                if why == WRONG {
+                    self.stale = true;
+                    r.wrong = Some((take, now + SECOND_CHANCE));
+                    return;
+                }
             }
             return self.finish_take(take);
         }
-        let take = take(if good { "ok" } else { "unsure" }, "");
+        let mut take = take(if good { "ok" } else { "unsure" }, "");
         let Some(r) = &mut self.recording.now else { return };
+        if r.wrong.take().is_some() {
+            // what came before belongs to the other key
+            take.why = "another key came first".into();
+            r.from = r.from.max((onset - (0.1 * RATE) as i64).max(0) as usize);
+        }
         r.last = Some((item.keys().to_vec(), now));
         r.message = if good { (format!("Got {names}."), Tone::Good) } else { (format!("Got {names}, marked as not sure."), Tone::Near) };
         match item.act {
