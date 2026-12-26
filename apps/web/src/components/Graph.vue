@@ -12,10 +12,12 @@ const all = inject(graphsKey)!;
 const name = computed(() => read(props.node.name));
 const zoomed = computed(() => all.zoomed.value === name.value);
 provide(zoomedKey, zoomed);
+/** A drawing and a button take their own taps. One anywhere else makes the graph larger or smaller. */
+const tap = (e: MouseEvent) => { if (!(e.target as Element).closest('button, .drawing')) all.size(name.value); };
 </script>
 
 <template>
-  <section class="graph" :aria-labelledby="id">
+  <section class="graph" :aria-labelledby="id" @click="tap">
     <header class="graph-head type-label">
       <h3 :id="id" :class="{ unseen: all.alone.value }">{{ read(node.title) }}</h3>
       <p v-if="node.detail">{{ read(node.detail) }}</p>
@@ -27,7 +29,7 @@ provide(zoomedKey, zoomed);
 </template>
 
 <style>
-.graph { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; }
+.graph { touch-action: pan-x pan-y; display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; }
 .graph-head { display: flex; align-items: center; gap: var(--space-s); color: var(--text-muted); }
 .graph-head h3 { flex: none; font: inherit; color: var(--text); }
 .graph-head p { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }

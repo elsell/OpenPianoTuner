@@ -166,9 +166,9 @@ const fingersOnGraphs = async () => {
   const middle = async () => { const b = await page.locator('.graph-pages').boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
   const start = await front();
   let [x, y] = await middle();
-  await fingers([[x + 120, y]], [[x - 120, y]]);
+  for (let k = 0; k < 2; k++) await fingers([[x + 120, y]], [[x - 120, y]]); // past the list of strikes, which doesn't zoom
   const next = await front();
-  await expect(`a swipe went from ${start} to ${next}`, next !== start);
+  await expect(`a swipe went from ${start} to ${next}`, next === 'Time');
   await page.screenshot({ path: join(out, 'fingers-swiped.png') });
   await page.touchscreen.tap(x, y);
   await page.waitForTimeout(500);
@@ -207,7 +207,7 @@ await page.setViewportSize({ width: 1180, height: 820 });
 await page.getByRole('link', { name: 'Check' }).click();
 await check('the Check tab did not open', page.evaluate(() => location.hash === '#/check'));
 await page.getByRole('link', { name: 'Tune' }).click();
-await page.getByText('Beats', { exact: true }).click();
+await page.locator('.segmented').getByText('Beats', { exact: true }).click();
 await page.waitForTimeout(200);
 await check('Beats was not picked', page.getByRole('radio', { name: 'Beats' }).isChecked());
 await page.getByRole('button', { name: 'Settings' }).click();

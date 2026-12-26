@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +42,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -149,13 +151,15 @@ private fun GraphView(graph: ScreenNode.Graph, all: ScreenNode.Graphs, big: Bool
     val p = LocalPalette.current
     val name = graph.name.words()
     val title = graph.title.words()
-    Column(Modifier.fillMaxSize()) {
+    val size = { act(all.size.with("value", name)) }
+    // A drawing and a button take their own taps. One anywhere else makes the graph larger or smaller.
+    Column(Modifier.fillMaxSize().pointerInput(name) { detectTapGestures { size() } }) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.Xs.dp), Alignment.CenterVertically) {
             // Where only one shows, the row of names says which.
             if (!alone) Words(title, TypeRole.Label, p.text, Modifier.semantics { heading() }, lines = 1)
             Words(graph.detail?.words().orEmpty(), TypeRole.Label, p.textMuted, Modifier.weight(1f), lines = 2)
             if (LocalZoomed.current) Tool(IconName.Whole, "Show it whole") { act(all.whole) }
-            Tool(if (big) IconName.Smaller else IconName.Larger, "Make $title ${if (big) "smaller" else "larger"}") { act(all.size.with("value", name)) }
+            Tool(if (big) IconName.Smaller else IconName.Larger, "Make $title ${if (big) "smaller" else "larger"}", size)
         }
         Stack(Space.Xs.dp, Modifier.weight(1f)) { Nodes(graph.children) }
     }

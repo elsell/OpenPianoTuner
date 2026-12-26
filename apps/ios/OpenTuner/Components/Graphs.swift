@@ -150,6 +150,9 @@ private struct GraphView: View {
                 .frame(maxHeight: .infinity, alignment: .top)
         }
         .environment(\.place, .panel)
+        // A drawing and a button take their own taps. One anywhere else makes the graph larger or smaller.
+        .contentShape(.rect)
+        .onTapGesture { model.act(size.with("value", .text(live[n.name]))) }
     }
     private func button(_ icon: IconName, _ name: String, _ act: @escaping () -> Void) -> some View {
         Button(action: act) {
