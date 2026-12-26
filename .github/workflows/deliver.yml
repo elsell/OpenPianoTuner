@@ -94,8 +94,11 @@ jobs:
           GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
   release: # only once every store that is set up has the build, so a version that went nowhere has no page
     needs: [plan, testflight, rehearse, play]
-    # A job that GitHub gave up on, for want of a Mac, counts neither as failed nor as cancelled in the checks above it.
-    if: ${{ !cancelled() && !failure() && !contains(needs.*.result, 'cancelled') && needs.plan.outputs.release == 'true' }}
+    # Each asked for by name: a job that GitHub gave up on, because no Mac came free, passes every general check there is.
+    if: >-
+      ${{ !cancelled() && needs.plan.outputs.release == 'true'
+      && (needs.plan.outputs.ios == 'true' && needs.testflight.result || needs.rehearse.result) == 'success'
+      && (needs.plan.outputs.android != 'true' || needs.play.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

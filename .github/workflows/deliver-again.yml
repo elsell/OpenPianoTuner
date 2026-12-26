@@ -1,0 +1,25 @@
+name: Deliver again
+# GitHub gives up on a job when no Mac came free for it within a quarter of an hour. That says nothing about the app, so the
+# delivery gets back in line by itself, for about two hours.
+on:
+  workflow_run:
+    workflows: [Deliver]
+    types: [completed]
+permissions:
+  actions: write
+jobs:
+  again:
+    if: github.event.workflow_run.run_attempt < 8 && contains(fromJSON('["cancelled", "failure"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}
+    steps:
+      # Only where the job for TestFlight waited its quarter of an hour and never got a Mac: a build that failed, or that a person
+      # stopped, is left alone.
+      - run: |
+          never=$(gh api "$RUN/jobs" --jq '[.jobs[] | select(.name == "testflight" and .conclusion == "cancelled" and (.runner_id // 0) == 0
+            and ((.completed_at | fromdate) - (.created_at | fromdate)) > 840)] | length')
+          newer=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deliver.yml/runs?branch=main&per_page=1" --jq '.workflow_runs[0].id')
+          if [ "$never" = 1 ] && [ "$newer" = "${RUN##*/}" ]; then gh api -X POST "$RUN/rerun-failed-jobs"; else echo "Nothing to do."; fi
