@@ -57,6 +57,8 @@ if [ "$kind" = phone ]; then
   tap Close; shot touch-4-closed; see "Upper key"
   tap "Practice piano"; shot touch-5-pianos; see "New piano"
   adb shell input keyevent BACK; sleep 1.5; shot touch-6-back; see "Upper key"
+  show tune light; tap "Test piano"; tap Strike; tap Beats; shot touch-7-behind-test-piano; see "The strings of this key beating against each other"; see Strike
+  tap Trace; tap Close
 
   turn 1
   for s in tune sweep check; do tab $s light; shot $s-lying; done

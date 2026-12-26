@@ -86,7 +86,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 sheets.clear()
                 tab = screen
             }
-            ScreenOpening.Sheet, ScreenOpening.HalfSheet -> if (sheets.lastOrNull() != screen) sheets.add(screen)
+            ScreenOpening.Sheet, ScreenOpening.HalfSheet -> {
+                // The screen behind a half sheet can be touched, and what is opened there takes the half sheet's place.
+                if (sheets.lastOrNull()?.let { pack.screen(it).opensAs } == ScreenOpening.HalfSheet) sheets.clear()
+                if (sheets.lastOrNull() != screen) sheets.add(screen)
+            }
         }
     }
 

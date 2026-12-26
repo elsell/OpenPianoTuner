@@ -10,16 +10,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -48,10 +49,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -90,6 +96,7 @@ fun ButtonView(node: ScreenNode.Button, modifier: Modifier) {
     val fill = node.fill.holds()
     when {
         icon != null && node.iconOnly.holds() -> IconOnly(node, icon, modifier)
+        icon != null && place == Place.Side -> SideButton(node, icon, modifier)
         // In a form, an ordinary action is a row like any other setting.
         place == Place.Section && !fill && node.role != ButtonRole.Primary -> ButtonRow(node, icon, modifier)
         else -> Loose(modifier) { FullButton(node, icon, place == Place.Bar, if (fill) Modifier.fillMaxWidth() else Modifier) }
@@ -118,19 +125,43 @@ private fun FullButton(node: ScreenNode.Button, icon: IconName?, tall: Boolean, 
     }
 }
 
+/** In the column of controls at the side of a phone on its side: the icon over the title. */
+@Composable
+private fun SideButton(node: ScreenNode.Button, icon: IconName, modifier: Modifier) {
+    val act = LocalAct.current
+    val p = LocalPalette.current
+    val active = node.active.holds()
+    val (ground, ink) = colors(node.role, active, p)
+    Button(
+        onClick = { act(node.action) },
+        modifier = modifier.height(56.dp).semantics { if (active) selected = true },
+        enabled = node.enabled.holds(),
+        shape = RoundedCornerShape(Radius.panel),
+        colors = ButtonDefaults.buttonColors(containerColor = if (node.role == ButtonRole.Secondary && !active) p.surface else ground, contentColor = ink, disabledContainerColor = p.surfaceSunken, disabledContentColor = p.textMuted),
+        contentPadding = PaddingValues(Space.Xs.dp),
+    ) {
+        val color = if (node.enabled.holds()) ink else p.textMuted
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Symbol(icon, tint = color)
+            OneLine(node.title.words(), TypeRole.Label, color)
+        }
+    }
+}
+
 @Composable
 private fun IconOnly(node: ScreenNode.Button, icon: IconName, modifier: Modifier) {
     val act = LocalAct.current
     val p = LocalPalette.current
     val active = node.active.holds()
-    val bar = LocalPlace.current == Place.Bar
+    val side = LocalPlace.current == Place.Side
+    val bar = side || LocalPlace.current == Place.Bar
     val (ground, ink) = colors(node.role, active, p)
     Tip(node.title.words(), modifier) {
         FilledIconButton(
             onClick = { act(node.action) },
-            modifier = Modifier.size(if (bar) 56.dp else Touch.least).semantics { if (active) selected = true },
+            modifier = (if (side) Modifier.fillMaxWidth().height(56.dp) else Modifier.size(if (bar) 56.dp else Touch.least)).semantics { if (active) selected = true },
             enabled = node.enabled.holds(),
-            shape = IconButtonDefaults.filledShape,
+            shape = if (side) RoundedCornerShape(Radius.panel) else IconButtonDefaults.filledShape,
             colors = IconButtonDefaults.filledIconButtonColors(containerColor = if (bar && !active) p.surface else ground, contentColor = ink),
         ) { Symbol(icon, Modifier.size(if (bar) 28.dp else 24.dp), says = node.title.words()) }
     }
@@ -180,14 +211,16 @@ fun ChoiceView(node: ScreenNode.Choice, modifier: Modifier) {
             if (title != null) Words(title, TypeRole.Body, LocalPalette.current.text)
             Segments(options, value, pick, if (place == Place.Row && (node.grow ?: 0.0) == 0.0) Modifier else Modifier.fillMaxWidth())
         }
-        ChoiceStyle.Menu -> if (place == Place.Section) MenuRow(title.orEmpty(), options, value, pick, modifier) else MenuButton(options, value, pick, modifier)
+        ChoiceStyle.Menu -> if (place == Place.Section) MenuRow(title.orEmpty(), options, value, pick, modifier) else MenuButton(title, options, value, pick, modifier)
         ChoiceStyle.List -> {
             val room = LocalRoom.current
-            val rows = @Composable { for (o in options) RadioRow(o, o.id == value) { pick(o.id) } }
             when {
-                place == Place.Section -> Column(modifier, verticalArrangement = Arrangement.spacedBy(SEGMENT_GAP)) { rows() }
+                place == Place.Section -> Column(modifier, verticalArrangement = Arrangement.spacedBy(SEGMENT_GAP)) { for (o in options) RadioRow(o, o.id == value) { pick(o.id) } }
                 // On a screen that has to fit, a long list scrolls inside its panel, or folds into a menu where even that is too much.
-                !room.short -> Column(modifier.grow().least(Touch.least * 3.5f).verticalScroll(rememberScrollState())) { rows() }
+                !room.short -> {
+                    val at = rememberLazyListState((options.indexOfFirst { it.id == value } - 1).coerceAtLeast(0))
+                    LazyColumn(modifier.grow().least(Touch.least * 3.5f).fillMaxSize().fading(at), at) { items(options, key = { it.id }) { o -> RadioRow(o, o.id == value) { pick(o.id) } } }
+                }
                 else -> MenuRow(null, options, value, pick, modifier)
             }
         }
@@ -208,7 +241,7 @@ private fun Segments(options: List<Option>, value: String, pick: (String) -> Uni
                     activeContainerColor = p.accent.wash(p.surface), activeContentColor = p.accent, activeBorderColor = p.line,
                     inactiveContainerColor = p.surface, inactiveContentColor = p.textSecondary, inactiveBorderColor = p.line,
                 ),
-                contentPadding = PaddingValues(horizontal = Space.M.dp),
+                contentPadding = PaddingValues(horizontal = Space.S.dp),
                 icon = {},
             ) { OneLine(o.title, TypeRole.Detail, if (on) p.accent else p.textSecondary) }
         }
@@ -244,12 +277,14 @@ private fun MenuRow(title: String?, options: List<Option>, value: String, pick: 
 }
 
 @Composable
-private fun MenuButton(options: List<Option>, value: String, pick: (String) -> Unit, modifier: Modifier) {
+private fun MenuButton(title: String?, options: List<Option>, value: String, pick: (String) -> Unit, modifier: Modifier) {
     val p = LocalPalette.current
     var open by remember { mutableStateOf(false) }
+    val chosen = options.firstOrNull { it.id == value }?.title.orEmpty()
     Loose(modifier) {
-        OutlinedButton({ open = true }, contentPadding = PaddingValues(start = Space.L.dp, end = Space.S.dp), border = ButtonDefaults.outlinedButtonBorder(true)) {
-            OneLine(options.firstOrNull { it.id == value }?.title.orEmpty(), TypeRole.Detail, p.text, Modifier.weight(1f, fill = false))
+        // There is no room for the title beside other things, so it is only read aloud.
+        OutlinedButton({ open = true }, Modifier.semantics { if (title != null) contentDescription = "$title, $chosen" }, contentPadding = PaddingValues(start = Space.L.dp, end = Space.S.dp), border = ButtonDefaults.outlinedButtonBorder(true)) {
+            OneLine(chosen, TypeRole.Detail, p.text, Modifier.weight(1f, fill = false))
             Icon(painterResource(R.drawable.symbol_arrow_drop_down), null, tint = p.textSecondary)
         }
         Menu(open, { open = false }, options, value, pick)
@@ -275,6 +310,18 @@ private fun Menu(open: Boolean, close: () -> Unit, options: List<Option>, value:
 }
 
 // ---- rows ----
+
+/** A list in a panel fades out where it goes on, so it is plain that there is more. */
+@Composable
+private fun Modifier.fading(list: ScrollableState): Modifier {
+    val ground = LocalPalette.current.surface
+    return drawWithContent {
+        drawContent()
+        val deep = Space.Xl.dp.toPx()
+        if (list.canScrollBackward) drawRect(Brush.verticalGradient(listOf(ground, ground.copy(alpha = 0f)), endY = deep), size = Size(size.width, deep))
+        if (list.canScrollForward) drawRect(Brush.verticalGradient(listOf(ground.copy(alpha = 0f), ground), startY = size.height - deep, endY = size.height), Offset(0f, size.height - deep))
+    }
+}
 
 /** The space between the rows of a group. */
 val SEGMENT_GAP = 2.dp
@@ -328,7 +375,10 @@ fun ListView(node: ScreenNode.List, modifier: Modifier) {
     when {
         rows.isEmpty() -> Box(modifier.fillMaxWidth().ground(section).padding(if (section) Space.L.dp else 0.dp)) { node.empty?.let { Words(it.words(), TypeRole.Detail, p.textSecondary) } }
         // On a screen that fits the window, only the list itself scrolls.
-        grows -> LazyColumn(modifier.least(96.dp).fillMaxSize()) { items(rows, key = { it.id }) { RowTile(it, node, section) } }
+        grows -> {
+            val at = rememberLazyListState()
+            LazyColumn(modifier.least(96.dp).fillMaxSize().fading(at), at) { items(rows, key = { it.id }) { RowTile(it, node, section) } }
+        }
         else -> Column(modifier, verticalArrangement = Arrangement.spacedBy(if (section) SEGMENT_GAP else 0.dp)) { for (r in rows) RowTile(r, node, section) }
     }
 }
