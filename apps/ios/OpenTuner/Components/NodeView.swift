@@ -138,7 +138,7 @@ extension DrawingHeight {
     func range(touched: Bool, in window: CGSize) -> (least: CGFloat, usual: CGFloat) {
         let roomy = window.isWide && !window.isShort
         return switch self {
-        case .strip: roomy ? (52, 52) : touched ? (window.isShort ? 36 : Touch.least, Touch.least) : (32, 36)
+        case .strip: roomy ? (52, 52) : touched ? (window.isShort ? 36 : Touch.least, Touch.least) : (36, 36)
         case .short: roomy ? (120, 120) : (72, 96)
         case .medium: roomy ? (220, 220) : (160, 180)
         case .fill: (44, 160)

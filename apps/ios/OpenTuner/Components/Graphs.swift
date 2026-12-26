@@ -10,6 +10,8 @@ struct GraphsView: View {
     @State private var room = CGSize.zero
     /// The first column in view, as the finger moves it.
     @State private var first = 0
+    /// A finger moved the pages, and nothing else did.
+    @State private var swiped = false
     @State private var position = ScrollPosition(edge: .leading)
 
     var body: some View {
@@ -114,8 +116,14 @@ struct GraphsView: View {
         .scrollDisabled(!zoomed.isEmpty)
         .onScrollGeometryChange(for: Int.self, of: { grid.step > 0 && room != .zero ? max(0, Int((($0.contentOffset.x + $0.contentInsets.leading) / grid.step).rounded())) : 0 }) { first = $1 }
         .onScrollPhaseChange { _, phase in
-            guard phase == .idle, room != .zero, !grid.shows(at, from: first), graphs.indices.contains(first * grid.rows) else { return }
-            model.act(n.show.with("value", .text(live[graphs[first * grid.rows].name])))
+            if phase == .interacting { swiped = true }
+            guard phase == .idle, room != .zero, !grid.shows(at, from: first) else { return }
+            if swiped, graphs.indices.contains(first * grid.rows) {
+                model.act(n.show.with("value", .text(live[graphs[first * grid.rows].name])))
+            } else {
+                go(to: grid.reach(at, from: first), grid) // it was moved while the room was changing
+            }
+            swiped = false
         }
         .onChange(of: grid, initial: true) { _, new in go(to: new.reach(at, from: first), new) }
         .onChange(of: at) { if !grid.shows(at, from: first) { withAnimation(still ? nil : .snappy) { go(to: grid.reach(at, from: first), grid) } } }

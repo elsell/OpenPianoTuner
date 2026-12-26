@@ -103,10 +103,16 @@ private struct Fitted: View {
         let showing = nodes.flatMap { $0.showing(live) }.filter { !gone.contains($0.id) }
         let room = Room(width: window.width, height: window.height, typeSize: typeSize, showing: showing.map(\.id))
         if let aside = known[room] ?? last.map(Aside.some) {
-            // While a new room is worked out the screen stays as it was, so nothing on it starts over.
-            screen(aside, gone)
-                .background { if known[room] == nil { choice(showing, gone, room).environment(\.measuring, true).opacity(0).allowsHitTesting(false).accessibilityHidden(true) } }
-                .onChange(of: room) { if let aside = known[room], let aside { last = aside } }
+            ZStack(alignment: .top) {
+                // While a new room is worked out the screen stays as it was, so nothing on it starts over.
+                screen(aside, gone)
+                if known[room] == nil {
+                    // The screen may be too tall by now. This is just as tall as the window lets it be.
+                    Color.clear.overlay(alignment: .top) { choice(showing, gone, room) }
+                        .environment(\.measuring, true).opacity(0).allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
+            .onChange(of: room) { if let aside = known[room], let aside { last = aside } }
         } else {
             choice(showing, gone, room)
         }
