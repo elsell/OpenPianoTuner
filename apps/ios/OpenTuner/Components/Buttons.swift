@@ -5,6 +5,7 @@ struct ButtonView: View {
     @Environment(AppModel.self) private var model
     @Environment(LiveState.self) private var live
     @Environment(\.place) private var place
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         styled
@@ -71,6 +72,8 @@ struct ButtonView: View {
                     picture
                     title.font(TypeRole.label.font)
                 }
+            } else if place == .bar, typeSize >= .xxxLarge {
+                title // large words need the room more than the symbol does
             } else {
                 Label { title } icon: { picture }
             }

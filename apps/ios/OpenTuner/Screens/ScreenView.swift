@@ -25,6 +25,10 @@ struct ScreenView: View {
             .environment(\.place, .toolbar)
     }
 
+    private var startsWithHeading: Bool {
+        guard case .section(let first)? = screen.body.first else { return true }
+        return first.title != nil
+    }
     private var subtitle: String { screen.subtitle.map { live[$0] } ?? "" }
 
     @ViewBuilder private var content: some View {
@@ -32,6 +36,8 @@ struct ScreenView: View {
         case .form:
             Form { Nodes(screen.body) }
                 .scrollContentBackground(.hidden)
+                // Where no heading comes first, the form would leave a gap for one.
+                .contentMargins(.top, startsWithHeading ? nil : Space.s.points, for: .scrollContent)
                 .scrollDismissesKeyboard(.interactively)
                 .environment(\.place, .form)
         case .scroll:
@@ -117,7 +123,9 @@ private struct Fitted: View {
         Squeezed {
             Stack(axis: .vertical, gap: Space.s.points) { Nodes(nodes) }
                 .padding(.horizontal, Space.l.points)
-                .padding(.vertical, Space.s.points)
+                // The bars of a phone held sideways have air of their own.
+                .padding(.top, window.isShort ? 0 : Space.s.points)
+                .padding(.bottom, window.isShort ? Space.xs.points : Space.s.points)
         }
         .environment(\.aside, aside)
     }

@@ -46,7 +46,8 @@ struct ReadingView: View {
                 .layoutPriority(1)
             Spacer(minLength: 0)
             VStack(alignment: .trailing, spacing: 0) {
-                off
+                // A dash keeps its size, so that it and the note's are a pair.
+                off.fixedSize(horizontal: false, vertical: cents.isEmpty)
                 Text(live.text(n.detail)).font(TypeRole.detail.font).monospacedDigit().foregroundStyle(Palette.textSecondary)
             }
         }
