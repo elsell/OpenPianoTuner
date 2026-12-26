@@ -31,13 +31,29 @@ struct ScreenView: View {
     }
     private var subtitle: String { screen.subtitle.map { live[$0] } ?? "" }
 
-    @ViewBuilder private var content: some View {
+    private var content: some View {
+        VStack(spacing: 0) {
+            if !screen.top.isEmpty { top }
+            page
+        }
+    }
+    /// What stays in sight while the page scrolls under it.
+    private var top: some View {
+        VStack(spacing: Space.s.points) { Nodes(screen.top) }
+            .environment(\.place, .panel)
+            .padding(Space.m.points)
+            .background(Palette.surface, in: .rect(cornerRadius: Radius.panel, style: .continuous))
+            .padding(.horizontal, Space.l.points)
+            .padding(.vertical, Space.s.points)
+            .overlay(alignment: .bottom) { Palette.line.frame(height: 1) }
+    }
+    @ViewBuilder private var page: some View {
         switch screen.layout {
         case .form:
             Form { Nodes(screen.body) }
                 .scrollContentBackground(.hidden)
                 // Where no heading comes first, the form would leave a gap for one.
-                .contentMargins(.top, startsWithHeading ? nil : Space.s.points, for: .scrollContent)
+                .contentMargins(.top, startsWithHeading && screen.top.isEmpty ? nil : Space.s.points, for: .scrollContent)
                 .scrollDismissesKeyboard(.interactively)
                 .environment(\.place, .form)
         case .scroll:

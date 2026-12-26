@@ -24,7 +24,7 @@ state:
     list:
       type: rows
       sample:
-        - { id: p1, title: "Practice piano", detail: "2 visits, 176 strikes", trailing: "", tone: plain, badge: "Open", selected: true }
+        - { id: p1, title: "Church hall", detail: "2 visits, 176 strikes", trailing: "", tone: plain, badge: "", selected: false }
         - { id: p2, title: "Hall upright", detail: "1 visit, 88 strikes", trailing: "", tone: plain, badge: "", selected: false }
     newName: text = ""
     canAdd: bool = false
@@ -150,6 +150,10 @@ state:
       sample:
         - { id: "2:1", title: "2 to 1", detail: "2nd of A3 with 1st of A4", trailing: "+1.4 c, 0.4/s", tone: plain, badge: "", selected: false }
         - { id: "4:2", title: "4 to 2", detail: "4th of A3 with 2nd of A4", trailing: "+0.2 c, 0.1/s", tone: good, badge: "Nearest", selected: true }
+    guide:
+      type: rows
+      sample:
+        - { id: width, title: "Width", detail: "How many cents wide or narrow it is, and whether this piano's curve wants more or less", trailing: "", tone: plain, badge: "", selected: false }
     has: bool = true
     none: bool = false
     log: { type: rows, sample: [{ id: o1, title: "A3 to A4", detail: "2:16 PM", trailing: "+1.4 c", tone: good, badge: "", selected: false }] }
@@ -191,6 +195,19 @@ state:
     curve: text = "blend"
     curveOptions: { type: options, sample: [{ id: blend, title: "Octave blend", detail: "Where the app starts. Balances the octave types over the keyboard." }, { id: iw, title: "Interval weighted", detail: "Weighs every interval by how clearly it is heard." }] }
     curveText: text = "Widest difference between the methods is 9 cents, at A0."
+    keyboardFit: text = "rigaud"
+    keyboardFitOptions: { type: options, sample: [{ id: rigaud, title: "Two straight lines", detail: "" }] }
+    keyboardFitText: text = "Fits the wound and plain strings each with its own line."
+    stringFit: text = "robust"
+    stringFitOptions: { type: options, sample: [{ id: robust, title: "Robust", detail: "" }] }
+    stringFitText: text = "Leaves out partials that disagree with the rest."
+    showSweep: bool = false
+    hasSweep: bool = true
+    sweepDetail: text = "31 keys from the before pass of this visit"
+    summary: text = "Octave blend, from this piano's own strings."
+    changed: bool = false
+
+  plan:
     temperament: text = "equal"
     temperamentOptions: { type: options, sample: [{ id: equal, title: "Equal", detail: "" }, { id: young, title: "Young", detail: "" }] }
     temperamentText: text = "Every fifth the same size."
@@ -205,13 +222,6 @@ state:
     order: text = "free"
     orderOptions: { type: options, sample: [{ id: free, title: "Any order", detail: "" }, { id: up, title: "A0 up to C8", detail: "" }] }
     orderText: text = "The app follows whichever key you strike."
-    keyboardFit: text = "rigaud"
-    keyboardFitOptions: { type: options, sample: [{ id: rigaud, title: "Two straight lines", detail: "" }] }
-    keyboardFitText: text = "Fits the wound and plain strings each with its own line."
-    stringFit: text = "robust"
-    stringFitOptions: { type: options, sample: [{ id: robust, title: "Robust", detail: "" }] }
-    stringFitText: text = "Leaves out partials that disagree with the rest."
-    summary: text = "Octave blend, equal, no raise, any order"
     changed: bool = false
 
   steps:
@@ -227,8 +237,6 @@ state:
 
   settings:
     a4: number = 440
-    targets: text = "measured"
-    targetOptions: { type: options, sample: [{ id: measured, title: "This piano's measured curve", detail: "" }, { id: none, title: "Equal temperament, no stretch", detail: "" }, { id: light, title: "Light stretch table", detail: "" }, { id: medium, title: "Medium stretch table", detail: "" }] }
     theme: text = "auto"
     newDetector: bool = false
     storage: text = "2 pianos and 264 strikes, 38 MB, on this device."

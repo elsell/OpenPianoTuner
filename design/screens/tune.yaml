@@ -5,6 +5,7 @@ layout: fixed # fits the window, never scrolls
 live: true # sealed into the app; never in a downloaded pack
 toolbar:
   - { title: Test piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
+  - { title: Tuning plan, icon: plan, active: $plan.changed, action: { do: app.open, screen: plan } }
   - { title: Settings, icon: settings, action: { do: app.open, screen: settings } }
 bar:
   - button: { title: Key down, iconOnly: true, icon: previous, action: { do: tune.step, by: -1 } }
@@ -54,7 +55,7 @@ body:
             yields: 3
             detail: $tune.keysSummary
             children:
-              - drawing: { name: keyboard, height: strip, label: "The keyboard, each key coloured by how close it is. Tap a key to pick it", action: { do: tune.pickKey } }
+              - drawing: { name: keyboard, height: strip, label: "The keyboard, each key coloured by how close it is. Tap a key to pick it, or slide along to the one you want", action: { do: tune.pickKey }, slide: { do: tune.slideKey } }
         - panel:
             grow: 1
             children:

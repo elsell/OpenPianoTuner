@@ -10,7 +10,22 @@ bar:
   - button: { title: $app.micTitle, icon: $app.micIcon, active: $app.micOn, role: primary, action: { do: app.toggleMic }, fill: true }
 body:
   - banner: { text: $app.notice, tone: near, button: OK, action: { do: app.clearNotice }, visible: $app.hasNotice }
-  - empty: { icon: octave, title: Strike two keys an octave apart, text: "The app hears which octave it is and shows how wide it is. It works on Tune too.", visible: $octave.none, grow: 1 }
+  - split: # before the first octave: what this is for, and what to play
+      grow: 1
+      visible: $octave.none
+      first:
+        - panel:
+            title: Is an octave wide enough?
+            children:
+              - text: { text: "Strike two keys an octave apart, both at once, and let them ring. The app hears which octave it is, so there is nothing to pick first.", tone: secondary }
+              - drawing: { name: octaveKeys, height: short, label: "A keyboard with A3 and A4 lit, an octave to start with" }
+              - text: { text: "A3 with A4 is a good one to start with.", style: detail, tone: secondary }
+      second:
+        - panel:
+            title: What you'll see
+            children:
+              - list: { items: $octave.guide }
+        - text: { text: "On Tune it works too: strike an octave there and this page opens by itself.", style: detail, tone: muted, align: center, yields: 1 }
   - split:
       grow: 1
       visible: $octave.has

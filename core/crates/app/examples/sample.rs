@@ -58,6 +58,12 @@ impl Session {
     }
 }
 
+/// The other pianos of a busy tuner, the longest ago first: a list has to be looked at with many in it.
+const OTHERS: [&str; 15] = [
+    "Library, reading room", "School gym, upright", "Mill Street 4, spinet", "Theatre, rehearsal room", "Chapel, small grand", "Dance studio", "Café on the square",
+    "Hotel lobby, white grand", "Museum, square piano", "Music school, room 1", "Music school, room 2", "Music school, room 3, with a name too long for a line", "Town hall, concert grand", "Harbour club", "Church hall, upright",
+];
+
 /// A piano a year after its last tuning: the middle a little flat, the treble more so, each string its own way.
 fn drift(key: i32, seed: u32) -> f64 {
     let own = f64::from((key as u32 * 7919 + seed) % 101) / 50.0 - 1.0;
@@ -80,6 +86,13 @@ fn pass(s: &mut Session, off: impl Fn(i32) -> f64, spread: impl Fn(i32) -> f64) 
 fn main() {
     let mut s = Session::new(Vec::new(), 1_798_290_000_000.0);
     s.set("piano.setName", json!("Practice piano"));
+    for name in OTHERS {
+        s.wait(1.0);
+        s.set("piano.setNewName", json!(name));
+        s.go("piano.add");
+    }
+    let first = s.state["piano.list"].as_array().and_then(|l| l.last()).map(|r| r["id"].clone());
+    s.act("piano.open", json!({ "id": first }));
     s.act("app.tab", json!({ "tab": "sweep" }));
     pass(&mut s, |k| drift(k, 3), |k| 0.6 + f64::from(k % 5) * 0.7);
     s.go("sweep.lockCurve");

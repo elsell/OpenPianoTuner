@@ -111,8 +111,9 @@ fn stamp(core: &Core, d: Drawing) -> Option<u64> {
         Drawing::CheckGauge | Drawing::CheckChart => (core.check.revision, targets).hash(&mut h),
         Drawing::OctaveScale => (core.octaves.revision(), targets).hash(&mut h),
         Drawing::ClientPlot | Drawing::ClientKeyboard => (strikes, targets, core.client.revision, core.client_visit(), &set.client_view, core.client.playing_strike()).hash(&mut h),
-        Drawing::MethodCurves => (core.compared.revision, targets).hash(&mut h),
+        Drawing::MethodCurves => (core.compared.revision, targets, set.sweep_on_curves, strikes, core.sweep.pass as u8).hash(&mut h),
         Drawing::LastTuning => core.last.revision.hash(&mut h),
+        Drawing::OctaveKeys => {} // always the same
         Drawing::Partials => core.tune.partials.as_ref().map(|p| (p.0, p.1.fundamental.to_bits(), p.1.partials.len())).hash(&mut h),
         Drawing::SelfCheckKeyboard => core.self_check.as_ref().map(|c| (c.key(), c.skipped.len())).hash(&mut h),
     }
@@ -136,6 +137,7 @@ fn draw_one(core: &mut Core, d: Drawing, pen: &mut Pen) {
         Drawing::SweepKeyboard => keyboard::sweep(pen, core),
         Drawing::ClientKeyboard => keyboard::client(pen, core),
         Drawing::SelfCheckKeyboard => keyboard::self_check(pen, core),
+        Drawing::OctaveKeys => keyboard::octave(pen),
         Drawing::TuneCurve => core.charts.curve_hits = curves::tune(pen, core),
         Drawing::TimeChart => parts::times(pen, core),
         Drawing::Inharmonicity => curves::stiffness(pen, core),

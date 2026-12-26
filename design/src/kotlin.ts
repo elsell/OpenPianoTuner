@@ -173,7 +173,7 @@ ${[...c.props.map(p => `                    ${p.name} = ${decode(p)},`), ...slot
 
 data class Screen(
     val id: ScreenId, val title: Bind<String>, val subtitle: Bind<String>?, val titleOpens: ScreenId?, val layout: ScreenLayout, val live: Boolean,
-    val opensAs: ScreenOpening, val toolbar: List<ScreenNode.Button>, val bar: List<ScreenNode>, val body: List<ScreenNode>,
+    val opensAs: ScreenOpening, val toolbar: List<ScreenNode.Button>, val bar: List<ScreenNode>, val top: List<ScreenNode>, val body: List<ScreenNode>,
 )
 data class AppTab(val screen: ScreenId, val title: String, val icon: IconName)
 data class Pack(val format: Int, val level: Int, val number: Int, val hash: String, val start: ScreenId, val tabs: List<AppTab>, val screens: List<Screen>) {
@@ -190,7 +190,7 @@ data class Pack(val format: Int, val level: Int, val number: Int, val hash: Stri
                     Screen(
                         s.need("id").word(ScreenId.entries), s.need("title").bind { it.text() }, s["subtitle"]?.bind { it.text() }, s["titleOpens"]?.word(ScreenId.entries),
                         s.need("layout").word(ScreenLayout.entries), s.need("live").bool(), s.need("opensAs").word(ScreenOpening.entries),
-                        s.need("toolbar").jsonArray.map { ScreenNode.from(it) as ScreenNode.Button }, s.need("bar").jsonArray.map(ScreenNode::from), s.need("body").jsonArray.map(ScreenNode::from),
+                        s.need("toolbar").jsonArray.map { ScreenNode.from(it) as ScreenNode.Button }, s.need("bar").jsonArray.map(ScreenNode::from), s.need("top").jsonArray.map(ScreenNode::from), s.need("body").jsonArray.map(ScreenNode::from),
                     )
                 },
             )

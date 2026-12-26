@@ -1,14 +1,18 @@
 //! Tuning a key: what is shown while it rings, when a strike counts, and following the pin.
 
+use crate::charts::keyboard;
 use crate::charts::live::{Needle, Trace};
-use crate::curves::{self, IN_TUNE};
+use crate::curves::{self, IN_TUNE, Table};
 use crate::generated::{Icon, Row, Screen, Tone, TuneState};
 use crate::session::{Steadiness, Unison, clip, refusal, unison_words};
 use crate::store::{Pass, Strike};
 use crate::{Core, Effect, wording};
 use opentuner_dsp::{FollowEvent, NeedleFrame, Segment, Stage, StrikeReading};
+use opentuner_tuning::CurveMethod;
 use std::collections::VecDeque;
 
+/// Milliseconds the small keyboard says which key was picked on it.
+const NAMED_FOR: f64 = 2500.0;
 /// Milliseconds a strike that wasn't sure enough waits for a second one that agrees, and cents they may differ.
 const HELD_FOR: f64 = 10_000.0;
 const HELD_WITHIN: f64 = 3.0;
@@ -99,7 +103,7 @@ struct Banner {
 }
 enum Does {
     Sweep,
-    Methods,
+    Plan,
     UseCurve,
 }
 struct Decision {
@@ -112,6 +116,8 @@ struct Decision {
 pub struct Tune {
     /// The key picked, shown in the lists and charts.
     pub key: u8,
+    /// When a finger picked it on the small keyboard, whose keys are too narrow to tell which one that was.
+    picked: Option<f64>,
     pub lock: Option<u8>,
     pub shown: Shown,
     pub following: Option<Following>,
@@ -139,6 +145,7 @@ impl Default for Tune {
     fn default() -> Self {
         Tune {
             key: 49,
+            picked: None,
             lock: None,
             shown: Shown::default(),
             following: None,
@@ -245,6 +252,27 @@ impl Core {
         } else {
             self.tune.key = n;
             self.test_follows_screen();
+        }
+    }
+
+    /// A finger landed on the small keyboard, 0 to 1 each way.
+    pub(crate) fn touch_key(&mut self, x: f64, y: f64) {
+        self.tune.picked = Some(self.now);
+        self.pick_key(keyboard::key_at(x, y));
+    }
+    /// It moved on, to this share of the keyboard's width.
+    pub(crate) fn slide_key(&mut self, x: f64) {
+        self.tune.picked = Some(self.now);
+        let n = keyboard::key_beside(x, self.tune.key);
+        if n != self.tune.key {
+            self.pick_key(n);
+        }
+    }
+    /// The picked key was named for long enough.
+    pub(crate) fn forget_touch(&mut self) {
+        if self.tune.picked.is_some_and(|at| self.now - at > NAMED_FOR) {
+            self.tune.picked = None;
+            self.stale = true;
         }
     }
 
@@ -659,7 +687,9 @@ impl Core {
         s.lock_icon = if s.locked { Icon::Lock } else { Icon::Unlock };
         let keys = self.store.by_key(&self.store.visit().id);
         let good = keys.values().filter(|k| k.best().is_some_and(|b| self.curves.strike_tone(b) == Tone::Good)).count();
-        s.keys_summary = if keys.is_empty() { "No keys yet".into() } else { format!("{} of 88 keys, {good} in tune", keys.len()) };
+        s.keys_summary = if t.picked.is_some() {
+            format!("Picked {}", wording::name(t.key))
+        } else if keys.is_empty() { "No keys yet".into() } else { format!("{} of 88 keys, {good} in tune", keys.len()) };
         s.graph = set.graph.clone();
         s.graph_big = self.graphs.big;
         s.graph_zoomed = self.graphs.zoomed().into();
@@ -722,13 +752,12 @@ impl Core {
     /// What needs saying above the note, and what its button does.
     fn banner(&self) -> Option<Banner> {
         let set = &self.store.settings;
-        let table = match set.targets.as_str() {
-            "none" => Some("equal temperament with no stretch"),
-            "light" => Some("the light stretch table"),
-            "medium" => Some("the medium stretch table"),
-            _ => None,
-        };
-        if let Some(name) = table {
+        if let Some(table) = Table::from_id(&set.curve) {
+            let name = match table {
+                Table::None => "equal temperament with no stretch",
+                Table::Light => "the light stretch table",
+                Table::Medium => "the medium stretch table",
+            };
             let words = format!("Targets come from {name}, not from this piano's own strings.");
             return Some(Banner { words, button: "Use its curve", tone: Tone::Near, does: Does::UseCurve });
         }
@@ -748,7 +777,7 @@ impl Core {
                 if plan.capped[i] { ", the most allowed" } else { "" },
                 crate::methods::flat_or_sharp(plan.before[i])
             );
-            return Some(Banner { words, button: "Methods", tone: Tone::Accent, does: Does::Methods });
+            return Some(Banner { words, button: "Plan", tone: Tone::Accent, does: Does::Plan });
         }
         // a tuning order needs the room
         if self.store.piano().lock.is_some() || self.step_words().is_some() {
@@ -773,15 +802,8 @@ impl Core {
     pub(crate) fn banner_pressed(&mut self) {
         match self.banner().map(|b| b.does) {
             Some(Does::Sweep) => self.show_tab(Screen::Sweep),
-            Some(Does::Methods) => {
-                self.compare_methods();
-                self.effects.push(Effect::Open(Screen::Methods));
-            }
-            Some(Does::UseCurve) => {
-                self.store.settings.targets = "measured".into();
-                self.store.save_settings();
-                self.targets_changed();
-            }
+            Some(Does::Plan) => self.effects.push(Effect::Open(Screen::Plan)),
+            Some(Does::UseCurve) => self.set_curve(CurveMethod::default().id()),
             None => {}
         }
     }

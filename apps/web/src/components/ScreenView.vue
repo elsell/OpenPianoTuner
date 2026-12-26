@@ -42,6 +42,7 @@ defineExpose({ shortcut });
         <slot name="end" />
       </div>
     </header>
+    <div v-if="screen.top.length" class="top"><div class="group"><Node v-for="n in screen.top" :key="n.id" :node="n" /></div></div>
     <div ref="body" class="body"><Node v-for="n in screen.body" :key="n.id" :node="n" /></div>
     <div v-if="screen.bar.length" class="bar" role="toolbar" aria-label="Controls"><Node v-for="n in screen.bar" :key="n.id" :node="n" /></div>
   </div>
@@ -49,6 +50,9 @@ defineExpose({ shortcut });
 
 <style>
 .screen { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); min-height: 0; height: 100%; }
+/* What stays in sight while the body scrolls under it. */
+.screen:has(> .top) { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.top { padding: var(--space-l) var(--edge) var(--space-m); border-bottom: 1px solid var(--line); }
 .head { container: head / inline-size; display: flex; align-items: center; gap: var(--space-s); min-height: calc(var(--touch) + var(--space-s)); padding: var(--space-xs) var(--space-s) var(--space-xs) var(--edge); }
 .names { flex: 1; }
 .names, .names > * { min-width: 0; }
