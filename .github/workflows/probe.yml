@@ -1,0 +1,16 @@
+name: Probe
+on: { push: { branches: [probe] } }
+jobs:
+  mac:
+    runs-on: macos-26
+    steps:
+      - run: |
+          ls /Applications | grep Xcode; xcodebuild -version; xcrun simctl list devices available | head -40; rustc --version; which xcodegen maestro; node -v
+          mkdir out; echo hi > out/a.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: probe-mac, path: out }
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          ls -l /dev/kvm; echo $ANDROID_HOME; ls $ANDROID_HOME $ANDROID_HOME/platforms $ANDROID_HOME/ndk $ANDROID_HOME/build-tools; java -version; rustc --version; nproc; free -g
