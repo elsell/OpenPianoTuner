@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: { device: [iphone, ipad], part: [pictures, touches], include: [{ device: iphone, part: graphs }] }
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
