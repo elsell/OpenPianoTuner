@@ -13,6 +13,8 @@ piano.setNewName: { value: text }
 piano.add: {}
 piano.setName: { value: text }
 piano.setPlainLow: { value: text }
+piano.setA4: { value: number }
+piano.export: {}
 piano.askNewVisit: {}
 piano.cancelNewVisit: {}
 piano.startVisit: {}
@@ -83,11 +85,12 @@ plan.reset: {}
 
 steps.go: { id: text }
 
-settings.setA4: { value: number }
+settings.setA4: { value: number } # what new pianos start with, as the next two
+settings.setCurve: { value: text }
+settings.setTemperament: { value: text }
 settings.setTheme: { value: text }
 settings.setTestPiano: { value: bool }
 settings.setNewDetector: { value: bool }
-settings.export: {}
 settings.signIn: {}
 settings.signOut: {}
 settings.sync: {}

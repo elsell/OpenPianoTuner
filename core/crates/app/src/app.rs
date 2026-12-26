@@ -480,16 +480,18 @@ impl Core {
                 }
             }
 
-            Action::SettingsSetA4 { value } => {
+            Action::PianoSetA4 { value } => {
                 if (400.0..=480.0).contains(&value) {
-                    self.store.settings.a4 = (value * 10.0).round() / 10.0;
-                    self.store.save_settings();
-                    self.stop_following();
-                    self.tune.clear();
-                    self.sweep.forget_fits();
-                    self.targets_changed();
+                    self.set_aims(|a| a.a4 = (value * 10.0).round() / 10.0, true);
                 }
             }
+            Action::SettingsSetA4 { value } => {
+                if (400.0..=480.0).contains(&value) {
+                    self.set_usual(|a| a.a4 = (value * 10.0).round() / 10.0);
+                }
+            }
+            Action::SettingsSetCurve { value } => self.set_usual_curve(&value),
+            Action::SettingsSetTemperament { value } => self.set_usual_temperament(&value),
             Action::SettingsSetTheme { value } => {
                 self.store.settings.theme = value;
                 self.store.save_settings();
@@ -502,7 +504,7 @@ impl Core {
                 self.store.settings.new_detector = value;
                 self.store.save_settings();
             }
-            Action::SettingsExport => self.export_piano(),
+            Action::PianoExport => self.export_piano(),
             // there is no account to sign in to yet, and the buttons say so by being off
             Action::SettingsSignIn | Action::SettingsSignOut | Action::SettingsSync => {}
 

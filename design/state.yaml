@@ -29,6 +29,8 @@ state:
     newName: text = ""
     canAdd: bool = false
     rename: text = "Practice piano"
+    a4: number = 440
+    strings: text = "31 keys measured. The lowest plain string is E3."
     plainLow: text = "auto"
     plainLowOptions: { type: options, sample: [{ id: auto, title: "Find it", detail: "" }, { id: "31", title: "D♯3", detail: "" }] }
     visitInfo: text = "Visit 1 began on Dec 26 and has 88 strikes."
@@ -237,10 +239,11 @@ state:
 
   settings:
     a4: number = 440
+    curve: text = "blend"
+    temperament: text = "equal"
     theme: text = "auto"
     newDetector: bool = false
     storage: text = "2 pianos and 264 strikes, 38 MB, on this device."
-    curve: text = "31 keys measured. The bass break is at E3."
     version: text = "OpenTuner 0.1.0"
     screens: text = "Screens 1, built in"
     accountTitle: text = "Not signed in"

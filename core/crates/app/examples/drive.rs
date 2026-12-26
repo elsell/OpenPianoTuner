@@ -163,7 +163,7 @@ fn main() {
     s.act("app.open", json!({ "screen": "lastTuning" }));
     s.say("last tuning", &["last.headline", "last.summary", "last.methods"]);
     s.go("sweep.lockCurve");
-    s.say("locked", &["sweep.message", "sweep.curveState", "settings.curve"]);
+    s.say("locked", &["sweep.message", "sweep.curveState", "piano.strings"]);
     s.act("app.open", json!({ "screen": "methods" }));
     s.say("methods", &["methods.curveText", "plan.raiseText", "methods.summary"]);
 
@@ -347,12 +347,12 @@ fn main() {
     s.hear(&other_string(40.0, 6.0, opentuner_dsp::typical_inharmonicity(40.0)));
     s.say("new detector", &["tune.letter", "tune.octave", "tune.cents", "tune.why"]);
     s.set("settings.setNewDetector", json!(false));
-    s.set("settings.setA4", json!(442.0));
+    s.set("piano.setA4", json!(442.0));
     s.set("methods.setCurve", json!("none"));
     s.hear(&other_string(49.0, 0.0, 1e-6));
-    s.say("442 Hz", &["tune.letter", "tune.octave", "tune.cents", "tune.target", "settings.a4", "methods.curve"]);
+    s.say("442 Hz", &["tune.letter", "tune.octave", "tune.cents", "tune.target", "piano.a4", "methods.curve"]);
     near(s.number("tune.cents"), -1200.0 * (442.0f64 / 440.0).log2(), 0.3, "A440 against 442");
-    s.set("settings.setA4", json!(440.0));
+    s.set("piano.setA4", json!(440.0));
 
     let first = s.state["piano.list"][1]["id"].clone();
     s.act("piano.open", json!({ "id": first }));
@@ -360,7 +360,7 @@ fn main() {
     s.say("back", &["piano.name", "piano.visit", "tune.keysSummary", "sweep.curveTitle", "sweep.curveState"]);
     println!("\n-- export and saved records --");
     s.effects.clear();
-    s.go("settings.export");
+    s.go("piano.export");
     println!("{:?}  {}", s.effects, s.text("settings.storage"));
     let visit = s.state["client.visits"][1]["id"].clone();
     s.set("client.setVisit", visit);

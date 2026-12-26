@@ -29,6 +29,9 @@ Anything decided twice will one day be decided differently. So each decision has
 
 The core has no clock, files, network or threads. The app stores records by key and gives them all back at the next start.
 
+What decides where a piano's keys should be (A4, curve, temperament, pitch raise) is in that piano's record. The app's settings hold only
+what new pianos start with, so changing them moves no target.
+
 ## The maths
 
 What a string is off by, and where it should be, comes from `core/crates/math`: whole numbers only, and proven in Lean about that very
