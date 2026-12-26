@@ -78,8 +78,9 @@ enum Measure {
     static let bar: CGFloat = 640
     static let ring: CGFloat = 26
     static let ringLine: CGFloat = 4
-    /// The big note shrinks from its token size to this when the window is short of room.
-    static let leastReading: CGFloat = 56
+    /// The big note shrinks from its token size to this when there is little room, and further only on a phone held sideways.
+    static let leastReading: CGFloat = 84
+    static let leastReadingSideways: CGFloat = 56
     static let leastList: CGFloat = 96
     static let hairline: CGFloat = 1
 }
@@ -88,10 +89,10 @@ extension DrawingHeight {
     func range(touched: Bool, in window: CGSize) -> (least: CGFloat, usual: CGFloat) {
         let roomy = window.isWide && !window.isShort
         return switch self {
-        case .strip: roomy ? (52, 52) : touched ? (Touch.least, Touch.least) : (36, 36)
+        case .strip: roomy ? (52, 52) : touched ? (Touch.least, Touch.least) : (32, 32)
         case .short: roomy ? (120, 120) : (72, 96)
         case .medium: roomy ? (220, 220) : (160, 180)
-        case .fill: (window.isShort ? 44 : 56, 160)
+        case .fill: (44, 160)
         }
     }
 }

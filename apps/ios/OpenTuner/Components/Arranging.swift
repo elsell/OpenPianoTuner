@@ -68,7 +68,8 @@ struct PanelView: View {
             }
             Nodes(n.children)
         }
-        .padding(padded ? (roomy ? Space.l.points : Space.m.points) : 0)
+        .padding(.horizontal, padded ? (roomy ? Space.l.points : Space.m.points) : 0)
+        .padding(.vertical, padded ? (roomy ? Space.l.points : Space.s.points) : 0)
         .frame(maxHeight: n.base.grow == nil ? nil : .infinity, alignment: .top)
         // Without padding there is no surface either: what it holds sits straight on the screen.
         .background(padded ? Palette.surface : .clear, in: .rect(cornerRadius: Radius.panel, style: .continuous))

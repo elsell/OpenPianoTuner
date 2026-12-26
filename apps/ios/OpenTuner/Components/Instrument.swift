@@ -31,6 +31,7 @@ struct StatusView: View {
 struct ReadingView: View {
     let n: ReadingNode
     @Environment(LiveState.self) private var live
+    @Environment(\.window) private var window
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.l.points) {
@@ -45,7 +46,7 @@ struct ReadingView: View {
         }
         .lineLimit(1)
         .minimumScaleFactor(0.4)
-        .frame(minHeight: Measure.leastReading, idealHeight: TypeRole.note.points, maxHeight: TypeRole.note.points)
+        .frame(minHeight: window.isShort ? Measure.leastReadingSideways : Measure.leastReading, idealHeight: TypeRole.note.points, maxHeight: TypeRole.note.points)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(live.text(n.letter) + live.text(n.accidental) + live.text(n.octave))
         .accessibilityValue("\(live.text(n.cents)), \(live.text(n.detail))")
