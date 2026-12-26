@@ -77,7 +77,6 @@ enum class StateKey(override val word: String) : Word {
     TuneCentsTone("tune.centsTone"),
     TuneCentsDetail("tune.centsDetail"),
     TuneFollowing("tune.following"),
-    TuneFollowTitle("tune.followTitle"),
     TuneUnison("tune.unison"),
     TuneUnisonTone("tune.unisonTone"),
     TuneSure("tune.sure"),
@@ -85,7 +84,6 @@ enum class StateKey(override val word: String) : Word {
     TuneTarget("tune.target"),
     TuneRing("tune.ring"),
     TuneWave("tune.wave"),
-    TuneWaveTitle("tune.waveTitle"),
     TuneWaveDetail("tune.waveDetail"),
     TuneIsTrace("tune.isTrace"),
     TuneIsBeats("tune.isBeats"),
@@ -293,7 +291,6 @@ class LiveState {
     var tuneCentsTone: Tone by mutableStateOf(Tone.Plain)
     var tuneCentsDetail: String by mutableStateOf("")
     var tuneFollowing: Boolean by mutableStateOf(false)
-    var tuneFollowTitle: String by mutableStateOf("")
     var tuneUnison: String by mutableStateOf("")
     var tuneUnisonTone: Tone by mutableStateOf(Tone.Plain)
     var tuneSure: String by mutableStateOf("")
@@ -301,7 +298,6 @@ class LiveState {
     var tuneTarget: String by mutableStateOf("")
     var tuneRing: String by mutableStateOf("")
     var tuneWave: String by mutableStateOf("")
-    var tuneWaveTitle: String by mutableStateOf("")
     var tuneWaveDetail: String by mutableStateOf("")
     var tuneIsTrace: Boolean by mutableStateOf(false)
     var tuneIsBeats: Boolean by mutableStateOf(false)
@@ -511,7 +507,6 @@ class LiveState {
             "tune.centsTone" -> tuneCentsTone = v.word(Tone.entries)
             "tune.centsDetail" -> tuneCentsDetail = v.text()
             "tune.following" -> tuneFollowing = v.bool()
-            "tune.followTitle" -> tuneFollowTitle = v.text()
             "tune.unison" -> tuneUnison = v.text()
             "tune.unisonTone" -> tuneUnisonTone = v.word(Tone.entries)
             "tune.sure" -> tuneSure = v.text()
@@ -519,7 +514,6 @@ class LiveState {
             "tune.target" -> tuneTarget = v.text()
             "tune.ring" -> tuneRing = v.text()
             "tune.wave" -> tuneWave = v.text()
-            "tune.waveTitle" -> tuneWaveTitle = v.text()
             "tune.waveDetail" -> tuneWaveDetail = v.text()
             "tune.isTrace" -> tuneIsTrace = v.bool()
             "tune.isBeats" -> tuneIsBeats = v.bool()
@@ -708,14 +702,12 @@ class LiveState {
         StateKey.TuneOctave -> tuneOctave
         StateKey.TuneCents -> tuneCents
         StateKey.TuneCentsDetail -> tuneCentsDetail
-        StateKey.TuneFollowTitle -> tuneFollowTitle
         StateKey.TuneUnison -> tuneUnison
         StateKey.TuneSure -> tuneSure
         StateKey.TunePartial -> tunePartial
         StateKey.TuneTarget -> tuneTarget
         StateKey.TuneRing -> tuneRing
         StateKey.TuneWave -> tuneWave
-        StateKey.TuneWaveTitle -> tuneWaveTitle
         StateKey.TuneWaveDetail -> tuneWaveDetail
         StateKey.TuneLockTitle -> tuneLockTitle
         StateKey.TuneKeysSummary -> tuneKeysSummary

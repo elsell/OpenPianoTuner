@@ -224,10 +224,12 @@ private fun Heading(screen: Screen) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f, fill = false)) {
-            Words(screen.title.words(), TypeRole.Title, p.text, lines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Words(screen.title.words(), TypeRole.Title, p.text, Modifier.weight(1f, fill = false), lines = 1)
+                if (opens != null) Icon(painterResource(R.drawable.symbol_arrow_drop_down), null, tint = p.textSecondary)
+            }
             if (subtitle.isNotEmpty()) Words(subtitle, TypeRole.Detail, p.textSecondary, lines = 1)
         }
-        if (opens != null) Icon(painterResource(R.drawable.symbol_arrow_drop_down), null, tint = p.textSecondary)
     }
 }
 

@@ -19,13 +19,13 @@ const done = computed(() => Math.min(1, Math.max(0, read<number>(props.node.prog
 </template>
 
 <style>
-.status { display: grid; grid-template-columns: auto auto 1fr; align-items: center; column-gap: var(--space-s); color: var(--text-secondary); }
-.status svg { width: var(--space-xl); height: var(--space-xl); fill: none; stroke-width: 2.5; transform: rotate(-90deg); }
+.status { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: var(--space-m); color: var(--text-secondary); }
+/* Two lines, always, so nothing below moves when the words change. */
+.status svg { grid-row: span 2; width: var(--space-xl); height: var(--space-xl); fill: none; stroke-width: 2.5; transform: rotate(-90deg); }
 .status .track { stroke: var(--line); }
 .status .done { stroke: var(--tone); }
 .status .done.none { stroke: none; }
-.status .word { white-space: nowrap; }
 .status.strong .word { color: var(--tone); }
-/* Always room for two lines, so nothing below moves when the words change. */
-.status .why { min-width: 0; min-height: 2lh; align-content: center; color: var(--text-muted); text-align: end; font-variant-numeric: tabular-nums; }
+.status .word, .status .why { min-width: 0; min-height: 1lh; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status .why { color: var(--text-muted); font-variant-numeric: tabular-nums; }
 </style>

@@ -31,8 +31,12 @@ export function useFit(body: Ref<HTMLElement | undefined>, fixed: () => boolean)
       aside.push(e);
       if (fits()) break;
     }
-    // Large text on a very small window: better to scroll than to lose a control.
-    if (!fits()) b.setAttribute('data-over', '');
+    // Large text on a very small window: better to scroll through everything than to lose a part.
+    if (!fits()) {
+      for (const e of aside) e.removeAttribute('data-aside');
+      b.setAttribute('data-over', '');
+      return;
+    }
     // Something big made room, so what went before it may fit again.
     for (const e of aside.reverse()) {
       e.removeAttribute('data-aside');

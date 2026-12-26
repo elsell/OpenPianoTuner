@@ -376,7 +376,6 @@ pub struct TuneState {
     pub cents_tone: Tone,
     pub cents_detail: String,
     pub following: bool,
-    pub follow_title: String,
     pub unison: String,
     pub unison_tone: Tone,
     pub sure: String,
@@ -384,7 +383,6 @@ pub struct TuneState {
     pub target: String,
     pub ring: String,
     pub wave: String,
-    pub wave_title: String,
     pub wave_detail: String,
     pub is_trace: bool,
     pub is_beats: bool,
@@ -643,7 +641,6 @@ impl State {
         if shown.is_none_or(|s| s.tune.cents_tone != self.tune.cents_tone) { write_value(out, "tune.centsTone", &self.tune.cents_tone); }
         if shown.is_none_or(|s| s.tune.cents_detail != self.tune.cents_detail) { write_value(out, "tune.centsDetail", &self.tune.cents_detail); }
         if shown.is_none_or(|s| s.tune.following != self.tune.following) { write_value(out, "tune.following", &self.tune.following); }
-        if shown.is_none_or(|s| s.tune.follow_title != self.tune.follow_title) { write_value(out, "tune.followTitle", &self.tune.follow_title); }
         if shown.is_none_or(|s| s.tune.unison != self.tune.unison) { write_value(out, "tune.unison", &self.tune.unison); }
         if shown.is_none_or(|s| s.tune.unison_tone != self.tune.unison_tone) { write_value(out, "tune.unisonTone", &self.tune.unison_tone); }
         if shown.is_none_or(|s| s.tune.sure != self.tune.sure) { write_value(out, "tune.sure", &self.tune.sure); }
@@ -651,7 +648,6 @@ impl State {
         if shown.is_none_or(|s| s.tune.target != self.tune.target) { write_value(out, "tune.target", &self.tune.target); }
         if shown.is_none_or(|s| s.tune.ring != self.tune.ring) { write_value(out, "tune.ring", &self.tune.ring); }
         if shown.is_none_or(|s| s.tune.wave != self.tune.wave) { write_value(out, "tune.wave", &self.tune.wave); }
-        if shown.is_none_or(|s| s.tune.wave_title != self.tune.wave_title) { write_value(out, "tune.waveTitle", &self.tune.wave_title); }
         if shown.is_none_or(|s| s.tune.wave_detail != self.tune.wave_detail) { write_value(out, "tune.waveDetail", &self.tune.wave_detail); }
         if shown.is_none_or(|s| s.tune.is_trace != self.tune.is_trace) { write_value(out, "tune.isTrace", &self.tune.is_trace); }
         if shown.is_none_or(|s| s.tune.is_beats != self.tune.is_beats) { write_value(out, "tune.isBeats", &self.tune.is_beats); }

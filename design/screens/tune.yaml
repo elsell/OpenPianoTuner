@@ -29,20 +29,22 @@ body:
         - panel:
             grow: 1
             children:
-              - status: { word: $tune.word, detail: $tune.why, tone: $tune.tone, progress: $tune.progress, strong: $tune.strong }
-              - reading: { letter: $tune.letter, accidental: $tune.accidental, octave: $tune.octave, noteTone: $tune.noteTone, cents: $tune.cents, centsTone: $tune.centsTone, detail: $tune.centsDetail }
-              - button: { title: $tune.followTitle, role: quiet, icon: stop, visible: $tune.following, action: { do: tune.stopFollowing } }
-              - drawing: { name: meter, height: strip, label: "How far off the note is, from flat on the left to sharp on the right" }
               - row:
                   children:
+                    - status: { word: $tune.word, detail: $tune.why, tone: $tune.tone, progress: $tune.progress, strong: $tune.strong, grow: 1 }
+                    - button: { title: Stop following, iconOnly: true, icon: close, role: quiet, visible: $tune.following, action: { do: tune.stopFollowing } }
+              - reading: { letter: $tune.letter, accidental: $tune.accidental, octave: $tune.octave, noteTone: $tune.noteTone, cents: $tune.cents, centsTone: $tune.centsTone, detail: $tune.centsDetail }
+              - drawing: { name: meter, height: strip, label: "How far off the note is, from flat on the left to sharp on the right" }
+              - row:
+                  yields: 1
+                  children:
                     - choice: { value: $tune.wave, style: segmented, action: { do: tune.setWave }, options: [{ id: trace, title: Trace }, { id: beat, title: Beats }] }
-                    - text: { text: $tune.waveTitle, style: label, tone: muted, grow: 1 }
-                    - text: { text: $tune.waveDetail, style: label, tone: secondary }
-              - drawing: { name: trace, height: fill, grow: 1, visible: $tune.isTrace, label: Cents of this key over the last six seconds }
-              - drawing: { name: beatWave, height: fill, grow: 1, visible: $tune.isBeats, label: The strings of this key beating against each other }
+                    - text: { text: $tune.waveDetail, style: label, tone: secondary, grow: 1 }
+              - drawing: { name: trace, height: fill, grow: 1, yields: 2, visible: $tune.isTrace, label: Cents of this key over the last six seconds }
+              - drawing: { name: beatWave, height: fill, grow: 1, yields: 2, visible: $tune.isBeats, label: The strings of this key beating against each other }
               - row:
                   align: top
-                  yields: 3
+                  yields: 5
                   children:
                     - stat: { label: Unison, value: $tune.unison, tone: $tune.unisonTone, grow: 1 }
                     - stat: { label: Target, value: $tune.target, grow: 1 }
@@ -50,13 +52,13 @@ body:
       second:
         - panel:
             title: This visit
-            yields: 1
+            yields: 3
             detail: $tune.keysSummary
             children:
               - drawing: { name: keyboard, height: strip, label: "The keyboard, each key coloured by how close it is. Tap a key to pick it", action: { do: tune.pickKey } }
         - panel:
             grow: 1
-            yields: 2
+            yields: 4
             visible: $tune.graphsOff
             children:
               - row:

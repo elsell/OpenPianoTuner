@@ -30,22 +30,9 @@
 		0A0000000000000000000204 /* Review.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Review.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		0A0000000000000000000401 /* Not in the app */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Resources/sample.json,
-			);
-			target = 0A0000000000000000000011 /* OpenTuner */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		0A0000000000000000000501 /* OpenTuner */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				0A0000000000000000000401 /* Not in the app */,
-			);
 			path = OpenTuner;
 			sourceTree = "<group>";
 		};

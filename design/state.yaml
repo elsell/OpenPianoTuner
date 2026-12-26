@@ -25,7 +25,7 @@ state:
       type: rows
       sample:
         - { id: p1, title: "Practice piano", detail: "2 visits, 176 strikes", trailing: "", tone: plain, badge: "Open", selected: true }
-        - { id: p2, title: "Church hall upright", detail: "1 visit, 88 strikes", trailing: "", tone: plain, badge: "", selected: false }
+        - { id: p2, title: "Hall upright", detail: "1 visit, 88 strikes", trailing: "", tone: plain, badge: "", selected: false }
     newName: text = ""
     canAdd: bool = false
     rename: text = "Practice piano"
@@ -38,7 +38,7 @@ state:
     moveIntro: text = "These strikes sound like another piano."
     moveGroups: { type: rows, sample: [{ id: g1, title: "Dec 18, 14 strikes", detail: "A3 to C5", trailing: "", tone: plain, badge: "", selected: true }] }
     moveTo: text = "p2"
-    moveToOptions: { type: options, sample: [{ id: p2, title: "Church hall upright", detail: "" }] }
+    moveToOptions: { type: options, sample: [{ id: p2, title: "Hall upright", detail: "" }] }
     canMove: bool = true
 
   tune:
@@ -55,7 +55,6 @@ state:
     centsTone: tone = good
     centsDetail: text = "± 0.08 cents"
     following: bool = false
-    followTitle: text = "Stop following A4"
     unison: text = "beating 1.4/s"
     unisonTone: tone = near
     sure: text = "0.998"
@@ -63,7 +62,6 @@ state:
     target: text = "+0.4 from equal"
     ring: text = "2.4 s"
     wave: text = "trace"
-    waveTitle: text = "Cents, last 6 seconds"
     waveDetail: text = "steady"
     isTrace: bool = true
     isBeats: bool = false

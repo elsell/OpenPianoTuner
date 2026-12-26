@@ -204,4 +204,3 @@ export function load(root: string): Design {
 }
 
 // The state of every key, as the previews show it.
-export const sampleState = (d: Design) => Object.fromEntries(d.state.map(s => [s.path, s.sample]));

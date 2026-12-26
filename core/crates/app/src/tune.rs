@@ -607,7 +607,6 @@ impl Core {
             (Some(_), None) => "cents, still moving".into(),
         };
         s.following = t.following.is_some() && self.tab == Screen::Tune;
-        s.follow_title = t.following.map_or("Stop following".into(), |f| format!("Stop following {}", wording::name(f.key)));
         s.wave_detail = self.wave_detail();
     }
     fn wave_detail(&self) -> String {
@@ -644,11 +643,6 @@ impl Core {
         s.ring = shown.reading.as_ref().map_or("".into(), |r| wording::seconds(r.unison.seconds));
         s.wave = set.wave.clone();
         (s.is_beats, s.is_trace) = (set.wave == "beat", set.wave != "beat");
-        s.wave_title = match shown.key {
-            _ if s.is_trace => "Cents, last 6 seconds".into(),
-            Some(_) => format!("Beats at {:.0} Hz, last 3 seconds", self.ear.wave.frequency()),
-            None => "Beats, last 3 seconds".into(),
-        };
         s.locked = t.lock.is_some();
         s.lock_title = t.lock.map_or("Any key".into(), |n| format!("Only {}", wording::name(n)));
         s.lock_icon = if s.locked { Icon::Lock } else { Icon::Unlock };

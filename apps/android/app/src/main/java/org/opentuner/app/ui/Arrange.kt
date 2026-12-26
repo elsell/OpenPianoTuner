@@ -111,6 +111,7 @@ private class Fit {
             out -= id
             if (!fits()) out += id
         }
+        if (!done) out.clear() // it scrolls anyway, so nothing has to be missed
         trying = null
         settled = out
         return done

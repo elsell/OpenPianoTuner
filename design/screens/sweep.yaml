@@ -29,6 +29,7 @@ body:
                     - stat: { label: Tries, value: $sweep.tries, grow: 1 }
                     - stat: { label: Partials, value: $sweep.partials, grow: 1 }
               - row:
+                  yields: 1
                   children:
                     - stat: { label: Stiffness, value: $sweep.stiffness, grow: 1 }
                     - stat: { label: Last key, value: $sweep.fit, grow: 1 }
@@ -37,10 +38,10 @@ body:
         - panel:
             title: Keys
             detail: $sweep.count
-            grow: 1
             children:
               - drawing: { name: sweepKeyboard, height: strip, label: Keys read in this pass. Tap a key to go to it, action: { do: sweep.pickKey } }
               - row:
+                  yields: 2
                   children:
                     - stat: { label: Time, value: $sweep.time, grow: 1 }
                     - stat: { label: Strikes per key, value: $sweep.perKey, grow: 1 }
@@ -48,7 +49,7 @@ body:
       second:
         - panel:
             title: Stiffness of each string
-            yields: 2
+            yields: 4
             detail: $sweep.stiffnessTitle
             grow: 1
             children:

@@ -187,7 +187,7 @@ fun ChoiceView(node: ScreenNode.Choice, modifier: Modifier) {
             when {
                 place == Place.Section -> Column(modifier, verticalArrangement = Arrangement.spacedBy(SEGMENT_GAP)) { rows() }
                 // On a screen that has to fit, a long list scrolls inside its panel, or folds into a menu where even that is too much.
-                room.wide && !room.short -> Column(modifier.grow().least(Touch.least * 3.5f).verticalScroll(rememberScrollState())) { rows() }
+                !room.short -> Column(modifier.grow().least(Touch.least * 3.5f).verticalScroll(rememberScrollState())) { rows() }
                 else -> MenuRow(null, options, value, pick, modifier)
             }
         }

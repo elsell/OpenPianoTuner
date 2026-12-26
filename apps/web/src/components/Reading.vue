@@ -26,9 +26,12 @@ const cents = computed(() => read<string>(props.node.cents));
 .reading { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--space-l); white-space: nowrap; }
 .note, .cents { display: flex; }
 .note { color: var(--tone); }
-.note > span, .cents > span { font-size: calc(1em * var(--size, 1)); }
+.note > span, .cents > span { font-size: min(calc(1em * var(--size, 1)), var(--most)); }
+.note { --most: 26cqi; }
+.cents { --most: 14.5cqi; }
+.long .cents { --most: 12cqi; }
 .note .marks { display: flex; flex-direction: column; justify-content: space-between; margin-inline-start: .04em; }
-.note .marks > span { font-size: .42em; line-height: 1; min-height: 1em; font-weight: 600; }
+.note .marks > span { font-size: min(.42em, 11cqi); line-height: 1; min-height: 1em; font-weight: 600; }
 .note .marks > :last-child { color: var(--text-secondary); }
 .off { justify-self: end; text-align: end; }
 .cents { justify-content: flex-end; color: var(--tone); }

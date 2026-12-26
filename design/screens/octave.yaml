@@ -26,19 +26,20 @@ body:
               - text: { text: $octave.verdict, style: detail, tone: secondary }
         - panel:
             title: Matching partials
+            yields: 1
             grow: 1
             children:
               - list: { items: $octave.pairs, grow: 1 }
       second:
         - panel:
             title: Beats
-            yields: 1
+            yields: 2
             grow: 1
             children:
               - drawing: { name: octaveWave, height: fill, grow: 1, label: The octave beating }
         - panel:
             title: Octaves this session
-            yields: 2
+            yields: 3
             grow: 1
             children:
               - list: { items: $octave.log, grow: 1, empty: None yet }

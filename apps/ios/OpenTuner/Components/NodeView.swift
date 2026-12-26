@@ -65,17 +65,15 @@ extension ScreenNode {
         return 0
     }
 
-    /// The parts in here that show, and may step aside when there is no room.
-    @MainActor func yielding(_ live: LiveState) -> [NodeBase] {
+    /// This part and all the parts in it that show now.
+    @MainActor func showing(_ live: LiveState) -> [NodeBase] {
         guard shows(live) else { return [] }
         let inside: [ScreenNode] = switch self {
-        case .row(let n): n.children
         case .split(let n): n.first + n.second
         case .panel(let n): n.children
-        case .section(let n): n.children
         default: []
         }
-        return (base.yields == nil ? [] : [base]) + inside.flatMap { $0.yielding(live) }
+        return [base] + inside.flatMap { $0.showing(live) }
     }
 }
 

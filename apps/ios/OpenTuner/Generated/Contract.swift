@@ -144,7 +144,6 @@ enum StateKey: String, Decodable {
     case tuneCentsTone = "tune.centsTone"
     case tuneCentsDetail = "tune.centsDetail"
     case tuneFollowing = "tune.following"
-    case tuneFollowTitle = "tune.followTitle"
     case tuneUnison = "tune.unison"
     case tuneUnisonTone = "tune.unisonTone"
     case tuneSure = "tune.sure"
@@ -152,7 +151,6 @@ enum StateKey: String, Decodable {
     case tuneTarget = "tune.target"
     case tuneRing = "tune.ring"
     case tuneWave = "tune.wave"
-    case tuneWaveTitle = "tune.waveTitle"
     case tuneWaveDetail = "tune.waveDetail"
     case tuneIsTrace = "tune.isTrace"
     case tuneIsBeats = "tune.isBeats"
@@ -359,7 +357,6 @@ enum StateKey: String, Decodable {
     var tuneCentsTone: Tone = .plain
     var tuneCentsDetail: String = ""
     var tuneFollowing: Bool = false
-    var tuneFollowTitle: String = ""
     var tuneUnison: String = ""
     var tuneUnisonTone: Tone = .plain
     var tuneSure: String = ""
@@ -367,7 +364,6 @@ enum StateKey: String, Decodable {
     var tuneTarget: String = ""
     var tuneRing: String = ""
     var tuneWave: String = ""
-    var tuneWaveTitle: String = ""
     var tuneWaveDetail: String = ""
     var tuneIsTrace: Bool = false
     var tuneIsBeats: Bool = false
@@ -574,7 +570,6 @@ enum StateKey: String, Decodable {
         if let v = c.tuneCentsTone { tuneCentsTone = v }
         if let v = c.tuneCentsDetail { tuneCentsDetail = v }
         if let v = c.tuneFollowing { tuneFollowing = v }
-        if let v = c.tuneFollowTitle { tuneFollowTitle = v }
         if let v = c.tuneUnison { tuneUnison = v }
         if let v = c.tuneUnisonTone { tuneUnisonTone = v }
         if let v = c.tuneSure { tuneSure = v }
@@ -582,7 +577,6 @@ enum StateKey: String, Decodable {
         if let v = c.tuneTarget { tuneTarget = v }
         if let v = c.tuneRing { tuneRing = v }
         if let v = c.tuneWave { tuneWave = v }
-        if let v = c.tuneWaveTitle { tuneWaveTitle = v }
         if let v = c.tuneWaveDetail { tuneWaveDetail = v }
         if let v = c.tuneIsTrace { tuneIsTrace = v }
         if let v = c.tuneIsBeats { tuneIsBeats = v }
@@ -770,14 +764,12 @@ enum StateKey: String, Decodable {
         case .tuneOctave: tuneOctave
         case .tuneCents: tuneCents
         case .tuneCentsDetail: tuneCentsDetail
-        case .tuneFollowTitle: tuneFollowTitle
         case .tuneUnison: tuneUnison
         case .tuneSure: tuneSure
         case .tunePartial: tunePartial
         case .tuneTarget: tuneTarget
         case .tuneRing: tuneRing
         case .tuneWave: tuneWave
-        case .tuneWaveTitle: tuneWaveTitle
         case .tuneWaveDetail: tuneWaveDetail
         case .tuneLockTitle: tuneLockTitle
         case .tuneKeysSummary: tuneKeysSummary
@@ -1034,7 +1026,6 @@ private struct StateChanges: Decodable {
     let tuneCentsTone: Tone?
     let tuneCentsDetail: String?
     let tuneFollowing: Bool?
-    let tuneFollowTitle: String?
     let tuneUnison: String?
     let tuneUnisonTone: Tone?
     let tuneSure: String?
@@ -1042,7 +1033,6 @@ private struct StateChanges: Decodable {
     let tuneTarget: String?
     let tuneRing: String?
     let tuneWave: String?
-    let tuneWaveTitle: String?
     let tuneWaveDetail: String?
     let tuneIsTrace: Bool?
     let tuneIsBeats: Bool?
@@ -1246,7 +1236,6 @@ private struct StateChanges: Decodable {
         case tuneCentsTone = "tune.centsTone"
         case tuneCentsDetail = "tune.centsDetail"
         case tuneFollowing = "tune.following"
-        case tuneFollowTitle = "tune.followTitle"
         case tuneUnison = "tune.unison"
         case tuneUnisonTone = "tune.unisonTone"
         case tuneSure = "tune.sure"
@@ -1254,7 +1243,6 @@ private struct StateChanges: Decodable {
         case tuneTarget = "tune.target"
         case tuneRing = "tune.ring"
         case tuneWave = "tune.wave"
-        case tuneWaveTitle = "tune.waveTitle"
         case tuneWaveDetail = "tune.waveDetail"
         case tuneIsTrace = "tune.isTrace"
         case tuneIsBeats = "tune.isBeats"

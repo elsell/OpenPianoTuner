@@ -9,7 +9,8 @@
 # Any text, bool, number or tone property can also be bound: "$tune.cents" reads live state, "$row.title" the current list row.
 # Every component also takes `id` (written by the generator when left out) and `visible` (a bool, or "$state.key", "!$state.key").
 # Children also take `grow` (their share of the spare room, 0 = as big as they need) and `yields`: when a `fixed` screen can't
-# fit its window even with drawings at their least height, the parts with the highest `yields` leave first, all three apps alike.
+# fit its window even with drawings at their least height, the parts with the highest `yields` leave first, all three apps alike. When not even that is enough
+# (very large text) every part stays and the screen scrolls. `yields` counts on children of a screen, a split or a panel, not of a row.
 
 level: 1 # goes up by one whenever a component, property or word is added; see docs/server-driven-ui.md
 

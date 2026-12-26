@@ -16,6 +16,7 @@ body:
       visible: $client.has
       first:
         - row:
+            wrap: true
             children:
               - choice: { value: $client.view, style: segmented, action: { do: client.setView }, options: [{ id: before, title: Before }, { id: after, title: After }, { id: both, title: Both }], grow: 1 }
               - choice: { title: Visit, value: $client.visit, style: menu, options: $client.visits, action: { do: client.setVisit }, visible: $client.working }
@@ -27,7 +28,7 @@ body:
         - panel:
             title: $client.playing
             children:
-              - drawing: { name: clientKeyboard, height: strip, label: Tap a key to hear it before and after, action: { do: client.pickKey } }
+              - drawing: { name: clientKeyboard, height: strip, yields: 1, label: Tap a key to hear it before and after, action: { do: client.pickKey } }
               - button: { title: $client.playTitle, icon: $client.playIcon, role: primary, fill: true, action: { do: client.playAll } }
       second:
         - panel:

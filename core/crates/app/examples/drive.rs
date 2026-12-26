@@ -181,7 +181,7 @@ fn main() {
             s.go("test.closer");
             s.wait(4.0);
         }
-        s.say("after", &["tune.word", "tune.why", "tune.cents", "tune.unison", "tune.followTitle"]);
+        s.say("after", &["tune.word", "tune.why", "tune.cents", "tune.unison"]);
         assert!(s.number("tune.cents").abs() < 1.5, "never got in tune: {}", s.text("tune.cents"));
     }
 

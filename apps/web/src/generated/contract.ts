@@ -54,7 +54,6 @@ export type LiveState = {
   'tune.centsTone': Tone;
   'tune.centsDetail': string;
   'tune.following': boolean;
-  'tune.followTitle': string;
   'tune.unison': string;
   'tune.unisonTone': Tone;
   'tune.sure': string;
@@ -62,7 +61,6 @@ export type LiveState = {
   'tune.target': string;
   'tune.ring': string;
   'tune.wave': string;
-  'tune.waveTitle': string;
   'tune.waveDetail': string;
   'tune.isTrace': boolean;
   'tune.isBeats': boolean;

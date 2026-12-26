@@ -22,5 +22,8 @@ defineProps<{ node: RowNode }>();
 .row.grow { align-items: stretch; }
 .row > .text.type-label:not(.grow) { flex: none; }
 .row > .button { flex: none; }
+/* Beside other controls a menu needs no name in sight. */
+.row > .menu > .name { position: absolute; opacity: 0; }
+.row > .menu { flex: 0 1 auto; margin-inline-start: auto; }
 .row > .button.grow { flex: var(--grow) 1 0px; }
 </style>

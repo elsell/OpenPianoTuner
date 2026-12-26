@@ -37,7 +37,7 @@ You need an Apple Account with two-factor sign-in, your legal name, and a card i
 2. Choose **App IDs**, then **App**.
 3. Description `OpenTuner`, bundle ID **Explicit**, `com.jsksell.opentuner.app`. Leave every capability off. **Register**.
 4. Open [App Store Connect](https://appstoreconnect.apple.com/apps), press **+**, then **New App**.
-5. Platform iOS, name `OpenTuner` (add a word if it is taken; only the store shows it), bundle ID `com.jsksell.opentuner.app`,
+5. Platform iOS, name `Open Piano Tuner` (only the store shows it), bundle ID `com.jsksell.opentuner.app`,
    SKU `opentuner`, full access. **Create**.
 
 ### 3. A key that lets GitHub upload
@@ -84,12 +84,12 @@ It lasts a year. When it runs out, the Deliver run says so, and you repeat only 
 With the `gh` command signed in, in the folder with the files:
 
 ```sh
-base64 -w0 distribution.p12          | gh secret set BUILD_CERTIFICATE_BASE64 -R elsell/OpenTuner
-base64 -w0 OpenTuner.mobileprovision | gh secret set BUILD_PROVISION_PROFILE_BASE64 -R elsell/OpenTuner
-base64 -w0 AuthKey_XXXXXXXXXX.p8     | gh secret set APP_STORE_CONNECT_API_KEY_BASE64 -R elsell/OpenTuner
-gh secret set P12_PASSWORD -R elsell/OpenTuner                 # it asks; type the password from step 4
-gh secret set APP_STORE_CONNECT_KEY_ID -R elsell/OpenTuner     # it asks; the Key ID from step 3
-gh secret set APP_STORE_CONNECT_ISSUER_ID -R elsell/OpenTuner  # it asks; the Issuer ID from step 3
+base64 -w0 distribution.p12          | gh secret set BUILD_CERTIFICATE_BASE64 -R elsell/OpenPianoTuner
+base64 -w0 OpenTuner.mobileprovision | gh secret set BUILD_PROVISION_PROFILE_BASE64 -R elsell/OpenPianoTuner
+base64 -w0 AuthKey_XXXXXXXXXX.p8     | gh secret set APP_STORE_CONNECT_API_KEY_BASE64 -R elsell/OpenPianoTuner
+gh secret set P12_PASSWORD -R elsell/OpenPianoTuner                 # it asks; type the password from step 4
+gh secret set APP_STORE_CONNECT_KEY_ID -R elsell/OpenPianoTuner     # it asks; the Key ID from step 3
+gh secret set APP_STORE_CONNECT_ISSUER_ID -R elsell/OpenPianoTuner  # it asks; the Issuer ID from step 3
 ```
 
 ### 7. The first build
@@ -139,9 +139,9 @@ Keep `upload.p12` and its password. (`keytool` comes with Java.)
 ### 5. Give them to GitHub
 
 ```sh
-base64 -w0 upload.p12 | gh secret set ANDROID_UPLOAD_KEY_BASE64 -R elsell/OpenTuner
-gh secret set ANDROID_UPLOAD_KEY_PASSWORD -R elsell/OpenTuner   # it asks
-gh secret set GOOGLE_PLAY_SERVICE_ACCOUNT_JSON -R elsell/OpenTuner < the-file-from-step-4.json
+base64 -w0 upload.p12 | gh secret set ANDROID_UPLOAD_KEY_BASE64 -R elsell/OpenPianoTuner
+gh secret set ANDROID_UPLOAD_KEY_PASSWORD -R elsell/OpenPianoTuner   # it asks
+gh secret set GOOGLE_PLAY_SERVICE_ACCOUNT_JSON -R elsell/OpenPianoTuner < the-file-from-step-4.json
 ```
 
 ### 6. The first build

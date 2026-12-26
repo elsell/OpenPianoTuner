@@ -70,7 +70,7 @@ async function fill(page) {
 const sounds = { tune: 'Strike', check: 'Strike the check', octave: 'Strike the octave' };
 
 for (const colorScheme of ['light', 'dark']) {
-  const context = await browser.newContext({ colorScheme, deviceScaleFactor: 2, serviceWorkers: 'block' });
+  const context = await browser.newContext({ colorScheme, deviceScaleFactor: 2, serviceWorkers: 'allow' });
   const page = await context.newPage();
   const where = () => { const { width, height } = page.viewportSize(); return `${width}x${height} ${colorScheme} ${new URL(page.url()).hash}`; };
   await fill(page);
@@ -123,10 +123,10 @@ await page.getByLabel('Name').fill('Hall grand');
 await page.getByRole('spinbutton', { name: /A4/ }).fill('442');
 await page.getByRole('button', { name: 'Tuning methods' }).click();
 await page.goBack();
-await check('back did not return to Settings', page.evaluate(() => location.hash.endsWith('/settings')));
+await check(`back did not return to Settings but ${await page.evaluate(() => location.hash)}`, page.evaluate(() => location.hash.endsWith('/settings')));
 await page.keyboard.press('Escape');
 await page.waitForTimeout(200);
-await check('Escape did not close the sheet', page.evaluate(() => !document.querySelector('dialog[open]')));
+await check(`Escape did not close the sheet: ${await page.evaluate(() => location.hash)}`, page.evaluate(() => !document.querySelector('dialog[open]')));
 await page.setViewportSize({ width: 390, height: 844 });
 await page.waitForTimeout(300);
 for (const p of await page.evaluate(inspect)) problems.push(`after a new size: ${p}`);

@@ -30,6 +30,12 @@ jobs:
       - run: rustup target add wasm32-unknown-unknown
       - run: npm ci
       - run: npx playwright install chromium
+      - name: Use a letter shape like the one phones and computers have
+        run: |
+          sudo apt-get update -q; sudo apt-get install -qy fonts-inter imagemagick
+          mkdir -p ~/.config/fontconfig
+          echo '<fontconfig><alias binding="strong"><family>system-ui</family><prefer><family>Inter</family></prefer></alias><alias binding="strong"><family>sans-serif</family><prefer><family>Inter</family></prefer></alias></fontconfig>' > ~/.config/fontconfig/fonts.conf
+          fc-match system-ui
       - run: npm run build
       - run: npm run look -- "$RUNNER_TEMP/pictures"
       - name: Post the pictures

@@ -21,7 +21,7 @@ jobs:
         id: core
         with:
           path: apps/ios/build/core
-          key: ios-core-${{ hashFiles('core/**', 'apps/ios/build-core.sh', 'apps/web/src/generated/sample.json') }}
+          key: ios-core-${{ hashFiles('core/**', 'apps/ios/build-core.sh') }}
       - uses: actions/cache/restore@v4
         if: steps.core.outputs.cache-hit != 'true'
         with:

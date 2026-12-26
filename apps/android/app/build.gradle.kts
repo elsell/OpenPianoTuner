@@ -39,10 +39,6 @@ android {
     buildFeatures {
         compose = true
     }
-    // Samples for previews; no released app needs them.
-    androidResources {
-        ignoreAssetsPatterns.add("!sample.json")
-    }
     // Both written by build-core.sh.
     sourceSets.getByName("main") {
         jniLibs.directories.add("build/core/jniLibs")
