@@ -341,7 +341,7 @@ fun Tile(
         modifier.fillMaxWidth().clip(shape)
             .let { if (onClick != null) it.clickable(enabled, role = role, onClick = onClick).semantics { if (on) selected = true } else it }
             .heightIn(min = if (inset) 56.dp else Touch.least)
-            .padding(horizontal = if (inset) Space.L.dp else 0.dp, vertical = Space.S.dp),
+            .padding(horizontal = if (inset) Space.L.dp else 0.dp, vertical = if (inset) Space.S.dp else Space.Xs.dp),
         horizontalArrangement = Arrangement.spacedBy(Space.L.dp), verticalAlignment = Alignment.CenterVertically, content = content,
     )
 }

@@ -89,8 +89,8 @@ private fun RowView(node: ScreenNode.Row, modifier: Modifier) {
     CompositionLocalProvider(LocalPlace provides Place.Row) {
         // With very large text, words side by side would become columns a word wide; they go on to a second line instead.
         val crowded = LocalDensity.current.fontScale >= 1.3f && !LocalRoom.current.wide && node.children.any { it is ScreenNode.Text || it is ScreenNode.Stat }
-        // Beside a choice, words go under it where they don't fit, if the window has the height for that.
-        val loose = LocalRoom.current.roomy && node.children.any { it is ScreenNode.Choice }
+        // In the narrow columns of a split, words beside a choice go under it where they don't fit.
+        val loose = LocalRoom.current.sideBySide && node.children.any { it is ScreenNode.Choice }
         if (node.wrap.holds() || crowded || loose) {
             FlowRow(modifier.fillMaxWidth(), horizontalArrangement = gap, verticalArrangement = gap, itemVerticalAlignment = align) {
                 for (n in node.children) if (n.isVisible()) {

@@ -61,7 +61,7 @@ if [ "$kind" = phone ]; then
   tap Trace; tap Close
 
   turn 1
-  for s in tune sweep check; do tab $s light; shot $s-lying; done
+  for s in tune sweep check octave client; do tab $s light; shot $s-lying; done
   show testPiano light; shot testPiano-lying
   turn 0
 else
