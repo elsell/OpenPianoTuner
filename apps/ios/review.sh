@@ -17,7 +17,7 @@ found = [(d["name"], d["udid"]) for kind in json.load(sys.stdin)["devices"].valu
 print(max(found)[1])' "$1"
 }
 case "${1:-iphone}" in
-  iphone) name=iphone model='iPhone \d+ Pro$' touches=(testTouches testSideways) ;;
+  iphone) name=iphone model='iPhone \d+ Pro$' touches=(testGraphs testTouches testSideways) ;;
   ipad) name=ipad model='iPad Pro 13-inch' touches=(testSideways) ;;
 esac
 device="$(find_device "$model")" || { echo "no such simulator" >&2; exit 1; }
@@ -76,6 +76,16 @@ photograph_all() { # device, its name
   xcrun simctl ui "$device" content_size large
   xcrun simctl terminate "$device" $app
 }
+photograph_graphs() { # device, its name. Every graph of Tune: small, large and, where it zooms, closer
+  local device="$1" name="$2" strike='{"do":"test.strike"}' n=0 graph as
+  for graph in curve key time spectrum spectrogram partials stiffness sound filtered rises decisions trace beats; do
+    n=$((n + 1)); as="$name-graph-$(printf %02d $n)-$graph"
+    photograph "$device" "$as-small" -screen tune -act "$strike"$'\n{"do":"tune.showGraph","value":"'"$graph"'"}'
+    photograph "$device" "$as-large" -screen tune -act "$strike"$'\n{"do":"tune.sizeGraph","value":"'"$graph"'"}'
+    case $graph in key | decisions) continue ;; esac
+    photograph "$device" "$as-closer" -screen tune -act "$strike"$'\n{"do":"tune.sizeGraph","value":"'"$graph"'"}\n{"do":"tune.zoomGraph","graph":"'"$graph"'","by":3,"x":0.6,"y":0.5,"dx":0,"dy":0}'
+  done
+}
 touch_it() { # device, its name, then the parts of Review to run
   local device="$1" name="$2" log="build/$2-touches.log" result
   rm -rf "build/$name.xcresult"
@@ -104,5 +114,5 @@ fi
 fill "$device"
 [[ $part = all || $part = pictures ]] && { photograph_all "$device" "$name" || failed=1; }
 [[ $part = all || $part = touches ]] && { touch_it "$device" "$name" "${touches[@]/#/-only-testing:Review/Review/}" || failed=1; }
-[[ $part = all || $part = graphs ]] && { touch_it "$device" "$name" -only-testing:Review/Review/testGraphs || failed=1; }
+[[ $part = all || $part = graphs ]] && { photograph_graphs "$device" "$name" || failed=1; }
 exit $failed

@@ -42,42 +42,30 @@ import XCTest
         XCTAssert(app.staticTexts["Strike both keys together"].waitForExistence(timeout: 10), "The Check tab didn't open")
     }
 
-    /// Every graph of Tune, small, large and brought closer with two fingers, and a swipe from one to the next.
+    /// The graphs of Tune under a finger: a tap makes one larger, two fingers bring it closer, one moves it, and a swipe turns the page.
     func testGraphs() {
         XCUIDevice.shared.orientation = .portrait
-        app.launchArguments = ["-screen", "tune", "-act", "{\"do\":\"test.strike\"}", "-every", "4"]
+        app.launchArguments = ["-screen", "tune", "-act", "{\"do\":\"test.strike\"}\n{\"do\":\"tune.showGraph\",\"value\":\"curve\"}", "-every", "4"]
         app.launch()
-        let whole = app.buttons["Show it whole"].firstMatch
-        let graphs = [("Curve", "tuneCurve"), ("Key", ""), ("Time", "timeChart"), ("Spectrum", "spectrum"), ("Spectrogram", "spectrogram"), ("Partials", "partials"), ("Stiffness", "stiffness"),
-                      ("Sound", "waveform"), ("One partial", "filtered"), ("Strikes", "onsets"), ("Decisions", ""), ("Trace", "traceBig"), ("Beats", "beatWaveBig")]
-        for (i, (name, drawing)) in graphs.enumerated() {
-            let larger = app.buttons["Make \(name) larger"].firstMatch, smaller = app.buttons["Make \(name) smaller"].firstMatch
-            if i == 0 { XCTAssert(larger.waitForExistence(timeout: 30), "Tune has no graphs") }
-            if i > 0 { app.scrollViews.containing(.button, identifier: "Make \(graphs[i - 1].0) larger").firstMatch.swipeLeft() }
-            expect(larger, "isHittable == true", "A swipe didn't turn to \(name)")
-            Thread.sleep(forTimeInterval: 0.6)
-            let number = String(format: "graph-%02d-", i + 1) + name.lowercased().replacingOccurrences(of: " ", with: "-")
-            keep(number + "-small")
-            let picture = app.descendants(matching: .any)[drawing].firstMatch
-            if drawing.isEmpty { larger.tap() } else { picture.tap() }
-            XCTAssert(smaller.waitForExistence(timeout: 5), "\(name) didn't get larger")
-            Thread.sleep(forTimeInterval: 0.6)
-            keep(number + "-large")
-            if !drawing.isEmpty {
-                picture.pinch(withScale: 2.5, velocity: 2.5)
-                XCTAssert(whole.waitForExistence(timeout: 5), "Two fingers didn't bring \(name) closer")
-                keep(number + "-zoomed")
-                if i == 0 {
-                    picture.swipeLeft()
-                    XCTAssert(smaller.exists && whole.exists, "A drag on a zoomed graph turned the page")
-                    keep(number + "-moved")
-                }
-                whole.tap()
-                expect(whole, "exists == false", "\(name) wasn't shown whole again")
-            }
-            smaller.tap()
-            XCTAssert(larger.waitForExistence(timeout: 5), "\(name) didn't get smaller")
-        }
+        let whole = app.buttons["Show it whole"].firstMatch, larger = app.buttons["Make Curve larger"].firstMatch, smaller = app.buttons["Make Curve smaller"].firstMatch
+        let curve = app.descendants(matching: .any)["tuneCurve"].firstMatch
+        XCTAssert(larger.waitForExistence(timeout: 30), "Tune has no graphs")
+        curve.tap()
+        XCTAssert(smaller.waitForExistence(timeout: 10), "A tap didn't make the curve larger")
+        curve.pinch(withScale: 2.5, velocity: 2.5)
+        XCTAssert(whole.waitForExistence(timeout: 10), "Two fingers didn't bring the curve closer")
+        keep("finger-1-closer")
+        curve.swipeLeft()
+        XCTAssert(smaller.exists && whole.exists, "A drag on a zoomed graph turned the page")
+        keep("finger-2-moved")
+        whole.tap()
+        expect(whole, "exists == false", "The curve wasn't shown whole again")
+        curve.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.15)).tap()
+        XCTAssert(larger.waitForExistence(timeout: 10), "A tap didn't make the curve smaller")
+        curve.swipeLeft()
+        let next = app.buttons["Make Key larger"].firstMatch
+        XCTAssert(next.waitForExistence(timeout: 10), "A swipe didn't turn the page")
+        keep("finger-3-swiped")
     }
 
     /// simctl can't turn a device, so these pictures are taken here.

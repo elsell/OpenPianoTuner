@@ -15,16 +15,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix: { device: [iphone, ipad], part: [pictures, touches], include: [{ device: iphone, part: graphs }] }
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
+      - run: xcodebuild -version
       # The built core, for as long as nothing in it changes.
       - uses: actions/cache/restore@v4
         id: core
         with:
           path: apps/ios/build/core
-          key: ios-core-${{ hashFiles('core/**', 'apps/ios/build-core.sh') }}
+          key: ios27-core-${{ hashFiles('core/**', 'apps/ios/build-core.sh') }}
       - uses: actions/cache/restore@v4
         if: steps.core.outputs.cache-hit != 'true'
         with:
