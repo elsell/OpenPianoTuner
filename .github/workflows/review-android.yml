@@ -1,0 +1,23 @@
+name: Review Android
+on:
+  push:
+    branches: [work/android, main]
+    paths: [apps/android/**, core/**, design/**, .github/workflows/review-android.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: What there is to build with
+        run: |
+          g=https://dl.google.com/dl/android/maven2
+          for a in com/android/tools/build/gradle androidx/compose/compose-bom androidx/activity/activity-compose androidx/lifecycle/lifecycle-viewmodel-compose androidx/lifecycle/lifecycle-runtime-compose androidx/core/core-ktx androidx/compose/material3/material3 androidx/compose/material3/material3-adaptive-navigation-suite androidx/core/core-splashscreen androidx/compose/material3/adaptive/adaptive; do
+            echo "== $a"; curl -sS $g/$a/maven-metadata.xml | grep '<version>' | grep -viE 'alpha|beta|rc' | tail -2; curl -sS $g/$a/maven-metadata.xml | grep '<version>' | tail -1; done
+          curl -sS https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/maven-metadata.xml | grep '<version>' | grep -viE 'alpha|beta|rc|dev|M[0-9]' | tail -2
+          curl -sS https://repo1.maven.org/maven2/net/java/dev/jna/jna/maven-metadata.xml | tail -8
+          b=$(curl -sS $g/androidx/compose/compose-bom/maven-metadata.xml | sed -n 's:.*<release>\(.*\)</release>.*:\1:p'); echo "bom $b"; curl -sS $g/androidx/compose/compose-bom/$b/compose-bom-$b.pom | grep -A1 -E '>(material3|ui|foundation|material3-adaptive-navigation-suite|adaptive)<'
+          ls $ANDROID_HOME $ANDROID_HOME/platforms $ANDROID_HOME/build-tools $ANDROID_HOME/ndk; ls -la /dev/kvm; env | grep -iE 'android|java'; nproc; free -g
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --list 2>/dev/null | grep -E 'platforms;android-3[6-9]|system-images;android-3[4-9][^ ]*;(google_apis|default|aosp_atd|google_atd)[^ ]*;x86_64' | sort -u | head -40
