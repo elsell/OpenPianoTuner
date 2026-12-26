@@ -16,7 +16,7 @@ pub fn times(pen: &mut Pen, core: &Core) {
     let longest = t.now.keys.values().chain(before.into_iter().flat_map(|b| b.values())).map(|k| k.seconds).fold(30.0, f64::max).min(600.0);
     let p = Plot::over_keys(pen, 0.0, longest * 1.12);
     p.key_axis(pen);
-    p.value_axis(pen, &[10.0, 15.0, 30.0, 60.0, 120.0, 300.0], |v| if v >= 60.0 { format!("{} m", v / 60.0) } else { format!("{v} s") });
+    p.value_axis(pen, &[10.0, 15.0, 30.0, 60.0, 120.0, 300.0], |v| if v >= 60.0 { format!("{}:{:02}", v as u32 / 60, v as u32 % 60) } else { format!("{v} s") });
     if t.now.keys.is_empty() && before.is_none() {
         return p.nothing(pen, "The time each key takes shows up here as you tune");
     }

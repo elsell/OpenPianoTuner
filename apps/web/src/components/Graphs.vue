@@ -84,7 +84,7 @@ useRefit();
 .graph-names button[aria-current] { color: var(--accent); }
 @media (hover: hover) { .graph-names button:hover { color: var(--text); } }
 .graph-pages { --gap: var(--space-xl); display: grid; flex: 1 1 0; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); grid-auto-columns: calc((100% - (var(--columns) - 1) * var(--gap)) / var(--columns)); gap: var(--space-m) var(--gap); min-height: 0; overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
-.graph-page { min-width: 0; min-height: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.graph-page { position: relative; min-width: 0; min-height: 0; scroll-snap-align: start; scroll-snap-stop: always; }
 [data-tight] .graphs { min-height: calc(3.75 * var(--touch)); }
 [data-tight='2'] .graph-names button { min-height: calc(.65 * var(--touch)); }
 </style>

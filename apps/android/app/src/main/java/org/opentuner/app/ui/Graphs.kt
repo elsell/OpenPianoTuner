@@ -69,7 +69,7 @@ private data class Grid(val columns: Int, val rows: Int, val graphs: Int) {
     /** The least the pages have to move for graph `i` to be in view. */
     fun reach(i: Int, first: Int) = minOf(i / rows, maxOf(first, i / rows - columns + 1))
 }
-private val GAP = Space.XL.dp
+private val GAP = Space.Xl.dp
 
 /** The graphs of a screen: a row of names, and under it pages to swipe through, with as many graphs in view as the room takes. */
 @Composable
@@ -153,14 +153,14 @@ private fun GraphView(graph: ScreenNode.Graph, all: ScreenNode.Graphs, big: Bool
     val name = graph.name.words()
     val title = graph.title.words()
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.XS.dp), Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.Xs.dp), Alignment.CenterVertically) {
             // Where only one shows, the row of names says which.
             if (!alone) Words(title, TypeRole.Label, p.text, Modifier.semantics { heading() }, lines = 1)
             Words(graph.detail?.words().orEmpty(), TypeRole.Label, p.textMuted, Modifier.weight(1f), lines = 2)
             if (LocalZoomed.current) Tool(IconName.Whole, "Show it whole") { act(all.whole) }
             Tool(if (big) IconName.Smaller else IconName.Larger, "Make $title ${if (big) "smaller" else "larger"}") { act(all.size.with("value", name)) }
         }
-        Stack(Space.XS.dp, Modifier.weight(1f)) { Nodes(graph.children) }
+        Stack(Space.Xs.dp, Modifier.weight(1f)) { Nodes(graph.children) }
     }
 }
 

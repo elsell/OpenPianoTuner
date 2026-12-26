@@ -113,15 +113,14 @@ const looks = ['light', 'dark'].map(async colorScheme => {
   }
   for (const [width, height] of colorScheme === 'light' ? graphSizes : graphSizes.slice(0, 1)) {
     await page.setViewportSize({ width, height });
-    await go('#/tune/testPiano');
-    await page.getByRole('button', { name: 'Strike', exact: true }).click();
-    await go('#/tune');
-    await page.waitForTimeout(1500);
     for (const [i, name] of graphs.entries()) {
+      await go('#/tune/testPiano');
+      await page.getByRole('button', { name: 'Strike', exact: true }).click();
+      await go('#/tune');
       const as = `graph-${String(i + 1).padStart(2, '0')}-${name.toLowerCase().replaceAll(' ', '-')}`;
       const graph = page.locator('.graph-page:not([inert]) .graph').filter({ has: page.getByRole('heading', { name, exact: true }) });
       await page.locator('.graph-names').getByRole('button', { name, exact: true }).click();
-      await page.waitForTimeout(450);
+      await page.waitForTimeout(1200);
       await take(`${as}-small`);
       await page.getByRole('button', { name: `Make ${name} larger` }).click();
       await page.waitForTimeout(350);
