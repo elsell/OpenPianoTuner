@@ -5,6 +5,7 @@ struct AppView: View {
     @Environment(AppModel.self) private var model
     @Environment(LiveState.self) private var live
     @Environment(\.scenePhase) private var phase
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         ZStack {
@@ -12,18 +13,19 @@ struct AppView: View {
             if model.ready {
                 GeometryReader { window in
                     tabs
-                        .sheet(item: Binding { halfway ? nil : model.sheet } set: { if $0 == nil { model.dismiss() } }) { SheetView(root: $0) }
+                        .sheet(item: Binding { beside ? nil : model.sheet } set: { if $0 == nil { model.dismiss() } }) { screen in
+                            // Halfway up a phone, so the instrument behind stays in view and in use.
+                            let half = screen == model.halfSheet
+                            SheetView(root: screen)
+                                .presentationDetents(half ? [.medium, .large] : [.large])
+                                .presentationBackgroundInteraction(half ? .enabled(upThrough: .medium) : .automatic)
+                                .presentationContentInteraction(half ? .scrolls : .automatic)
+                        }
                         .environment(\.window, window.size)
                 }
-                // Beside the screen on an iPad, and halfway up it on a phone, so the instrument behind stays in view and in use.
-                .inspector(isPresented: Binding { halfway } set: { if !$0 { model.dismiss() } }) {
-                    if let screen = model.halfSheet {
-                        SheetView(root: screen)
-                            .inspectorColumnWidth(Measure.beside)
-                            .presentationDetents([.medium, .large])
-                            .presentationBackgroundInteraction(.enabled(upThrough: .medium))
-                            .presentationContentInteraction(.scrolls)
-                    }
+                // On an iPad there is room for it beside the screen.
+                .inspector(isPresented: Binding { beside } set: { if !$0 { model.dismiss() } }) {
+                    if let screen = model.halfSheet { SheetView(root: screen).inspectorColumnWidth(Measure.beside) }
                 }
             }
         }
@@ -44,8 +46,8 @@ struct AppView: View {
         // The instrument gets the iPad's whole width. The sidebar is a button away.
         .defaultAdaptableTabBarPlacement(.tabBar)
     }
-    /// The open sheet is a half sheet.
-    private var halfway: Bool { model.sheet != nil && model.sheet == model.halfSheet }
+    /// The open sheet is a half sheet, and the window is wide enough to show it beside the screen.
+    private var beside: Bool { sizeClass == .regular && model.sheet != nil && model.sheet == model.halfSheet }
 
     /// Set on the window, so that sheets and menus change with it.
     private func wear(_ theme: String) {

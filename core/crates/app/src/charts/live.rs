@@ -221,10 +221,10 @@ fn time_axis(pen: &mut Pen, p: &Plot, seconds: f64, step: usize) {
 pub fn trace(pen: &mut Pen, t: &mut Trace, now: f64) {
     t.forget(now);
     let seen = now - 1000.0 * Trace::SECONDS;
-    let reach = t.points.iter().chain(&t.dots).filter(|p| p.at >= seen).map(|p| p.cents.abs() + p.sigma).fold(0.0, f64::max);
+    let reach = t.points.iter().chain(&t.dots).filter(|p| p.at >= seen).map(|p| p.cents.abs() + p.sigma).reduce(f64::max);
     let dt = ((now - t.drawn_at) / 1000.0).clamp(0.0, 0.1);
     t.drawn_at = now;
-    if !t.points.is_empty() || !t.dots.is_empty() {
+    if let Some(reach) = reach {
         t.range = ease(t.range, range_for(reach), dt, SCALE);
     }
     let r = t.range;
