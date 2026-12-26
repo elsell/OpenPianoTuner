@@ -51,7 +51,7 @@ jobs:
         timeout-minutes: 22 # so that there is time left to post what it has
         run: apps/ios/review.sh
       - name: Post the pictures
-        if: ${{ !cancelled() }} && hashFiles('apps/ios/build/review/*.png') != ''
+        if: ${{ !cancelled() }} && hashFiles('apps/ios/build/review/*.png') != '' }}
         env: { GH_TOKEN: '${{ github.token }}' }
         run: tools/post-pictures.sh ios apps/ios/build/review
       - uses: actions/upload-artifact@v4
