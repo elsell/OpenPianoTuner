@@ -42,23 +42,22 @@ photograph() { # device, the picture's name, then what the app is started with
 tune=(-screen tune -act '{"do":"test.strike"}')
 check=(-screen check -act '{"do":"check.strike"}')
 octave=(-screen octave -act '{"do":"octave.strike"}')
-photograph_all() { # device, its name
-  local device="$1" name="$2" screen sample
-  xcrun simctl bootstatus "$device" -b > /dev/null
-  xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4
-  xcrun simctl install "$device" $products/Debug-iphonesimulator/OpenTuner.app || return 1
-  open_app "$device" -screen tune
+prepare() { # device
+  xcrun simctl bootstatus "$1" -b > /dev/null
+  xcrun simctl status_bar "$1" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4
+  xcrun simctl install "$1" $products/Debug-iphonesimulator/OpenTuner.app || return 1
+  open_app "$1" -screen tune
   sleep 3 # the first start after a boot is slow
-
-  # Before anything was heard, and from then on with a made-up piano that has been worked on.
-  if [ "$name" = iphone ]; then
-    for screen in tune sweep octave; do photograph "$device" "new-$screen" -screen $screen; done
-  fi
-  sample="$(xcrun simctl get_app_container "$device" $app data)/tmp/sample.json"
+}
+fill() { # device. From then on it has a made-up piano that has been worked on
+  local sample
+  sample="$(xcrun simctl get_app_container "$1" $app data)/tmp/sample.json"
   cp ../../review/sample-piano.json "$sample"
-  open_app "$device" -sample "$sample"
+  open_app "$1" -sample "$sample"
   sleep 2
-
+}
+photograph_all() { # device, its name
+  local device="$1" name="$2" screen
   photograph "$device" "$name-tune" "${tune[@]}"
   photograph "$device" "$name-check" "${check[@]}"
   photograph "$device" "$name-octave" "${octave[@]}"
@@ -79,6 +78,7 @@ photograph_all() { # device, its name
 }
 touch_it() { # device, its name, then the parts of Review to run
   local device="$1" name="$2" log="build/$2-touches.log" result
+  rm -rf "build/$name.xcresult"
   xcodebuild test-without-building -xctestrun "$(ls $products/*.xctestrun)" -destination "id=$device" "${@:3}" \
     -test-timeouts-enabled YES -maximum-test-execution-time-allowance 420 -resultBundlePath "build/$name.xcresult" > "$log" 2>&1
   result=$?
@@ -97,6 +97,11 @@ P
   return $result
 }
 part="${2:-all}" failed=0
+prepare "$device" || exit 1
+if [ "$name" = iphone ] && [ $part != touches ] && [ $part != graphs ]; then # before anything was heard
+  for screen in tune sweep octave; do photograph "$device" "new-$screen" -screen $screen; done
+fi
+fill "$device"
 [[ $part = all || $part = pictures ]] && { photograph_all "$device" "$name" || failed=1; }
 [[ $part = all || $part = touches ]] && { touch_it "$device" "$name" "${touches[@]/#/-only-testing:Review/Review/}" || failed=1; }
 [[ $part = all || $part = graphs ]] && { touch_it "$device" "$name" -only-testing:Review/Review/testGraphs || failed=1; }
