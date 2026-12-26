@@ -9,7 +9,7 @@ use std::f64::consts::{LN_2, PI};
 
 use opentuner_dsp::Key;
 
-use crate::curve::{CurveContext, CurveMethod, curve};
+use crate::curve::{Basis, CurveMethod};
 use crate::keyboard::{KeyboardModel, USUAL_BREAK};
 use crate::math::{PerKey, cents, equal, median, ratio};
 use crate::temperament::Temperament;
@@ -558,8 +558,9 @@ pub fn last_tuning(
     model: &KeyboardModel,
     lowest_plain: Option<Key>,
 ) -> Result<LastTuning, LastTuningError> {
-    let context = CurveContext::new(440.0, &[]);
-    let own_stretch = curve(CurveMethod::IntervalWeighted, model, &context).first_partial;
+    let own_stretch = Basis::new(model, &[])
+        .curve(CurveMethod::IntervalWeighted, Temperament::Equal, 440.0)
+        .first_partial;
     let plain = lowest_plain
         .or(model.lowest_plain)
         .map_or(USUAL_BREAK, Key::number);

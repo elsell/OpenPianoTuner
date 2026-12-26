@@ -39,7 +39,7 @@ impl Core {
         let file = json!({
             "format": "opentuner-piano", "version": 1, "app": self.device.app, "exported": self.now,
             "sound": "16-bit samples, low byte first, base64, from 10 ms before the strike; rate is in each strike's clip",
-            "piano": piano, "lockedStrings": locked, "settings": self.store.settings, "strikes": strikes, "times": times,
+            "piano": piano, "lockedCurve": locked, "settings": self.store.settings, "strikes": strikes, "times": times,
         });
         let name = file_name("piano", &piano.name, &self.local().stamp(self.now));
         self.effects.push(Effect::Share { name, kind: "application/json".into(), data: file.to_string().into_bytes() });

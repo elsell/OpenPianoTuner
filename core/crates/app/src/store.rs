@@ -6,7 +6,7 @@
 
 use crate::{Effect, Record};
 use opentuner_dsp::{Key, StrikeReading};
-use opentuner_tuning::{Partial, Reading, TopReading};
+use opentuner_tuning::{Partial, Plan, Reading, TopReading};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
@@ -56,7 +56,7 @@ pub struct Visit {
     pub after_from: f64,
 }
 
-/// A locked tuning curve. What it was worked out from is a record of its own, written once.
+/// A locked tuning curve. Its numbers are a record of their own, written once.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Lock {
@@ -66,15 +66,36 @@ pub struct Lock {
     pub keys: usize,
 }
 
-/// The strings as they were read when the curve was locked, so that nothing struck, moved or deleted later moves the targets.
+/// A curve as it was locked: the finished numbers, so that nothing struck, moved or deleted later moves the targets, and no later
+/// version of the app works them out differently. They are whole numbers, in the steps of the proven maths.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Kept {
-    pub strings: Vec<(u8, StringRecord)>,
-    pub string_fit: String,
-    pub keyboard_fit: String,
-    pub plain_low: Option<u8>,
+    /// Stiffness of each string.
+    pub stiffness: Vec<u64>,
+    /// Every method's targets, in the order of their list. One that couldn't be worked out is empty.
+    pub curves: Vec<Option<Vec<i64>>>,
+    /// The lowest plain string, given or found.
+    pub lowest_plain: Option<u8>,
     pub changed: f64,
+}
+impl Kept {
+    pub fn new(plan: &Plan, lowest_plain: Option<Key>) -> Kept {
+        Kept {
+            stiffness: plan.b.to_vec(),
+            curves: plan.curves.iter().map(|c| c.map(Vec::from)).collect(),
+            lowest_plain: lowest_plain.map(|k| k.number() as u8),
+            changed: 0.0,
+        }
+    }
+    /// The same numbers for the maths; None for a damaged record.
+    pub fn plan(&self) -> Option<Plan> {
+        let mut plan = Plan { b: self.stiffness.as_slice().try_into().ok()?, curves: Default::default() };
+        for (curve, saved) in plan.curves.iter_mut().zip(&self.curves) {
+            *curve = saved.as_ref().map(|c| c.as_slice().try_into()).transpose().ok()?;
+        }
+        Some(plan)
+    }
 }
 
 /// Which pass a strike belongs to.
@@ -333,6 +354,10 @@ impl Store {
             }
         }
         self.pianos.retain(|p| !p.visits.is_empty());
+        // a lock whose numbers are lost or damaged holds nothing, so the app says that it isn't locked
+        for p in &mut self.pianos {
+            p.lock = p.lock.take().filter(|l| self.locks.get(&l.id).is_some_and(|k| k.plan().is_some()));
+        }
         self.strikes.sort_by(|a, b| a.at.total_cmp(&b.at));
         self.revision += 1;
     }
@@ -544,7 +569,7 @@ impl Store {
     pub fn kept(&self, lock: &str) -> Option<&Kept> {
         self.locks.get(lock)
     }
-    /// Locks the open piano's curve on these strings.
+    /// Locks the open piano's curve on these numbers.
     pub fn lock(&mut self, kept: Kept, keys: usize) {
         let id = self.new_id();
         let kept = Kept { changed: self.now, ..kept };

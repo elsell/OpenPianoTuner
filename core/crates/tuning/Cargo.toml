@@ -8,6 +8,7 @@ publish = false
 
 [dependencies]
 opentuner-dsp = { path = "../dsp" }
+opentuner-find = { path = "../find" }
 opentuner-math = { path = "../math" }
 
 [lints.rust]

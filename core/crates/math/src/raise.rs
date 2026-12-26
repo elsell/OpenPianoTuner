@@ -4,7 +4,7 @@ use crate::tables::REYBURN_PCT;
 use crate::KEYS;
 
 /// Largest offset from target a reading may have: 1200 cents.
-const MAX_OFF: i64 = 5_153_960_755_200;
+pub const MAX_OFF: i64 = 5_153_960_755_200;
 
 /// Fills keys that were not measured: a straight line between the measured neighbours, the nearest one at the ends.
 /// None if nothing was measured or a reading is more than an octave out. Lean: `fill_spec`.
@@ -171,7 +171,7 @@ pub fn raise(rule: u8, d: &[i64; KEYS], mb: usize, cap_wound: i64, cap_plain: i6
     Some(o)
 }
 
-fn in_range(d: &[i64; KEYS]) -> bool {
+pub fn in_range(d: &[i64; KEYS]) -> bool {
     let mut i = 0;
     while i < KEYS {
         if d[i] > MAX_OFF || d[i] < -MAX_OFF {
@@ -182,7 +182,7 @@ fn in_range(d: &[i64; KEYS]) -> bool {
     true
 }
 
-/// Caps offsets worked out elsewhere, like the bridge model's, which is measured and not proven. Lean: `cap_all_spec`.
+/// Caps offsets worked out elsewhere. Lean: `cap_all_spec`.
 pub fn cap_all(v: &[i64; KEYS], mb: usize, cap_wound: i64, cap_plain: i64) -> Option<[i64; KEYS]> {
     if cap_wound < 0 || cap_plain < 0 || cap_wound > MAX_OFF || cap_plain > MAX_OFF {
         return None;
@@ -191,6 +191,47 @@ pub fn cap_all(v: &[i64; KEYS], mb: usize, cap_wound: i64, cap_plain: i64) -> Op
     let mut n = 0;
     while n < KEYS {
         o[n] = cap(v[n], limit(n, mb, cap_wound, cap_plain));
+        n += 1;
+    }
+    Some(o)
+}
+
+/// How the bridge gives at key n when key k is raised: 0 for a key that is done, unless it is n itself.
+fn give(r: &[u64; KEYS], done: &[bool; KEYS], n: usize, k: usize) -> u64 {
+    if k != n && done[k] { 0 } else { r[k] }
+}
+
+/// How much key n drops as the keys still to be tuned are raised: `r[k]` is its drop when key k goes up by 1, with 40 fractional bits.
+/// None if the drops add up to more than the raise itself, which no bridge can do.
+fn drop(r: &[u64; KEYS], d: &[i64; KEYS], done: &[bool; KEYS], n: usize) -> Option<i64> {
+    let mut s: i128 = 0;
+    let mut w: u64 = 0;
+    let mut k = 0;
+    while k < KEYS {
+        let q = give(r, done, n, k);
+        if q > 1_099_511_627_776 {
+            return None;
+        }
+        w += q;
+        s += (q as i128) * (d[k] as i128);
+        k += 1;
+    }
+    if w > 1_099_511_627_776 { None } else { Some((s / 1_099_511_627_776) as i64) }
+}
+
+/// The bridge model's pitch raise (after Hinrichsen & Wick). `r[n][k]` says how the bridge gives; it comes from the piano's geometry
+/// and is not proven. Keys in `done` are tuned already and no longer count. Lean: `bridge_spec`.
+pub fn bridge(r: &[[u64; KEYS]; KEYS], d: &[i64; KEYS], done: &[bool; KEYS], mb: usize, cap_wound: i64, cap_plain: i64) -> Option<[i64; KEYS]> {
+    if cap_wound < 0 || cap_plain < 0 || cap_wound > MAX_OFF || cap_plain > MAX_OFF || !in_range(d) {
+        return None;
+    }
+    let mut o = [0i64; KEYS];
+    let mut n = 0;
+    while n < KEYS {
+        match drop(&r[n], d, done, n) {
+            None => return None,
+            Some(v) => o[n] = cap(-v, limit(n, mb, cap_wound, cap_plain)),
+        }
         n += 1;
     }
     Some(o)

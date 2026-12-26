@@ -3,7 +3,7 @@
 //! The before pass stays on a key until its stiffness is known well enough, and gives up after three strikes.
 
 use crate::generated::{SweepState, Tone};
-use crate::store::{Pass, Strike, StringRecord};
+use crate::store::{Kept, Pass, Strike, StringRecord};
 use crate::{Core, wording};
 use opentuner_dsp::{KEY_COUNT, Stage};
 use std::collections::{BTreeMap, VecDeque};
@@ -374,8 +374,10 @@ impl Core {
         });
     }
     pub(crate) fn sweep_lock(&mut self) {
-        let kept = self.curves.keep(&self.store);
-        let keys = self.curves.live(&self.store).strings.len();
+        // finishes every method's curve, so that switching between them later moves nothing either
+        let a4 = self.store.settings.a4;
+        let live = self.curves.live(&self.store);
+        let (kept, keys) = (Kept::new(&live.basis.plan(a4), live.model.lowest_plain), live.strings.len());
         self.store.lock(kept, keys);
         self.targets_changed();
         self.sweep.say(format!("Curve locked on {}. Targets on Tune come from it now.", wording::count(keys, "key", "keys")), Tone::Good);

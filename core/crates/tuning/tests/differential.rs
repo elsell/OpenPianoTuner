@@ -1,4 +1,5 @@
-//! Compares the tuning methods with the JavaScript prototype they were ported from.
+//! Compares what isn't proven with the JavaScript prototype it was ported from: string fits, stiffness over the keyboard, partials,
+//! octaves and the last tuning. Curves, temperaments and pitch raises are in `golden.rs`.
 //!
 //! `tests/fixture.txt` holds the prototype's answers for made-up pianos, written by `tools/make_reference.mjs`. To compare many
 //! more, write a full set (see the script) and run `OPENTUNER_REFERENCE=/tmp/full.txt cargo test --release -- --nocapture`.
@@ -100,8 +101,6 @@ struct Piano {
     readings: Vec<Reading>,
     /// Models made so far, by string and keyboard fit.
     models: BTreeMap<(String, String), KeyboardModel>,
-    /// The last curve compared.
-    curve: Option<Curve>,
 }
 
 fn strike(p: &[&str]) -> Reading {
@@ -175,83 +174,6 @@ fn compare_model(report: &mut Report, piano: &mut Piano, p: &[&str]) {
     piano
         .models
         .insert((p[1].to_owned(), p[2].to_owned()), model);
-}
-
-fn compare_curve(report: &mut Report, piano: &mut Piano, p: &[&str]) {
-    let method = CurveMethod::from_id(p[2]).expect("a curve");
-    let place = format!("{} {} {}", piano.name, p[1], p[2]);
-    let model = &piano.models[&("robust".to_owned(), p[1].to_owned())];
-    let a4 = p[3].parse().expect("a pitch");
-    let got = curve(method, model, &CurveContext::new(a4, &piano.readings));
-    report.near("evening", &place, got.evened, numbers(p[4])[0], 1e-6);
-    let what = format!("curve {}, cents", method.id());
-    for (n, want) in numbers(p[5]).iter().enumerate() {
-        report.near(&what, &place, got.cents[n], *want, 1e-6);
-    }
-    piano.curve = Some(got);
-}
-
-fn compare_order(report: &mut Report, curve: &Curve, p: &[&str]) {
-    let order = Order::from_id(p[1]).expect("an order");
-    let steps = order.steps(some_key(numbers(p[2])[0]));
-    let want: Vec<&str> = p[3].split(',').collect();
-    report.same("steps", p[1], steps.len(), want.len());
-    for (i, (step, want)) in steps.iter().zip(want).enumerate() {
-        let place = format!("{} step {}", p[1], i + 1);
-        let fields: Vec<&str> = want.split_whitespace().collect();
-        // the prototype tunes D4 to E4 here from keys that aren't tuned yet; the proven order has them from others
-        if fields[0].parse() != Ok(step.key.number()) {
-            report.same("order that differs", &place, order, Order::Thirds);
-        }
-        report.same(
-            "checks",
-            &place,
-            step.checks.len(),
-            fields[1].parse().expect("a count"),
-        );
-        let want: Vec<f64> = fields[2..].iter().filter_map(|v| v.parse().ok()).collect();
-        let mut got = Vec::new();
-        for check in &step.checks {
-            match check.window {
-                Some((slower, faster)) => got.extend([slower, check.interval, faster]),
-                None => got.push(check.interval),
-            }
-        }
-        for (pair, want) in got.iter().zip(want.chunks(5)) {
-            let (a, b) = pair.partials;
-            let ours =
-                [pair.lower.number(), pair.upper.number(), a as i32, b as i32].map(f64::from);
-            report.same("interval", &place, &ours[..], &want[..4]);
-            report.near("beats a second", &place, curve.beats(*pair), want[4], 1e-6);
-        }
-    }
-}
-
-fn compare_raise(report: &mut Report, p: &[&str]) {
-    let rule = RaiseRule::from_id(p[1]).expect("a rule");
-    let place = format!("raise {} {}", p[1], p[2]);
-    let settings: Vec<&str> = p[2].split(' ').collect();
-    let offsets: Vec<Option<f64>> = p[3].split(' ').map(|v| v.parse().ok()).collect();
-    let flags = |text: &str| -> PerKey<bool> {
-        let flags: Vec<bool> = text.chars().map(|c| c == '1').collect();
-        flags.try_into().expect("88 flags")
-    };
-    let options = RaiseOptions {
-        lowest_plain: some_key(numbers(settings[0])[0]),
-        piano: if settings[1] == "upright" {
-            PianoKind::Upright
-        } else {
-            PianoKind::Grand
-        },
-        cap: RaiseCap::from_id(settings[2]).expect("a cap"),
-        tuned: flags(p[4]),
-    };
-    let plan = raise(rule, &offsets.try_into().expect("88 offsets"), &options).expect("a plan");
-    report.near("raise, median", &place, plan.median, numbers(p[5])[0], 1e-6);
-    report.same("capped", &place, plan.capped, flags(p[6]));
-    for (got, want) in plan.over.iter().zip(numbers(p[7])) {
-        report.near("raise, cents past the target", &place, *got, want, 1e-6);
-    }
 }
 
 fn compare_partials(report: &mut Report, p: &[&str]) {
@@ -421,6 +343,9 @@ fn past_id(t: PastTemperament) -> &'static str {
     }
 }
 
+/// The proven stretch curve it goes by has its weights rounded to three-millionths, which moves these answers a little.
+const NEAR: f64 = 1e-5;
+
 fn compare_past(report: &mut Report, at: usize, p: &[&str]) {
     let place = format!("last tuning, line {at}");
     let sweep: Vec<SweptKey> = numbers(p[1])
@@ -447,7 +372,7 @@ fn compare_past(report: &mut Report, at: usize, p: &[&str]) {
         got.air_sigma,
     ];
     for (got, want) in numbers_got.iter().zip(numbers(p[2])) {
-        report.near("last tuning, numbers", &place, *got, want, 1e-6);
+        report.near("last tuning, numbers", &place, *got, want, NEAR);
     }
     let family = |f: Option<TemperamentFamily>| f.map_or("-", TemperamentFamily::id);
     let ruled_out: Vec<&str> = got.ruled_out.iter().map(|f| f.id()).collect();
@@ -477,7 +402,7 @@ fn compare_past(report: &mut Report, at: usize, p: &[&str]) {
     report.same("what it says", &place, says.as_str(), p[3]);
     let families = got.families.iter().map(|f| f.1).chain([got.none_of_these]);
     for (got, want) in families.zip(numbers(p[4])) {
-        report.near("last tuning, probabilities", &place, got, want, 1e-6);
+        report.near("last tuning, probabilities", &place, got, want, NEAR);
     }
     let best: Vec<&str> = p[5].split(' ').collect();
     for (got, want) in got.temperaments.iter().zip(best.chunks(2)) {
@@ -486,7 +411,7 @@ fn compare_past(report: &mut Report, at: usize, p: &[&str]) {
         if chance > 1e-9 {
             report.same("temperament", &place, past_id(got.0), want[0]);
         }
-        report.near("last tuning, probabilities", &place, got.1, chance, 1e-6);
+        report.near("last tuning, probabilities", &place, got.1, chance, NEAR);
     }
     let moved = numbers(p[6]);
     report.same(
@@ -502,8 +427,8 @@ fn compare_past(report: &mut Report, at: usize, p: &[&str]) {
             f64::from(got.key.number()),
             want[0],
         );
-        report.near("how far, cents", &place, got.cents, want[1], 1e-6);
-        report.near("how sure", &place, got.score, want[2], 1e-6);
+        report.near("how far, cents", &place, got.cents, want[1], NEAR);
+        report.near("how sure", &place, got.score, want[2], NEAR);
     }
 }
 
@@ -541,20 +466,6 @@ fn agrees_with_the_prototype() {
                     );
                 }
             }
-            "curve" => compare_curve(&mut report, &mut piano, &p),
-            "temper" => {
-                let temperament = Temperament::from_id(p[1]).expect("a temperament");
-                let curve = piano
-                    .curve
-                    .as_ref()
-                    .expect("a curve")
-                    .with_temperament(temperament);
-                for (got, want) in curve.cents.iter().zip(numbers(p[2])) {
-                    report.near("temperaments, cents", p[1], *got, want, 1e-6);
-                }
-            }
-            "order" => compare_order(&mut report, piano.curve.as_ref().expect("a curve"), &p),
-            "raise" => compare_raise(&mut report, &p),
             "partials" => compare_partials(&mut report, &p),
             "octave" => compare_octave(&mut report, &p),
             "past" => compare_past(&mut report, i + 1, &p),
