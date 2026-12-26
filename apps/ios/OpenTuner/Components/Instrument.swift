@@ -22,6 +22,8 @@ struct StatusView: View {
             .minimumScaleFactor(0.6)
             Spacer(minLength: 0)
         }
+        // As tall as the button that may stand beside it, so that nothing below moves when that comes and goes.
+        .frame(minHeight: Touch.least)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.updatesFrequently)
