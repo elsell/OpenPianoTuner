@@ -30,6 +30,10 @@ pub fn cents_long(value: f64) -> String {
 pub fn give_or_take(sigma: f64) -> String {
     if sigma < 0.095 { format!("± {sigma:.2} cents") } else { format!("± {sigma:.1} cents") }
 }
+/// `4 cents apart`: how far the strings of a key are from each other.
+pub fn strings_apart(cents: f64) -> String {
+    format!("{cents:.0} cents apart")
+}
 /// `1.4/s`.
 pub fn beats(rate: f64) -> String {
     format!("{rate:.1}/s")

@@ -200,7 +200,7 @@ impl Curves {
     /// In tune, close or off, counting a wide unison as not in tune.
     pub fn strike_tone(&self, s: &Strike) -> Tone {
         match tone(self.off(s)) {
-            Tone::Good if s.beat_depth >= 2.0 => Tone::Near,
+            Tone::Good if s.beat_depth >= 2.0 || s.apart > 0.0 => Tone::Near,
             t => t,
         }
     }

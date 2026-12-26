@@ -4,6 +4,7 @@
 //! step record by record. What a strike measured never changes once its last look is done: a strike can only be filed under
 //! another visit or deleted, and a deleted one leaves its key behind marked as deleted.
 
+use crate::session::Unison;
 use crate::{Effect, Record};
 use opentuner_dsp::{Key, StrikeReading};
 use opentuner_tuning::{Partial, Plan, Reading, TopReading};
@@ -173,6 +174,8 @@ pub struct Strike {
     pub beat_rate: f64,
     pub beat_seconds: f64,
     pub beat_share: f64,
+    /// Cents between its strings where they were heard at different pitches, else 0.
+    pub apart: f64,
     pub string: Option<StringRecord>,
     pub clip: Option<ClipInfo>,
     pub changed: f64,
@@ -182,7 +185,7 @@ pub struct Strike {
 }
 impl Strike {
     pub fn is_clean(&self) -> bool {
-        self.beat_depth < 1.5
+        self.beat_depth < 1.5 && self.apart == 0.0
     }
     /// How far the key is from being done: its offset plus a share of the beating.
     pub fn score(&self) -> f64 {
@@ -199,6 +202,7 @@ impl Strike {
         self.beat_rate = r.unison.rate;
         self.beat_seconds = r.unison.seconds;
         self.beat_share = r.unison.share;
+        self.apart = Unison::heard_apart(r);
     }
 }
 

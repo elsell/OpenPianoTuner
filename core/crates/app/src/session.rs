@@ -59,11 +59,17 @@ pub struct Unison {
     pub state: Steadiness,
     /// Beats a second, 0 when they are too slow to time.
     pub rate: f64,
+    /// Cents between the strings, 0 when they weren't heard one by one.
+    pub apart: f64,
 }
 impl Unison {
     /// Beat depth in dB below which a strike speaks for a clean unison and above which for a beating one.
     const CLEAN: f64 = 2.5;
     const BEATING: f64 = 4.0;
+    /// Keys up to this one have a single string on nearly every piano.
+    const SINGLE: i32 = 8;
+    /// Share of the partials that must hear two pitches.
+    const SHARE: f64 = 0.5;
     /// Strikes within this many cents of each other are the same unison, not one that was moved.
     const SAME: f64 = 0.5;
 
@@ -73,13 +79,10 @@ impl Unison {
         let before = before.filter(|b| b.key == n && (r.cents - b.cents).abs() <= Unison::SAME);
         // a short ring counts for less, and under 0.7 s for nothing
         let weight = ((u.seconds - 0.7) / 1.3).clamp(0.0, 1.0);
-        let says = if u.depth >= Unison::BEATING {
-            (1.0 + (u.depth - Unison::BEATING) / 3.0).min(2.0)
-        } else if u.depth <= Unison::CLEAN {
-            -(1.0 + (Unison::CLEAN - u.depth)).min(2.0)
-        } else {
-            0.0
-        };
+        // two pitches heard side by side say it outright, and the next strike without them takes it back at once
+        let apart = Unison::heard_apart(r);
+        let before = before.filter(|b| (b.apart > 0.0) == (apart > 0.0));
+        let (weight, says) = if apart > 0.0 { (1.0, 2.0) } else { (weight, Unison::by_depth(u.depth)) };
         let evidence = before.map_or(0.0, |b| 0.5 * b.evidence) + weight * says;
         let state = if evidence >= 1.0 {
             Steadiness::Beating
@@ -96,12 +99,28 @@ impl Unison {
             Steadiness::Beating => old,
             _ => 0.0,
         };
-        Unison { key: n, cents: r.cents, evidence, state, rate }
+        Unison { key: n, cents: r.cents, evidence, state, rate, apart }
+    }
+    /// What the depth of the beating says by itself.
+    fn by_depth(depth: f64) -> f64 {
+        if depth >= Unison::BEATING {
+            (1.0 + (depth - Unison::BEATING) / 3.0).min(2.0)
+        } else if depth <= Unison::CLEAN {
+            -(1.0 + (Unison::CLEAN - depth)).min(2.0)
+        } else {
+            0.0
+        }
+    }
+    /// Cents between the strings of a strike that shows them at different pitches, else 0. The lowest keys have one string.
+    pub fn heard_apart(r: &StrikeReading) -> f64 {
+        let s = &r.strings;
+        if r.key.number() > Unison::SINGLE && s.share >= Unison::SHARE { s.apart } else { 0.0 }
     }
     pub fn words(&self) -> String {
         match self.state {
             Steadiness::Unsure => "listening".into(),
             Steadiness::Clean => "clean".into(),
+            Steadiness::Beating if self.apart > 0.0 => wording::strings_apart(self.apart),
             Steadiness::Beating if self.rate > 0.0 => format!("beating {}", wording::beats(self.rate)),
             Steadiness::Beating => "beating slowly".into(),
         }
@@ -111,6 +130,8 @@ impl Unison {
 pub fn unison_words(s: &Strike) -> String {
     if s.is_clean() {
         "clean".into()
+    } else if s.apart > 0.0 {
+        wording::strings_apart(s.apart)
     } else if s.beat_rate > 0.0 {
         format!("beating {}", wording::beats(s.beat_rate))
     } else {
