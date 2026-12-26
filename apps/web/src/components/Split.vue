@@ -20,8 +20,8 @@ const share = () => read(props.node.share ?? defaults.split.share);
 .part { display: contents; }
 [data-tight] .split, [data-tight] .part { gap: var(--space-s); }
 @media (min-width: 700px), (orientation: landscape) and (max-height: 499px) {
-  .split { display: grid; grid-template-columns: minmax(0, calc(var(--first) * 1fr)) minmax(0, calc(var(--second) * 1fr)); }
-  .split { grid-template-rows: minmax(0, 1fr); }
-  .part { display: flex; flex-direction: column; gap: var(--space-m); min-width: 0; min-height: 0; }
+  .split { flex-direction: row; }
+  .part { display: flex; flex: var(--first) 1 0px; flex-direction: column; gap: var(--space-m); min-width: 0; min-height: 0; }
+  .part:last-child { flex-grow: var(--second); }
 }
 </style>

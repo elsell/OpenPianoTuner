@@ -130,11 +130,11 @@ impl Core {
             .collect();
         s.off_by = self.check.off_by;
         s.off_by_shown = wording::cents_long(self.check.off_by);
-        (s.heard, s.sure, s.heard_tone) = ("–".into(), "–".into(), Tone::Muted);
+        (s.heard, s.sure, s.heard_tone) = ("".into(), "".into(), Tone::Muted);
         let Some(c) = self.current_check() else {
             s.interval = String::new();
             s.title = "No interval below this key".into();
-            s.expected = "–".into();
+            s.expected = "".into();
             s.verdict = "Pick a higher key: these checks need another key below it.".into();
             s.verdict_tone = Tone::Secondary;
             return;

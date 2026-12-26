@@ -10,7 +10,7 @@
 //! | 3 | outlined rectangle | colour, alpha, width, x, y, w, h, corner radius |
 //! | 4 | filled circle | colour, alpha, x, y, radius |
 //! | 5 | outlined circle | colour, alpha, width, x, y, radius |
-//! | 6 | words | colour, alpha, role, size, x, y, across (0 left, 0.5 middle, 1 right), down (0 top, 0.5 middle, 1 bottom), word |
+//! | 6 | words | colour, alpha, role, size, x, y, across (0 left, 0.5 middle, 1 right), down (0 top, 0.5 middle, 1 bottom), word. Top and middle go by the height of a capital; bottom keeps a quarter of the size free under the line for tails |
 //! | 7 | filled shape | colour, alpha, n, then n x, y |
 //! | 8 | heat map | x, y, w, h, columns, rows, then columns x rows heats 0 to 1, column by column from the bottom; 0 is surfaceSunken, 0.5 accent, 1 text, blended between |
 

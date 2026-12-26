@@ -588,14 +588,14 @@ impl Core {
         s.progress = (s.progress * 60.0).round() / 60.0;
         s.strong = matches!(t.shown.look, Look::First | Look::Whole | Look::Follow);
         let shown = &t.shown;
-        (s.letter, s.accidental, s.octave) = shown.key.map_or(("–".into(), String::new(), String::new()), wording::name_parts);
+        (s.letter, s.accidental, s.octave) = shown.key.map_or(("".into(), String::new(), String::new()), wording::name_parts);
         s.note_tone = match shown.look {
             Look::Nothing | Look::Live => Tone::Muted,
             Look::Unsure => Tone::Accent,
             Look::First | Look::Whole | Look::Follow => Tone::Plain,
         };
         let off = shown.key.zip(shown.cents).map(|(n, c)| c - self.aim(n));
-        s.cents = off.map_or("–".into(), wording::cents);
+        s.cents = off.map_or("".into(), wording::cents);
         s.cents_tone = match (off, shown.look) {
             (None, _) | (_, Look::Nothing | Look::Live) => Tone::Muted,
             (_, Look::Unsure) => Tone::Accent,
@@ -629,19 +629,19 @@ impl Core {
         let set = &self.store.settings;
         let shown = &t.shown;
         let unison = t.unison.filter(|u| Some(u.key) == shown.key);
-        s.unison = unison.map_or("–".into(), |u| u.words());
+        s.unison = unison.map_or("".into(), |u| u.words());
         s.unison_tone = match unison.map(|u| u.state) {
             Some(Steadiness::Clean) => Tone::Good,
             Some(Steadiness::Beating) => Tone::Near,
             _ => Tone::Muted,
         };
-        s.sure = if shown.reading.is_some() { format!("{:.3}", shown.sure) } else { "–".into() };
-        s.partial = shown.reading.as_ref().map_or("–".into(), |r| format!("{}, {:.1} Hz", ordinal(r.partial), r.partial_frequency));
-        s.target = shown.key.map_or("–".into(), |n| match self.curves.drawn()[usize::from(n) - 1] + self.aim(n) {
+        s.sure = if shown.reading.is_some() { format!("{:.3}", shown.sure) } else { "".into() };
+        s.partial = shown.reading.as_ref().map_or("".into(), |r| format!("{}, {:.1} Hz", ordinal(r.partial), r.partial_frequency));
+        s.target = shown.key.map_or("".into(), |n| match self.curves.drawn()[usize::from(n) - 1] + self.aim(n) {
             c if c.abs() < 0.05 => "equal".into(),
             c => format!("{} from equal", wording::cents(c)),
         });
-        s.ring = shown.reading.as_ref().map_or("–".into(), |r| wording::seconds(r.unison.seconds));
+        s.ring = shown.reading.as_ref().map_or("".into(), |r| wording::seconds(r.unison.seconds));
         s.wave = set.wave.clone();
         (s.is_beats, s.is_trace) = (set.wave == "beat", set.wave != "beat");
         s.wave_title = match shown.key {

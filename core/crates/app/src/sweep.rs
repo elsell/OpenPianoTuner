@@ -392,7 +392,7 @@ impl Core {
         let done = w.done();
         s.count = format!("{done} of 88");
         s.time = wording::clock(w.time(self.now));
-        s.per_key = if done > 0 { format!("{:.1}", w.attempts as f64 / done as f64) } else { "–".into() };
+        s.per_key = if done > 0 { format!("{:.1}", w.attempts as f64 / done as f64) } else { "".into() };
         s.key = wording::name(w.key);
         let here = w.keys.get(&w.key);
         let struck = here.map_or(0, |k| k.strikes.len() - k.old);
@@ -406,12 +406,12 @@ impl Core {
         };
         let most = if w.pass == Pass::After || w.key > LAST_RICH_KEY { 1 } else { MOST_STRIKES };
         s.tries = format!("{} of {most}", struck.min(most));
-        s.partials = w.last.as_ref().map_or("–".into(), |l| l.1.as_ref().map_or(0, |b| b.used).to_string());
-        s.stiffness = w.last.as_ref().and_then(|l| w.keys.get(&l.0)?.together()).map_or("–".into(), |(ln, sigma)| {
+        s.partials = w.last.as_ref().map_or("".into(), |l| l.1.as_ref().map_or(0, |b| b.used).to_string());
+        s.stiffness = w.last.as_ref().and_then(|l| w.keys.get(&l.0)?.together()).map_or("".into(), |(ln, sigma)| {
             let cents = stiffness_cents(ln.exp());
             format!("{cents:.2} ± {:.2} cents", (cents * sigma).max(0.01))
         });
-        s.fit = w.last.as_ref().map_or("–".into(), |l| {
+        s.fit = w.last.as_ref().map_or("".into(), |l| {
             let quality = w.keys.get(&l.0).map_or(Quality::Waiting, |k| k.quality);
             let word = match quality {
                 Quality::Good => "good",

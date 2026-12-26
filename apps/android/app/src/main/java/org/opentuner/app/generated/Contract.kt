@@ -1091,7 +1091,7 @@ sealed interface ScreenNode {
         val align: TextAlign,
     ) : ScreenNode
 
-    /** A small label over a value. */
+    /** A small label over a value. An empty value is drawn as a light, muted dash: nothing read yet. */
     data class Stat(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val label: Bind<String>,
@@ -1216,7 +1216,7 @@ sealed interface ScreenNode {
         val strong: StateKey,
     ) : ScreenNode
 
-    /** The big note and how many cents it is off. */
+    /** The big note and how many cents it is off. An empty letter or cents is drawn as a light, muted dash: nothing read yet. */
     data class Reading(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val letter: StateKey,

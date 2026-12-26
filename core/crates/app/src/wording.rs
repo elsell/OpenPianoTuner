@@ -10,7 +10,7 @@ pub fn signed(value: f64, places: usize) -> String {
     let unit = 0.5 * 10f64.powi(-(places as i32));
     let size = format!("{:.places$}", value.abs());
     if !value.is_finite() {
-        "–".into()
+        "".into()
     } else if value.abs() < unit {
         size
     } else if value > 0.0 {
@@ -100,7 +100,7 @@ pub fn capital(text: &str) -> String {
 
 /// The name of a key, 1 to 88.
 pub fn name(key: u8) -> String {
-    Key::new(i32::from(key)).map_or("–".into(), Key::name)
+    Key::new(i32::from(key)).map_or("".into(), Key::name)
 }
 /// Letter, accidental and octave of a key.
 pub fn name_parts(key: u8) -> (String, String, String) {

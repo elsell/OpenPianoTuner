@@ -247,7 +247,7 @@ export type PanelNode = Base & { type: 'panel'; title?: Bind | string; detail?: 
 export type SectionNode = Base & { type: 'section'; title?: Bind | string; footer?: Bind | string; children: ScreenNode[] };
 /** Words. */
 export type TextNode = Base & { type: 'text'; text: Bind | string; style?: TextStyle; tone?: Bind | Tone; align?: TextAlign };
-/** A small label over a value. */
+/** A small label over a value. An empty value is drawn as a light, muted dash: nothing read yet. */
 export type StatNode = Base & { type: 'stat'; label: Bind | string; value: Bind | string; detail?: Bind | string; tone?: Bind | Tone };
 /** A short word that marks a state. */
 export type BadgeNode = Base & { type: 'badge'; text: Bind | string; tone?: Bind | Tone };
@@ -273,7 +273,7 @@ export type LinkNode = Base & { type: 'link'; title: Bind | string; detail?: Bin
 export type ListNode = Base & { type: 'list'; items: Bind; action?: ActionCall; empty?: Bind | string };
 /** What the tuner is doing now, with a ring that fills while it measures. */
 export type StatusNode = Base & { type: 'status'; word: Bind; detail: Bind; tone: Bind; progress: Bind; strong: Bind };
-/** The big note and how many cents it is off. */
+/** The big note and how many cents it is off. An empty letter or cents is drawn as a light, muted dash: nothing read yet. */
 export type ReadingNode = Base & { type: 'reading'; letter: Bind; accidental: Bind; octave: Bind; noteTone: Bind; cents: Bind; centsTone: Bind; detail: Bind };
 /** A picture the core draws, line by line, so it is the same picture in every app. */
 export type DrawingNode = Base & { type: 'drawing'; name: DrawingName; label: Bind | string; height?: DrawingHeight; action?: ActionCall };

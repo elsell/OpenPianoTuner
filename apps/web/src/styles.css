@@ -20,5 +20,7 @@ button:disabled { cursor: default; }
 /* Words with quieter words under them. */
 .words { display: grid; flex: 1; min-width: 0; }
 .words .type-detail { color: var(--text-secondary); }
+/* Nothing read yet. */
+.nothing { color: var(--text-muted); font-weight: 300; opacity: .6; }
 /* For screen readers and the keyboard only. */
 .unseen { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; appearance: none; }

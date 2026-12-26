@@ -11,5 +11,5 @@ useRefit();
 </script>
 
 <template>
-  <component :is="is" v-if="visible(node)" :node="node" :class="{ grow: node.grow }" :style="node.grow ? { '--grow': node.grow } : undefined" />
+  <component :is="is" v-if="visible(node)" :node="node" :class="{ grow: node.grow }" :data-yields="node.yields" :style="node.grow ? { '--grow': node.grow } : undefined" />
 </template>

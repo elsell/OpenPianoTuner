@@ -10,11 +10,11 @@ const cents = computed(() => read<string>(props.node.cents));
 <template>
   <div class="reading" :class="{ long: cents.length > 5 }">
     <p class="note type-note" :class="`tone-${read<Tone>(node.noteTone)}`">
-      <span class="letter">{{ read<string>(node.letter) }}</span>
+      <span class="letter" :class="{ nothing: !read(node.letter) }">{{ read<string>(node.letter) || "–" }}</span>
       <span class="marks"><span>{{ read<string>(node.accidental) }}</span><span>{{ read<string>(node.octave) }}</span></span>
     </p>
     <div class="off">
-      <p class="cents type-reading" :class="`tone-${read<Tone>(node.centsTone)}`"><span>{{ cents }}</span></p>
+      <p class="cents type-reading" :class="`tone-${read<Tone>(node.centsTone)}`"><span :class="{ nothing: !cents }">{{ cents || "–" }}</span></p>
       <p class="type-detail">{{ read<string>(node.detail) }}</p>
     </div>
   </div>

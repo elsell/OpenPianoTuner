@@ -17,7 +17,7 @@ defineProps<{ node: LinkNode }>();
 
 <style>
 .link { width: 100%; text-align: start; outline-offset: -3px; }
-.link .name { flex: 1; }
+.link.field > .name { flex: 1; max-width: none; }
 .link .icon, .link .aside { color: var(--text-muted); }
 @media (hover: hover) { .link:hover { background: color-mix(in srgb, var(--text) 4%, transparent); } }
 </style>

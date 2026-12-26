@@ -50,22 +50,50 @@ const inspect = () => {
 };
 
 const browser = await chromium.launch();
-for (const [width, height] of sizes) {
-  for (const colorScheme of ['light', 'dark']) {
-    const context = await browser.newContext({ viewport: { width, height }, colorScheme, deviceScaleFactor: 2, serviceWorkers: 'block' });
-    const page = await context.newPage();
-    const where = () => `${width}x${height} ${colorScheme} ${new URL(page.url()).hash}`;
-    page.on('console', m => ['error', 'warning'].includes(m.type()) && problems.push(`${where()}: ${m.text()}`));
-    page.on('pageerror', e => problems.push(`${where()}: ${e.message}`));
-    await page.goto(home);
+const sample = readFileSync(new URL('../../../review/sample-piano.json', import.meta.url), 'utf8');
+/** A made-up piano, already swept and partly tuned, put where the app keeps its records before it starts. */
+async function fill(page) {
+  await page.goto(`${home}nothing-here`);
+  await page.evaluate(records => new Promise((ok, no) => {
+    const r = indexedDB.open('opentuner', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('records', { keyPath: 'key' });
+    r.onerror = () => no(r.error);
+    r.onsuccess = () => {
+      const t = r.result.transaction('records', 'readwrite');
+      for (const { key, text } of JSON.parse(records)) t.objectStore('records').put({ key, text, blob: new Uint8Array() });
+      t.oncomplete = () => { r.result.close(); ok(); };
+    };
+  }), sample);
+}
+/** The test piano plays through the same path as the microphone. */
+const sounds = { tune: 'Strike', check: 'Strike the check', octave: 'Strike the octave' };
+
+for (const colorScheme of ['light', 'dark']) {
+  const context = await browser.newContext({ colorScheme, deviceScaleFactor: 2, serviceWorkers: 'block' });
+  const page = await context.newPage();
+  const where = () => { const { width, height } = page.viewportSize(); return `${width}x${height} ${colorScheme} ${new URL(page.url()).hash}`; };
+  await fill(page);
+  page.on('console', m => ['error', 'warning'].includes(m.type()) && problems.push(`${where()}: ${m.text()}`));
+  page.on('pageerror', e => problems.push(`${where()}: ${e.message}`));
+  await page.goto(home);
+  const go = hash => page.evaluate(h => { location.hash = h; }, hash);
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
     for (const [name, hash] of [...tabs.map(t => [t, `#/${t}`]), ...sheets.map(s => [`sheet-${s}`, `#/tune/${s}`])]) {
-      await page.evaluate(h => { location.hash = h; }, hash);
-      await page.waitForTimeout(500);
+      if (sounds[name]) {
+        await go(`${hash}/testPiano`);
+        await page.getByRole('button', { name: sounds[name], exact: true }).click();
+        await go(hash);
+        await page.waitForTimeout(2200);
+      } else {
+        await go(hash);
+        await page.waitForTimeout(400);
+      }
       for (const p of await page.evaluate(inspect)) problems.push(`${where()}: ${p}`);
       await page.screenshot({ path: join(out, `${name}-${width}x${height}-${colorScheme}.png`) });
     }
-    await context.close();
   }
+  await context.close();
 }
 
 // Use it: tabs, a choice, sheets, typing, a new window size, and then a start with no network.
@@ -75,6 +103,13 @@ page.on('console', m => ['error', 'warning'].includes(m.type()) && problems.push
 page.on('pageerror', e => problems.push(`using it: ${e.message}`));
 const check = async (what, truth) => { if (!(await truth)) problems.push(`using it: ${what}`); };
 await page.goto(home);
+await page.setViewportSize({ width: 390, height: 844 });
+for (const t of tabs) {
+  await page.evaluate(h => { location.hash = h; }, `#/${t}`);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(out, `new-${t}.png`) }); // before anything was heard
+}
+await page.setViewportSize({ width: 1180, height: 820 });
 await page.getByRole('link', { name: 'Check' }).click();
 await check('the Check tab did not open', page.evaluate(() => location.hash === '#/check'));
 await page.getByRole('link', { name: 'Tune' }).click();
@@ -84,7 +119,7 @@ await check('Beats was not picked', page.getByRole('radio', { name: 'Beats' }).i
 await page.getByRole('button', { name: 'Settings' }).click();
 await page.getByRole('dialog').waitFor();
 await page.getByLabel('Name').fill('Hall grand');
-await page.getByLabel('A4').fill('442');
+await page.getByRole('spinbutton', { name: /A4/ }).fill('442');
 await page.getByRole('button', { name: 'Tuning methods' }).click();
 await page.goBack();
 await check('back did not return to Settings', page.evaluate(() => location.hash.endsWith('/settings')));

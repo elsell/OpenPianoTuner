@@ -7,8 +7,7 @@ import Icon from './Icon.vue';
 const props = defineProps<{ node: ButtonNode; /** Its icon says enough here. */ compact?: boolean }>();
 const icon = computed(() => (props.node.icon ? read(props.node.icon) : undefined));
 const fill = computed(() => read(props.node.fill ?? defaults.button.fill));
-/** Arrows need no words beside them, unless there is room asked for. */
-const bare = computed(() => !!icon.value && !fill.value && (props.compact || icon.value === 'previous' || icon.value === 'next'));
+const bare = computed(() => !!icon.value && (props.compact || (props.node.iconOnly ?? defaults.button.iconOnly)));
 const active = computed(() => read(props.node.active ?? defaults.button.active));
 /** A title that changes already says which way the button is, and a screen reader shouldn't hear it twice. */
 const pressed = computed(() => (props.node.active && typeof props.node.title === 'string' ? active.value : undefined));

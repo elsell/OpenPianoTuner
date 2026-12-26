@@ -24,7 +24,7 @@ const press = (e: MouseEvent) => { if (e.target === dialog.value) close(sheets.v
 </script>
 
 <template>
-  <dialog ref="dialog" class="sheet" tabindex="-1" :aria-label="sheets.length ? read(screens[sheets.at(-1)!].title) : undefined" @cancel.prevent="close()" @click="press">
+  <dialog ref="dialog" class="sheet" :class="{ half: sheets.length && screens[sheets.at(-1)!].opensAs === 'halfSheet' }" tabindex="-1" :aria-label="sheets.length ? read(screens[sheets.at(-1)!].title) : undefined" @cancel.prevent="close()" @click="press">
     <ScreenView v-for="(id, i) in sheets" v-show="i === sheets.length - 1" :key="id" :screen="screens[id]" heading="h1">
       <template v-if="i" #start><button type="button" class="button quiet bare" aria-label="Back" title="Back" @click="close()"><Icon name="previous" /></button></template>
       <template #end><button type="button" class="button quiet bare" aria-label="Close" title="Close" @click="close(sheets.length)"><Icon name="close" /></button></template>
@@ -42,6 +42,11 @@ const press = (e: MouseEvent) => { if (e.target === dialog.value) close(sheets.v
   .sheet .head { padding-block: var(--space-s); padding-inline-end: var(--space-s); }
   .sheet .names:has(p) .title { font: var(--type-headline); }
 }
+/* What is behind stays in view while this one is used. */
+.sheet.half { height: 55dvh; }
+.sheet.half::backdrop { background: none; }
+.sheet.half { box-shadow: 0 0 var(--space-xl) color-mix(in srgb, light-dark(var(--text), var(--background)) 30%, transparent); }
+@media (min-width: 700px) { .sheet.half { width: calc(9 * var(--touch)); height: min(calc(15 * var(--touch)), 100dvh - 2 * var(--space-l)); margin: auto var(--space-l) var(--space-l) auto; } }
 @media (prefers-reduced-motion: no-preference) {
   .sheet[open] { animation: rise .22s cubic-bezier(.2, .8, .2, 1); }
   .sheet[open]::backdrop { animation: dim .22s; }

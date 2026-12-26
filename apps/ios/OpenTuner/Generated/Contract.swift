@@ -1652,7 +1652,7 @@ struct TextNode: Decodable {
         align = try c.decodeIfPresent(TextAlign.self, forKey: .init("align")) ?? .start
     }
 }
-/// A small label over a value.
+/// A small label over a value. An empty value is drawn as a light, muted dash: nothing read yet.
 struct StatNode: Decodable {
     let base: NodeBase
     let label: Bind<String>
@@ -1876,7 +1876,7 @@ struct StatusNode: Decodable {
         strong = try c.state("strong")
     }
 }
-/// The big note and how many cents it is off.
+/// The big note and how many cents it is off. An empty letter or cents is drawn as a light, muted dash: nothing read yet.
 struct ReadingNode: Decodable {
     let base: NodeBase
     let letter: StateKey

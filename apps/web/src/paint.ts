@@ -109,11 +109,13 @@ export function paint(canvas: HTMLCanvasElement, { strokes: s, words }: Picture,
         break;
       case 6: {
         color();
-        c.font = (fonts[next()] ?? fonts[0]!)(next());
+        const font = fonts[next()] ?? fonts[0]!;
+        const size = next();
+        c.font = font(size);
         const [x, y, across, down, word] = [next(), next(), next(), next(), next()];
         c.textAlign = across === 0 ? 'left' : across === 1 ? 'right' : 'center';
         c.textBaseline = 'alphabetic';
-        c.fillText(words[word] ?? '', x, y + capHeight(c) * (1 - down));
+        c.fillText(words[word] ?? '', x, down === 1 ? y - size / 4 : y + capHeight(c) * (1 - down));
         break;
       }
       case 7:
