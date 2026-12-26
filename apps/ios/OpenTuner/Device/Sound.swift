@@ -24,12 +24,14 @@ final class Sound: @unchecked Sendable {
         let center = NotificationCenter.default
         center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { [weak self] note in
             let kind = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init(rawValue:))
-            self?.queue.async { self?.interruption(began: kind == .began) }
+            guard let self else { return }
+            queue.async { self.interruption(began: kind == .began) }
         }
         // Headphones went in or out, or the sound system started over: the old engine has stopped for good.
         for name in [Notification.Name.AVAudioEngineConfigurationChange, AVAudioSession.mediaServicesWereResetNotification] {
             center.addObserver(forName: name, object: nil, queue: nil) { [weak self] _ in
-                self?.queue.async { self?.startOver() }
+                guard let self else { return }
+                queue.async { self.startOver() }
             }
         }
     }
@@ -131,7 +133,8 @@ final class Sound: @unchecked Sendable {
                 engine.connect(node, to: engine.mainMixerNode, format: format)
                 try engine.start()
                 node.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
-                    self?.queue.async { self?.ended(sound) }
+                    guard let self else { return }
+                    queue.async { self.ended(sound) }
                 }
                 node.play()
                 (output, player) = (engine, node)

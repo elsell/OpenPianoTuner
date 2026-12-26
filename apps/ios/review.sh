@@ -48,7 +48,7 @@ photograph "$pad" ipad "${shots[@]}"
 
 touch_it() { # device, its name, which part of Review
   xcodebuild test-without-building -xctestrun "$(ls $products/*.xctestrun)" -destination "id=$1" -only-testing "Review/Review/$3" \
-    -resultBundlePath "build/$2-$3.xcresult" -quiet > "$out/$2-$3.log" 2>&1
+    -resultBundlePath "build/$2-$3.xcresult" > "$out/$2-$3.log" 2>&1
   local result=$?
   xcrun xcresulttool export attachments --path "build/$2-$3.xcresult" --output-path "build/$2-$3" > /dev/null
   python3 - "build/$2-$3" "$out/$2" << 'P'
@@ -59,6 +59,7 @@ for test in json.loads((folder / "manifest.json").read_text()):
         if a["exportedFileName"].endswith(".png"):
             shutil.copy(folder / a["exportedFileName"], f"{sys.argv[2]}-{a['suggestedHumanReadableName'].split('_')[0]}.png")
 P
+  grep '^LOOK' "$out/$2-$3.log" | sed "s/^LOOK/$2/"
   [ $result = 0 ] && echo "$2 $3: worked" || { echo "$2 $3: FAILED"; tail -30 "$out/$2-$3.log"; failed=1; }
 }
 failed=0
@@ -67,6 +68,8 @@ xcrun simctl io "$phone" recordVideo --codec h264 --force "$out/iphone-touches.m
 film=$!
 touch_it "$phone" iphone testTouches
 kill -INT $film; wait $film
-touch_it "$phone" iphone testSideways
-touch_it "$pad" ipad testSideways
+for way in testUpright testSideways; do
+  touch_it "$phone" iphone $way
+  touch_it "$pad" ipad $way
+done
 exit $failed

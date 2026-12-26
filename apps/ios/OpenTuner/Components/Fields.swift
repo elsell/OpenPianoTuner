@@ -83,13 +83,15 @@ struct SliderView: View {
                 Text(live[n.shown]).monospacedDigit().foregroundStyle(Palette.textSecondary)
             }
             .accessibilityHidden(true)
-            Slider(value: Binding { held ?? live.number(n.value) } set: { move($0) }, in: live[n.min]...max(live[n.min], live[n.max]), step: live[n.step]) {
+            Slider(value: Binding { held ?? live.number(n.value) } set: { move($0) }, in: live[n.min]...max(live[n.min], live[n.max])) {
                 Text(live[n.title])
             } onEditingChanged: { if !$0 { held = nil } }
             .accessibilityValue(live[n.shown])
         }
     }
-    private func move(_ value: Double) {
+    /// The steps are taken here, because a system slider given many small ones draws a mark for each.
+    private func move(_ place: Double) {
+        let value = (place / live[n.step]).rounded() * live[n.step]
         guard value != held else { return }
         held = value
         model.act(n.action.with("value", .number(value)))

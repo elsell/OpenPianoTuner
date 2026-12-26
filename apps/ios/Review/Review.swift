@@ -33,14 +33,27 @@ import XCTest
         keep("touch-4-check")
     }
 
-    func testSideways() {
-        XCUIDevice.shared.orientation = .landscapeLeft
-        for screen in ["tune", "sweep", "check", "octave", "client", "settings"] {
+    func testUpright() throws { try lookAround(.portrait, "upright", audit: true) }
+    func testSideways() throws { try lookAround(.landscapeLeft, "sideways", audit: false) }
+
+    /// Pictures of each screen, and in words where everything is and what the system finds wrong with it.
+    private func lookAround(_ orientation: UIDeviceOrientation, _ way: String, audit: Bool) throws {
+        XCUIDevice.shared.orientation = orientation
+        for screen in ["tune", "sweep", "check", "octave", "client", "settings", "testPiano"] {
             app.launchArguments = ["-screen", screen]
             app.launch()
             _ = app.buttons["Settings"].firstMatch.waitForExistence(timeout: 20)
             Thread.sleep(forTimeInterval: 1.5)
-            keep("sideways-\(screen)")
+            keep("\(way)-\(screen)")
+            print("LOOK == \(way) \(screen)")
+            for line in app.debugDescription.split(separator: "\n") where line.contains("label:") || line.contains("ScrollView") {
+                print("LOOK \(line)")
+            }
+            guard audit else { continue }
+            try app.performAccessibilityAudit(for: [.textClipped, .hitRegion, .contrast, .sufficientElementDescription]) { issue in
+                print("LOOK !! \(issue.compactDescription) | \(issue.element?.label ?? "?") | \(issue.element?.frame ?? .zero)")
+                return true
+            }
         }
         XCUIDevice.shared.orientation = .portrait
     }
