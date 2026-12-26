@@ -107,6 +107,8 @@ pub struct Sweep {
     /// When the last strike that counted came.
     ended: f64,
     attempts: usize,
+    /// The key a tap asked for again, and what it was before.
+    asked: Option<(u8, Quality, usize)>,
     message: (String, Tone),
     last: Option<(u8, Option<StringRecord>)>,
     /// Earlier fits of the curve, oldest first, with the number of keys they rest on.
@@ -128,6 +130,7 @@ impl Default for Sweep {
             began: 0.0,
             ended: 0.0,
             attempts: 0,
+            asked: None,
             message: (String::new(), Tone::Secondary),
             last: None,
             fits: VecDeque::new(),
@@ -209,14 +212,28 @@ impl Core {
     }
     pub(crate) fn sweep_go_to(&mut self, n: u8) {
         self.sweep.key = n;
+        self.sweep.asked = None;
         // tapping a key asks for it again
         if let Some(k) = self.sweep.keys.get_mut(&n) {
+            self.sweep.asked = Some((n, k.quality, k.old));
             k.quality = Quality::Waiting;
             k.old = k.strikes.len();
         }
         self.sweep.say(format!("Strike {}.", wording::name(n)), Tone::Secondary);
         self.sweep.revision += 1;
         self.test_follows_screen();
+    }
+    /// A finger that picked a key moved on to another. The keys it only passed stay as they were.
+    pub(crate) fn sweep_slide_to(&mut self, n: u8) {
+        if n == self.sweep.key {
+            return;
+        }
+        if let Some((passed, quality, old)) = self.sweep.asked.take()
+            && let Some(k) = self.sweep.keys.get_mut(&passed).filter(|k| k.quality == Quality::Waiting && k.old == k.strikes.len())
+        {
+            (k.quality, k.old) = (quality, old);
+        }
+        self.sweep_go_to(n);
     }
     pub(crate) fn sweep_skip(&mut self) {
         let n = self.sweep.key;

@@ -1,15 +1,20 @@
-//! Choosing between tuning methods, the pitch raise, and the steps of a tuning order.
+//! The tuning curve and what it is worked out with; and the plan for a tuning: temperament, pitch raise and the steps of an order.
 
-use crate::generated::{Choice, MethodsState, Row, StepsState};
-use crate::store::{Kind, Settings};
+use crate::curves::Table;
+use crate::generated::{Choice, MethodsState, PlanState, Row, StepsState};
+use crate::store::{Kind, Pass, Settings, Strike};
 use crate::{Core, wording};
 use opentuner_dsp::KEY_COUNT;
+use std::collections::BTreeMap;
 use opentuner_tuning::{BeatPair, Check, CurveMethod, KeyboardFit, Order, PassAdvice, RaiseCap, RaiseRule, Step, StringFit, Temperament, sweep_gaps};
 
-/// Every curve on the strings the targets come from, for comparing them.
+/// Fewest swept keys that say which curve lies nearest.
+const ENOUGH: usize = 6;
+
+/// Every curve on the strings the targets come from, and the fixed tables, by the ids of the choice, for comparing them.
 #[derive(Default)]
 pub struct Compared {
-    pub curves: Vec<(CurveMethod, [f64; KEY_COUNT])>,
+    pub curves: Vec<(&'static str, [f64; KEY_COUNT])>,
     from: Option<u64>,
     pub revision: u64,
     /// Which keys nobody struck can be left out.
@@ -44,10 +49,6 @@ impl Core {
         if self.store.settings == before {
             return;
         }
-        if moves_targets {
-            // picking a curve only makes sense with targets that come from one
-            self.store.settings.targets = "measured".into();
-        }
         self.store.save_settings();
         if moves_targets {
             self.stop_following();
@@ -60,7 +61,8 @@ impl Core {
         }
     }
     pub(crate) fn set_curve(&mut self, v: &str) {
-        let Some(id) = known(CurveMethod::from_id(v), v) else { return };
+        let id = known(CurveMethod::from_id(v), v).or(known(Table::from_id(v), v));
+        let Some(id) = id else { return };
         self.set_method(|s| s.curve = id, true);
     }
     pub(crate) fn set_temperament(&mut self, v: &str) {
@@ -99,7 +101,16 @@ impl Core {
         self.curves.plan_raise(&self.store);
     }
     pub(crate) fn reset_methods(&mut self) {
-        self.set_method(usual, true);
+        self.set_method(usual_curve, true);
+    }
+    pub(crate) fn reset_plan(&mut self) {
+        self.set_method(usual_plan, true);
+        self.curves.plan_raise(&self.store);
+        self.plan_steps();
+    }
+    pub(crate) fn show_sweep_on_curves(&mut self, on: bool) {
+        self.store.settings.sweep_on_curves = on;
+        self.store.save_settings();
     }
 
     // ---- the tuning order ----
@@ -172,7 +183,7 @@ impl Core {
             .collect();
     }
 
-    // ---- the Methods screen ----
+    // ---- the Methods and Plan screens ----
 
     /// Works out every curve for comparison. Takes some hundred milliseconds, so it runs only when asked for.
     pub(crate) fn compare_methods(&mut self) {
@@ -186,9 +197,24 @@ impl Core {
         self.compared.curves = CurveMethod::ALL
             .into_iter()
             .filter(|m| *m == used.method || self.curves.is_locked() || !m.is_slow())
-            .filter_map(|m| Some((m, if m == used.method { used.first_partial } else { self.curves.compare(m)?.first_partial })))
+            .filter_map(|m| Some((m.id(), if m == used.method { used.first_partial } else { self.curves.compare(m)?.first_partial })))
+            .chain(Table::ALL.map(|t| (t.id(), self.curves.compare_table(t))))
             .collect();
         self.stale = true;
+    }
+    /// The id of the curve the targets come from: another than the one asked for where that can't be worked out.
+    pub(crate) fn curve_in_use(&self) -> &'static str {
+        Table::from_id(&self.store.settings.curve).map_or_else(|| self.curves.curve().method.id(), Table::id)
+    }
+    /// Where the current pass of the sweep found the strings: each key's latest strike, in cents from equal temperament.
+    pub(crate) fn swept(&self) -> BTreeMap<u8, f64> {
+        let now = |s: &&Strike| s.pass == self.sweep.pass;
+        self.store.in_visit(&self.store.visit().id).filter(now).filter_map(|s| Some((s.key, self.curves.first_partial_at(s)?))).collect()
+    }
+    /// Which curve the sweep lies nearest to, and how far from it on average.
+    fn nearest_curve(&self, swept: &BTreeMap<u8, f64>) -> Option<(&'static str, f64)> {
+        let away = |c: &[f64; KEY_COUNT]| swept.iter().map(|(n, v)| (v - c[usize::from(*n) - 1]).abs()).sum::<f64>() / swept.len() as f64;
+        self.compared.curves.iter().filter(|_| swept.len() >= ENOUGH).map(|c| (c.0, away(&c.1))).min_by(|a, b| a.1.total_cmp(&b.1))
     }
     pub(crate) fn view_methods(&self, s: &mut MethodsState) {
         let set = &self.store.settings;
@@ -196,19 +222,49 @@ impl Core {
         let none = |text: &str| text.to_owned();
         s.curve = set.curve.clone();
         s.curve_options = choices!(CurveMethod, about);
+        s.curve_options.extend(Table::ALL.map(|t| Choice { id: t.id().into(), title: t.title().into(), detail: t.explanation().into() }));
+        let table = Table::from_id(&set.curve);
         let n = self.curves.measured();
         let widest = (0..KEY_COUNT)
             .map(|i| {
-                let at = |f: fn(f64, f64) -> f64, start| self.compared.curves.iter().map(|c| c.1[i]).fold(start, f);
+                let measured = || self.compared.curves.iter().filter(|c| Table::from_id(c.0).is_none());
+                let at = |f: fn(f64, f64) -> f64, start| measured().map(|c| c.1[i]).fold(start, f);
                 (at(f64::max, f64::NEG_INFINITY) - at(f64::min, f64::INFINITY), i)
             })
             .max_by(|a, b| a.0.total_cmp(&b.0))
             .filter(|w| w.0.is_finite() && w.0 > 0.0);
         let from = if n == 0 { "No targets from this piano yet, so these are for a typical one.".into() } else { format!("From {}; the heavy line is in use.", wording::count(n, "measured key", "measured keys")) };
         let (asked, used) = (CurveMethod::from_id(&set.curve).unwrap_or_default(), self.curves.curve().method);
-        let from = if asked == used { from } else { format!("{} can't be worked out for these strings, so the targets come from the {}. {from}", asked.title(), lower_first(used.title())) };
+        let from = if asked == used || table.is_some() { from } else { format!("{} can't be worked out for these strings, so the targets come from the {}. {from}", asked.title(), lower_first(used.title())) };
         s.curve_text = widest.map_or(from.clone(), |(apart, i)| format!("{from} The methods differ most at {}, by {apart:.0} cents.", wording::name(i as u8 + 1)));
+        let swept = self.swept();
+        s.has_sweep = !swept.is_empty();
+        s.show_sweep = set.sweep_on_curves;
+        let pass = if self.sweep.pass == Pass::After { "after" } else { "before" };
+        s.sweep_detail = format!("{} from the {pass} pass of this visit", wording::count(swept.len(), "key", "keys"));
+        if let Some((id, away)) = self.nearest_curve(&swept).filter(|_| set.sweep_on_curves) {
+            let title = CurveMethod::from_id(id).map_or_else(|| Table::from_id(id).map_or("", Table::title), CurveMethod::title);
+            s.curve_text = format!("This sweep lies nearest to \"{title}\", {away:.1} cents away on average. {}", s.curve_text);
+        }
 
+        let keyboard = KeyboardFit::from_id(&set.keyboard_fit).unwrap_or_default();
+        s.keyboard_fit = set.keyboard_fit.clone();
+        s.keyboard_fit_options = choices!(KeyboardFit, |_| none(""));
+        let locked = if self.curves.is_locked() { " The curve is locked, so this moves no target until you unlock it." } else { "" };
+        s.keyboard_fit_text = format!("{}{locked}{}", keyboard.explanation(), self.compared.gaps);
+        let string = StringFit::from_id(&set.string_fit).unwrap_or_default();
+        s.string_fit = set.string_fit.clone();
+        s.string_fit_options = choices!(StringFit, |_| none(""));
+        s.string_fit_text = format!("{}{locked}", string.explanation());
+
+        s.summary = format!("Tuning curve: {}.", table.map_or(used.title(), Table::title));
+        let mut plain = set.clone();
+        usual_curve(&mut plain);
+        s.changed = plain != *set;
+    }
+    pub(crate) fn view_plan(&self, s: &mut PlanState) {
+        let set = &self.store.settings;
+        let none = |text: &str| text.to_owned();
         let temperament = Temperament::from_id(&set.temperament).unwrap_or_default();
         s.temperament = set.temperament.clone();
         s.temperament_options = choices!(Temperament, |_| none(""));
@@ -241,22 +297,8 @@ impl Core {
         s.order_options = choices!(Order, |_| none(""));
         s.order_text = order.explanation().into();
 
-        let keyboard = KeyboardFit::from_id(&set.keyboard_fit).unwrap_or_default();
-        s.keyboard_fit = set.keyboard_fit.clone();
-        s.keyboard_fit_options = choices!(KeyboardFit, |_| none(""));
-        let locked = if self.curves.is_locked() { " The curve is locked, so this moves no target until you unlock it." } else { "" };
-        s.keyboard_fit_text = format!("{}{locked}{}", keyboard.explanation(), self.compared.gaps);
-        let string = StringFit::from_id(&set.string_fit).unwrap_or_default();
-        s.string_fit = set.string_fit.clone();
-        s.string_fit_options = choices!(StringFit, |_| none(""));
-        s.string_fit_text = format!("{}{locked}", string.explanation());
-
-        let raise = if s.raise_on { format!("pitch raise by {}", lower_first(rule.title())) } else { "no pitch raise".into() };
-        let order = if order == Order::Free { "any order".into() } else { lower_first(order.title()) };
-        let temper = if temperament == Temperament::Equal { "equal temperament" } else { temperament.title() };
-        s.summary = format!("{}, {temper}, {raise}, {order}.", used.title());
         let mut plain = set.clone();
-        usual(&mut plain);
+        usual_plan(&mut plain);
         s.changed = plain != *set;
     }
     /// Which keys nobody struck can be left out of a sweep.
@@ -275,10 +317,13 @@ impl Core {
     }
 }
 
-fn usual(s: &mut Settings) {
+fn usual_curve(s: &mut Settings) {
     let d = Settings::default();
-    (s.curve, s.temperament, s.raise, s.cap) = (d.curve, d.temperament, d.raise, d.cap);
-    (s.order, s.step, s.keyboard_fit, s.string_fit) = (d.order, d.step, d.keyboard_fit, d.string_fit);
+    (s.curve, s.keyboard_fit, s.string_fit) = (d.curve, d.keyboard_fit, d.string_fit);
+}
+fn usual_plan(s: &mut Settings) {
+    let d = Settings::default();
+    (s.temperament, s.raise, s.cap, s.order, s.step) = (d.temperament, d.raise, d.cap, d.order, d.step);
 }
 /// `12.0 cents flat`.
 pub fn flat_or_sharp(cents: f64) -> String {

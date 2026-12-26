@@ -1,23 +1,19 @@
 title: Pianos
 layout: form
 opensAs: sheet
+toolbar:
+  - { title: New piano, icon: add, action: { do: app.open, screen: newPiano } }
 body:
-  - section:
-      title: Pianos
-      children:
-        - list: { items: $piano.list, action: { do: piano.open } }
-  - section:
-      title: New piano
-      footer: "If you know its lowest plain string, where the bass changes from copper-wound to bare wire, set it in Settings once the piano is open."
-      children:
-        - textField: { title: Name, placeholder: "Client, room, model", value: $piano.newName, action: { do: piano.setNewName } }
-        - button: { title: Add piano, icon: add, enabled: $piano.canAdd, action: { do: piano.add } }
-  - section:
-      title: Visit
+  - section: # the open piano first, with what can be done to it
+      title: $piano.name
       footer: $piano.visitInfo
       children:
-        - button: { title: Start a new visit, visible: "!$piano.askNewVisit", action: { do: piano.askNewVisit } }
+        - button: { title: Start a new visit, icon: add, visible: "!$piano.askNewVisit", action: { do: piano.askNewVisit } }
         - text: { text: "Before and after begin again. The tuning curve carries over.", style: detail, visible: $piano.askNewVisit }
         - button: { title: Start the visit, role: primary, visible: $piano.askNewVisit, action: { do: piano.startVisit } }
         - button: { title: Keep this visit, visible: $piano.askNewVisit, action: { do: piano.cancelNewVisit } }
         - link: { title: Move strikes to another piano, opens: moveStrikes }
+  - section:
+      title: Open another piano
+      children:
+        - list: { items: $piano.list, action: { do: piano.open }, empty: No other pianos yet }

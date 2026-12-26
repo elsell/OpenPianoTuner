@@ -38,6 +38,7 @@ private val IconName.drawable: Int
         IconName.Warning -> R.drawable.symbol_warning
         IconName.Info -> R.drawable.symbol_info
         IconName.Methods -> R.drawable.symbol_tune
+        IconName.Plan -> R.drawable.symbol_checklist
         IconName.History -> R.drawable.symbol_history
         IconName.Test -> R.drawable.symbol_play_circle
         IconName.Larger -> R.drawable.symbol_open_in_full

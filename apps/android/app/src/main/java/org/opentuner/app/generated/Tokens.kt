@@ -95,6 +95,7 @@ val IconName.symbol: String get() = when (this) {
     IconName.Warning -> "warning"
     IconName.Info -> "info"
     IconName.Methods -> "tune"
+    IconName.Plan -> "checklist"
     IconName.History -> "history"
     IconName.Test -> "play_circle"
     IconName.Larger -> "open_in_full"

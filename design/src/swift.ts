@@ -200,6 +200,8 @@ struct Screen: Decodable, Identifiable {
     let opensAs: ScreenOpening
     let toolbar: [ScreenNode]
     let bar: [ScreenNode]
+    /// Stays in sight while the body scrolls under it.
+    let top: [ScreenNode]
     let body: [ScreenNode]
 }
 struct AppTab: Decodable, Identifiable { let screen: ScreenId; let title: String; let icon: IconName; var id: String { screen.rawValue } }

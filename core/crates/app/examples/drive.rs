@@ -165,7 +165,7 @@ fn main() {
     s.go("sweep.lockCurve");
     s.say("locked", &["sweep.message", "sweep.curveState", "settings.curve"]);
     s.act("app.open", json!({ "screen": "methods" }));
-    s.say("methods", &["methods.curveText", "methods.raiseText", "methods.summary"]);
+    s.say("methods", &["methods.curveText", "plan.raiseText", "methods.summary"]);
 
     println!("\n-- tune on the locked curve, with the pin turned closer --");
     s.act("app.tab", json!({ "tab": "tune" }));
@@ -258,12 +258,12 @@ fn main() {
     s.go("app.clearNotice");
 
     println!("\n-- pitch raise and order --");
-    s.set("methods.setRaise", json!("reyburn"));
-    s.set("methods.setOrder", json!("up"));
+    s.set("plan.setRaise", json!("reyburn"));
+    s.set("plan.setOrder", json!("up"));
     s.act("app.tab", json!({ "tab": "tune" }));
     s.go("tune.nextStep");
-    s.say("", &["tune.banner", "tune.step", "methods.raiseText", "methods.orderText"]);
-    s.go("methods.reset");
+    s.say("", &["tune.banner", "tune.step", "plan.raiseText", "plan.orderText"]);
+    s.go("plan.reset");
 
     println!("\n-- guided recordings --");
     s.act("recording.start", json!({ "id": "sweep" }));
@@ -348,15 +348,15 @@ fn main() {
     s.say("new detector", &["tune.letter", "tune.octave", "tune.cents", "tune.why"]);
     s.set("settings.setNewDetector", json!(false));
     s.set("settings.setA4", json!(442.0));
-    s.set("settings.setTargets", json!("none"));
+    s.set("methods.setCurve", json!("none"));
     s.hear(&other_string(49.0, 0.0, 1e-6));
-    s.say("442 Hz", &["tune.letter", "tune.octave", "tune.cents", "tune.target", "settings.a4", "settings.targets"]);
+    s.say("442 Hz", &["tune.letter", "tune.octave", "tune.cents", "tune.target", "settings.a4", "methods.curve"]);
     near(s.number("tune.cents"), -1200.0 * (442.0f64 / 440.0).log2(), 0.3, "A440 against 442");
     s.set("settings.setA4", json!(440.0));
 
     let first = s.state["piano.list"][1]["id"].clone();
     s.act("piano.open", json!({ "id": first }));
-    s.set("settings.setTargets", json!("measured"));
+    s.set("methods.setCurve", json!("blend"));
     s.say("back", &["piano.name", "piano.visit", "tune.keysSummary", "sweep.curveTitle", "sweep.curveState"]);
     println!("\n-- export and saved records --");
     s.effects.clear();

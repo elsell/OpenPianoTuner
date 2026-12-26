@@ -62,6 +62,7 @@ pub enum Icon {
     Warning,
     Info,
     Methods,
+    Plan,
     History,
     Test,
     Larger,
@@ -70,7 +71,7 @@ pub enum Icon {
     Account,
 }
 impl Icon {
-    pub const ALL: [Icon; 31] = [Icon::Sweep, Icon::Tune, Icon::Check, Icon::Octave, Icon::Client, Icon::Settings, Icon::Piano, Icon::Previous, Icon::Next, Icon::Mic, Icon::MicOff, Icon::Lock, Icon::Unlock, Icon::Play, Icon::Stop, Icon::Add, Icon::Share, Icon::More, Icon::Restart, Icon::Close, Icon::Down, Icon::CheckMark, Icon::Warning, Icon::Info, Icon::Methods, Icon::History, Icon::Test, Icon::Larger, Icon::Smaller, Icon::Whole, Icon::Account];
+    pub const ALL: [Icon; 32] = [Icon::Sweep, Icon::Tune, Icon::Check, Icon::Octave, Icon::Client, Icon::Settings, Icon::Piano, Icon::Previous, Icon::Next, Icon::Mic, Icon::MicOff, Icon::Lock, Icon::Unlock, Icon::Play, Icon::Stop, Icon::Add, Icon::Share, Icon::More, Icon::Restart, Icon::Close, Icon::Down, Icon::CheckMark, Icon::Warning, Icon::Info, Icon::Methods, Icon::Plan, Icon::History, Icon::Test, Icon::Larger, Icon::Smaller, Icon::Whole, Icon::Account];
     pub fn word(self) -> &'static str {
         match self {
             Icon::Sweep => "sweep",
@@ -98,6 +99,7 @@ impl Icon {
             Icon::Warning => "warning",
             Icon::Info => "info",
             Icon::Methods => "methods",
+            Icon::Plan => "plan",
             Icon::History => "history",
             Icon::Test => "test",
             Icon::Larger => "larger",
@@ -119,9 +121,11 @@ pub enum Screen {
     LastTuning,
     Methods,
     MoveStrikes,
+    NewPiano,
     News,
     Octave,
     Piano,
+    Plan,
     Recording,
     SelfCheck,
     Settings,
@@ -131,7 +135,7 @@ pub enum Screen {
     Tune,
 }
 impl Screen {
-    pub const ALL: [Screen; 15] = [Screen::Check, Screen::Client, Screen::LastTuning, Screen::Methods, Screen::MoveStrikes, Screen::News, Screen::Octave, Screen::Piano, Screen::Recording, Screen::SelfCheck, Screen::Settings, Screen::Steps, Screen::Sweep, Screen::TestPiano, Screen::Tune];
+    pub const ALL: [Screen; 17] = [Screen::Check, Screen::Client, Screen::LastTuning, Screen::Methods, Screen::MoveStrikes, Screen::NewPiano, Screen::News, Screen::Octave, Screen::Piano, Screen::Plan, Screen::Recording, Screen::SelfCheck, Screen::Settings, Screen::Steps, Screen::Sweep, Screen::TestPiano, Screen::Tune];
     pub fn word(self) -> &'static str {
         match self {
             Screen::Check => "check",
@@ -139,9 +143,11 @@ impl Screen {
             Screen::LastTuning => "lastTuning",
             Screen::Methods => "methods",
             Screen::MoveStrikes => "moveStrikes",
+            Screen::NewPiano => "newPiano",
             Screen::News => "news",
             Screen::Octave => "octave",
             Screen::Piano => "piano",
+            Screen::Plan => "plan",
             Screen::Recording => "recording",
             Screen::SelfCheck => "selfCheck",
             Screen::Settings => "settings",
@@ -176,6 +182,7 @@ pub enum Drawing {
     CheckChart,
     OctaveScale,
     OctaveWave,
+    OctaveKeys,
     ClientPlot,
     ClientKeyboard,
     MethodCurves,
@@ -190,7 +197,7 @@ pub enum Drawing {
     SelfCheckKeyboard,
 }
 impl Drawing {
-    pub const ALL: [Drawing; 29] = [Drawing::Meter, Drawing::Trace, Drawing::BeatWave, Drawing::TraceBig, Drawing::BeatWaveBig, Drawing::Stiffness, Drawing::Keyboard, Drawing::TuneCurve, Drawing::TimeChart, Drawing::SweepKeyboard, Drawing::Inharmonicity, Drawing::SweepCurve, Drawing::CheckWave, Drawing::CheckGauge, Drawing::CheckChart, Drawing::OctaveScale, Drawing::OctaveWave, Drawing::ClientPlot, Drawing::ClientKeyboard, Drawing::MethodCurves, Drawing::LastTuning, Drawing::Level, Drawing::Waveform, Drawing::Filtered, Drawing::Spectrum, Drawing::Spectrogram, Drawing::Partials, Drawing::Onsets, Drawing::SelfCheckKeyboard];
+    pub const ALL: [Drawing; 30] = [Drawing::Meter, Drawing::Trace, Drawing::BeatWave, Drawing::TraceBig, Drawing::BeatWaveBig, Drawing::Stiffness, Drawing::Keyboard, Drawing::TuneCurve, Drawing::TimeChart, Drawing::SweepKeyboard, Drawing::Inharmonicity, Drawing::SweepCurve, Drawing::CheckWave, Drawing::CheckGauge, Drawing::CheckChart, Drawing::OctaveScale, Drawing::OctaveWave, Drawing::OctaveKeys, Drawing::ClientPlot, Drawing::ClientKeyboard, Drawing::MethodCurves, Drawing::LastTuning, Drawing::Level, Drawing::Waveform, Drawing::Filtered, Drawing::Spectrum, Drawing::Spectrogram, Drawing::Partials, Drawing::Onsets, Drawing::SelfCheckKeyboard];
     pub fn word(self) -> &'static str {
         match self {
             Drawing::Meter => "meter",
@@ -210,6 +217,7 @@ impl Drawing {
             Drawing::CheckChart => "checkChart",
             Drawing::OctaveScale => "octaveScale",
             Drawing::OctaveWave => "octaveWave",
+            Drawing::OctaveKeys => "octaveKeys",
             Drawing::ClientPlot => "clientPlot",
             Drawing::ClientKeyboard => "clientKeyboard",
             Drawing::MethodCurves => "methodCurves",
@@ -482,6 +490,7 @@ pub struct OctaveState {
     pub stage_tone: Tone,
     pub verdict: String,
     pub pairs: Vec<Row>,
+    pub guide: Vec<Row>,
     pub has: bool,
     pub none: bool,
     pub log: Vec<Row>,
@@ -525,6 +534,20 @@ pub struct MethodsState {
     pub curve: String,
     pub curve_options: Vec<Choice>,
     pub curve_text: String,
+    pub keyboard_fit: String,
+    pub keyboard_fit_options: Vec<Choice>,
+    pub keyboard_fit_text: String,
+    pub string_fit: String,
+    pub string_fit_options: Vec<Choice>,
+    pub string_fit_text: String,
+    pub show_sweep: bool,
+    pub has_sweep: bool,
+    pub sweep_detail: String,
+    pub summary: String,
+    pub changed: bool,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PlanState {
     pub temperament: String,
     pub temperament_options: Vec<Choice>,
     pub temperament_text: String,
@@ -539,13 +562,6 @@ pub struct MethodsState {
     pub order: String,
     pub order_options: Vec<Choice>,
     pub order_text: String,
-    pub keyboard_fit: String,
-    pub keyboard_fit_options: Vec<Choice>,
-    pub keyboard_fit_text: String,
-    pub string_fit: String,
-    pub string_fit_options: Vec<Choice>,
-    pub string_fit_text: String,
-    pub summary: String,
     pub changed: bool,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -564,8 +580,6 @@ pub struct LastState {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SettingsState {
     pub a4: f64,
-    pub targets: String,
-    pub target_options: Vec<Choice>,
     pub theme: String,
     pub new_detector: bool,
     pub storage: String,
@@ -620,6 +634,7 @@ pub struct State {
     pub octave: OctaveState,
     pub client: ClientState,
     pub methods: MethodsState,
+    pub plan: PlanState,
     pub steps: StepsState,
     pub last: LastState,
     pub settings: SettingsState,
@@ -743,6 +758,7 @@ impl State {
         if shown.is_none_or(|s| s.octave.stage_tone != self.octave.stage_tone) { write_value(out, "octave.stageTone", &self.octave.stage_tone); }
         if shown.is_none_or(|s| s.octave.verdict != self.octave.verdict) { write_value(out, "octave.verdict", &self.octave.verdict); }
         if shown.is_none_or(|s| s.octave.pairs != self.octave.pairs) { write_value(out, "octave.pairs", &self.octave.pairs); }
+        if shown.is_none_or(|s| s.octave.guide != self.octave.guide) { write_value(out, "octave.guide", &self.octave.guide); }
         if shown.is_none_or(|s| s.octave.has != self.octave.has) { write_value(out, "octave.has", &self.octave.has); }
         if shown.is_none_or(|s| s.octave.none != self.octave.none) { write_value(out, "octave.none", &self.octave.none); }
         if shown.is_none_or(|s| s.octave.log != self.octave.log) { write_value(out, "octave.log", &self.octave.log); }
@@ -780,28 +796,32 @@ impl State {
         if shown.is_none_or(|s| s.methods.curve != self.methods.curve) { write_value(out, "methods.curve", &self.methods.curve); }
         if shown.is_none_or(|s| s.methods.curve_options != self.methods.curve_options) { write_value(out, "methods.curveOptions", &self.methods.curve_options); }
         if shown.is_none_or(|s| s.methods.curve_text != self.methods.curve_text) { write_value(out, "methods.curveText", &self.methods.curve_text); }
-        if shown.is_none_or(|s| s.methods.temperament != self.methods.temperament) { write_value(out, "methods.temperament", &self.methods.temperament); }
-        if shown.is_none_or(|s| s.methods.temperament_options != self.methods.temperament_options) { write_value(out, "methods.temperamentOptions", &self.methods.temperament_options); }
-        if shown.is_none_or(|s| s.methods.temperament_text != self.methods.temperament_text) { write_value(out, "methods.temperamentText", &self.methods.temperament_text); }
-        if shown.is_none_or(|s| s.methods.raise != self.methods.raise) { write_value(out, "methods.raise", &self.methods.raise); }
-        if shown.is_none_or(|s| s.methods.raise_options != self.methods.raise_options) { write_value(out, "methods.raiseOptions", &self.methods.raise_options); }
-        if shown.is_none_or(|s| s.methods.raise_text != self.methods.raise_text) { write_value(out, "methods.raiseText", &self.methods.raise_text); }
-        if shown.is_none_or(|s| s.methods.raise_on != self.methods.raise_on) { write_value(out, "methods.raiseOn", &self.methods.raise_on); }
-        if shown.is_none_or(|s| s.methods.cap != self.methods.cap) { write_value(out, "methods.cap", &self.methods.cap); }
-        if shown.is_none_or(|s| s.methods.kind != self.methods.kind) { write_value(out, "methods.kind", &self.methods.kind); }
-        if shown.is_none_or(|s| s.methods.raise_warning != self.methods.raise_warning) { write_value(out, "methods.raiseWarning", &self.methods.raise_warning); }
-        if shown.is_none_or(|s| s.methods.has_raise_warning != self.methods.has_raise_warning) { write_value(out, "methods.hasRaiseWarning", &self.methods.has_raise_warning); }
-        if shown.is_none_or(|s| s.methods.order != self.methods.order) { write_value(out, "methods.order", &self.methods.order); }
-        if shown.is_none_or(|s| s.methods.order_options != self.methods.order_options) { write_value(out, "methods.orderOptions", &self.methods.order_options); }
-        if shown.is_none_or(|s| s.methods.order_text != self.methods.order_text) { write_value(out, "methods.orderText", &self.methods.order_text); }
         if shown.is_none_or(|s| s.methods.keyboard_fit != self.methods.keyboard_fit) { write_value(out, "methods.keyboardFit", &self.methods.keyboard_fit); }
         if shown.is_none_or(|s| s.methods.keyboard_fit_options != self.methods.keyboard_fit_options) { write_value(out, "methods.keyboardFitOptions", &self.methods.keyboard_fit_options); }
         if shown.is_none_or(|s| s.methods.keyboard_fit_text != self.methods.keyboard_fit_text) { write_value(out, "methods.keyboardFitText", &self.methods.keyboard_fit_text); }
         if shown.is_none_or(|s| s.methods.string_fit != self.methods.string_fit) { write_value(out, "methods.stringFit", &self.methods.string_fit); }
         if shown.is_none_or(|s| s.methods.string_fit_options != self.methods.string_fit_options) { write_value(out, "methods.stringFitOptions", &self.methods.string_fit_options); }
         if shown.is_none_or(|s| s.methods.string_fit_text != self.methods.string_fit_text) { write_value(out, "methods.stringFitText", &self.methods.string_fit_text); }
+        if shown.is_none_or(|s| s.methods.show_sweep != self.methods.show_sweep) { write_value(out, "methods.showSweep", &self.methods.show_sweep); }
+        if shown.is_none_or(|s| s.methods.has_sweep != self.methods.has_sweep) { write_value(out, "methods.hasSweep", &self.methods.has_sweep); }
+        if shown.is_none_or(|s| s.methods.sweep_detail != self.methods.sweep_detail) { write_value(out, "methods.sweepDetail", &self.methods.sweep_detail); }
         if shown.is_none_or(|s| s.methods.summary != self.methods.summary) { write_value(out, "methods.summary", &self.methods.summary); }
         if shown.is_none_or(|s| s.methods.changed != self.methods.changed) { write_value(out, "methods.changed", &self.methods.changed); }
+        if shown.is_none_or(|s| s.plan.temperament != self.plan.temperament) { write_value(out, "plan.temperament", &self.plan.temperament); }
+        if shown.is_none_or(|s| s.plan.temperament_options != self.plan.temperament_options) { write_value(out, "plan.temperamentOptions", &self.plan.temperament_options); }
+        if shown.is_none_or(|s| s.plan.temperament_text != self.plan.temperament_text) { write_value(out, "plan.temperamentText", &self.plan.temperament_text); }
+        if shown.is_none_or(|s| s.plan.raise != self.plan.raise) { write_value(out, "plan.raise", &self.plan.raise); }
+        if shown.is_none_or(|s| s.plan.raise_options != self.plan.raise_options) { write_value(out, "plan.raiseOptions", &self.plan.raise_options); }
+        if shown.is_none_or(|s| s.plan.raise_text != self.plan.raise_text) { write_value(out, "plan.raiseText", &self.plan.raise_text); }
+        if shown.is_none_or(|s| s.plan.raise_on != self.plan.raise_on) { write_value(out, "plan.raiseOn", &self.plan.raise_on); }
+        if shown.is_none_or(|s| s.plan.cap != self.plan.cap) { write_value(out, "plan.cap", &self.plan.cap); }
+        if shown.is_none_or(|s| s.plan.kind != self.plan.kind) { write_value(out, "plan.kind", &self.plan.kind); }
+        if shown.is_none_or(|s| s.plan.raise_warning != self.plan.raise_warning) { write_value(out, "plan.raiseWarning", &self.plan.raise_warning); }
+        if shown.is_none_or(|s| s.plan.has_raise_warning != self.plan.has_raise_warning) { write_value(out, "plan.hasRaiseWarning", &self.plan.has_raise_warning); }
+        if shown.is_none_or(|s| s.plan.order != self.plan.order) { write_value(out, "plan.order", &self.plan.order); }
+        if shown.is_none_or(|s| s.plan.order_options != self.plan.order_options) { write_value(out, "plan.orderOptions", &self.plan.order_options); }
+        if shown.is_none_or(|s| s.plan.order_text != self.plan.order_text) { write_value(out, "plan.orderText", &self.plan.order_text); }
+        if shown.is_none_or(|s| s.plan.changed != self.plan.changed) { write_value(out, "plan.changed", &self.plan.changed); }
         if shown.is_none_or(|s| s.steps.title != self.steps.title) { write_value(out, "steps.title", &self.steps.title); }
         if shown.is_none_or(|s| s.steps.list != self.steps.list) { write_value(out, "steps.list", &self.steps.list); }
         if shown.is_none_or(|s| s.last.headline != self.last.headline) { write_value(out, "last.headline", &self.last.headline); }
@@ -810,8 +830,6 @@ impl State {
         if shown.is_none_or(|s| s.last.none != self.last.none) { write_value(out, "last.none", &self.last.none); }
         if shown.is_none_or(|s| s.last.methods != self.last.methods) { write_value(out, "last.methods", &self.last.methods); }
         if shown.is_none_or(|s| s.settings.a4 != self.settings.a4) { write_value(out, "settings.a4", &self.settings.a4); }
-        if shown.is_none_or(|s| s.settings.targets != self.settings.targets) { write_value(out, "settings.targets", &self.settings.targets); }
-        if shown.is_none_or(|s| s.settings.target_options != self.settings.target_options) { write_value(out, "settings.targetOptions", &self.settings.target_options); }
         if shown.is_none_or(|s| s.settings.theme != self.settings.theme) { write_value(out, "settings.theme", &self.settings.theme); }
         if shown.is_none_or(|s| s.settings.new_detector != self.settings.new_detector) { write_value(out, "settings.newDetector", &self.settings.new_detector); }
         if shown.is_none_or(|s| s.settings.storage != self.settings.storage) { write_value(out, "settings.storage", &self.settings.storage); }
@@ -873,6 +891,7 @@ pub enum Action {
     TuneStopFollowing,
     TuneSetWave { value: String },
     TunePickKey { x: f64, y: f64 },
+    TuneSlideKey { x: f64 },
     TunePlayStrike { id: String },
     TuneBanner,
     TuneNextStep,
@@ -884,6 +903,7 @@ pub enum Action {
     TuneWholeGraph,
     SweepSetPass { value: String },
     SweepPickKey { x: f64, y: f64 },
+    SweepSlideKey { x: f64 },
     SweepRestart,
     SweepRedoWeak,
     SweepSkip,
@@ -891,6 +911,7 @@ pub enum Action {
     SweepUnlockCurve,
     CheckStep { by: i64 },
     CheckPickKey { x: f64, y: f64 },
+    CheckSlideKey { x: f64 },
     CheckSetInterval { value: String },
     CheckSetOffBy { value: f64 },
     CheckStrike,
@@ -908,17 +929,18 @@ pub enum Action {
     ClientStopSelfCheck,
     ClientSkipKey,
     MethodsSetCurve { value: String },
-    MethodsSetTemperament { value: String },
-    MethodsSetRaise { value: String },
-    MethodsSetCap { value: String },
-    MethodsSetKind { value: String },
-    MethodsSetOrder { value: String },
+    MethodsSetShowSweep { value: bool },
     MethodsSetKeyboardFit { value: String },
     MethodsSetStringFit { value: String },
     MethodsReset,
+    PlanSetTemperament { value: String },
+    PlanSetRaise { value: String },
+    PlanSetCap { value: String },
+    PlanSetKind { value: String },
+    PlanSetOrder { value: String },
+    PlanReset,
     StepsGo { id: String },
     SettingsSetA4 { value: f64 },
-    SettingsSetTargets { value: String },
     SettingsSetTheme { value: String },
     SettingsSetTestPiano { value: bool },
     SettingsSetNewDetector { value: bool },
@@ -971,6 +993,7 @@ impl Action {
             "tune.stopFollowing" => Action::TuneStopFollowing,
             "tune.setWave" => Action::TuneSetWave { value: args.text("value")? },
             "tune.pickKey" => Action::TunePickKey { x: args.number("x")?, y: args.number("y")? },
+            "tune.slideKey" => Action::TuneSlideKey { x: args.number("x")? },
             "tune.playStrike" => Action::TunePlayStrike { id: args.text("id")? },
             "tune.banner" => Action::TuneBanner,
             "tune.nextStep" => Action::TuneNextStep,
@@ -982,6 +1005,7 @@ impl Action {
             "tune.wholeGraph" => Action::TuneWholeGraph,
             "sweep.setPass" => Action::SweepSetPass { value: args.text("value")? },
             "sweep.pickKey" => Action::SweepPickKey { x: args.number("x")?, y: args.number("y")? },
+            "sweep.slideKey" => Action::SweepSlideKey { x: args.number("x")? },
             "sweep.restart" => Action::SweepRestart,
             "sweep.redoWeak" => Action::SweepRedoWeak,
             "sweep.skip" => Action::SweepSkip,
@@ -989,6 +1013,7 @@ impl Action {
             "sweep.unlockCurve" => Action::SweepUnlockCurve,
             "check.step" => Action::CheckStep { by: args.int("by")? },
             "check.pickKey" => Action::CheckPickKey { x: args.number("x")?, y: args.number("y")? },
+            "check.slideKey" => Action::CheckSlideKey { x: args.number("x")? },
             "check.setInterval" => Action::CheckSetInterval { value: args.text("value")? },
             "check.setOffBy" => Action::CheckSetOffBy { value: args.number("value")? },
             "check.strike" => Action::CheckStrike,
@@ -1006,17 +1031,18 @@ impl Action {
             "client.stopSelfCheck" => Action::ClientStopSelfCheck,
             "client.skipKey" => Action::ClientSkipKey,
             "methods.setCurve" => Action::MethodsSetCurve { value: args.text("value")? },
-            "methods.setTemperament" => Action::MethodsSetTemperament { value: args.text("value")? },
-            "methods.setRaise" => Action::MethodsSetRaise { value: args.text("value")? },
-            "methods.setCap" => Action::MethodsSetCap { value: args.text("value")? },
-            "methods.setKind" => Action::MethodsSetKind { value: args.text("value")? },
-            "methods.setOrder" => Action::MethodsSetOrder { value: args.text("value")? },
+            "methods.setShowSweep" => Action::MethodsSetShowSweep { value: args.boolean("value")? },
             "methods.setKeyboardFit" => Action::MethodsSetKeyboardFit { value: args.text("value")? },
             "methods.setStringFit" => Action::MethodsSetStringFit { value: args.text("value")? },
             "methods.reset" => Action::MethodsReset,
+            "plan.setTemperament" => Action::PlanSetTemperament { value: args.text("value")? },
+            "plan.setRaise" => Action::PlanSetRaise { value: args.text("value")? },
+            "plan.setCap" => Action::PlanSetCap { value: args.text("value")? },
+            "plan.setKind" => Action::PlanSetKind { value: args.text("value")? },
+            "plan.setOrder" => Action::PlanSetOrder { value: args.text("value")? },
+            "plan.reset" => Action::PlanReset,
             "steps.go" => Action::StepsGo { id: args.text("id")? },
             "settings.setA4" => Action::SettingsSetA4 { value: args.number("value")? },
-            "settings.setTargets" => Action::SettingsSetTargets { value: args.text("value")? },
             "settings.setTheme" => Action::SettingsSetTheme { value: args.text("value")? },
             "settings.setTestPiano" => Action::SettingsSetTestPiano { value: args.boolean("value")? },
             "settings.setNewDetector" => Action::SettingsSetNewDetector { value: args.boolean("value")? },

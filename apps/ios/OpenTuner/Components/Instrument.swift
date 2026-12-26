@@ -69,6 +69,8 @@ struct DrawingView: View {
     @Environment(\.window) private var window
     @Environment(\.zoomed) private var zoomed
     @State private var size = CGSize.zero
+    /// Where the finger landed that is sliding along now.
+    @State private var landed: CGPoint?
 
     var body: some View {
         let height = n.height.range(touched: n.action != nil, in: window)
@@ -83,20 +85,37 @@ struct DrawingView: View {
             let touched = picture
                 .contentShape(.rect)
                 .onGeometryChange(for: CGSize.self, of: { $0.size }) { size = $0 }
-                .onTapGesture(coordinateSpace: .local) { point in
-                    guard size.width > 0, size.height > 0 else { return }
-                    model.act(action.with("x", .number(point.x / size.width)).with("y", .number(point.y / size.height)))
-                }
-            if let zoom = n.zoom {
+            if let slide = n.slide {
+                // It picks where the finger lands, and then goes along with it, also when it leaves the drawing.
+                touched.gesture(
+                    DragGesture(minimumDistance: 0, coordinateSpace: .local)
+                        .onChanged { finger in
+                            guard size.width > 0 else { return }
+                            if landed != finger.startLocation {
+                                landed = finger.startLocation
+                                tap(finger.startLocation, action)
+                            }
+                            if finger.location.x != finger.startLocation.x {
+                                model.act(slide.with("x", .number(min(1, max(0, finger.location.x / size.width)))))
+                            }
+                        }
+                        .onEnded { _ in landed = nil }
+                )
+            } else if let zoom = n.zoom {
                 touched
+                    .onTapGesture(coordinateSpace: .local) { tap($0, action) }
                     .gesture(PinchToZoom { send($0, zoom) })
                     .gesture(DragToMove(enabled: zoomed) { send($0, zoom) })
             } else {
-                touched
+                touched.onTapGesture(coordinateSpace: .local) { tap($0, action) }
             }
         } else {
             picture
         }
+    }
+    private func tap(_ point: CGPoint, _ action: ActionCall) {
+        guard size.width > 0, size.height > 0 else { return }
+        model.act(action.with("x", .number(point.x / size.width)).with("y", .number(point.y / size.height)))
     }
     private func send(_ z: Zoom, _ action: ActionCall) {
         guard size.width > 0, size.height > 0 else { return }
