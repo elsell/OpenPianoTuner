@@ -7,7 +7,7 @@
 use crate::export::{base64, file_name};
 use crate::generated::{RecordingState, Row, Tone};
 use crate::store::read_record;
-use crate::{Core, Effect, Record, wording};
+use crate::{Core, Record, wording};
 use opentuner_dsp::{Segment, Stage, StrikeReading};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -525,14 +525,14 @@ impl Core {
             .map(|p| json!({ "part": p.part, "number": p.number, "from": p.from, "samples": base64(&p.sound) }))
             .collect();
         let protocol: Vec<Value> = parts().iter().map(|p| json!({ "id": p.id, "title": p.title, "items": p.items.iter().map(|i| json!({ "act": format!("{:?}", i.act), "keys": i.keys(), "how": i.how })).collect::<Vec<_>>() })).collect();
-        let file = json!({
+        let about = json!({
             "format": "opentuner-recordings", "version": 1, "app": self.device.app, "exported": self.now,
             "sound": { "rate": RATE, "samples": "16-bit, low byte first, base64" },
             "split": "Takes whose first key leaves 3 when divided by 6 are for testing; of the room, the second half is.",
-            "protocol": protocol, "session": session, "pieces": sound,
+            "protocol": protocol, "session": session,
         });
         let name = file_name("recordings", &self.store.piano().name, &self.local().stamp(self.now));
-        self.effects.push(Effect::Share { name, kind: "application/json".into(), data: file.to_string().into_bytes() });
+        self.hand_over(&name, &about, vec![("pieces", sound)]);
     }
 
     pub(crate) fn view_recording(&self, s: &mut RecordingState) {

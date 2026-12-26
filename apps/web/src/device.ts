@@ -91,20 +91,24 @@ export function stopSound() {
 export const knock = () => void navigator.vibrate?.(12);
 
 // ---- files ----
-export async function share(name: string, kind: string, data: Uint8Array<ArrayBuffer>) {
-  const file = new File([data], name, { type: kind });
-  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+export async function share(made: { name: string; data: Uint8Array<ArrayBuffer> }[]) {
+  const files = made.map((f) => new File([f.data], f.name, { type: 'application/json' }));
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files })) {
     try {
-      return await navigator.share({ files: [file] });
+      return await navigator.share({ files });
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') return;
     }
   }
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(file);
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+  for (const file of files) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = file.name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+    // A browser drops downloads that start in the same moment.
+    await new Promise((done) => setTimeout(done, 300));
+  }
 }
 
 // ---- screen ----

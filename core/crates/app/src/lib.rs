@@ -80,10 +80,17 @@ pub enum Effect {
     Open(Screen),
     Close,
     ShowTab(Screen),
-    /// Hand a finished file to the person.
-    Share { name: String, kind: String, data: Vec<u8> },
+    /// Hand finished files to the person, all of them at once.
+    Share(Vec<File>),
     /// Keep the screen on, or let it sleep again.
     StayAwake(bool),
+}
+
+/// A finished file for the person. JSON, always.
+#[derive(Clone, Debug, PartialEq)]
+pub struct File {
+    pub name: String,
+    pub data: Vec<u8>,
 }
 
 /// What changed since the last tick.

@@ -83,7 +83,7 @@ import SwiftUI
         case .showTab(let screen):
             close()
             if let screen = ScreenId(rawValue: screen) { show(tab: screen) }
-        case .share(let name, _, let data): ShareSheet.show(name: name, data: data)
+        case .share(let files): ShareSheet.show(files)
         case .stayAwake(let on): UIApplication.shared.isIdleTimerDisabled = on
         }
     }
@@ -140,13 +140,17 @@ import SwiftUI
 
 /// The system's own share sheet, for a file the core has finished.
 @MainActor enum ShareSheet {
-    static func show(name: String, data: Data) {
+    static func show(_ files: [Export]) {
         let folder = URL.temporaryDirectory.appending(path: "share", directoryHint: .isDirectory)
-        let file = folder.appending(path: name.replacingOccurrences(of: "/", with: "-"))
+        var written: [URL] = []
         do {
             try? FileManager.default.removeItem(at: folder)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try data.write(to: file, options: .atomic)
+            for file in files {
+                let url = folder.appending(path: file.name.replacingOccurrences(of: "/", with: "-"))
+                try file.data.write(to: url, options: .atomic)
+                written.append(url)
+            }
         } catch {
             Log.app.error("Could not write the file to share: \(error)")
             return
@@ -154,7 +158,7 @@ import SwiftUI
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         guard var top = scenes.compactMap(\.keyWindow).first?.rootViewController else { return }
         while let next = top.presentedViewController { top = next }
-        let share = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+        let share = UIActivityViewController(activityItems: written, applicationActivities: nil)
         share.popoverPresentationController?.sourceView = top.view
         share.popoverPresentationController?.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
         share.popoverPresentationController?.permittedArrowDirections = []

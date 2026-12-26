@@ -38,7 +38,7 @@ function perform(e: Effect): void {
     case 'open': return route.coreOpens(e.screen);
     case 'close': return route.coreCloses();
     case 'showTab': return route.show(e.screen);
-    case 'share': return void device.share(e.name, e.kind, e.data);
+    case 'share': return void device.share(e.files);
     case 'stayAwake': return void device.stayAwake(e.on);
     default: return e satisfies never;
   }

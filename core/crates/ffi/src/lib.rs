@@ -36,8 +36,14 @@ pub enum Effect {
     Open { screen: String },
     Close,
     ShowTab { screen: String },
-    Share { name: String, kind: String, data: Vec<u8> },
+    Share { files: Vec<Export> },
     StayAwake { on: bool },
+}
+/// A finished file for the person, always JSON.
+#[derive(uniffi::Record)]
+pub struct Export {
+    pub name: String,
+    pub data: Vec<u8>,
 }
 #[derive(uniffi::Record)]
 pub struct Picture {
@@ -121,7 +127,7 @@ fn effect(e: app::Effect) -> Effect {
         app::Effect::Open(s) => Effect::Open { screen: s.word().to_owned() },
         app::Effect::Close => Effect::Close,
         app::Effect::ShowTab(s) => Effect::ShowTab { screen: s.word().to_owned() },
-        app::Effect::Share { name, kind, data } => Effect::Share { name, kind, data },
+        app::Effect::Share(files) => Effect::Share { files: files.into_iter().map(|f| Export { name: f.name, data: f.data }).collect() },
         app::Effect::StayAwake(on) => Effect::StayAwake { on },
     }
 }
