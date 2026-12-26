@@ -3,7 +3,7 @@ name: Review Android
 on:
   push:
     branches: [work/android, main]
-    paths: [apps/android/**, core/**, design/**, tools/post-pictures.sh, .github/workflows/review-android.yml]
+    paths: [apps/android/**, core/**, design/**, review/**, tools/post-pictures.sh, .github/workflows/review-android.yml]
   workflow_dispatch:
 permissions:
   contents: write # for the pictures' own branch

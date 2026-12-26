@@ -6,68 +6,70 @@ kind=$1 out=$2/$1
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"
 
-open() { adb shell am start -W -n org.opentuner.app/.MainActivity --es screen "$1" --es theme "$2" --el pace 400 > /dev/null; sleep "${3:-2}"; }
+# show SCREEN THEME [more for am start]
+show() { adb shell "am start -W -n org.opentuner.app/.MainActivity --es screen $1 --es theme $2 --el pace 400 ${*:3}" > /dev/null; sleep 2; }
 shot() { adb exec-out screencap -p > "$out/$1.png"; echo "$1"; }
+# A tab as it looks in use: where it listens, the test piano has just been struck.
+tab() {
+  case $1 in
+    tune) show tune "$2" --es act "'{\"do\":\"test.strike\"}'" ;;
+    check | octave) show "$1" "$2" --es act "'{\"do\":\"$1.strike\"}'" ;;
+    *) show "$1" "$2" ;;
+  esac
+}
+dump() { adb shell uiautomator dump /sdcard/view.xml > /dev/null 2>&1; adb exec-out cat /sdcard/view.xml | python3 "$here/find.py" "$@"; }
 # Finds something by its words or its label, and touches the middle of it.
-tap() {
-  adb shell uiautomator dump /sdcard/view.xml > /dev/null 2>&1
-  local at; at=$(adb exec-out cat /sdcard/view.xml | python3 "$here/find.py" "$1") || { echo "not on screen: $1"; return; }
-  adb shell input tap $at; sleep 1.5
-}
+tap() { local at; at=$(dump "$1") || { echo "  NOT ON SCREEN: $1"; return; }; adb shell input tap $at; sleep 1.5; }
 # Says in the log whether these words are on screen now.
-see() {
-  adb shell uiautomator dump /sdcard/view.xml > /dev/null 2>&1
-  if adb exec-out cat /sdcard/view.xml | python3 "$here/find.py" "$1" > /dev/null; then echo "  sees: $1"; else echo "  DOES NOT SEE: $1"; fi
-}
+see() { if dump "$1" > /dev/null; then echo "  sees: $1"; else echo "  DOES NOT SEE: $1"; fi; }
 # Every word on screen and where it is, in the log: left, top, right, bottom in pixels.
-words() {
-  echo "words on $1"
-  adb shell uiautomator dump /sdcard/view.xml > /dev/null 2>&1
-  adb exec-out cat /sdcard/view.xml | python3 "$here/find.py"
-}
-swipe_up() { local s; s=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'); adb shell input swipe $((${s%x*} / 2)) $((${s#*x} * 3 / 4)) $((${s%x*} / 2)) $((${s#*x} / 5)) 300; sleep 1.2; }
+words() { echo "words on $1"; dump; }
+swipe_up() { local s; s=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'); adb shell input swipe $((${s%x*} / 2)) $((${s#*x} * 4 / 5)) $((${s%x*} / 2)) $((${s#*x} * 3 / 5)) 300; sleep 1; }
+turn() { adb shell settings put system user_rotation "$1"; sleep 3; }
 
 adb shell settings put global animator_duration_scale 0
 adb shell settings put system accelerometer_rotation 0
 adb logcat -c
 
-if [ "$kind" = phone ]; then
-  open tune light 6
-  for t in light dark; do
-    for s in tune sweep check octave client; do open $s $t; shot $s-$t; done
-    for s in settings piano methods testPiano; do
-      open tune $t 1; open $s $t; shot $s-$t
-      swipe_up; swipe_up; shot $s-$t-further
-    done
-  done
-  for s in recording lastTuning selfCheck; do open tune light 1; open $s light; swipe_up; shot $s-light; done
+# Before anything was heard, and then a piano that is already swept and tuned.
+show tune light; sleep 5
+if [ "$kind" = phone ]; then for s in tune sweep check octave client; do show $s light; shot new-$s; done; fi
+show tune light -S --ez sample true; sleep 5
 
-  open tune light
-  adb shell settings put system font_scale 1.6; sleep 4
-  for s in tune sweep client; do open $s light; shot $s-large-text; done; open tune light; words "tune, large text"
-  open settings light; swipe_up; shot settings-large-text
-  adb shell settings put system font_scale 1.0; sleep 4
+for t in light dark; do for s in tune sweep check octave client; do tab $s $t; shot $s-$t; done; done
+if [ "$kind" = phone ]; then
+  tab tune light
+  for s in settings methods piano testPiano; do show $s light; shot $s-light; swipe_up; swipe_up; shot $s-light-further; done
+  for s in recording lastTuning; do show $s light; shot $s-light; done
+  tab tune dark
+  for s in settings testPiano; do show $s dark; shot $s-dark; done
+
+  adb shell settings put system font_scale 1.6; sleep 3
+  for s in tune sweep check; do tab $s light; shot $s-large-text; done
+  show settings light; shot settings-large-text
+  adb shell settings put system font_scale 1.0; sleep 3
 
   # Does touching it work?
-  open tune light; words tune; see "Cents of this key over the last six seconds"
+  tab tune light; words tune; see "Cents of this key over the last six seconds"
   tap Beats; shot touch-1-beats; see "The strings of this key beating against each other"
   tap Check; shot touch-2-check-tab; see "Upper key"
-  tap Settings; shot touch-3-settings; see "This piano"; words settings
+  tap Settings; shot touch-3-settings; see "This piano"
   tap Close; shot touch-4-closed; see "Upper key"
-  tap "Practice piano"; shot touch-5-pianos; see "Church hall upright"
+  tap "Practice piano"; shot touch-5-pianos; see "New piano"
   adb shell input keyevent BACK; sleep 1.5; shot touch-6-back; see "Upper key"
-  open tune light; adb shell settings put system user_rotation 1; sleep 4; shot tune-lying; open sweep light; shot sweep-lying
-  adb shell settings put system user_rotation 0; sleep 3
+
+  turn 1
+  for s in tune sweep check; do tab $s light; shot $s-lying; done
+  show testPiano light; shot testPiano-lying
+  turn 0
 else
-  open tune light 6
-  for t in light dark; do for s in tune sweep check octave client; do open $s $t; shot $s-$t; done; done
-  for s in settings testPiano methods; do open tune light 1; open $s light; shot $s-light; done
-  open tune dark 1; open testPiano dark; shot testPiano-dark
+  tab tune light
+  for s in settings methods testPiano; do show $s light; shot $s-light; done
   tap Close; words tune; tap Sweep; shot touch-1-sweep-tab; see "Strike this key"
-  adb shell settings put system user_rotation 1; sleep 4
-  for s in tune sweep client; do open $s light; shot $s-standing; done
-  open settings light; shot settings-standing
-  adb shell settings put system user_rotation 0
+  turn 1
+  for s in tune sweep check client; do tab $s light; shot $s-standing; done
+  show testPiano dark; shot testPiano-standing
+  turn 0
 fi
 adb logcat -d > "$out/logcat.txt"
 grep -A25 -E 'Process: org.opentuner|ANR in org.opentuner' "$out/logcat.txt" | head -80

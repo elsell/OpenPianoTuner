@@ -32,6 +32,8 @@ private val IconName.drawable: Int
         IconName.Share -> R.drawable.symbol_share
         IconName.More -> R.drawable.symbol_more_horiz
         IconName.Restart -> R.drawable.symbol_restart_alt
+        IconName.Close -> R.drawable.symbol_close
+        IconName.Down -> R.drawable.symbol_arrow_drop_down // Android's own sign for a menu
         IconName.CheckMark -> R.drawable.symbol_check
         IconName.Warning -> R.drawable.symbol_warning
         IconName.Info -> R.drawable.symbol_info

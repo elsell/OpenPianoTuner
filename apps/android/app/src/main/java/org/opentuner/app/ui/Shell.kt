@@ -1,6 +1,5 @@
 package org.opentuner.app.ui
 
-import android.graphics.Color
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import androidx.activity.ComponentActivity
@@ -16,28 +15,27 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -45,6 +43,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -75,13 +74,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import org.opentuner.app.AppModel
@@ -95,6 +97,7 @@ import org.opentuner.app.generated.Screen
 import org.opentuner.app.generated.ScreenId
 import org.opentuner.app.generated.ScreenLayout
 import org.opentuner.app.generated.ScreenNode
+import org.opentuner.app.generated.ScreenOpening
 import org.opentuner.app.generated.Space
 import org.opentuner.app.generated.TypeRole
 import org.opentuner.app.generated.dp
@@ -111,7 +114,7 @@ fun Shell(model: AppModel) {
     }
     val activity = LocalActivity.current as? ComponentActivity
     DisposableEffect(dark) {
-        val clear = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+        val clear = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { dark }
         activity?.enableEdgeToEdge(clear, clear)
         onDispose {}
     }
@@ -129,7 +132,7 @@ fun Shell(model: AppModel) {
         CompositionLocalProvider(LocalLive provides model.live, LocalAct provides model::act, LocalStage provides model.stage, LocalRoom provides windowRoom()) {
             if (model.ready) {
                 Tabs(model)
-                if (LocalRoom.current.wide) SideSheet(model) else BottomSheet(model)
+                if (LocalRoom.current.sideBySide) SideSheet(model) else BottomSheet(model)
             }
         }
     }
@@ -139,6 +142,8 @@ fun Shell(model: AppModel) {
 private fun Tabs(model: AppModel) {
     val p = LocalPalette.current
     val room = LocalRoom.current
+    // Back goes home before it leaves the app, as elsewhere on Android.
+    BackHandler(model.sheets.isEmpty() && model.tab != model.pack.start) { model.showTab(model.pack.start) }
     val type = if (room.sideBySide) NavigationSuiteType.WideNavigationRailCollapsed else NavigationSuiteType.ShortNavigationBarCompact
     NavigationSuiteScaffold(
         navigationItems = {
@@ -162,16 +167,27 @@ private fun Tabs(model: AppModel) {
 
 // ---- a tab's screen ----
 
+/** What the system keeps for itself. The keyboard isn't in it: it belongs to a sheet, and the screen behind stays as it is. */
+private val bars @Composable get() = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+
+/** Tall enough for the title and the line under it, however large the reader's text. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun barHeight(): Dp {
+    val lines = with(LocalDensity.current) { TypeRole.Title.style.lineHeight.toDp() + TypeRole.Detail.style.lineHeight.toDp() } + Space.Xs.dp
+    return maxOf(lines, if (LocalRoom.current.short) 52.dp else TopAppBarDefaults.TopAppBarExpandedHeight)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Page(screen: Screen) {
     val p = LocalPalette.current
-    Column(Modifier.fillMaxSize().background(p.background).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
+    Column(Modifier.fillMaxSize().background(p.background).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
         TopAppBar(
             title = { Heading(screen) },
             actions = { Tools(screen) },
-            expandedHeight = if (LocalRoom.current.short) 52.dp else TopAppBarDefaults.TopAppBarExpandedHeight,
-            windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top),
+            expandedHeight = barHeight(),
+            windowInsets = bars.only(WindowInsetsSides.Top),
             colors = TopAppBarDefaults.topAppBarColors(containerColor = p.background, titleContentColor = p.text, actionIconContentColor = p.textSecondary),
         )
         Body(screen, Modifier.weight(1f))
@@ -243,15 +259,11 @@ private fun Tools(screen: Screen) {
 
 @Composable
 private fun Body(screen: Screen, modifier: Modifier) {
-    val edge = Modifier.padding(horizontal = Space.L.dp)
     when (screen.layout) {
-        // Fits the window. Only when the least it needs is more than there is, as with very large text, does it scroll.
-        ScreenLayout.Fixed -> BoxWithConstraints(modifier.fillMaxWidth()) {
-            Stack(screenGap(), Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).height(IntrinsicSize.Min).then(edge)) { Nodes(screen.body) }
-        }
+        ScreenLayout.Fixed -> Fitted(screen.body, screenGap(), edge = Space.L.dp, modifier)
         ScreenLayout.Scroll, ScreenLayout.Form -> Box(modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 640.dp)) {
-                Stack(if (screen.layout == ScreenLayout.Form) Space.L.dp else Space.M.dp, edge.padding(bottom = Space.Xl.dp)) { Nodes(screen.body) }
+                Stack(if (screen.layout == ScreenLayout.Form) Space.L.dp else Space.M.dp, Modifier.padding(start = Space.L.dp, end = Space.L.dp, bottom = Space.Xl.dp)) { Nodes(screen.body) }
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
         }
@@ -260,12 +272,17 @@ private fun Body(screen: Screen, modifier: Modifier) {
 
 // ---- screens that open over a tab ----
 
-/** On a phone: Android's bottom sheet. It opens half way, so the instrument stays in sight behind it. */
+private fun AppModel.isHalf(sheet: ScreenId) = pack.screen(sheet).opensAs == ScreenOpening.HalfSheet
+
+/** On a phone: Android's bottom sheet. A half sheet stops half way and dims nothing, so the instrument stays in sight behind it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BottomSheet(model: AppModel) {
-    val state = rememberModalBottomSheetState()
+    val p = LocalPalette.current
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var there by remember { mutableStateOf(false) }
+    var half by remember { mutableStateOf(false) } // kept while the sheet is on its way out
+    if (model.sheets.isNotEmpty()) half = model.isHalf(model.sheets.last())
     val wanted = model.sheets.isNotEmpty()
     LaunchedEffect(wanted) {
         if (wanted) there = true
@@ -278,17 +295,22 @@ private fun BottomSheet(model: AppModel) {
     ModalBottomSheet(
         onDismissRequest = model::closeSheets,
         sheetState = state,
-        containerColor = LocalPalette.current.background,
-        contentColor = LocalPalette.current.text,
+        // With nothing dimmed behind it, a hairline shows where the sheet begins.
+        containerColor = if (half) p.line else p.background,
+        contentColor = p.text,
+        scrimColor = if (half) Color.Transparent else BottomSheetDefaults.ScrimColor,
+        dragHandle = {
+            Box(Modifier.fillMaxWidth().padding(top = 1.dp).clip(BottomSheetDefaults.ExpandedShape).background(p.background), contentAlignment = Alignment.Center) { BottomSheetDefaults.DragHandle() }
+        },
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = model.sheets.size < 2),
-        contentWindowInsets = { WindowInsets(0) },
+        contentWindowInsets = { BottomSheetDefaults.modalWindowInsets.only(WindowInsetsSides.Top) },
     ) {
         BackHandler(model.sheets.size > 1) { model.back() }
-        SheetPages(model, WindowInsets(0))
+        Box(Modifier.fillMaxHeight(if (half) 0.5f else 0.94f).background(p.background)) { SheetPages(model, WindowInsets(0)) }
     }
 }
 
-/** On a tablet: a panel down the side, with the instrument still in sight beside it. */
+/** On a wide or short window: a panel down the side, with the instrument still in sight beside it. Next to a half sheet it can even be used. */
 @Composable
 private fun SideSheet(model: AppModel) {
     val wanted = model.sheets.isNotEmpty()
@@ -304,14 +326,15 @@ private fun SideSheet(model: AppModel) {
         }
     }
     Box(Modifier.fillMaxSize()) {
-        AnimatedVisibility(wanted, enter = fadeIn(), exit = fadeOut()) {
+        AnimatedVisibility(model.sheets.any { !model.isHalf(it) }, enter = fadeIn(), exit = fadeOut()) {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f)).clickable(remember { MutableInteractionSource() }, null, onClickLabel = stringResource(R.string.close)) { model.closeSheets() })
         }
         AnimatedVisibility(wanted, Modifier.align(Alignment.CenterEnd), enter = slideInHorizontally { it }, exit = slideOutHorizontally { it }) {
             Surface(
                 Modifier.fillMaxHeight().widthIn(max = 440.dp).graphicsLayer { translationX = size.width * 0.12f * pulled },
                 shape = RoundedCornerShape(topStart = Radius.panel, bottomStart = Radius.panel), color = LocalPalette.current.background, shadowElevation = 8.dp,
-            ) { SheetPages(model, WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End)) }
+                border = BorderStroke(1.dp, LocalPalette.current.line),
+            ) { Box(Modifier.windowInsetsPadding(bars.only(WindowInsetsSides.End))) { SheetPages(model, bars.only(WindowInsetsSides.Top)) } }
         }
     }
 }
@@ -348,6 +371,7 @@ private fun SheetPages(model: AppModel, insets: WindowInsets) {
                     val close = stringResource(R.string.close)
                     Tip(close) { IconButton(model::closeSheets) { Icon(painterResource(R.drawable.symbol_close), close) } }
                 },
+                expandedHeight = barHeight(),
                 windowInsets = insets,
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = p.background, titleContentColor = p.text, navigationIconContentColor = p.textSecondary, actionIconContentColor = p.textSecondary),
             )

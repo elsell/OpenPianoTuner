@@ -43,6 +43,7 @@ import org.opentuner.app.generated.DrawingName
 import org.opentuner.app.generated.LocalPalette
 import org.opentuner.app.generated.Palette
 import org.opentuner.app.generated.ScreenNode
+import org.opentuner.app.generated.Touch
 import org.opentuner.app.generated.TypeRole
 
 /** The pictures now showing, and who shows them. Each picture is watched on its own, so a new one redraws nothing else. */
@@ -86,7 +87,8 @@ fun DrawingView(node: ScreenNode.Drawing, modifier: Modifier) {
     val brush = remember { Brush() }
     DisposableEffect(stage, node.name) { onDispose { stage.leave(owner, node.name) } }
     val sized = when (node.height) {
-        DrawingHeight.Strip -> modifier.fillMaxWidth().height(if (LocalRoom.current.sideBySide) 44.dp else 36.dp)
+        // One that can be touched is as tall as a finger needs.
+        DrawingHeight.Strip -> modifier.fillMaxWidth().height(if (node.action != null) Touch.least else if (LocalRoom.current.sideBySide) 44.dp else 36.dp)
         DrawingHeight.Short -> modifier.fillMaxWidth().height(120.dp)
         DrawingHeight.Medium -> modifier.fillMaxWidth().height(200.dp)
         DrawingHeight.Fill -> modifier.least(if (LocalRoom.current.sideBySide) 72.dp else 56.dp).fillMaxSize()
@@ -116,6 +118,12 @@ private class Brush {
         if (Build.VERSION.SDK_INT >= 28) Typeface.create(Typeface.DEFAULT, it.weight.weight, false)
         else if (it.weight.weight >= 600) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
     }
+    /** How tall capitals and digits are, for each point of size: the eye centres words on those, not on the font's own box. */
+    private val capitals = faces.map { face ->
+        val box = Rect()
+        Paint().apply { typeface = face; textSize = 100f }.getTextBounds("0", 0, 1, box)
+        -box.top / 100f
+    }
     private val smooth = Paint(Paint.FILTER_BITMAP_FLAG)
     private var heat: Bitmap? = null
     private var pixels = IntArray(0)
@@ -139,7 +147,7 @@ private class Brush {
                 val width = next() * d
                 val dash = next() * d
                 val line = trace(next().toInt())
-                drawPath(line, color, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = if (dash > 0f) PathEffect.dashPathEffect(floatArrayOf(dash, dash)) else null))
+                drawPath(line, color, style = Stroke(width, cap = if (dash > 0f) StrokeCap.Butt else StrokeCap.Round, join = StrokeJoin.Round, pathEffect = if (dash > 0f) PathEffect.dashPathEffect(floatArrayOf(dash, dash)) else null))
             }
             2 -> drawRoundRect(color(), point(), Size(next() * d, next() * d), CornerRadius(next() * d))
             3 -> {
@@ -168,9 +176,8 @@ private class Brush {
                 val across = next()
                 val down = next()
                 val words = picture.words[next().toInt()]
-                val m = text.fontMetrics
-                val x = at.x - text.measureText(words) * across
-                drawContext.canvas.nativeCanvas.drawText(words, x, at.y - m.ascent - (m.descent - m.ascent) * down, text)
+                val line = if (down == 1f) at.y - text.textSize / 4 else at.y + text.textSize * capitals[role.ordinal] * (1 - down)
+                drawContext.canvas.nativeCanvas.drawText(words, at.x - text.measureText(words) * across, line, text)
             }
             7 -> {
                 val color = color()
@@ -196,5 +203,5 @@ private class Brush {
         }
     }
 
-    private fun warmth(heat: Float, p: Palette): Color = if (heat < 0.6f) lerp(p.surfaceSunken, p.accent, heat / 0.6f) else lerp(p.accent, p.text, (heat - 0.6f) / 0.4f)
+    private fun warmth(heat: Float, p: Palette): Color = if (heat < 0.5f) lerp(p.surfaceSunken, p.accent, heat * 2) else lerp(p.accent, p.text, heat * 2 - 1)
 }

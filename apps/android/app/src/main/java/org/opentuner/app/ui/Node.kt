@@ -79,7 +79,7 @@ fun Node(node: ScreenNode, modifier: Modifier = Modifier) {
 /** Children for a [Stack]. */
 @Composable
 fun Nodes(nodes: List<ScreenNode>, each: Modifier = Modifier) {
-    for (n in nodes) if (n.isVisible()) Node(n, Modifier.grow(n.grow).then(each))
+    for (n in nodes) if (n.isVisible()) Node(n, Modifier.part(n).then(each))
 }
 
 @Composable
@@ -115,20 +115,18 @@ fun screenGap() = if (LocalRoom.current.sideBySide) Space.M.dp else Space.S.dp
 
 @Composable
 private fun SplitView(node: ScreenNode.Split, modifier: Modifier) {
-    val share = node.share.number().coerceIn(0.1, 0.9)
     val gap = screenGap()
     if (LocalRoom.current.sideBySide) {
+        val share = node.share.number().coerceIn(0.1, 0.9).toFloat()
         Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-            Stack(gap, Modifier.weight(share.toFloat()).fillMaxHeight()) { Nodes(node.first) }
-            Stack(gap, Modifier.weight(1 - share.toFloat()).fillMaxHeight()) { Nodes(node.second) }
+            Stack(gap, Modifier.weight(share).fillMaxHeight()) { Nodes(node.first) }
+            Stack(gap, Modifier.weight(1 - share).fillMaxHeight()) { Nodes(node.second) }
         }
     } else {
-        // One above the other, a part with nothing in it that can grow keeps to the height it needs.
-        val first = node.first.any { (it.grow ?: 0.0) > 0 && it.isVisible() }
-        val second = node.second.any { (it.grow ?: 0.0) > 0 && it.isVisible() }
+        // One above the other, both parts share the same spare height.
         Stack(gap, modifier) {
-            Stack(gap, Modifier.grow(if (first) share else null)) { Nodes(node.first) }
-            Stack(gap, Modifier.grow(if (second) 1 - share else null)) { Nodes(node.second) }
+            Nodes(node.first)
+            Nodes(node.second)
         }
     }
 }

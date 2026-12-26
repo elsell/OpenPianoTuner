@@ -1,7 +1,12 @@
 package org.opentuner.app
 
+import android.content.Context
 import android.util.AtomicFile
 import android.util.Log
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import uniffi.opentuner.SavedRecord
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -11,7 +16,8 @@ import java.security.MessageDigest
 import java.util.concurrent.Executors
 
 /** The core's saved things, one file each. A write either happens whole or not at all. */
-class RecordStore(private val folder: File) {
+class RecordStore(context: Context) {
+    private val folder = File(context.filesDir, "records")
     private val disk = Executors.newSingleThreadExecutor()
 
     fun all(): List<SavedRecord> {
@@ -29,7 +35,17 @@ class RecordStore(private val folder: File) {
         }
     }
 
-    fun save(record: SavedRecord) = background {
+    fun save(record: SavedRecord) = background { write(record) }
+
+    /** The review's made-up piano, in place of everything saved. Written before it returns, because the core reads it next. */
+    fun replace(json: String) {
+        folder.deleteRecursively()
+        for (r in Json.parseToJsonElement(json).jsonArray.map { it.jsonObject }) {
+            write(SavedRecord(key = r.getValue("key").jsonPrimitive.content, text = r.getValue("text").jsonPrimitive.content, blob = ByteArray(0)))
+        }
+    }
+
+    private fun write(record: SavedRecord) {
         val file = AtomicFile(place(record.key))
         val out = file.startWrite()
         try {
