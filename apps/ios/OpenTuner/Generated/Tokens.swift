@@ -20,8 +20,13 @@ enum Palette {
     static let inverse = dynamic(0x141516, 0xF1F1EE)
     static let scrim = dynamic(0x141516, 0x000000)
     static let onInverse = dynamic(0xFFFFFF, 0x0B0C0D)
+    static let heat0 = dynamic(0x0E1011, 0x0E1011)
+    static let heat1 = dynamic(0x143C6E, 0x143C6E)
+    static let heat2 = dynamic(0x1E9696, 0x1E9696)
+    static let heat3 = dynamic(0xE6C35C, 0xE6C35C)
+    static let heat4 = dynamic(0xFFFFF0, 0xFFFFF0)
     /// Drawings from the core name colours by position.
-    static let all: [Color] = [background, surface, surfaceSunken, line, text, textSecondary, textMuted, accent, onAccent, good, near, off, inverse, scrim, onInverse]
+    static let all: [Color] = [background, surface, surfaceSunken, line, text, textSecondary, textMuted, accent, onAccent, good, near, off, inverse, scrim, onInverse, heat0, heat1, heat2, heat3, heat4]
     private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
         Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
     }
@@ -118,7 +123,9 @@ extension IconName {
         case .methods: "slider.horizontal.3"
         case .history: "clock.arrow.circlepath"
         case .test: "waveform"
-        case .graphs: "waveform.path.ecg"
+        case .larger: "arrow.up.left.and.arrow.down.right"
+        case .smaller: "arrow.down.right.and.arrow.up.left"
+        case .whole: "minus.magnifyingglass"
         case .account: "person.crop.circle"
         }
     }

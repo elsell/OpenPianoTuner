@@ -17,6 +17,12 @@ colors: # role: [light, dark]
   inverse: ["#141516", "#F1F1EE"]
   scrim: ["#141516", "#000000"] # behind a sheet, see-through
   onInverse: ["#FFFFFF", "#0B0C0D"]
+  # From silence to the loudest, in a drawing's heat map. The same in both themes, because it is a picture and not a surface.
+  heat0: ["#0E1011", "#0E1011"]
+  heat1: ["#143C6E", "#143C6E"]
+  heat2: ["#1E9696", "#1E9696"]
+  heat3: ["#E6C35C", "#E6C35C"]
+  heat4: ["#FFFFF0", "#FFFFF0"]
 
 # A tone is what a value means. It is the only way a screen can ask for a colour.
 tones: { plain: text, secondary: textSecondary, muted: textMuted, accent: accent, good: good, near: near, off: off }
@@ -66,5 +72,7 @@ icons: # name: [SF Symbol, Material Symbol, web icon (lucide)]
   methods: [slider.horizontal.3, tune, sliders-horizontal]
   history: [clock.arrow.circlepath, history, history]
   test: [waveform, play_circle, circle-play]
-  graphs: [waveform.path.ecg, monitoring, chart-line]
+  larger: [arrow.up.left.and.arrow.down.right, open_in_full, maximize-2]
+  smaller: [arrow.down.right.and.arrow.up.left, close_fullscreen, minimize-2]
+  whole: [minus.magnifyingglass, zoom_out, zoom-out]
   account: [person.crop.circle, account_circle, circle-user]

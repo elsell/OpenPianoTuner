@@ -6,6 +6,8 @@ import Button from './Button.vue';
 import Choice from './Choice.vue';
 import Drawing from './Drawing.vue';
 import Empty from './Empty.vue';
+import Graph from './Graph.vue';
+import Graphs from './Graphs.vue';
 import Link from './Link.vue';
 import List from './List.vue';
 import NumberField from './NumberField.vue';
@@ -27,5 +29,5 @@ export const nodes: { [T in NodeType]: Draws<T> } = {
   row: Row, split: Split, panel: Panel, section: Section,
   text: Text, stat: Stat, badge: Badge, banner: Banner, empty: Empty,
   button: Button, choice: Choice, toggle: Toggle, slider: Slider, numberField: NumberField, textField: TextField, link: Link, list: List,
-  status: Status, reading: Reading, drawing: Drawing,
+  status: Status, reading: Reading, graphs: Graphs, graph: Graph, drawing: Drawing,
 };

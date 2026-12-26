@@ -126,7 +126,7 @@ fn main() {
             s.go("test.strike");
             s.wait(4.0);
         }
-        s.say("settled", &["tune.word", "tune.why", "tune.cents", "tune.unison", "tune.target", "tune.partial", "tune.ring", "tune.keysSummary"]);
+        s.say("settled", &["tune.word", "tune.why", "tune.cents", "tune.unison", "tune.target", "tune.partialsDetail", "tune.ring", "tune.keysSummary"]);
         near(s.number("tune.cents"), off, 0.3, "a string made off");
     }
     s.say("history", &["tune.history", "tune.decisions"]);
@@ -373,7 +373,7 @@ fn main() {
     // what is only on screen for the moment, or depends on it, may differ after a start
     let passing = |k: &str| {
         k.starts_with("check.") || k.starts_with("octave.") || k.starts_with("test.") || k.starts_with("app.") || (k.starts_with("client.") && (k.contains("self") || k == "client.visit" || k == "client.playing" || k == "client.playTitle" || k == "client.playIcon"))
-            || (k.starts_with("tune.") && !matches!(k, "tune.keysSummary" | "tune.banner" | "tune.panel" | "tune.wave" | "tune.hasBanner"))
+            || (k.starts_with("tune.") && !matches!(k, "tune.keysSummary" | "tune.banner" | "tune.graph" | "tune.wave" | "tune.hasBanner"))
             || matches!(k, "sweep.partials" | "sweep.stiffness" | "sweep.fit" | "sweep.message" | "sweep.messageTone" | "sweep.keyState" | "sweep.keyTone" | "sweep.pass" | "sweep.curveTone" | "sweep.curveTitle" | "methods.curveText" | "methods.keyboardFitText")
             || k.starts_with("last.")
             || k == "piano.moveIntro"

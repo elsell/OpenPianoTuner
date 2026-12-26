@@ -18,6 +18,12 @@ export function useFit(body: Ref<HTMLElement | undefined>, fixed: () => boolean)
     b.removeAttribute('data-tight');
     b.removeAttribute('data-over');
     if (!fixed()) return;
+    // A graph made large has its column, which is the whole screen when the parts are one above the other.
+    const big = b.querySelector('[data-big]');
+    let column = big?.closest<HTMLElement>('.part') ?? b;
+    if (getComputedStyle(column).display === 'contents') column = b;
+    const gone = big ? parts(column).filter(e => !e.contains(big)) : [];
+    for (const e of gone) e.setAttribute('data-aside', '');
     const holders = [b, ...all(b, '.split, .part')];
     const fits = () => holders.every(e => e.scrollHeight <= e.clientHeight + 1);
     if (fits()) return;
@@ -26,7 +32,7 @@ export function useFit(body: Ref<HTMLElement | undefined>, fixed: () => boolean)
       if (fits()) return;
     }
     const aside: HTMLElement[] = [];
-    for (const e of parts(b)) {
+    for (const e of parts(b).filter(e => !gone.includes(e))) {
       e.setAttribute('data-aside', '');
       aside.push(e);
       if (fits()) break;

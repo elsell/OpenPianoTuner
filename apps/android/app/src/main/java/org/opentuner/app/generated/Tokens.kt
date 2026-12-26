@@ -14,12 +14,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** The only colours in the app. */
-class Palette(val background: Color, val surface: Color, val surfaceSunken: Color, val line: Color, val text: Color, val textSecondary: Color, val textMuted: Color, val accent: Color, val onAccent: Color, val good: Color, val near: Color, val off: Color, val inverse: Color, val scrim: Color, val onInverse: Color) {
+class Palette(val background: Color, val surface: Color, val surfaceSunken: Color, val line: Color, val text: Color, val textSecondary: Color, val textMuted: Color, val accent: Color, val onAccent: Color, val good: Color, val near: Color, val off: Color, val inverse: Color, val scrim: Color, val onInverse: Color, val heat0: Color, val heat1: Color, val heat2: Color, val heat3: Color, val heat4: Color) {
     /** Drawings from the core name colours by position. */
-    val all: List<Color> = listOf(background, surface, surfaceSunken, line, text, textSecondary, textMuted, accent, onAccent, good, near, off, inverse, scrim, onInverse)
+    val all: List<Color> = listOf(background, surface, surfaceSunken, line, text, textSecondary, textMuted, accent, onAccent, good, near, off, inverse, scrim, onInverse, heat0, heat1, heat2, heat3, heat4)
     companion object {
-        val light = Palette(Color(0xFFF4F4F1), Color(0xFFFFFFFF), Color(0xFFEAEAE6), Color(0xFFD9D9D4), Color(0xFF141516), Color(0xFF53575B), Color(0xFF6B6F73), Color(0xFF1B5FBF), Color(0xFFFFFFFF), Color(0xFF14763A), Color(0xFF9C5400), Color(0xFFC1231B), Color(0xFF141516), Color(0xFF141516), Color(0xFFFFFFFF))
-        val dark = Palette(Color(0xFF0B0C0D), Color(0xFF17191B), Color(0xFF101213), Color(0xFF2C3034), Color(0xFFF1F1EE), Color(0xFFA9ADB1), Color(0xFF82878C), Color(0xFF6FA8FF), Color(0xFF08111F), Color(0xFF46C262), Color(0xFFE6A63C), Color(0xFFFF6257), Color(0xFFF1F1EE), Color(0xFF000000), Color(0xFF0B0C0D))
+        val light = Palette(Color(0xFFF4F4F1), Color(0xFFFFFFFF), Color(0xFFEAEAE6), Color(0xFFD9D9D4), Color(0xFF141516), Color(0xFF53575B), Color(0xFF6B6F73), Color(0xFF1B5FBF), Color(0xFFFFFFFF), Color(0xFF14763A), Color(0xFF9C5400), Color(0xFFC1231B), Color(0xFF141516), Color(0xFF141516), Color(0xFFFFFFFF), Color(0xFF0E1011), Color(0xFF143C6E), Color(0xFF1E9696), Color(0xFFE6C35C), Color(0xFFFFFFF0))
+        val dark = Palette(Color(0xFF0B0C0D), Color(0xFF17191B), Color(0xFF101213), Color(0xFF2C3034), Color(0xFFF1F1EE), Color(0xFFA9ADB1), Color(0xFF82878C), Color(0xFF6FA8FF), Color(0xFF08111F), Color(0xFF46C262), Color(0xFFE6A63C), Color(0xFFFF6257), Color(0xFFF1F1EE), Color(0xFF000000), Color(0xFF0B0C0D), Color(0xFF0E1011), Color(0xFF143C6E), Color(0xFF1E9696), Color(0xFFE6C35C), Color(0xFFFFFFF0))
     }
 }
 val LocalPalette = staticCompositionLocalOf { Palette.light }
@@ -97,6 +97,8 @@ val IconName.symbol: String get() = when (this) {
     IconName.Methods -> "tune"
     IconName.History -> "history"
     IconName.Test -> "play_circle"
-    IconName.Graphs -> "monitoring"
+    IconName.Larger -> "open_in_full"
+    IconName.Smaller -> "close_fullscreen"
+    IconName.Whole -> "zoom_out"
     IconName.Account -> "account_circle"
 }

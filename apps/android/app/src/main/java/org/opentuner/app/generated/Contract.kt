@@ -25,9 +25,9 @@ const val CATALOGUE_LEVEL = 1
 interface Word { val word: String }
 enum class Tone(override val word: String) : Word { Plain("plain"), Secondary("secondary"), Muted("muted"), Accent("accent"), Good("good"), Near("near"), Off("off") }
 enum class Space(override val word: String) : Word { None("none"), Xs("xs"), S("s"), M("m"), L("l"), Xl("xl") }
-enum class IconName(override val word: String) : Word { Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Mic("mic"), MicOff("micOff"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), Close("close"), Down("down"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), History("history"), Test("test"), Graphs("graphs"), Account("account") }
+enum class IconName(override val word: String) : Word { Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Mic("mic"), MicOff("micOff"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), Close("close"), Down("down"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), History("history"), Test("test"), Larger("larger"), Smaller("smaller"), Whole("whole"), Account("account") }
 enum class ScreenId(override val word: String) : Word { Check("check"), Client("client"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), News("news"), Octave("octave"), Piano("piano"), Recording("recording"), SelfCheck("selfCheck"), Settings("settings"), Steps("steps"), Sweep("sweep"), TestPiano("testPiano"), Tune("tune") }
-enum class DrawingName(override val word: String) : Word { Meter("meter"), Trace("trace"), BeatWave("beatWave"), Keyboard("keyboard"), TuneCurve("tuneCurve"), TimeChart("timeChart"), SweepKeyboard("sweepKeyboard"), Inharmonicity("inharmonicity"), SweepCurve("sweepCurve"), CheckWave("checkWave"), CheckGauge("checkGauge"), CheckChart("checkChart"), OctaveScale("octaveScale"), OctaveWave("octaveWave"), ClientPlot("clientPlot"), ClientKeyboard("clientKeyboard"), MethodCurves("methodCurves"), LastTuning("lastTuning"), Level("level"), Waveform("waveform"), Filtered("filtered"), Spectrum("spectrum"), Spectrogram("spectrogram"), Partials("partials"), Onsets("onsets"), SelfCheckKeyboard("selfCheckKeyboard") }
+enum class DrawingName(override val word: String) : Word { Meter("meter"), Trace("trace"), BeatWave("beatWave"), TraceBig("traceBig"), BeatWaveBig("beatWaveBig"), Stiffness("stiffness"), Keyboard("keyboard"), TuneCurve("tuneCurve"), TimeChart("timeChart"), SweepKeyboard("sweepKeyboard"), Inharmonicity("inharmonicity"), SweepCurve("sweepCurve"), CheckWave("checkWave"), CheckGauge("checkGauge"), CheckChart("checkChart"), OctaveScale("octaveScale"), OctaveWave("octaveWave"), ClientPlot("clientPlot"), ClientKeyboard("clientKeyboard"), MethodCurves("methodCurves"), LastTuning("lastTuning"), Level("level"), Waveform("waveform"), Filtered("filtered"), Spectrum("spectrum"), Spectrogram("spectrogram"), Partials("partials"), Onsets("onsets"), SelfCheckKeyboard("selfCheckKeyboard") }
 enum class RowAlign(override val word: String) : Word { Center("center"), Top("top"), Baseline("baseline") }
 enum class TextStyle(override val word: String) : Word { Title("title"), Headline("headline"), Body("body"), Detail("detail"), Label("label") }
 enum class TextAlign(override val word: String) : Word { Start("start"), Center("center") }
@@ -79,8 +79,6 @@ enum class StateKey(override val word: String) : Word {
     TuneFollowing("tune.following"),
     TuneUnison("tune.unison"),
     TuneUnisonTone("tune.unisonTone"),
-    TuneSure("tune.sure"),
-    TunePartial("tune.partial"),
     TuneTarget("tune.target"),
     TuneRing("tune.ring"),
     TuneWave("tune.wave"),
@@ -91,11 +89,21 @@ enum class StateKey(override val word: String) : Word {
     TuneLockTitle("tune.lockTitle"),
     TuneLockIcon("tune.lockIcon"),
     TuneKeysSummary("tune.keysSummary"),
-    TunePanel("tune.panel"),
-    TunePanelDetail("tune.panelDetail"),
-    TuneShowCurve("tune.showCurve"),
-    TuneShowKey("tune.showKey"),
-    TuneShowTime("tune.showTime"),
+    TuneGraph("tune.graph"),
+    TuneGraphBig("tune.graphBig"),
+    TuneGraphZoomed("tune.graphZoomed"),
+    TuneCurveDetail("tune.curveDetail"),
+    TuneKeyDetail("tune.keyDetail"),
+    TuneTimeDetail("tune.timeDetail"),
+    TuneSpectrumDetail("tune.spectrumDetail"),
+    TunePartialsDetail("tune.partialsDetail"),
+    TuneStiffnessDetail("tune.stiffnessDetail"),
+    TuneSoundDetail("tune.soundDetail"),
+    TuneFilteredDetail("tune.filteredDetail"),
+    TuneRisesDetail("tune.risesDetail"),
+    TuneDecisionsDetail("tune.decisionsDetail"),
+    TuneTraceDetail("tune.traceDetail"),
+    TuneBeatsDetail("tune.beatsDetail"),
     TuneHistory("tune.history"),
     TuneBanner("tune.banner"),
     TuneBannerButton("tune.bannerButton"),
@@ -103,9 +111,6 @@ enum class StateKey(override val word: String) : Word {
     TuneHasBanner("tune.hasBanner"),
     TuneStep("tune.step"),
     TuneHasStep("tune.hasStep"),
-    TuneGraphs("tune.graphs"),
-    TuneGraphsOff("tune.graphsOff"),
-    TuneSampleRate("tune.sampleRate"),
     TuneDecisions("tune.decisions"),
     SweepPass("sweep.pass"),
     SweepCount("sweep.count"),
@@ -293,8 +298,6 @@ class LiveState {
     var tuneFollowing: Boolean by mutableStateOf(false)
     var tuneUnison: String by mutableStateOf("")
     var tuneUnisonTone: Tone by mutableStateOf(Tone.Plain)
-    var tuneSure: String by mutableStateOf("")
-    var tunePartial: String by mutableStateOf("")
     var tuneTarget: String by mutableStateOf("")
     var tuneRing: String by mutableStateOf("")
     var tuneWave: String by mutableStateOf("")
@@ -305,11 +308,21 @@ class LiveState {
     var tuneLockTitle: String by mutableStateOf("")
     var tuneLockIcon: IconName by mutableStateOf(IconName.Info)
     var tuneKeysSummary: String by mutableStateOf("")
-    var tunePanel: String by mutableStateOf("")
-    var tunePanelDetail: String by mutableStateOf("")
-    var tuneShowCurve: Boolean by mutableStateOf(false)
-    var tuneShowKey: Boolean by mutableStateOf(false)
-    var tuneShowTime: Boolean by mutableStateOf(false)
+    var tuneGraph: String by mutableStateOf("")
+    var tuneGraphBig: Boolean by mutableStateOf(false)
+    var tuneGraphZoomed: String by mutableStateOf("")
+    var tuneCurveDetail: String by mutableStateOf("")
+    var tuneKeyDetail: String by mutableStateOf("")
+    var tuneTimeDetail: String by mutableStateOf("")
+    var tuneSpectrumDetail: String by mutableStateOf("")
+    var tunePartialsDetail: String by mutableStateOf("")
+    var tuneStiffnessDetail: String by mutableStateOf("")
+    var tuneSoundDetail: String by mutableStateOf("")
+    var tuneFilteredDetail: String by mutableStateOf("")
+    var tuneRisesDetail: String by mutableStateOf("")
+    var tuneDecisionsDetail: String by mutableStateOf("")
+    var tuneTraceDetail: String by mutableStateOf("")
+    var tuneBeatsDetail: String by mutableStateOf("")
     var tuneHistory: List<Row> by mutableStateOf(emptyList<Row>())
     var tuneBanner: String by mutableStateOf("")
     var tuneBannerButton: String by mutableStateOf("")
@@ -317,9 +330,6 @@ class LiveState {
     var tuneHasBanner: Boolean by mutableStateOf(false)
     var tuneStep: String by mutableStateOf("")
     var tuneHasStep: Boolean by mutableStateOf(false)
-    var tuneGraphs: Boolean by mutableStateOf(false)
-    var tuneGraphsOff: Boolean by mutableStateOf(false)
-    var tuneSampleRate: String by mutableStateOf("")
     var tuneDecisions: List<Row> by mutableStateOf(emptyList<Row>())
     var sweepPass: String by mutableStateOf("")
     var sweepCount: String by mutableStateOf("")
@@ -509,8 +519,6 @@ class LiveState {
             "tune.following" -> tuneFollowing = v.bool()
             "tune.unison" -> tuneUnison = v.text()
             "tune.unisonTone" -> tuneUnisonTone = v.word(Tone.entries)
-            "tune.sure" -> tuneSure = v.text()
-            "tune.partial" -> tunePartial = v.text()
             "tune.target" -> tuneTarget = v.text()
             "tune.ring" -> tuneRing = v.text()
             "tune.wave" -> tuneWave = v.text()
@@ -521,11 +529,21 @@ class LiveState {
             "tune.lockTitle" -> tuneLockTitle = v.text()
             "tune.lockIcon" -> tuneLockIcon = v.word(IconName.entries)
             "tune.keysSummary" -> tuneKeysSummary = v.text()
-            "tune.panel" -> tunePanel = v.text()
-            "tune.panelDetail" -> tunePanelDetail = v.text()
-            "tune.showCurve" -> tuneShowCurve = v.bool()
-            "tune.showKey" -> tuneShowKey = v.bool()
-            "tune.showTime" -> tuneShowTime = v.bool()
+            "tune.graph" -> tuneGraph = v.text()
+            "tune.graphBig" -> tuneGraphBig = v.bool()
+            "tune.graphZoomed" -> tuneGraphZoomed = v.text()
+            "tune.curveDetail" -> tuneCurveDetail = v.text()
+            "tune.keyDetail" -> tuneKeyDetail = v.text()
+            "tune.timeDetail" -> tuneTimeDetail = v.text()
+            "tune.spectrumDetail" -> tuneSpectrumDetail = v.text()
+            "tune.partialsDetail" -> tunePartialsDetail = v.text()
+            "tune.stiffnessDetail" -> tuneStiffnessDetail = v.text()
+            "tune.soundDetail" -> tuneSoundDetail = v.text()
+            "tune.filteredDetail" -> tuneFilteredDetail = v.text()
+            "tune.risesDetail" -> tuneRisesDetail = v.text()
+            "tune.decisionsDetail" -> tuneDecisionsDetail = v.text()
+            "tune.traceDetail" -> tuneTraceDetail = v.text()
+            "tune.beatsDetail" -> tuneBeatsDetail = v.text()
             "tune.history" -> tuneHistory = v.jsonArray.map { it.row() }
             "tune.banner" -> tuneBanner = v.text()
             "tune.bannerButton" -> tuneBannerButton = v.text()
@@ -533,9 +551,6 @@ class LiveState {
             "tune.hasBanner" -> tuneHasBanner = v.bool()
             "tune.step" -> tuneStep = v.text()
             "tune.hasStep" -> tuneHasStep = v.bool()
-            "tune.graphs" -> tuneGraphs = v.bool()
-            "tune.graphsOff" -> tuneGraphsOff = v.bool()
-            "tune.sampleRate" -> tuneSampleRate = v.text()
             "tune.decisions" -> tuneDecisions = v.jsonArray.map { it.row() }
             "sweep.pass" -> sweepPass = v.text()
             "sweep.count" -> sweepCount = v.text()
@@ -703,20 +718,29 @@ class LiveState {
         StateKey.TuneCents -> tuneCents
         StateKey.TuneCentsDetail -> tuneCentsDetail
         StateKey.TuneUnison -> tuneUnison
-        StateKey.TuneSure -> tuneSure
-        StateKey.TunePartial -> tunePartial
         StateKey.TuneTarget -> tuneTarget
         StateKey.TuneRing -> tuneRing
         StateKey.TuneWave -> tuneWave
         StateKey.TuneWaveDetail -> tuneWaveDetail
         StateKey.TuneLockTitle -> tuneLockTitle
         StateKey.TuneKeysSummary -> tuneKeysSummary
-        StateKey.TunePanel -> tunePanel
-        StateKey.TunePanelDetail -> tunePanelDetail
+        StateKey.TuneGraph -> tuneGraph
+        StateKey.TuneGraphZoomed -> tuneGraphZoomed
+        StateKey.TuneCurveDetail -> tuneCurveDetail
+        StateKey.TuneKeyDetail -> tuneKeyDetail
+        StateKey.TuneTimeDetail -> tuneTimeDetail
+        StateKey.TuneSpectrumDetail -> tuneSpectrumDetail
+        StateKey.TunePartialsDetail -> tunePartialsDetail
+        StateKey.TuneStiffnessDetail -> tuneStiffnessDetail
+        StateKey.TuneSoundDetail -> tuneSoundDetail
+        StateKey.TuneFilteredDetail -> tuneFilteredDetail
+        StateKey.TuneRisesDetail -> tuneRisesDetail
+        StateKey.TuneDecisionsDetail -> tuneDecisionsDetail
+        StateKey.TuneTraceDetail -> tuneTraceDetail
+        StateKey.TuneBeatsDetail -> tuneBeatsDetail
         StateKey.TuneBanner -> tuneBanner
         StateKey.TuneBannerButton -> tuneBannerButton
         StateKey.TuneStep -> tuneStep
-        StateKey.TuneSampleRate -> tuneSampleRate
         StateKey.SweepPass -> sweepPass
         StateKey.SweepCount -> sweepCount
         StateKey.SweepTime -> sweepTime
@@ -818,13 +842,9 @@ class LiveState {
         StateKey.TuneIsTrace -> tuneIsTrace
         StateKey.TuneIsBeats -> tuneIsBeats
         StateKey.TuneLocked -> tuneLocked
-        StateKey.TuneShowCurve -> tuneShowCurve
-        StateKey.TuneShowKey -> tuneShowKey
-        StateKey.TuneShowTime -> tuneShowTime
+        StateKey.TuneGraphBig -> tuneGraphBig
         StateKey.TuneHasBanner -> tuneHasBanner
         StateKey.TuneHasStep -> tuneHasStep
-        StateKey.TuneGraphs -> tuneGraphs
-        StateKey.TuneGraphsOff -> tuneGraphsOff
         StateKey.SweepLocked -> sweepLocked
         StateKey.SweepUnlocked -> sweepUnlocked
         StateKey.SweepCanLock -> sweepCanLock
@@ -938,14 +958,16 @@ enum class ActionName(override val word: String) : Word {
     TuneToggleLock("tune.toggleLock"),
     TuneStopFollowing("tune.stopFollowing"),
     TuneSetWave("tune.setWave"),
-    TuneSetPanel("tune.setPanel"),
     TunePickKey("tune.pickKey"),
-    TunePickCurve("tune.pickCurve"),
     TunePlayStrike("tune.playStrike"),
     TuneBanner("tune.banner"),
     TuneNextStep("tune.nextStep"),
     TunePreviousStep("tune.previousStep"),
-    TuneToggleGraphs("tune.toggleGraphs"),
+    TuneShowGraph("tune.showGraph"),
+    TuneSizeGraph("tune.sizeGraph"),
+    TuneTapGraph("tune.tapGraph"),
+    TuneZoomGraph("tune.zoomGraph"),
+    TuneWholeGraph("tune.wholeGraph"),
     SweepSetPass("sweep.setPass"),
     SweepPickKey("sweep.pickKey"),
     SweepRestart("sweep.restart"),
@@ -1220,13 +1242,35 @@ sealed interface ScreenNode {
         val detail: StateKey,
     ) : ScreenNode
 
-    /** A picture the core draws, line by line, so it is the same picture in every app. */
+    /** Graphs to swipe through, under a row of their names that slides along and can be tapped. As many show at once as the room takes: one on a phone, more on a tablet or a desk. Each has its name, what it says now, and a button to make it larger. When `big`, one graph fills this place, swiping goes on to the next, and every part of the same column that `yields` steps aside. While one is zoomed in (`zoomed` names it), a drag moves the picture instead of turning the page, and a button shows it whole. */
+    data class Graphs(
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
+        val value: StateKey,
+        val big: StateKey,
+        val zoomed: StateKey,
+        val show: ActionCall,
+        val size: ActionCall,
+        val whole: ActionCall,
+        val children: kotlin.collections.List<ScreenNode>,
+    ) : ScreenNode
+
+    /** One of the `graphs`: a drawing or a list. */
+    data class Graph(
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
+        val name: Bind<String>,
+        val title: Bind<String>,
+        val detail: Bind<String>?,
+        val children: kotlin.collections.List<ScreenNode>,
+    ) : ScreenNode
+
+    /** A picture the core draws, line by line, so it is the same picture in every app. `action` gets where it was tapped (x, y). With `zoom`, a pinch or the wheel does that action with how much closer (by), around where (x, y), and how far it was dragged (dx, dy), all as shares of its size; the core draws it again closer up. */
     data class Drawing(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val name: DrawingName,
         val label: Bind<String>,
         val height: DrawingHeight,
         val action: ActionCall?,
+        val zoom: ActionCall?,
     ) : ScreenNode
 
     companion object {
@@ -1378,12 +1422,30 @@ sealed interface ScreenNode {
                     centsTone = o.need("centsTone").let { it.key() },
                     detail = o.need("detail").let { it.key() },
                 )
+                "graphs" -> Graphs(
+                    id, visible, grow, yields,
+                    value = o.need("value").let { it.key() },
+                    big = o.need("big").let { it.key() },
+                    zoomed = o.need("zoomed").let { it.key() },
+                    show = o.need("show").let { ActionCall.from(it) },
+                    size = o.need("size").let { ActionCall.from(it) },
+                    whole = o.need("whole").let { ActionCall.from(it) },
+                    children = o.need("children").jsonArray.map(::from),
+                )
+                "graph" -> Graph(
+                    id, visible, grow, yields,
+                    name = o.need("name").let { it.bind { v -> v.text() } },
+                    title = o.need("title").let { it.bind { v -> v.text() } },
+                    detail = o["detail"]?.let { it.bind { v -> v.text() } },
+                    children = o.need("children").jsonArray.map(::from),
+                )
                 "drawing" -> Drawing(
                     id, visible, grow, yields,
                     name = o.need("name").let { it.word(DrawingName.entries) },
                     label = o.need("label").let { it.bind { v -> v.text() } },
                     height = o["height"]?.let { it.word(DrawingHeight.entries) } ?: DrawingHeight.Medium,
                     action = o["action"]?.let { ActionCall.from(it) },
+                    zoom = o["zoom"]?.let { ActionCall.from(it) },
                 )
                 else -> error("no component $type")
             }

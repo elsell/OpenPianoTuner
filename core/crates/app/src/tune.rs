@@ -113,7 +113,6 @@ pub struct Tune {
     /// The key picked, shown in the lists and charts.
     pub key: u8,
     pub lock: Option<u8>,
-    pub graphs: bool,
     pub shown: Shown,
     pub following: Option<Following>,
     pub unison: Option<Unison>,
@@ -125,6 +124,8 @@ pub struct Tune {
     measuring: Option<Measuring>,
     outcome: Outcome,
     decisions: VecDeque<Decision>,
+    /// The other keys the sound being decided on could have been.
+    weighed: String,
     decided: u64,
     /// When the number came within tolerance, and whether that was already felt.
     in_tune_since: Option<f64>,
@@ -139,7 +140,6 @@ impl Default for Tune {
         Tune {
             key: 49,
             lock: None,
-            graphs: false,
             shown: Shown::default(),
             following: None,
             unison: None,
@@ -151,6 +151,7 @@ impl Default for Tune {
             measuring: None,
             outcome: Outcome::None,
             decisions: VecDeque::new(),
+            weighed: String::new(),
             decided: 0,
             in_tune_since: None,
             knocked: false,
@@ -193,7 +194,9 @@ impl Tune {
         self.following.is_some_and(|f| now - f.live_at.max(f.fast_at) < 2.0 * LIVE_FOR) || self.measuring.is_some() || self.shown.look == Look::Live
     }
     pub fn decide(&mut self, title: impl Into<String>, detail: impl Into<String>, at: f64, tone: Tone) {
-        self.decisions.push_front(Decision { title: title.into(), detail: detail.into(), at, tone });
+        let weighed = std::mem::take(&mut self.weighed);
+        let detail = [detail.into(), weighed].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(". ");
+        self.decisions.push_front(Decision { title: title.into(), detail, at, tone });
         self.decisions.truncate(DECISIONS);
         self.decided += 1;
     }
@@ -201,6 +204,14 @@ impl Tune {
     pub fn measured_for(&self, now: f64) -> Option<f64> {
         self.measuring.as_ref().map(|m| (now - m.since) / 1000.0)
     }
+}
+
+/// What a sound had to reach to count, and the other keys it could have been.
+fn weighed(j: &opentuner_dsp::Judgement) -> String {
+    let others: Vec<String> =
+        j.candidates.iter().filter(|c| c.key != j.key && c.probability >= 0.005).take(3).map(|c| format!("{} {:.0}%", wording::name(c.key.number() as u8), 100.0 * c.probability)).collect();
+    let bar = format!("Needed {:.0}%", 100.0 * j.bar);
+    if others.is_empty() { bar } else { format!("{bar}, also {}", others.join(", ")) }
 }
 
 impl Core {
@@ -322,6 +333,7 @@ impl Core {
             return;
         }
         let judged = analysis.judgement.as_ref().map(|j| (j.key.number() as u8, j.probability));
+        self.tune.weighed = analysis.judgement.as_ref().map_or(String::new(), weighed);
         if stage == Stage::Early && !analysis.is_accepted() {
             // not sure yet: the whole ring decides
             if let Some(m) = &mut self.tune.measuring {
@@ -607,15 +619,16 @@ impl Core {
             (Some(_), None) => "cents, still moving".into(),
         };
         s.following = t.following.is_some() && self.tab == Screen::Tune;
-        s.wave_detail = self.wave_detail();
-    }
-    fn wave_detail(&self) -> String {
-        let t = &self.tune;
-        if self.store.settings.wave == "beat" {
-            let unison = t.unison.filter(|u| Some(u.key) == t.shown.key);
-            return unison.map_or(String::new(), |u| u.words());
+        s.trace_detail = self.trace_words();
+        s.beats_detail = t.unison.filter(|u| Some(u.key) == shown.key).map_or(String::new(), |u| u.words());
+        s.wave_detail = if self.store.settings.wave == "beat" { s.beats_detail.clone() } else { s.trace_detail.clone() };
+        if self.ear.is_open() {
+            s.sound_detail = format!("{} Hz, {}", wording::thousands(self.ear.rate as i64), self.charts.signal.peak);
+            s.rises_detail = self.charts.signal.rise.clone();
         }
-        match t.trace.trend(self.now) {
+    }
+    fn trace_words(&self) -> String {
+        match self.tune.trace.trend(self.now) {
             Some(rate) if rate.abs() < 0.5 => "steady".into(),
             Some(rate) => format!("{} {:.1} cents a second", if rate > 0.0 { "rising" } else { "falling" }, rate.abs()),
             None => String::new(),
@@ -634,8 +647,6 @@ impl Core {
             Some(Steadiness::Beating) => Tone::Near,
             _ => Tone::Muted,
         };
-        s.sure = if shown.reading.is_some() { format!("{:.3}", shown.sure) } else { "".into() };
-        s.partial = shown.reading.as_ref().map_or("".into(), |r| format!("{}, {:.1} Hz", ordinal(r.partial), r.partial_frequency));
         s.target = shown.key.map_or("".into(), |n| match self.curves.drawn()[usize::from(n) - 1] + self.aim(n) {
             c if c.abs() < 0.05 => "equal".into(),
             c => format!("{} from equal", wording::cents(c)),
@@ -649,17 +660,33 @@ impl Core {
         let keys = self.store.by_key(&self.store.visit().id);
         let good = keys.values().filter(|k| k.best().is_some_and(|b| self.curves.strike_tone(b) == Tone::Good)).count();
         s.keys_summary = if keys.is_empty() { "No keys yet".into() } else { format!("{} of 88 keys, {good} in tune", keys.len()) };
-        s.panel = set.panel.clone();
-        (s.show_curve, s.show_key, s.show_time) = (s.panel == "curve", s.panel == "key", s.panel == "time");
+        s.graph = set.graph.clone();
+        s.graph_big = self.graphs.big;
+        s.graph_zoomed = self.graphs.zoomed().into();
         let here = keys.get(&t.key);
-        s.panel_detail = match s.panel.as_str() {
-            "key" => format!("{}, {:.2} Hz", wording::name(t.key), self.curves.engine().target(curves::key(t.key))),
-            "time" => self.time_words(),
-            _ => match here.and_then(|k| k.list.last()) {
-                Some(last) => format!("{}, {} {}", wording::count(keys.len(), "key", "keys"), wording::name(t.key), wording::cents(self.curves.off(last))),
-                None => wording::count(keys.len(), "key", "keys"),
-            },
+        s.curve_detail = match here.and_then(|k| k.list.last()) {
+            Some(last) => format!("{}, {} {}", wording::count(keys.len(), "key", "keys"), wording::name(t.key), wording::cents(self.curves.off(last))),
+            None => wording::count(keys.len(), "key", "keys"),
         };
+        s.key_detail = format!("{}, {:.2} Hz", wording::name(t.key), self.curves.engine().target(curves::key(t.key)));
+        s.time_detail = self.time_words();
+        s.spectrum_detail = crate::charts::signal::spectrum_words(self);
+        s.partials_detail = crate::charts::signal::partials_words(self);
+        let curve = self.curves.drawn();
+        s.stiffness_detail = format!(
+            "{}, dashes are the curve, {} to {} cents",
+            match self.curves.latest_live().map_or(0, |l| l.strings.len()) {
+                0 => "a typical piano".into(),
+                n => wording::count(n, "string", "strings"),
+            },
+            wording::signed(curve[0], 0),
+            wording::signed(curve[87], 0)
+        );
+        s.filtered_detail = match (&shown.reading, shown.key) {
+            (Some(r), Some(n)) => format!("{} partial of {}, {:.1} Hz", ordinal(r.partial), wording::name(n), r.partial_frequency),
+            _ => format!("around {:.0} Hz", self.ear.wave.frequency()),
+        };
+        s.decisions_detail = if shown.reading.is_some() { format!("sure {:.3}", shown.sure) } else { String::new() };
         s.history = here.map_or(Vec::new(), |k| {
             let row = |x: &&Strike| Row {
                 id: x.id.clone(),
@@ -677,9 +704,6 @@ impl Core {
             k.list.iter().rev().map(row).collect()
         });
         self.view_banner(s);
-        s.graphs = t.graphs;
-        s.graphs_off = !t.graphs;
-        s.sample_rate = format!("{} Hz", wording::thousands(self.ear.rate as i64));
         let first = t.decided - t.decisions.len() as u64;
         s.decisions = t
             .decisions

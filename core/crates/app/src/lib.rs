@@ -15,6 +15,7 @@ mod client;
 mod curves;
 mod ear;
 mod export;
+mod graphs;
 mod last_tuning;
 mod methods;
 mod news;

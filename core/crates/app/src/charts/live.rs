@@ -1,10 +1,10 @@
 //! The pictures that move while a key rings. Everything eases with time, not with frames, so they look the same at any rate.
 
-use super::plot::{BAND, FAINT, Plot, word_width, words, words_inside};
+use super::plot::{BAND, BOTTOM, CENT_STEPS, LOW, Plot, TOP, few_cents, word_width, words, words_inside};
 use super::{Core, ink};
 use crate::curves::{self, IN_TUNE};
 use crate::generated::{Ink, Tone};
-use crate::ink::{Pen, Place};
+use crate::ink::{Pen, Place, View};
 use crate::tune::{Look, Tune};
 use crate::wording;
 use std::collections::VecDeque;
@@ -198,23 +198,10 @@ impl Trace {
     }
 }
 
+const SECOND_STEPS: [f64; 6] = [0.05, 0.1, 0.2, 0.5, 1.0, 2.0];
 /// Marks seconds along the bottom, `now` on the right.
-fn time_axis(pen: &mut Pen, p: &Plot, seconds: f64, step: usize) {
-    let mut last = f32::INFINITY;
-    for s in (0..=seconds as usize).step_by(step) {
-        let x = p.x(-(s as f64));
-        if s > 0 {
-            pen.alpha(FAINT).line(Ink::Line, 1.0, &[(x, p.top), (x, p.bottom)]);
-            pen.alpha(1.0);
-        }
-        let text = if s == 0 { "now".into() } else { format!("{s} s ago") };
-        let half = word_width(&text) / 2.0;
-        let place = x.min(pen.width - half - 1.0).max(half + 1.0);
-        if pen.height >= 64.0 && place + half + 8.0 < last {
-            words(pen, Ink::TextMuted, place, pen.height, Place::Middle, Place::End, text);
-            last = place - half;
-        }
-    }
+pub fn time_axis(pen: &mut Pen, p: &Plot) {
+    p.across_axis(pen, &SECOND_STEPS, |v| if v.abs() < 1e-6 { "now".into() } else { format!("{} s ago", (-v * 100.0).round() / 100.0) });
 }
 
 /// Cents of the key over the last six seconds: the live line, and a dot for each strike.
@@ -224,25 +211,33 @@ pub fn trace(pen: &mut Pen, t: &mut Trace, now: f64) {
     let reach = t.points.iter().chain(&t.dots).filter(|p| p.at >= seen).map(|p| p.cents.abs() + p.sigma).reduce(f64::max);
     let dt = ((now - t.drawn_at) / 1000.0).clamp(0.0, 0.1);
     t.drawn_at = now;
-    if let Some(reach) = reach {
+    // the scale stands still under a zoomed view
+    if let Some(reach) = reach.filter(|_| pen.view == View::WHOLE) {
         t.range = ease(t.range, range_for(reach), dt, SCALE);
     }
     let r = t.range;
+    let zoomed = pen.view != View::WHOLE;
     let p = Plot::new(pen, 30.0, (-Trace::SECONDS, 0.12), (-r * 1.15, r * 1.15));
-    p.flat_band(pen);
-    time_axis(pen, &p, Trace::SECONDS, 2);
-    let mut last = p.y(0.0);
-    p.mark(pen, 0.0, "0");
-    pen.line(Ink::TextMuted, 1.0, &[(p.left, last), (p.right, last)]);
-    for &c in marks(r).1.iter().filter(|c| **c <= r * 1.01) {
-        if last - p.y(c) >= 14.0 {
-            last = p.y(c);
-            p.mark(pen, c, &wording::signed(c, 0));
-            p.mark(pen, -c, &wording::signed(-c, 0));
+    time_axis(pen, &p);
+    if zoomed {
+        p.value_axis(pen, &CENT_STEPS, few_cents);
+    } else {
+        let mut last = p.y(0.0);
+        p.mark(pen, 0.0, "0");
+        for &c in marks(r).1.iter().filter(|c| **c <= r * 1.01) {
+            if last - p.y(c) >= 14.0 {
+                last = p.y(c);
+                p.mark(pen, c, &wording::signed(c, 0));
+                p.mark(pen, -c, &wording::signed(-c, 0));
+            }
         }
     }
+    pen.clip();
+    p.flat_band(pen);
+    pen.line(Ink::TextMuted, 1.0, &[(p.left, p.y(0.0)), (p.right, p.y(0.0))]);
     if t.points.is_empty() && t.dots.is_empty() {
-        return p.nothing(pen, "Each strike lands here, and the line follows the pin");
+        p.nothing(pen, "Each strike lands here, and the line follows the pin");
+        return pen.unclip();
     }
     let x = |at: f64| p.x((at - now) / 1000.0);
     // while strings beat too much to be followed the last value stands: dashes
@@ -279,7 +274,7 @@ pub fn trace(pen: &mut Pen, t: &mut Trace, now: f64) {
         }
         pen.dot(Ink::Surface, px, py, 5.5);
         pen.dot(color, px, py, 4.0);
-        if !p.holds(d.cents) {
+        if !zoomed && !p.holds(d.cents) {
             let (y, down) = if d.cents > 0.0 { (py + 8.0, Place::Start) } else { (py - 8.0, Place::End) };
             words_inside(pen, Ink::TextSecondary, px, y, down, &wording::cents(d.cents));
         }
@@ -289,6 +284,7 @@ pub fn trace(pen: &mut Pen, t: &mut Trace, now: f64) {
         pen.dot(Ink::Surface, px, py, 6.0);
         pen.dot(ink(curves::tone(q.cents)), px, py, 4.5);
     }
+    pen.unclip();
 }
 
 /// The height a wave is drawn at: it jumps up with a strike and comes down slowly, so that the ring's own fading stays visible.
@@ -307,13 +303,16 @@ pub fn wave(pen: &mut Pen, core: &mut Core, expected: Option<f64>) {
     scale.at = core.now;
     let target = f64::from(peak).max(1e-3);
     scale.peak = ease(scale.peak.max(1e-3), target, dt, if target > scale.peak { 0.04 } else { 0.8 });
-    let mut p = Plot::new(pen, 2.0, (-3.0, 0.0), (-1.05, 1.05));
-    p.right = pen.width - 2.0;
-    time_axis(pen, &p, 3.0, 1);
+    let room = if pen.height < LOW { 3.0 } else { BOTTOM };
+    let area = (2.0, TOP, pen.width - 2.0, pen.height - room);
+    let p = Plot::inside(pen, area, (-3.0, 0.0), (-1.05, 1.05));
+    time_axis(pen, &p);
+    pen.clip();
     let y0 = p.y(0.0);
     pen.line(Ink::Line, 1.0, &[(p.left, y0), (p.right, y0)]);
     if peak < 1e-5 {
-        return p.nothing(pen, if core.tune.shown.key.is_some() { "Strike the key again to see its beats" } else { "Strike a key to see its strings beat" });
+        p.nothing(pen, if core.tune.shown.key.is_some() { "Strike the key again to see its beats" } else { "Strike a key to see its strings beat" });
+        return pen.unclip();
     }
     let n = columns.len();
     let x = |i: usize| p.x(-3.0 + 3.0 * i as f64 / (n - 1) as f64);
@@ -324,7 +323,7 @@ pub fn wave(pen: &mut Pen, core: &mut Core, expected: Option<f64>) {
     pen.alpha(0.75).shape(Ink::Accent, &upper.chain(lower).collect::<Vec<_>>());
     pen.alpha(1.0);
     // what the beating should look like, in step with the loudest moment
-    let Some(rate) = expected.filter(|r| *r > 0.05) else { return };
+    let Some(rate) = expected.filter(|r| *r > 0.05) else { return pen.unclip() };
     let size: Vec<f32> = columns.iter().map(|c| c.1.max(-c.0)).collect();
     let period = ((100.0 / rate) as usize).clamp(1, n);
     let top = (0..n).max_by(|a, b| size[*a].total_cmp(&size[*b])).unwrap_or(0);
@@ -339,6 +338,7 @@ pub fn wave(pen: &mut Pen, core: &mut Core, expected: Option<f64>) {
             .collect();
         pen.dashed(Ink::Text, 1.25, 3.0, &line);
     }
+    pen.unclip();
 }
 
 /// How loud the microphone hears the room.

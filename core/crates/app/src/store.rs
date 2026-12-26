@@ -232,7 +232,8 @@ pub struct Settings {
     pub test_piano: bool,
     pub new_detector: bool,
     pub wave: String,
-    pub panel: String,
+    /// The graph in front on Tune.
+    pub graph: String,
     pub client_view: String,
     pub curve: String,
     pub temperament: String,
@@ -259,7 +260,7 @@ impl Default for Settings {
             test_piano: true,
             new_detector: false,
             wave: s("trace"),
-            panel: s("curve"),
+            graph: s("curve"),
             client_view: s("both"),
             curve: s("blend"),
             temperament: s("equal"),

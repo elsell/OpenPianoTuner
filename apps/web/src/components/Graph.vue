@@ -1,0 +1,44 @@
+<script setup lang="ts">
+import { computed, inject, provide, useId } from 'vue';
+import type { GraphNode } from '../generated/contract.ts';
+import { graphsKey, zoomedKey } from '../graphs.ts';
+import { read } from '../live.ts';
+import Icon from './Icon.vue';
+import Node from './Node.vue';
+
+const props = defineProps<{ node: GraphNode }>();
+const id = useId();
+const all = inject(graphsKey)!;
+const name = computed(() => read(props.node.name));
+const zoomed = computed(() => all.zoomed.value === name.value);
+provide(zoomedKey, zoomed);
+</script>
+
+<template>
+  <section class="graph" :aria-labelledby="id">
+    <header class="graph-head type-label">
+      <h3 :id="id" :class="{ unseen: all.alone.value }">{{ read(node.title) }}</h3>
+      <p v-if="node.detail">{{ read(node.detail) }}</p>
+      <button v-if="zoomed" type="button" class="graph-button" title="Show it whole" aria-label="Show it whole" @click="all.whole"><Icon name="whole" /></button>
+      <button type="button" class="graph-button" :title="all.big.value ? 'Make it smaller' : 'Make it larger'" :aria-label="`Make ${read(node.title)} ${all.big.value ? 'smaller' : 'larger'}`" @click="all.size(name)"><Icon :name="all.big.value ? 'smaller' : 'larger'" /></button>
+    </header>
+    <Node v-for="n in node.children" :key="n.id" :node="n" />
+  </section>
+</template>
+
+<style>
+.graph { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; }
+.graph-head { display: flex; align-items: center; gap: var(--space-s); color: var(--text-muted); }
+.graph-head h3 { flex: none; font: inherit; color: var(--text); }
+.graph-head p { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
+.graph-button { position: relative; display: grid; flex: none; place-items: center; width: calc(.75 * var(--touch)); height: calc(.75 * var(--touch)); border-radius: var(--radius-control); color: var(--text-secondary); }
+.graph-button:first-of-type { margin-inline-start: auto; }
+/* Drawn smaller than a finger, but not harder to hit. */
+.graph-button::after { content: ''; position: absolute; inset: calc(-.125 * var(--touch)) 0; }
+@media (hover: hover) { .graph-button:hover { background: var(--surface-sunken); } }
+.graph > .grow { flex: var(--grow) 1 0px; min-height: 0; }
+.graph > .list { overflow-y: auto; margin-inline: calc(-1 * var(--space-s)); scrollbar-width: thin; }
+.graph > .list .item { padding-inline: var(--space-s); }
+.graph > .list .item::before { left: var(--space-s) !important; right: var(--space-s) !important; }
+.graph > .list.none { padding: var(--space-s); }
+</style>

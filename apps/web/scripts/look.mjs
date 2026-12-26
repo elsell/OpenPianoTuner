@@ -33,8 +33,12 @@ const sizes = [[360, 640], [390, 844], [844, 390], [820, 1180], [1180, 820], [14
 const tabs = ['sweep', 'tune', 'check', 'octave', 'client'];
 const sheets = ['settings', 'methods', 'piano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'moveStrikes', 'news', 'steps'];
 /** What a button on a tab turns the screen into, and the button that ends it. */
-const modes = [['graphs', 'tune', 'Signal graphs', 'Signal graphs'], ['present', 'client', 'Show the client', 'Done']];
+const modes = [['present', 'client', 'Show the client', 'Done']];
 const problems = [];
+
+/** Every graph of Tune is photographed small, large and zoomed in, at these sizes. */
+const graphSizes = [[390, 844], [1440, 900]];
+const graphs = ['Curve', 'Key', 'Time', 'Spectrum', 'Spectrogram', 'Partials', 'Stiffness', 'Sound', 'One partial', 'Strikes', 'Decisions', 'Trace', 'Beats'];
 
 /** Things a picture can hide: words cut off, controls outside the window, a fixed screen that had to scroll. */
 const inspect = () => {
@@ -72,7 +76,7 @@ async function fill(page) {
 /** The test piano plays through the same path as the microphone. */
 const sounds = { tune: 'Strike', check: 'Strike the check', octave: 'Strike the octave' };
 
-for (const colorScheme of ['light', 'dark']) {
+const looks = ['light', 'dark'].map(async colorScheme => {
   const context = await browser.newContext({ colorScheme, deviceScaleFactor: 2, serviceWorkers: 'allow' });
   const page = await context.newPage();
   const where = () => { const { width, height } = page.viewportSize(); return `${width}x${height} ${colorScheme} ${new URL(page.url()).hash}`; };
@@ -107,8 +111,79 @@ for (const colorScheme of ['light', 'dark']) {
       await page.getByRole('button', { name: end }).click();
     }
   }
+  for (const [width, height] of colorScheme === 'light' ? graphSizes : graphSizes.slice(0, 1)) {
+    await page.setViewportSize({ width, height });
+    await go('#/tune/testPiano');
+    await page.getByRole('button', { name: 'Strike', exact: true }).click();
+    await go('#/tune');
+    await page.waitForTimeout(1500);
+    for (const [i, name] of graphs.entries()) {
+      const as = `graph-${String(i + 1).padStart(2, '0')}-${name.toLowerCase().replaceAll(' ', '-')}`;
+      const graph = page.locator('.graph-page:not([inert]) .graph').filter({ has: page.getByRole('heading', { name, exact: true }) });
+      await page.locator('.graph-names').getByRole('button', { name, exact: true }).click();
+      await page.waitForTimeout(450);
+      await take(`${as}-small`);
+      await page.getByRole('button', { name: `Make ${name} larger` }).click();
+      await page.waitForTimeout(350);
+      await take(`${as}-large`);
+      const drawing = graph.locator('.drawing');
+      if (await drawing.count()) {
+        const box = await drawing.boundingBox();
+        await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.5);
+        for (let k = 0; k < 6; k++) await page.mouse.wheel(0, -60);
+        await page.waitForTimeout(250);
+        await take(`${as}-zoomed`);
+        await page.getByRole('button', { name: 'Show it whole' }).click();
+      }
+      await page.getByRole('button', { name: `Make ${name} smaller` }).click();
+      await page.waitForTimeout(150);
+    }
+  }
   await context.close();
-}
+});
+
+// Fingers on the graphs: a swipe turns the page, a tap makes one larger and smaller, two fingers zoom, and then one moves it.
+const fingersOnGraphs = async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await fill(page);
+  await page.goto(`${home}#/tune`);
+  await page.waitForSelector('.graphs');
+  await page.waitForTimeout(800);
+  const cdp = await context.newCDPSession(page);
+  const send = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+  const fingers = async (from, to) => {
+    await send('touchStart', from);
+    for (let k = 1; k <= 12; k++) { await send('touchMove', from.map(([x, y], i) => [x + ((to[i][0] - x) * k) / 12, y + ((to[i][1] - y) * k) / 12])); await page.waitForTimeout(16); }
+    await send('touchEnd', []);
+    await page.waitForTimeout(700);
+  };
+  const front = () => page.locator('.graph-names [aria-current]').innerText();
+  const expect = async (what, truth) => { if (!(await truth)) problems.push(`with fingers: ${what}`); };
+  const middle = async () => { const b = await page.locator('.graph-pages').boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  const start = await front();
+  let [x, y] = await middle();
+  await fingers([[x + 120, y]], [[x - 120, y]]);
+  const next = await front();
+  await expect(`a swipe went from ${start} to ${next}`, next !== start);
+  await page.touchscreen.tap(x, y);
+  await page.waitForTimeout(500);
+  await expect('a tap did not make it larger', page.locator('.graphs[data-big]').count());
+  [x, y] = await middle();
+  await fingers([[x - 30, y - 30], [x + 30, y + 30]], [[x - 110, y - 90], [x + 110, y + 90]]);
+  await expect('two fingers did not zoom', page.getByRole('button', { name: 'Show it whole' }).count());
+  await page.screenshot({ path: join(out, 'fingers-zoomed.png') });
+  await fingers([[x + 80, y]], [[x - 80, y]]);
+  await expect('a drag while zoomed turned the page', front().then(f => f === next));
+  await page.screenshot({ path: join(out, 'fingers-moved.png') });
+  await fingers([[x - 150, y - 90], [x + 150, y + 90]], [[x - 8, y - 8], [x + 8, y + 8]]);
+  await expect('two fingers together did not show it whole', page.getByRole('button', { name: 'Show it whole' }).count().then(n => !n));
+  await page.touchscreen.tap(x, y);
+  await page.waitForTimeout(500);
+  await expect('a tap did not make it smaller', page.locator('.graphs[data-big]').count().then(n => !n));
+  await context.close();
+};
+await Promise.all([...looks, fingersOnGraphs()]);
 
 // Use it: tabs, a choice, sheets, typing, a new window size, and then a start with no network.
 const context = await browser.newContext({ viewport: { width: 1180, height: 820 } });

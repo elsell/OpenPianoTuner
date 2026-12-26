@@ -16,6 +16,11 @@
   --inverse: #141516;
   --scrim: #141516;
   --on-inverse: #FFFFFF;
+  --heat0: #0E1011;
+  --heat1: #143C6E;
+  --heat2: #1E9696;
+  --heat3: #E6C35C;
+  --heat4: #FFFFF0;
   --space-none: 0px;
   --space-xs: 4px;
   --space-s: 8px;
@@ -53,6 +58,11 @@
   --inverse: #F1F1EE;
   --scrim: #000000;
   --on-inverse: #0B0C0D;
+  --heat0: #0E1011;
+  --heat1: #143C6E;
+  --heat2: #1E9696;
+  --heat3: #E6C35C;
+  --heat4: #FFFFF0;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
@@ -72,6 +82,11 @@
     --inverse: #F1F1EE;
     --scrim: #000000;
     --on-inverse: #0B0C0D;
+    --heat0: #0E1011;
+    --heat1: #143C6E;
+    --heat2: #1E9696;
+    --heat3: #E6C35C;
+    --heat4: #FFFFF0;
   }
 }
 .type-note { font: var(--type-note); }

@@ -45,7 +45,18 @@ components:
   # ---- the instrument: live, fed by the core many times a second, never part of a downloaded pack ----
   status: { since: 1, live: true, about: "What the tuner is doing now, with a ring that fills while it measures.", props: { word: "bind:text", detail: "bind:text", tone: "bind:tone", progress: "bind:number", strong: "bind:bool" } }
   reading: { since: 1, live: true, about: "The big note and how many cents it is off. An empty letter or cents is drawn as a light, muted dash: nothing read yet.", props: { letter: "bind:text", accidental: "bind:text", octave: "bind:text", noteTone: "bind:tone", cents: "bind:text", centsTone: "bind:tone", detail: "bind:text" } }
-  drawing: { since: 1, about: "A picture the core draws, line by line, so it is the same picture in every app.", props: { name: "drawing", label: "text", height: "[strip, short, medium, fill] = medium", action: "action?" } }
+  graphs:
+    since: 1
+    live: true
+    children: true # only `graph`
+    about: >-
+      Graphs to swipe through, under a row of their names that slides along and can be tapped. As many show at once as the room
+      takes: one on a phone, more on a tablet or a desk. Each has its name, what it says now, and a button to make it larger. When
+      `big`, one graph fills this place, swiping goes on to the next, and every part of the same column that `yields` steps aside.
+      While one is zoomed in (`zoomed` names it), a drag moves the picture instead of turning the page, and a button shows it whole.
+    props: { value: "bind:text", big: "bind:bool", zoomed: "bind:text", show: "action", size: "action", whole: "action" }
+  graph: { since: 1, live: true, children: true, about: "One of the `graphs`: a drawing or a list.", props: { name: "text", title: "text", detail: "text?" } }
+  drawing: { since: 1, about: "A picture the core draws, line by line, so it is the same picture in every app. `action` gets where it was tapped (x, y). With `zoom`, a pinch or the wheel does that action with how much closer (by), around where (x, y), and how far it was dragged (dx, dy), all as shares of its size; the core draws it again closer up.", props: { name: "drawing", label: "text", height: "[strip, short, medium, fill] = medium", action: "action?", zoom: "action?" } }
 
 # What `drawing` can show. The core draws each one; `label` in the screen is what a screen reader says.
-drawings: [meter, trace, beatWave, keyboard, tuneCurve, timeChart, sweepKeyboard, inharmonicity, sweepCurve, checkWave, checkGauge, checkChart, octaveScale, octaveWave, clientPlot, clientKeyboard, methodCurves, lastTuning, level, waveform, filtered, spectrum, spectrogram, partials, onsets, selfCheckKeyboard]
+drawings: [meter, trace, beatWave, traceBig, beatWaveBig, stiffness, keyboard, tuneCurve, timeChart, sweepKeyboard, inharmonicity, sweepCurve, checkWave, checkGauge, checkChart, octaveScale, octaveWave, clientPlot, clientKeyboard, methodCurves, lastTuning, level, waveform, filtered, spectrum, spectrogram, partials, onsets, selfCheckKeyboard]

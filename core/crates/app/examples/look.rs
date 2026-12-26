@@ -1,8 +1,9 @@
 //! Writes every drawing as SVG at three sizes, light and dark, from a made-up session, to look at them.
-//! `cargo run --release -p opentuner-app --example look -- <folder>`
+//! `cargo run --release -p opentuner-app --example look -- <folder>`, or with `graphs` after the folder for Tune's graphs alone,
+//! as they are on a phone and on a tablet, whole and zoomed.
 
 use opentuner_app::generated::{Ink, TypeRole};
-use opentuner_app::{Core, Device, Drawing, Picture};
+use opentuner_app::{Core, Device, Drawing, Picture, Record};
 use serde_json::{Value, json};
 use std::fmt::Write;
 use std::path::Path;
@@ -156,6 +157,42 @@ fn session() -> Vec<Shot> {
     s.shots.extend(tall);
     s.shots
 }
+/// The graphs of Tune with the made-up piano of the review pictures.
+fn graphs() -> Vec<Shot> {
+    let mut core = Core::new(Device { app: "OpenTuner".into(), minutes_from_utc: 0, clock_24_hours: false });
+    let sample: Vec<Value> = serde_json::from_str(include_str!("../../../../review/sample-piano.json")).expect("the sample piano");
+    let word = |r: &Value, k: &str| r[k].as_str().unwrap_or_default().to_owned();
+    core.restore(sample.iter().map(|r| Record { key: word(r, "key"), text: word(r, "text"), blob: Vec::new() }).collect());
+    let mut s = Session { core, now: 1_798_300_000_000.0, state: serde_json::Map::new(), shots: Vec::new() };
+    s.tick(1.0);
+    s.act("app.tab", json!({ "tab": "tune" }));
+    use Drawing::*;
+    let all = [("curve", TuneCurve), ("time", TimeChart), ("spectrum", Spectrum), ("spectrogram", Spectrogram), ("partials", Partials), ("stiffness", Stiffness), ("sound", Waveform), ("filtered", Filtered), ("rises", Onsets), ("trace", TraceBig), ("beats", BeatWaveBig)];
+    s.core.place(Spectrogram, 356.0, 100.0);
+    for (key, off) in [(37, 1.8), (49, 6.0)] {
+        s.strike(key, off, 3.0, 3);
+        s.wait(2.6);
+    }
+    for (name, d) in all {
+        for (size, by) in [((356.0, 104.0), 1.0), ((500.0, 190.0), 1.0), ((356.0, 400.0), 1.0), ((356.0, 400.0), 3.0)] {
+            s.core.place(d, size.0, size.1);
+            let mut picture = s.tick(1.0).into_iter().rfind(|p| p.drawing == d);
+            if by > 1.0 {
+                s.core.act(&json!({ "do": "tune.zoomGraph", "graph": name, "by": by, "x": 0.55, "y": 0.5, "dx": 0.0, "dy": 0.0 }).to_string());
+            }
+            for _ in 0..5 {
+                picture = s.tick(16.0).into_iter().rfind(|p| p.drawing == d).or(picture);
+            }
+            s.act("tune.wholeGraph", json!({}));
+            if let Some(picture) = picture {
+                s.shots.push(Shot { title: format!("{name}{}", if by > 1.0 { " zoomed" } else { "" }), size, picture });
+            }
+        }
+        s.core.place(d, if d == Spectrogram { 356.0 } else { 0.0 }, if d == Spectrogram { 100.0 } else { 0.0 });
+    }
+    println!("{}", serde_json::to_string_pretty(&s.state.iter().filter(|(k, _)| k.starts_with("tune.") && (k.ends_with("Detail") || k.contains("graph") || k.contains("decisions"))).collect::<Vec<_>>()).unwrap_or_default());
+    s.shots
+}
 impl Session {
     fn key_of(&self, name: &str) -> i64 {
         let want = self.state[name].as_str().unwrap_or("A4").to_owned();
@@ -220,15 +257,26 @@ fn svg(p: &Picture, colors: &[String]) -> String {
                 4 + 2 * n
             }
             8 => {
-                let (w, h, columns, rows) = (s[i + 3], s[i + 4], s[i + 5] as usize, s[i + 6] as usize);
+                let (x, y, w, h, columns, rows) = (s[i + 1], s[i + 2], s[i + 3], s[i + 4], s[i + 5] as usize, s[i + 6] as usize);
                 let (cw, rh) = (w / columns as f32, h / rows as f32);
                 for c in 0..columns {
                     for r in 0..rows {
-                        let v = s[i + 7 + c * rows + r];
-                        let _ = write!(out, "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"{}\" fill-opacity=\"{v:.2}\"/>", c as f32 * cw, h - (r + 1) as f32 * rh, cw + 0.3, rh + 0.3, colors[Ink::Accent as usize]);
+                        let v = (s[i + 7 + c * rows + r].clamp(0.0, 1.0) * 3.999) as usize;
+                        let mix = s[i + 7 + c * rows + r].clamp(0.0, 1.0) * 4.0 - v as f32;
+                        for (heat, solid) in [(v, 1.0), (v + 1, mix)] {
+                            let _ = write!(out, "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"{}\" fill-opacity=\"{solid:.2}\"/>", x + c as f32 * cw, y + h - (r + 1) as f32 * rh, cw + 0.3, rh + 0.3, colors[Ink::Heat0 as usize + heat]);
+                        }
                     }
                 }
                 7 + columns * rows
+            }
+            9 => {
+                let _ = write!(out, "<svg x=\"{0}\" y=\"{1}\" width=\"{2}\" height=\"{3}\" viewBox=\"{0} {1} {2} {3}\">", s[i + 1], s[i + 2], s[i + 3], s[i + 4]);
+                5
+            }
+            10 => {
+                out.push_str("</svg>");
+                1
             }
             other => panic!("no stroke {other}"),
         };
@@ -240,7 +288,7 @@ fn main() {
     let folder = std::env::args().nth(1).unwrap_or_else(|| "target/look".into());
     let folder = Path::new(&folder);
     std::fs::create_dir_all(folder).expect("a folder to write to");
-    let shots = session();
+    let shots = if std::env::args().nth(2).is_some_and(|a| a == "graphs") { graphs() } else { session() };
     for dark in [false, true] {
         let colors = colors(dark);
         let theme = if dark { "dark" } else { "light" };

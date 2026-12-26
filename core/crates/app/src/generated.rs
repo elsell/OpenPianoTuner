@@ -64,11 +64,13 @@ pub enum Icon {
     Methods,
     History,
     Test,
-    Graphs,
+    Larger,
+    Smaller,
+    Whole,
     Account,
 }
 impl Icon {
-    pub const ALL: [Icon; 29] = [Icon::Sweep, Icon::Tune, Icon::Check, Icon::Octave, Icon::Client, Icon::Settings, Icon::Piano, Icon::Previous, Icon::Next, Icon::Mic, Icon::MicOff, Icon::Lock, Icon::Unlock, Icon::Play, Icon::Stop, Icon::Add, Icon::Share, Icon::More, Icon::Restart, Icon::Close, Icon::Down, Icon::CheckMark, Icon::Warning, Icon::Info, Icon::Methods, Icon::History, Icon::Test, Icon::Graphs, Icon::Account];
+    pub const ALL: [Icon; 31] = [Icon::Sweep, Icon::Tune, Icon::Check, Icon::Octave, Icon::Client, Icon::Settings, Icon::Piano, Icon::Previous, Icon::Next, Icon::Mic, Icon::MicOff, Icon::Lock, Icon::Unlock, Icon::Play, Icon::Stop, Icon::Add, Icon::Share, Icon::More, Icon::Restart, Icon::Close, Icon::Down, Icon::CheckMark, Icon::Warning, Icon::Info, Icon::Methods, Icon::History, Icon::Test, Icon::Larger, Icon::Smaller, Icon::Whole, Icon::Account];
     pub fn word(self) -> &'static str {
         match self {
             Icon::Sweep => "sweep",
@@ -98,7 +100,9 @@ impl Icon {
             Icon::Methods => "methods",
             Icon::History => "history",
             Icon::Test => "test",
-            Icon::Graphs => "graphs",
+            Icon::Larger => "larger",
+            Icon::Smaller => "smaller",
+            Icon::Whole => "whole",
             Icon::Account => "account",
         }
     }
@@ -158,6 +162,9 @@ pub enum Drawing {
     Meter,
     Trace,
     BeatWave,
+    TraceBig,
+    BeatWaveBig,
+    Stiffness,
     Keyboard,
     TuneCurve,
     TimeChart,
@@ -183,12 +190,15 @@ pub enum Drawing {
     SelfCheckKeyboard,
 }
 impl Drawing {
-    pub const ALL: [Drawing; 26] = [Drawing::Meter, Drawing::Trace, Drawing::BeatWave, Drawing::Keyboard, Drawing::TuneCurve, Drawing::TimeChart, Drawing::SweepKeyboard, Drawing::Inharmonicity, Drawing::SweepCurve, Drawing::CheckWave, Drawing::CheckGauge, Drawing::CheckChart, Drawing::OctaveScale, Drawing::OctaveWave, Drawing::ClientPlot, Drawing::ClientKeyboard, Drawing::MethodCurves, Drawing::LastTuning, Drawing::Level, Drawing::Waveform, Drawing::Filtered, Drawing::Spectrum, Drawing::Spectrogram, Drawing::Partials, Drawing::Onsets, Drawing::SelfCheckKeyboard];
+    pub const ALL: [Drawing; 29] = [Drawing::Meter, Drawing::Trace, Drawing::BeatWave, Drawing::TraceBig, Drawing::BeatWaveBig, Drawing::Stiffness, Drawing::Keyboard, Drawing::TuneCurve, Drawing::TimeChart, Drawing::SweepKeyboard, Drawing::Inharmonicity, Drawing::SweepCurve, Drawing::CheckWave, Drawing::CheckGauge, Drawing::CheckChart, Drawing::OctaveScale, Drawing::OctaveWave, Drawing::ClientPlot, Drawing::ClientKeyboard, Drawing::MethodCurves, Drawing::LastTuning, Drawing::Level, Drawing::Waveform, Drawing::Filtered, Drawing::Spectrum, Drawing::Spectrogram, Drawing::Partials, Drawing::Onsets, Drawing::SelfCheckKeyboard];
     pub fn word(self) -> &'static str {
         match self {
             Drawing::Meter => "meter",
             Drawing::Trace => "trace",
             Drawing::BeatWave => "beatWave",
+            Drawing::TraceBig => "traceBig",
+            Drawing::BeatWaveBig => "beatWaveBig",
+            Drawing::Stiffness => "stiffness",
             Drawing::Keyboard => "keyboard",
             Drawing::TuneCurve => "tuneCurve",
             Drawing::TimeChart => "timeChart",
@@ -237,9 +247,14 @@ pub enum Ink {
     Inverse,
     Scrim,
     OnInverse,
+    Heat0,
+    Heat1,
+    Heat2,
+    Heat3,
+    Heat4,
 }
 impl Ink {
-    pub const ALL: [Ink; 15] = [Ink::Background, Ink::Surface, Ink::SurfaceSunken, Ink::Line, Ink::Text, Ink::TextSecondary, Ink::TextMuted, Ink::Accent, Ink::OnAccent, Ink::Good, Ink::Near, Ink::Off, Ink::Inverse, Ink::Scrim, Ink::OnInverse];
+    pub const ALL: [Ink; 20] = [Ink::Background, Ink::Surface, Ink::SurfaceSunken, Ink::Line, Ink::Text, Ink::TextSecondary, Ink::TextMuted, Ink::Accent, Ink::OnAccent, Ink::Good, Ink::Near, Ink::Off, Ink::Inverse, Ink::Scrim, Ink::OnInverse, Ink::Heat0, Ink::Heat1, Ink::Heat2, Ink::Heat3, Ink::Heat4];
     pub fn word(self) -> &'static str {
         match self {
             Ink::Background => "background",
@@ -257,6 +272,11 @@ impl Ink {
             Ink::Inverse => "inverse",
             Ink::Scrim => "scrim",
             Ink::OnInverse => "onInverse",
+            Ink::Heat0 => "heat0",
+            Ink::Heat1 => "heat1",
+            Ink::Heat2 => "heat2",
+            Ink::Heat3 => "heat3",
+            Ink::Heat4 => "heat4",
         }
     }
     pub fn from_word(word: &str) -> Option<Ink> {
@@ -378,8 +398,6 @@ pub struct TuneState {
     pub following: bool,
     pub unison: String,
     pub unison_tone: Tone,
-    pub sure: String,
-    pub partial: String,
     pub target: String,
     pub ring: String,
     pub wave: String,
@@ -390,11 +408,21 @@ pub struct TuneState {
     pub lock_title: String,
     pub lock_icon: Icon,
     pub keys_summary: String,
-    pub panel: String,
-    pub panel_detail: String,
-    pub show_curve: bool,
-    pub show_key: bool,
-    pub show_time: bool,
+    pub graph: String,
+    pub graph_big: bool,
+    pub graph_zoomed: String,
+    pub curve_detail: String,
+    pub key_detail: String,
+    pub time_detail: String,
+    pub spectrum_detail: String,
+    pub partials_detail: String,
+    pub stiffness_detail: String,
+    pub sound_detail: String,
+    pub filtered_detail: String,
+    pub rises_detail: String,
+    pub decisions_detail: String,
+    pub trace_detail: String,
+    pub beats_detail: String,
     pub history: Vec<Row>,
     pub banner: String,
     pub banner_button: String,
@@ -402,9 +430,6 @@ pub struct TuneState {
     pub has_banner: bool,
     pub step: String,
     pub has_step: bool,
-    pub graphs: bool,
-    pub graphs_off: bool,
-    pub sample_rate: String,
     pub decisions: Vec<Row>,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -643,8 +668,6 @@ impl State {
         if shown.is_none_or(|s| s.tune.following != self.tune.following) { write_value(out, "tune.following", &self.tune.following); }
         if shown.is_none_or(|s| s.tune.unison != self.tune.unison) { write_value(out, "tune.unison", &self.tune.unison); }
         if shown.is_none_or(|s| s.tune.unison_tone != self.tune.unison_tone) { write_value(out, "tune.unisonTone", &self.tune.unison_tone); }
-        if shown.is_none_or(|s| s.tune.sure != self.tune.sure) { write_value(out, "tune.sure", &self.tune.sure); }
-        if shown.is_none_or(|s| s.tune.partial != self.tune.partial) { write_value(out, "tune.partial", &self.tune.partial); }
         if shown.is_none_or(|s| s.tune.target != self.tune.target) { write_value(out, "tune.target", &self.tune.target); }
         if shown.is_none_or(|s| s.tune.ring != self.tune.ring) { write_value(out, "tune.ring", &self.tune.ring); }
         if shown.is_none_or(|s| s.tune.wave != self.tune.wave) { write_value(out, "tune.wave", &self.tune.wave); }
@@ -655,11 +678,21 @@ impl State {
         if shown.is_none_or(|s| s.tune.lock_title != self.tune.lock_title) { write_value(out, "tune.lockTitle", &self.tune.lock_title); }
         if shown.is_none_or(|s| s.tune.lock_icon != self.tune.lock_icon) { write_value(out, "tune.lockIcon", &self.tune.lock_icon); }
         if shown.is_none_or(|s| s.tune.keys_summary != self.tune.keys_summary) { write_value(out, "tune.keysSummary", &self.tune.keys_summary); }
-        if shown.is_none_or(|s| s.tune.panel != self.tune.panel) { write_value(out, "tune.panel", &self.tune.panel); }
-        if shown.is_none_or(|s| s.tune.panel_detail != self.tune.panel_detail) { write_value(out, "tune.panelDetail", &self.tune.panel_detail); }
-        if shown.is_none_or(|s| s.tune.show_curve != self.tune.show_curve) { write_value(out, "tune.showCurve", &self.tune.show_curve); }
-        if shown.is_none_or(|s| s.tune.show_key != self.tune.show_key) { write_value(out, "tune.showKey", &self.tune.show_key); }
-        if shown.is_none_or(|s| s.tune.show_time != self.tune.show_time) { write_value(out, "tune.showTime", &self.tune.show_time); }
+        if shown.is_none_or(|s| s.tune.graph != self.tune.graph) { write_value(out, "tune.graph", &self.tune.graph); }
+        if shown.is_none_or(|s| s.tune.graph_big != self.tune.graph_big) { write_value(out, "tune.graphBig", &self.tune.graph_big); }
+        if shown.is_none_or(|s| s.tune.graph_zoomed != self.tune.graph_zoomed) { write_value(out, "tune.graphZoomed", &self.tune.graph_zoomed); }
+        if shown.is_none_or(|s| s.tune.curve_detail != self.tune.curve_detail) { write_value(out, "tune.curveDetail", &self.tune.curve_detail); }
+        if shown.is_none_or(|s| s.tune.key_detail != self.tune.key_detail) { write_value(out, "tune.keyDetail", &self.tune.key_detail); }
+        if shown.is_none_or(|s| s.tune.time_detail != self.tune.time_detail) { write_value(out, "tune.timeDetail", &self.tune.time_detail); }
+        if shown.is_none_or(|s| s.tune.spectrum_detail != self.tune.spectrum_detail) { write_value(out, "tune.spectrumDetail", &self.tune.spectrum_detail); }
+        if shown.is_none_or(|s| s.tune.partials_detail != self.tune.partials_detail) { write_value(out, "tune.partialsDetail", &self.tune.partials_detail); }
+        if shown.is_none_or(|s| s.tune.stiffness_detail != self.tune.stiffness_detail) { write_value(out, "tune.stiffnessDetail", &self.tune.stiffness_detail); }
+        if shown.is_none_or(|s| s.tune.sound_detail != self.tune.sound_detail) { write_value(out, "tune.soundDetail", &self.tune.sound_detail); }
+        if shown.is_none_or(|s| s.tune.filtered_detail != self.tune.filtered_detail) { write_value(out, "tune.filteredDetail", &self.tune.filtered_detail); }
+        if shown.is_none_or(|s| s.tune.rises_detail != self.tune.rises_detail) { write_value(out, "tune.risesDetail", &self.tune.rises_detail); }
+        if shown.is_none_or(|s| s.tune.decisions_detail != self.tune.decisions_detail) { write_value(out, "tune.decisionsDetail", &self.tune.decisions_detail); }
+        if shown.is_none_or(|s| s.tune.trace_detail != self.tune.trace_detail) { write_value(out, "tune.traceDetail", &self.tune.trace_detail); }
+        if shown.is_none_or(|s| s.tune.beats_detail != self.tune.beats_detail) { write_value(out, "tune.beatsDetail", &self.tune.beats_detail); }
         if shown.is_none_or(|s| s.tune.history != self.tune.history) { write_value(out, "tune.history", &self.tune.history); }
         if shown.is_none_or(|s| s.tune.banner != self.tune.banner) { write_value(out, "tune.banner", &self.tune.banner); }
         if shown.is_none_or(|s| s.tune.banner_button != self.tune.banner_button) { write_value(out, "tune.bannerButton", &self.tune.banner_button); }
@@ -667,9 +700,6 @@ impl State {
         if shown.is_none_or(|s| s.tune.has_banner != self.tune.has_banner) { write_value(out, "tune.hasBanner", &self.tune.has_banner); }
         if shown.is_none_or(|s| s.tune.step != self.tune.step) { write_value(out, "tune.step", &self.tune.step); }
         if shown.is_none_or(|s| s.tune.has_step != self.tune.has_step) { write_value(out, "tune.hasStep", &self.tune.has_step); }
-        if shown.is_none_or(|s| s.tune.graphs != self.tune.graphs) { write_value(out, "tune.graphs", &self.tune.graphs); }
-        if shown.is_none_or(|s| s.tune.graphs_off != self.tune.graphs_off) { write_value(out, "tune.graphsOff", &self.tune.graphs_off); }
-        if shown.is_none_or(|s| s.tune.sample_rate != self.tune.sample_rate) { write_value(out, "tune.sampleRate", &self.tune.sample_rate); }
         if shown.is_none_or(|s| s.tune.decisions != self.tune.decisions) { write_value(out, "tune.decisions", &self.tune.decisions); }
         if shown.is_none_or(|s| s.sweep.pass != self.sweep.pass) { write_value(out, "sweep.pass", &self.sweep.pass); }
         if shown.is_none_or(|s| s.sweep.count != self.sweep.count) { write_value(out, "sweep.count", &self.sweep.count); }
@@ -842,14 +872,16 @@ pub enum Action {
     TuneToggleLock,
     TuneStopFollowing,
     TuneSetWave { value: String },
-    TuneSetPanel { value: String },
     TunePickKey { x: f64, y: f64 },
-    TunePickCurve { x: f64, y: f64 },
     TunePlayStrike { id: String },
     TuneBanner,
     TuneNextStep,
     TunePreviousStep,
-    TuneToggleGraphs,
+    TuneShowGraph { value: String },
+    TuneSizeGraph { value: String },
+    TuneTapGraph { graph: String, x: f64, y: f64 },
+    TuneZoomGraph { graph: String, by: f64, x: f64, y: f64, dx: f64, dy: f64 },
+    TuneWholeGraph,
     SweepSetPass { value: String },
     SweepPickKey { x: f64, y: f64 },
     SweepRestart,
@@ -938,14 +970,16 @@ impl Action {
             "tune.toggleLock" => Action::TuneToggleLock,
             "tune.stopFollowing" => Action::TuneStopFollowing,
             "tune.setWave" => Action::TuneSetWave { value: args.text("value")? },
-            "tune.setPanel" => Action::TuneSetPanel { value: args.text("value")? },
             "tune.pickKey" => Action::TunePickKey { x: args.number("x")?, y: args.number("y")? },
-            "tune.pickCurve" => Action::TunePickCurve { x: args.number("x")?, y: args.number("y")? },
             "tune.playStrike" => Action::TunePlayStrike { id: args.text("id")? },
             "tune.banner" => Action::TuneBanner,
             "tune.nextStep" => Action::TuneNextStep,
             "tune.previousStep" => Action::TunePreviousStep,
-            "tune.toggleGraphs" => Action::TuneToggleGraphs,
+            "tune.showGraph" => Action::TuneShowGraph { value: args.text("value")? },
+            "tune.sizeGraph" => Action::TuneSizeGraph { value: args.text("value")? },
+            "tune.tapGraph" => Action::TuneTapGraph { graph: args.text("graph")?, x: args.number("x")?, y: args.number("y")? },
+            "tune.zoomGraph" => Action::TuneZoomGraph { graph: args.text("graph")?, by: args.number("by")?, x: args.number("x")?, y: args.number("y")?, dx: args.number("dx")?, dy: args.number("dy")? },
+            "tune.wholeGraph" => Action::TuneWholeGraph,
             "sweep.setPass" => Action::SweepSetPass { value: args.text("value")? },
             "sweep.pickKey" => Action::SweepPickKey { x: args.number("x")?, y: args.number("y")? },
             "sweep.restart" => Action::SweepRestart,

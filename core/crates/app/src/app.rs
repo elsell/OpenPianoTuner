@@ -1,6 +1,7 @@
 //! The whole app: takes in sound and touches, and gives back what changed.
 
 use crate::charts::Charts;
+use crate::graphs::Graphs;
 use crate::check::Checking;
 use crate::client::Client;
 use crate::curves::Curves;
@@ -54,6 +55,7 @@ pub struct Core {
     pub(crate) piano_form: PianoForm,
     pub(crate) news_seen: Option<String>,
     pub(crate) charts: Charts,
+    pub(crate) graphs: Graphs,
     pub(crate) effects: Vec<Effect>,
     /// Something happened, so the whole state is worked out again. Otherwise only what moves with time is.
     pub(crate) stale: bool,
@@ -95,6 +97,7 @@ impl Core {
             piano_form: PianoForm::default(),
             news_seen: None,
             charts: Charts::default(),
+            graphs: Graphs::default(),
             effects: Vec::new(),
             stale: true,
             retune: true,
@@ -313,7 +316,7 @@ impl Core {
         }
     }
     fn do_action(&mut self, action: Action) {
-        use crate::charts::{key_at, keyboard};
+        use crate::charts::keyboard;
         let on_keyboard = |x: f64, y: f64| keyboard::key_at(x, y);
         match action {
             Action::AppOpen { screen } => {
@@ -382,23 +385,16 @@ impl Core {
                     self.store.save_settings();
                 }
             }
-            Action::TuneSetPanel { value } => {
-                if matches!(value.as_str(), "curve" | "key" | "time") {
-                    self.store.settings.panel = value;
-                    self.store.save_settings();
-                }
-            }
             Action::TunePickKey { x, y } => self.pick_key(on_keyboard(x, y)),
-            Action::TunePickCurve { x, .. } => {
-                if let Some(n) = key_at(x, self.charts.width(Drawing::TuneCurve)) {
-                    self.pick_key(n);
-                }
-            }
             Action::TunePlayStrike { id } => self.play_strike(&id),
             Action::TuneBanner => self.banner_pressed(),
             Action::TuneNextStep => self.step_by(1),
             Action::TunePreviousStep => self.step_by(-1),
-            Action::TuneToggleGraphs => self.tune.graphs = !self.tune.graphs,
+            Action::TuneShowGraph { value } => self.show_graph(&value),
+            Action::TuneSizeGraph { value } => self.size_graph(&value),
+            Action::TuneTapGraph { graph, x, y } => self.tap_graph(&graph, x, y),
+            Action::TuneZoomGraph { graph, by, x, y, dx, dy } => self.zoom_graph(&graph, by, (x, y), (dx, dy)),
+            Action::TuneWholeGraph => self.whole_graph(),
 
             Action::SweepSetPass { value } => self.sweep_set_pass(value == "after"),
             Action::SweepPickKey { x, y } => self.sweep_go_to(on_keyboard(x, y)),
@@ -619,7 +615,7 @@ impl Core {
             self.view_recording(&mut s.recording);
             self.view_news(&mut s.news);
             self.state = s;
-        } else if self.tab == Screen::Tune && (self.tune.is_moving(self.now) || self.was_moving) {
+        } else if self.tab == Screen::Tune && (self.ear.is_open() || self.tune.is_moving(self.now) || self.was_moving) {
             // once more after it stops, for the words that say so
             self.was_moving = self.tune.is_moving(self.now);
             let mut s = std::mem::take(&mut self.state.tune);

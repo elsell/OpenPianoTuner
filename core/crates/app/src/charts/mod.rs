@@ -6,15 +6,14 @@ pub mod keyboard;
 pub mod live;
 mod parts;
 mod plot;
-mod signal;
+pub mod signal;
 
 use crate::Core;
 use crate::generated::{Drawing, Ink, Tone};
 use crate::ink::{Pen, Picture};
+use curves::Hit;
 use std::collections::BTreeMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
-
-pub use plot::key_at;
 
 /// The colour of a tone.
 pub fn ink(tone: Tone) -> Ink {
@@ -34,6 +33,8 @@ struct Showing {
     height: f32,
     /// What the last picture showed, for charts.
     stamp: u64,
+    /// Where the graph is inside its axes: left, top, right, bottom.
+    area: (f32, f32, f32, f32),
     picture: Option<Picture>,
 }
 
@@ -43,28 +44,48 @@ pub struct Charts {
     pub signal: signal::Signal,
     /// How far the waves are scaled up now.
     pub waves: live::WaveScale,
-    /// Where the dots of the client's plot are, as shares of its size.
-    client_hits: Vec<(f32, f32, String, u8)>,
+    /// Where the dots of the client's plot and of the tuning curve are.
+    client_hits: Vec<Hit>,
+    curve_hits: Vec<Hit>,
 }
 impl Charts {
     pub fn place(&mut self, drawing: Drawing, width: f32, height: f32) {
         if width < 1.0 || height < 1.0 {
             self.showing.remove(&(drawing as u8));
         } else if self.showing.get(&(drawing as u8)).is_none_or(|s| s.1.width != width || s.1.height != height) {
-            self.showing.insert(drawing as u8, (drawing, Showing { width, height, stamp: 0, picture: None }));
+            self.showing.insert(drawing as u8, (drawing, Showing { width, height, stamp: 0, area: (0.0, 0.0, width, height), picture: None }));
         }
     }
-    pub fn width(&self, drawing: Drawing) -> f32 {
-        self.showing.get(&(drawing as u8)).map_or(400.0, |s| s.1.width)
+    /// Draws this one again even if nothing in it changed.
+    pub fn again(&mut self, d: Drawing) {
+        if let Some((_, s)) = self.showing.get_mut(&(d as u8)) {
+            s.stamp = 0;
+        }
+    }
+    /// A spot of the picture as a share of the graph inside its axes, from the left and from the bottom, and how many graphs
+    /// wide and high the picture is.
+    pub fn inside(&self, d: Drawing, x: f64, y: f64) -> Option<(f64, f64, f64, f64)> {
+        let s = &self.showing.get(&(d as u8))?.1;
+        let (l, t, r, b) = s.area;
+        let (wide, high) = (f64::from(s.width / (r - l).max(1.0)), f64::from(s.height / (b - t).max(1.0)));
+        let at = |v: f64, size: f32, from: f32, times: f64| (v - f64::from(from / size)) * times;
+        Some((at(x, s.width, l, wide).clamp(0.0, 1.0), (1.0 - at(y, s.height, t, high)).clamp(0.0, 1.0), wide, high))
     }
     fn is_showing(&self, drawing: Drawing) -> bool {
         self.showing.contains_key(&(drawing as u8))
     }
     /// The strike whose dot is nearest to a tap, if one is near enough.
     pub fn client_hit(&self, x: f64, y: f64) -> Option<(String, u8)> {
-        let (w, h) = self.showing.get(&(Drawing::ClientPlot as u8)).map(|s| (s.1.width, s.1.height))?;
-        let far = |hit: &&(f32, f32, String, u8)| ((hit.0 - x as f32) * w).hypot((hit.1 - y as f32) * h);
-        self.client_hits.iter().min_by(|a, b| far(a).total_cmp(&far(b))).filter(|hit| far(hit) < 28.0).map(|hit| (hit.2.clone(), hit.3))
+        self.hit(Drawing::ClientPlot, &self.client_hits, x, y, 28.0)
+    }
+    pub fn curve_hit(&self, x: f64, y: f64, near: f32) -> Option<(String, u8)> {
+        self.hit(Drawing::TuneCurve, &self.curve_hits, x, y, near)
+    }
+    fn hit(&self, d: Drawing, hits: &[Hit], x: f64, y: f64, near: f32) -> Option<(String, u8)> {
+        let s = &self.showing.get(&(d as u8))?.1;
+        let (x, y) = (x as f32 * s.width, y as f32 * s.height);
+        let far = |h: &&Hit| (h.0 - x).hypot(h.1 - y);
+        hits.iter().min_by(|a, b| far(a).total_cmp(&far(b))).filter(|h| far(h) < near).map(|h| (h.2.clone(), h.3))
     }
 }
 
@@ -75,7 +96,7 @@ fn stamp(core: &Core, d: Drawing) -> Option<u64> {
     let targets = core.curves.revision;
     let set = &core.store.settings;
     match d {
-        Drawing::Meter | Drawing::Trace | Drawing::BeatWave | Drawing::CheckWave | Drawing::OctaveWave | Drawing::Level => return None,
+        Drawing::Meter | Drawing::Trace | Drawing::TraceBig | Drawing::BeatWave | Drawing::BeatWaveBig | Drawing::CheckWave | Drawing::OctaveWave | Drawing::Level => return None,
         Drawing::Waveform | Drawing::Filtered | Drawing::Spectrum | Drawing::Spectrogram | Drawing::Onsets => return None,
         Drawing::Keyboard if core.tab == crate::Screen::Check => (core.check.key, core.current_check().map(|c| c.lower), 1u8).hash(&mut h),
         Drawing::Keyboard => (strikes, targets, core.tune.key, core.tune.held_key(), core.timing.revision).hash(&mut h),
@@ -86,7 +107,7 @@ fn stamp(core: &Core, d: Drawing) -> Option<u64> {
         }
         Drawing::TimeChart => (core.timing.revision, core.tune.key).hash(&mut h),
         Drawing::SweepKeyboard => (core.sweep.revision, core.sweep.key).hash(&mut h),
-        Drawing::Inharmonicity | Drawing::SweepCurve => (core.curves.live_is_current(&core.store), strikes, targets, core.sweep.revision, &set.curve).hash(&mut h),
+        Drawing::Inharmonicity | Drawing::Stiffness | Drawing::SweepCurve => (core.curves.live_is_current(&core.store), strikes, targets, core.sweep.revision, &set.curve).hash(&mut h),
         Drawing::CheckGauge | Drawing::CheckChart => (core.check.revision, targets).hash(&mut h),
         Drawing::OctaveScale => (core.octaves.revision(), targets).hash(&mut h),
         Drawing::ClientPlot | Drawing::ClientKeyboard => (strikes, targets, core.client.revision, core.client_visit(), &set.client_view, core.client.playing_strike()).hash(&mut h),
@@ -104,8 +125,8 @@ fn raise_stamp(core: &Core) -> u64 {
 fn draw_one(core: &mut Core, d: Drawing, pen: &mut Pen) {
     match d {
         Drawing::Meter => live::meter(pen, &core.tune),
-        Drawing::Trace => live::trace(pen, &mut core.tune.trace, core.now),
-        Drawing::BeatWave | Drawing::OctaveWave => live::wave(pen, core, None),
+        Drawing::Trace | Drawing::TraceBig => live::trace(pen, &mut core.tune.trace, core.now),
+        Drawing::BeatWave | Drawing::BeatWaveBig | Drawing::OctaveWave => live::wave(pen, core, None),
         Drawing::CheckWave => {
             let expected = core.current_check().map(|c| c.expected);
             live::wave(pen, core, expected);
@@ -115,9 +136,10 @@ fn draw_one(core: &mut Core, d: Drawing, pen: &mut Pen) {
         Drawing::SweepKeyboard => keyboard::sweep(pen, core),
         Drawing::ClientKeyboard => keyboard::client(pen, core),
         Drawing::SelfCheckKeyboard => keyboard::self_check(pen, core),
-        Drawing::TuneCurve => curves::tune(pen, core),
+        Drawing::TuneCurve => core.charts.curve_hits = curves::tune(pen, core),
         Drawing::TimeChart => parts::times(pen, core),
         Drawing::Inharmonicity => curves::stiffness(pen, core),
+        Drawing::Stiffness => curves::stiffness_and_curve(pen, core),
         Drawing::SweepCurve => curves::sweep(pen, core),
         Drawing::CheckGauge => parts::check_gauge(pen, core),
         Drawing::CheckChart => parts::check_chart(pen, core),
@@ -145,10 +167,13 @@ pub fn draw(core: &mut Core) -> Vec<Picture> {
             continue;
         }
         let mut pen = Pen::new(w, h);
+        pen.view = core.graphs.view(d);
         draw_one(core, d, &mut pen);
+        let area = pen.area;
         let picture = pen.finish(d);
         let Some((_, showing)) = core.charts.showing.get_mut(&(d as u8)) else { continue };
         showing.stamp = stamp.unwrap_or(1);
+        showing.area = area;
         if showing.picture.as_ref() != Some(&picture) {
             showing.picture = Some(picture.clone());
             out.push(picture);

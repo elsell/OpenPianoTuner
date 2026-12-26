@@ -57,8 +57,6 @@ state:
     following: bool = false
     unison: text = "beating 1.4/s"
     unisonTone: tone = near
-    sure: text = "0.998"
-    partial: text = "1st, 440.3 Hz"
     target: text = "+0.4 from equal"
     ring: text = "2.4 s"
     wave: text = "trace"
@@ -69,11 +67,21 @@ state:
     lockTitle: text = "Any key"
     lockIcon: icon = unlock
     keysSummary: text = "31 of 88 keys"
-    panel: text = "curve"
-    panelDetail: text = "31 keys, A4 +1.2"
-    showCurve: bool = true
-    showKey: bool = false
-    showTime: bool = false
+    graph: text = "curve"
+    graphBig: bool = false
+    graphZoomed: text = ""
+    curveDetail: text = "31 keys, A4 +1.2"
+    keyDetail: text = "A4, 440.36 Hz"
+    timeDetail: text = "42 minutes, 31 keys"
+    spectrumDetail: text = "A4's partials, yellow ones didn't fit"
+    partialsDetail: text = "A4, 9 of 10 fit, 440.36 Hz, stiffness 0.71 cents"
+    stiffnessDetail: text = "31 strings, dashes are the curve, −12 to +20 cents"
+    soundDetail: text = "48,000 Hz, peak −18 dB"
+    filteredDetail: text = "1st partial of A4, 440.4 Hz"
+    risesDetail: text = "now 3, bar 12"
+    decisionsDetail: text = "sure 0.998"
+    traceDetail: text = "steady"
+    beatsDetail: text = "beating 1.4/s"
     history:
       type: rows
       sample:
@@ -85,9 +93,6 @@ state:
     hasBanner: bool = true
     step: text = "Step 4 of 88, tune A4 to the reference."
     hasStep: bool = false
-    graphs: bool = false
-    graphsOff: bool = true
-    sampleRate: text = "48,000 Hz"
     decisions:
       type: rows
       sample:

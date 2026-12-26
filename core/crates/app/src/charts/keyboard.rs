@@ -16,7 +16,7 @@ const WHITE_STRENGTH: f32 = 0.62;
 /// Room under the keys for the mark of the one that is meant.
 const MARK: f32 = 7.0;
 
-fn is_black(n: u8) -> bool {
+pub fn is_black(n: u8) -> bool {
     matches!((n - 1) % 12, 1 | 4 | 6 | 9 | 11)
 }
 /// How many white keys lie left of a key.

@@ -36,7 +36,9 @@ enum IconName: String, Decodable {
     case methods = "methods"
     case history = "history"
     case test = "test"
-    case graphs = "graphs"
+    case larger = "larger"
+    case smaller = "smaller"
+    case whole = "whole"
     case account = "account"
 }
 enum ScreenId: String, Decodable, Identifiable {
@@ -61,6 +63,9 @@ enum DrawingName: String, Decodable, CaseIterable {
     case meter = "meter"
     case trace = "trace"
     case beatWave = "beatWave"
+    case traceBig = "traceBig"
+    case beatWaveBig = "beatWaveBig"
+    case stiffness = "stiffness"
     case keyboard = "keyboard"
     case tuneCurve = "tuneCurve"
     case timeChart = "timeChart"
@@ -146,8 +151,6 @@ enum StateKey: String, Decodable {
     case tuneFollowing = "tune.following"
     case tuneUnison = "tune.unison"
     case tuneUnisonTone = "tune.unisonTone"
-    case tuneSure = "tune.sure"
-    case tunePartial = "tune.partial"
     case tuneTarget = "tune.target"
     case tuneRing = "tune.ring"
     case tuneWave = "tune.wave"
@@ -158,11 +161,21 @@ enum StateKey: String, Decodable {
     case tuneLockTitle = "tune.lockTitle"
     case tuneLockIcon = "tune.lockIcon"
     case tuneKeysSummary = "tune.keysSummary"
-    case tunePanel = "tune.panel"
-    case tunePanelDetail = "tune.panelDetail"
-    case tuneShowCurve = "tune.showCurve"
-    case tuneShowKey = "tune.showKey"
-    case tuneShowTime = "tune.showTime"
+    case tuneGraph = "tune.graph"
+    case tuneGraphBig = "tune.graphBig"
+    case tuneGraphZoomed = "tune.graphZoomed"
+    case tuneCurveDetail = "tune.curveDetail"
+    case tuneKeyDetail = "tune.keyDetail"
+    case tuneTimeDetail = "tune.timeDetail"
+    case tuneSpectrumDetail = "tune.spectrumDetail"
+    case tunePartialsDetail = "tune.partialsDetail"
+    case tuneStiffnessDetail = "tune.stiffnessDetail"
+    case tuneSoundDetail = "tune.soundDetail"
+    case tuneFilteredDetail = "tune.filteredDetail"
+    case tuneRisesDetail = "tune.risesDetail"
+    case tuneDecisionsDetail = "tune.decisionsDetail"
+    case tuneTraceDetail = "tune.traceDetail"
+    case tuneBeatsDetail = "tune.beatsDetail"
     case tuneHistory = "tune.history"
     case tuneBanner = "tune.banner"
     case tuneBannerButton = "tune.bannerButton"
@@ -170,9 +183,6 @@ enum StateKey: String, Decodable {
     case tuneHasBanner = "tune.hasBanner"
     case tuneStep = "tune.step"
     case tuneHasStep = "tune.hasStep"
-    case tuneGraphs = "tune.graphs"
-    case tuneGraphsOff = "tune.graphsOff"
-    case tuneSampleRate = "tune.sampleRate"
     case tuneDecisions = "tune.decisions"
     case sweepPass = "sweep.pass"
     case sweepCount = "sweep.count"
@@ -359,8 +369,6 @@ enum StateKey: String, Decodable {
     var tuneFollowing: Bool = false
     var tuneUnison: String = ""
     var tuneUnisonTone: Tone = .plain
-    var tuneSure: String = ""
-    var tunePartial: String = ""
     var tuneTarget: String = ""
     var tuneRing: String = ""
     var tuneWave: String = ""
@@ -371,11 +379,21 @@ enum StateKey: String, Decodable {
     var tuneLockTitle: String = ""
     var tuneLockIcon: IconName = .info
     var tuneKeysSummary: String = ""
-    var tunePanel: String = ""
-    var tunePanelDetail: String = ""
-    var tuneShowCurve: Bool = false
-    var tuneShowKey: Bool = false
-    var tuneShowTime: Bool = false
+    var tuneGraph: String = ""
+    var tuneGraphBig: Bool = false
+    var tuneGraphZoomed: String = ""
+    var tuneCurveDetail: String = ""
+    var tuneKeyDetail: String = ""
+    var tuneTimeDetail: String = ""
+    var tuneSpectrumDetail: String = ""
+    var tunePartialsDetail: String = ""
+    var tuneStiffnessDetail: String = ""
+    var tuneSoundDetail: String = ""
+    var tuneFilteredDetail: String = ""
+    var tuneRisesDetail: String = ""
+    var tuneDecisionsDetail: String = ""
+    var tuneTraceDetail: String = ""
+    var tuneBeatsDetail: String = ""
     var tuneHistory: [Row] = []
     var tuneBanner: String = ""
     var tuneBannerButton: String = ""
@@ -383,9 +401,6 @@ enum StateKey: String, Decodable {
     var tuneHasBanner: Bool = false
     var tuneStep: String = ""
     var tuneHasStep: Bool = false
-    var tuneGraphs: Bool = false
-    var tuneGraphsOff: Bool = false
-    var tuneSampleRate: String = ""
     var tuneDecisions: [Row] = []
     var sweepPass: String = ""
     var sweepCount: String = ""
@@ -572,8 +587,6 @@ enum StateKey: String, Decodable {
         if let v = c.tuneFollowing { tuneFollowing = v }
         if let v = c.tuneUnison { tuneUnison = v }
         if let v = c.tuneUnisonTone { tuneUnisonTone = v }
-        if let v = c.tuneSure { tuneSure = v }
-        if let v = c.tunePartial { tunePartial = v }
         if let v = c.tuneTarget { tuneTarget = v }
         if let v = c.tuneRing { tuneRing = v }
         if let v = c.tuneWave { tuneWave = v }
@@ -584,11 +597,21 @@ enum StateKey: String, Decodable {
         if let v = c.tuneLockTitle { tuneLockTitle = v }
         if let v = c.tuneLockIcon { tuneLockIcon = v }
         if let v = c.tuneKeysSummary { tuneKeysSummary = v }
-        if let v = c.tunePanel { tunePanel = v }
-        if let v = c.tunePanelDetail { tunePanelDetail = v }
-        if let v = c.tuneShowCurve { tuneShowCurve = v }
-        if let v = c.tuneShowKey { tuneShowKey = v }
-        if let v = c.tuneShowTime { tuneShowTime = v }
+        if let v = c.tuneGraph { tuneGraph = v }
+        if let v = c.tuneGraphBig { tuneGraphBig = v }
+        if let v = c.tuneGraphZoomed { tuneGraphZoomed = v }
+        if let v = c.tuneCurveDetail { tuneCurveDetail = v }
+        if let v = c.tuneKeyDetail { tuneKeyDetail = v }
+        if let v = c.tuneTimeDetail { tuneTimeDetail = v }
+        if let v = c.tuneSpectrumDetail { tuneSpectrumDetail = v }
+        if let v = c.tunePartialsDetail { tunePartialsDetail = v }
+        if let v = c.tuneStiffnessDetail { tuneStiffnessDetail = v }
+        if let v = c.tuneSoundDetail { tuneSoundDetail = v }
+        if let v = c.tuneFilteredDetail { tuneFilteredDetail = v }
+        if let v = c.tuneRisesDetail { tuneRisesDetail = v }
+        if let v = c.tuneDecisionsDetail { tuneDecisionsDetail = v }
+        if let v = c.tuneTraceDetail { tuneTraceDetail = v }
+        if let v = c.tuneBeatsDetail { tuneBeatsDetail = v }
         if let v = c.tuneHistory { tuneHistory = v }
         if let v = c.tuneBanner { tuneBanner = v }
         if let v = c.tuneBannerButton { tuneBannerButton = v }
@@ -596,9 +619,6 @@ enum StateKey: String, Decodable {
         if let v = c.tuneHasBanner { tuneHasBanner = v }
         if let v = c.tuneStep { tuneStep = v }
         if let v = c.tuneHasStep { tuneHasStep = v }
-        if let v = c.tuneGraphs { tuneGraphs = v }
-        if let v = c.tuneGraphsOff { tuneGraphsOff = v }
-        if let v = c.tuneSampleRate { tuneSampleRate = v }
         if let v = c.tuneDecisions { tuneDecisions = v }
         if let v = c.sweepPass { sweepPass = v }
         if let v = c.sweepCount { sweepCount = v }
@@ -765,20 +785,29 @@ enum StateKey: String, Decodable {
         case .tuneCents: tuneCents
         case .tuneCentsDetail: tuneCentsDetail
         case .tuneUnison: tuneUnison
-        case .tuneSure: tuneSure
-        case .tunePartial: tunePartial
         case .tuneTarget: tuneTarget
         case .tuneRing: tuneRing
         case .tuneWave: tuneWave
         case .tuneWaveDetail: tuneWaveDetail
         case .tuneLockTitle: tuneLockTitle
         case .tuneKeysSummary: tuneKeysSummary
-        case .tunePanel: tunePanel
-        case .tunePanelDetail: tunePanelDetail
+        case .tuneGraph: tuneGraph
+        case .tuneGraphZoomed: tuneGraphZoomed
+        case .tuneCurveDetail: tuneCurveDetail
+        case .tuneKeyDetail: tuneKeyDetail
+        case .tuneTimeDetail: tuneTimeDetail
+        case .tuneSpectrumDetail: tuneSpectrumDetail
+        case .tunePartialsDetail: tunePartialsDetail
+        case .tuneStiffnessDetail: tuneStiffnessDetail
+        case .tuneSoundDetail: tuneSoundDetail
+        case .tuneFilteredDetail: tuneFilteredDetail
+        case .tuneRisesDetail: tuneRisesDetail
+        case .tuneDecisionsDetail: tuneDecisionsDetail
+        case .tuneTraceDetail: tuneTraceDetail
+        case .tuneBeatsDetail: tuneBeatsDetail
         case .tuneBanner: tuneBanner
         case .tuneBannerButton: tuneBannerButton
         case .tuneStep: tuneStep
-        case .tuneSampleRate: tuneSampleRate
         case .sweepPass: sweepPass
         case .sweepCount: sweepCount
         case .sweepTime: sweepTime
@@ -882,13 +911,9 @@ enum StateKey: String, Decodable {
         case .tuneIsTrace: tuneIsTrace
         case .tuneIsBeats: tuneIsBeats
         case .tuneLocked: tuneLocked
-        case .tuneShowCurve: tuneShowCurve
-        case .tuneShowKey: tuneShowKey
-        case .tuneShowTime: tuneShowTime
+        case .tuneGraphBig: tuneGraphBig
         case .tuneHasBanner: tuneHasBanner
         case .tuneHasStep: tuneHasStep
-        case .tuneGraphs: tuneGraphs
-        case .tuneGraphsOff: tuneGraphsOff
         case .sweepLocked: sweepLocked
         case .sweepUnlocked: sweepUnlocked
         case .sweepCanLock: sweepCanLock
@@ -1028,8 +1053,6 @@ private struct StateChanges: Decodable {
     let tuneFollowing: Bool?
     let tuneUnison: String?
     let tuneUnisonTone: Tone?
-    let tuneSure: String?
-    let tunePartial: String?
     let tuneTarget: String?
     let tuneRing: String?
     let tuneWave: String?
@@ -1040,11 +1063,21 @@ private struct StateChanges: Decodable {
     let tuneLockTitle: String?
     let tuneLockIcon: IconName?
     let tuneKeysSummary: String?
-    let tunePanel: String?
-    let tunePanelDetail: String?
-    let tuneShowCurve: Bool?
-    let tuneShowKey: Bool?
-    let tuneShowTime: Bool?
+    let tuneGraph: String?
+    let tuneGraphBig: Bool?
+    let tuneGraphZoomed: String?
+    let tuneCurveDetail: String?
+    let tuneKeyDetail: String?
+    let tuneTimeDetail: String?
+    let tuneSpectrumDetail: String?
+    let tunePartialsDetail: String?
+    let tuneStiffnessDetail: String?
+    let tuneSoundDetail: String?
+    let tuneFilteredDetail: String?
+    let tuneRisesDetail: String?
+    let tuneDecisionsDetail: String?
+    let tuneTraceDetail: String?
+    let tuneBeatsDetail: String?
     let tuneHistory: [Row]?
     let tuneBanner: String?
     let tuneBannerButton: String?
@@ -1052,9 +1085,6 @@ private struct StateChanges: Decodable {
     let tuneHasBanner: Bool?
     let tuneStep: String?
     let tuneHasStep: Bool?
-    let tuneGraphs: Bool?
-    let tuneGraphsOff: Bool?
-    let tuneSampleRate: String?
     let tuneDecisions: [Row]?
     let sweepPass: String?
     let sweepCount: String?
@@ -1238,8 +1268,6 @@ private struct StateChanges: Decodable {
         case tuneFollowing = "tune.following"
         case tuneUnison = "tune.unison"
         case tuneUnisonTone = "tune.unisonTone"
-        case tuneSure = "tune.sure"
-        case tunePartial = "tune.partial"
         case tuneTarget = "tune.target"
         case tuneRing = "tune.ring"
         case tuneWave = "tune.wave"
@@ -1250,11 +1278,21 @@ private struct StateChanges: Decodable {
         case tuneLockTitle = "tune.lockTitle"
         case tuneLockIcon = "tune.lockIcon"
         case tuneKeysSummary = "tune.keysSummary"
-        case tunePanel = "tune.panel"
-        case tunePanelDetail = "tune.panelDetail"
-        case tuneShowCurve = "tune.showCurve"
-        case tuneShowKey = "tune.showKey"
-        case tuneShowTime = "tune.showTime"
+        case tuneGraph = "tune.graph"
+        case tuneGraphBig = "tune.graphBig"
+        case tuneGraphZoomed = "tune.graphZoomed"
+        case tuneCurveDetail = "tune.curveDetail"
+        case tuneKeyDetail = "tune.keyDetail"
+        case tuneTimeDetail = "tune.timeDetail"
+        case tuneSpectrumDetail = "tune.spectrumDetail"
+        case tunePartialsDetail = "tune.partialsDetail"
+        case tuneStiffnessDetail = "tune.stiffnessDetail"
+        case tuneSoundDetail = "tune.soundDetail"
+        case tuneFilteredDetail = "tune.filteredDetail"
+        case tuneRisesDetail = "tune.risesDetail"
+        case tuneDecisionsDetail = "tune.decisionsDetail"
+        case tuneTraceDetail = "tune.traceDetail"
+        case tuneBeatsDetail = "tune.beatsDetail"
         case tuneHistory = "tune.history"
         case tuneBanner = "tune.banner"
         case tuneBannerButton = "tune.bannerButton"
@@ -1262,9 +1300,6 @@ private struct StateChanges: Decodable {
         case tuneHasBanner = "tune.hasBanner"
         case tuneStep = "tune.step"
         case tuneHasStep = "tune.hasStep"
-        case tuneGraphs = "tune.graphs"
-        case tuneGraphsOff = "tune.graphsOff"
-        case tuneSampleRate = "tune.sampleRate"
         case tuneDecisions = "tune.decisions"
         case sweepPass = "sweep.pass"
         case sweepCount = "sweep.count"
@@ -1435,14 +1470,16 @@ enum ActionName: String, Codable {
     case tuneToggleLock = "tune.toggleLock"
     case tuneStopFollowing = "tune.stopFollowing"
     case tuneSetWave = "tune.setWave"
-    case tuneSetPanel = "tune.setPanel"
     case tunePickKey = "tune.pickKey"
-    case tunePickCurve = "tune.pickCurve"
     case tunePlayStrike = "tune.playStrike"
     case tuneBanner = "tune.banner"
     case tuneNextStep = "tune.nextStep"
     case tunePreviousStep = "tune.previousStep"
-    case tuneToggleGraphs = "tune.toggleGraphs"
+    case tuneShowGraph = "tune.showGraph"
+    case tuneSizeGraph = "tune.sizeGraph"
+    case tuneTapGraph = "tune.tapGraph"
+    case tuneZoomGraph = "tune.zoomGraph"
+    case tuneWholeGraph = "tune.wholeGraph"
     case sweepSetPass = "sweep.setPass"
     case sweepPickKey = "sweep.pickKey"
     case sweepRestart = "sweep.restart"
@@ -1886,13 +1923,52 @@ struct ReadingNode: Decodable {
         detail = try c.state("detail")
     }
 }
-/// A picture the core draws, line by line, so it is the same picture in every app.
+/// Graphs to swipe through, under a row of their names that slides along and can be tapped. As many show at once as the room takes: one on a phone, more on a tablet or a desk. Each has its name, what it says now, and a button to make it larger. When `big`, one graph fills this place, swiping goes on to the next, and every part of the same column that `yields` steps aside. While one is zoomed in (`zoomed` names it), a drag moves the picture instead of turning the page, and a button shows it whole.
+struct GraphsNode: Decodable {
+    let base: NodeBase
+    let value: StateKey
+    let big: StateKey
+    let zoomed: StateKey
+    let show: ActionCall
+    let size: ActionCall
+    let whole: ActionCall
+    let children: [ScreenNode]
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        value = try c.state("value")
+        big = try c.state("big")
+        zoomed = try c.state("zoomed")
+        show = try c.decode(ActionCall.self, forKey: .init("show"))
+        size = try c.decode(ActionCall.self, forKey: .init("size"))
+        whole = try c.decode(ActionCall.self, forKey: .init("whole"))
+        children = try c.decode([ScreenNode].self, forKey: .init("children"))
+    }
+}
+/// One of the `graphs`: a drawing or a list.
+struct GraphNode: Decodable {
+    let base: NodeBase
+    let name: Bind<String>
+    let title: Bind<String>
+    let detail: Bind<String>?
+    let children: [ScreenNode]
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        name = try c.decode(Bind<String>.self, forKey: .init("name"))
+        title = try c.decode(Bind<String>.self, forKey: .init("title"))
+        detail = try c.decodeIfPresent(Bind<String>.self, forKey: .init("detail"))
+        children = try c.decode([ScreenNode].self, forKey: .init("children"))
+    }
+}
+/// A picture the core draws, line by line, so it is the same picture in every app. `action` gets where it was tapped (x, y). With `zoom`, a pinch or the wheel does that action with how much closer (by), around where (x, y), and how far it was dragged (dx, dy), all as shares of its size; the core draws it again closer up.
 struct DrawingNode: Decodable {
     let base: NodeBase
     let name: DrawingName
     let label: Bind<String>
     let height: DrawingHeight
     let action: ActionCall?
+    let zoom: ActionCall?
     init(from decoder: Decoder) throws {
         base = try NodeBase(from: decoder)
         let c = try decoder.container(keyedBy: AnyKey.self)
@@ -1900,6 +1976,7 @@ struct DrawingNode: Decodable {
         label = try c.decode(Bind<String>.self, forKey: .init("label"))
         height = try c.decodeIfPresent(DrawingHeight.self, forKey: .init("height")) ?? .medium
         action = try c.decodeIfPresent(ActionCall.self, forKey: .init("action"))
+        zoom = try c.decodeIfPresent(ActionCall.self, forKey: .init("zoom"))
     }
 }
 
@@ -1924,6 +2001,8 @@ indirect enum ScreenNode: Decodable, Identifiable {
     case list(ListNode)
     case status(StatusNode)
     case reading(ReadingNode)
+    case graphs(GraphsNode)
+    case graph(GraphNode)
     case drawing(DrawingNode)
     init(from decoder: Decoder) throws {
         let type = try decoder.container(keyedBy: AnyKey.self).decode(String.self, forKey: .init("type"))
@@ -1947,6 +2026,8 @@ indirect enum ScreenNode: Decodable, Identifiable {
         case "list": self = .list(try ListNode(from: decoder))
         case "status": self = .status(try StatusNode(from: decoder))
         case "reading": self = .reading(try ReadingNode(from: decoder))
+        case "graphs": self = .graphs(try GraphsNode(from: decoder))
+        case "graph": self = .graph(try GraphNode(from: decoder))
         case "drawing": self = .drawing(try DrawingNode(from: decoder))
         default: throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "no component \(type)"))
         }
@@ -1972,6 +2053,8 @@ indirect enum ScreenNode: Decodable, Identifiable {
         case .list(let n): n.base
         case .status(let n): n.base
         case .reading(let n): n.base
+        case .graphs(let n): n.base
+        case .graph(let n): n.base
         case .drawing(let n): n.base
         }
     }

@@ -1,10 +1,11 @@
 //! The signal graphs: what the engine hears, for a curious tuner or a bug report.
 
-use super::plot::{BAND, FAINT, Plot, nothing, word_width, words, words_inside};
-use super::{Core, Drawing};
+use super::live::time_axis;
+use super::plot::{BAND, BOTTOM, FAINT, LOW, Plot, TOP, few_cents, nothing, word_width, words};
+use super::{Core, Drawing, keyboard};
 use crate::ear::FRAMES;
 use crate::generated::Ink;
-use crate::ink::{Pen, Place};
+use crate::ink::{Pen, Place, };
 use crate::wording;
 use std::collections::VecDeque;
 use std::f32::consts::PI;
@@ -17,9 +18,11 @@ const LOWEST: f32 = 25.0;
 const HIGHEST: f32 = 8000.0;
 const DEEP: f32 = 80.0;
 /// Spectrogram: columns, rows, and ms per column.
-const COLUMNS: usize = 90;
-const ROWS: usize = 48;
-const COLUMN: f64 = 66.0;
+const COLUMNS: usize = 180;
+const ROWS: usize = 200;
+const COLUMN: f64 = 33.0;
+/// The numbers beside the live graphs change this often, in ms; faster can't be read.
+const WORDS: f64 = 250.0;
 
 #[derive(Default)]
 pub struct Signal {
@@ -30,6 +33,28 @@ pub struct Signal {
     levels: Vec<f32>,
     columns: VecDeque<Vec<f32>>,
     loudest: f32,
+    /// How far the two waves are scaled up.
+    sound: Held,
+    filtered: Held,
+    said_at: f64,
+    /// What the live graphs say beside their names.
+    pub peak: String,
+    pub rise: String,
+}
+
+/// A scale that rises at once and then falls slowly, so that a dying note is seen to shrink.
+#[derive(Default)]
+struct Held {
+    value: f32,
+    at: f64,
+}
+impl Held {
+    fn at_least(&mut self, peak: f32, now: f64) -> f32 {
+        let fallen = self.value * 0.5f32.powf(((now - self.at) / 8000.0).clamp(0.0, 10.0) as f32);
+        self.at = now;
+        self.value = peak.max(fallen).max(0.002);
+        self.value
+    }
 }
 
 fn is_signal(d: Drawing) -> bool {
@@ -48,6 +73,12 @@ pub fn listen(core: &mut Core) {
         return;
     }
     s.drawn_at = now;
+    if now - s.said_at >= WORDS {
+        s.said_at = now;
+        let peak = core.ear.latest((core.ear.rate * 0.1) as usize).iter().fold(0f32, |p, v| p.max(v.abs()));
+        core.charts.signal.peak = if peak > 1e-5 { format!("peak {} dB", wording::signed(20.0 * f64::from(peak.log10()), 0)) } else { "silent".into() };
+        core.charts.signal.rise = core.ear.frames.back().map_or(String::new(), |f| format!("now {:.0}, bar {:.0}", f.0, f.1));
+    }
     if !core.charts.is_showing(Drawing::Spectrum) && !core.charts.is_showing(Drawing::Spectrogram) {
         return;
     }
@@ -124,38 +155,43 @@ fn transform(re: &mut [f32], im: &mut [f32]) {
     }
 }
 
-fn title(pen: &mut Pen, text: &str) {
-    words(pen, Ink::TextMuted, 2.0, 0.0, Place::Start, Place::Start, text);
+/// Room for the numbers on the left and along the bottom.
+fn room(pen: &Pen, left: f32) -> (f32, f32, f32, f32) {
+    (left, TOP, pen.width - 4.0, pen.height - if pen.height < LOW { 3.0 } else { BOTTOM })
 }
 /// A short stretch of sound, starting where it rises through zero, so that a steady tone stands still.
-fn stretch(pen: &mut Pen, sound: &[f32], show: usize, name: &str, color: Ink) {
-    title(pen, name);
-    let (w, h) = (pen.width, pen.height);
-    let middle = h / 2.0 + 4.0;
-    pen.line(Ink::Line, 1.0, &[(0.0, middle), (w, middle)]);
+fn stretch(pen: &mut Pen, sound: &[f32], show: usize, rate: f64, scale: &mut Held, now: f64, color: Ink) {
+    let length = 1000.0 * show as f64 / rate;
+    let area = room(pen, 2.0);
+    let p = Plot::inside(pen, area, (0.0, length), (-1.05, 1.05));
+    p.across_axis(pen, &[0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0], |v| format!("{v} ms"));
+    pen.line(Ink::Line, 1.0, &[(p.left, p.y_held(0.0)), (p.right, p.y_held(0.0))]);
     let start = (1..sound.len().saturating_sub(show)).find(|i| sound[i - 1] <= 0.0 && sound[*i] > 0.0).unwrap_or(0);
     let part = &sound[start..(start + show).min(sound.len())];
-    let peak = part.iter().fold(0f32, |p, v| p.max(v.abs())).max(0.002);
-    let high = (middle - 14.0).min(h - middle - 2.0);
-    let step = (part.len() as f32 / w / 1.5).max(1.0);
-    let points: Vec<(f32, f32)> = (0..(part.len() as f32 / step) as usize)
+    let most = scale.at_least(part.iter().fold(0f32, |p, v| p.max(v.abs())), now);
+    // two points for each point of screen, of the part in view
+    let (from, to) = ((pen.view.x.0 * part.len() as f64) as usize, ((pen.view.x.1 * part.len() as f64).ceil() as usize).min(part.len()));
+    let step = ((to - from) as f32 / pen.width / 2.0).max(1.0);
+    let points: Vec<(f32, f32)> = (0..((to - from) as f32 / step) as usize)
         .map(|i| {
-            let at = i as f32 * step;
-            (at / part.len() as f32 * w, middle - part[at as usize] / peak * high)
+            let at = from + (i as f32 * step) as usize;
+            (p.x(at as f64 / part.len() as f64 * length), p.y_held(f64::from(part[at] / most)))
         })
         .collect();
+    pen.clip();
     pen.line(color, 1.5, &points);
+    pen.unclip();
 }
 pub fn waveform(pen: &mut Pen, core: &mut Core) {
-    let show = (core.ear.rate * 0.03) as usize;
+    let show = (core.ear.rate * 0.05) as usize;
     let sound = core.ear.latest(3 * show).to_vec();
-    stretch(pen, &sound, show, "30 ms", Ink::Text);
+    stretch(pen, &sound, show, core.ear.rate, &mut core.charts.signal.sound, core.now, Ink::Text);
 }
 pub fn filtered(pen: &mut Pen, core: &mut Core) {
     let frequency = core.ear.wave.frequency() as f32;
     let rate = core.ear.rate as f32;
-    // twelve waves, whatever the pitch
-    let show = ((12.0 * rate / frequency) as usize).clamp(64, 24_000);
+    // twenty waves, whatever the pitch
+    let show = ((20.0 * rate / frequency) as usize).clamp(64, 24_000);
     let mut sound = core.ear.latest(show * 2 + (rate * 0.1) as usize).to_vec();
     let w = 2.0 * PI * frequency.min(0.45 * rate) / rate;
     let a = w.sin() / 60.0;
@@ -167,115 +203,223 @@ pub fn filtered(pen: &mut Pen, core: &mut Core) {
         *v = y;
     }
     let settled = sound.len() - 2 * show;
-    stretch(pen, &sound[settled..], show, &format!("around {frequency:.0} Hz"), Ink::Accent);
+    stretch(pen, &sound[settled..], show, core.ear.rate, &mut core.charts.signal.filtered, core.now, Ink::Accent);
 }
 
-/// Names round frequencies along the bottom.
-fn hertz_axis(pen: &mut Pen, bottom: f32) {
+/// Names round frequencies along the bottom, more of them the closer the look.
+fn hertz_axis(pen: &mut Pen, p: &Plot) {
     let mut last = f32::NEG_INFINITY;
-    for (f, name) in [(50.0, "50"), (100.0, "100"), (200.0, "200"), (500.0, "500"), (1000.0, "1k"), (2000.0, "2k"), (5000.0, "5k")] {
-        let x = share(f) * pen.width;
-        pen.alpha(FAINT).line(Ink::Line, 1.0, &[(x, 0.0), (x, bottom)]);
-        pen.alpha(1.0);
-        let half = word_width(name) / 2.0;
-        if x - half > last + 8.0 && pen.height > 50.0 {
-            words_inside(pen, Ink::TextMuted, x, pen.height, Place::End, name);
-            last = x + half;
+    let close = pen.view.x.1 - pen.view.x.0 < 0.4;
+    for ten in [10.0, 100.0, 1000.0f32] {
+        for i in 1..=9 {
+            let f = ten * i as f32;
+            let at = f64::from(share(f));
+            if !(0.0..=1.0).contains(&at) || !p.shows(at) || (!close && !matches!(i, 1 | 2 | 5)) {
+                continue;
+            }
+            let x = p.x(at);
+            pen.alpha(FAINT).line(Ink::Line, 1.0, &[(x, p.top), (x, p.bottom)]);
+            pen.alpha(1.0);
+            let name = if f >= 1000.0 { format!("{}k", f / 1000.0) } else { format!("{f:.0}") };
+            let half = word_width(&name) / 2.0;
+            if x - half > last + 8.0 && x + half < pen.width && pen.height >= LOW {
+                words(pen, Ink::TextMuted, x, pen.height, Place::Middle, Place::End, name);
+                last = x + half;
+            }
         }
+    }
+}
+/// Where the partials of the key on screen are, or belong when its last strike wasn't measured: number, Hz, and whether the
+/// string's fit used it.
+fn partials_of(core: &Core) -> (Option<u8>, bool, Vec<(u32, f64, bool)>) {
+    let Some(n) = core.tune.shown.key else { return (None, false, Vec::new()) };
+    if let Some((_, string)) = core.tune.partials.as_ref().filter(|p| p.0 == n) {
+        return (Some(n), true, string.partials.iter().map(|p| (p.0, p.1, p.3)).collect());
+    }
+    let k = crate::curves::key(n);
+    (Some(n), false, (1..=30).map(|p| (p, core.curves.partial(k, p), false)).take_while(|p| p.1 < f64::from(HIGHEST)).collect())
+}
+/// What the colours over the spectrum mean.
+pub fn spectrum_words(core: &Core) -> String {
+    match partials_of(core) {
+        (Some(n), true, _) => format!("{}'s partials, yellow ones didn't fit", wording::name(n)),
+        (Some(n), false, _) => format!("where {}'s partials belong", wording::name(n)),
+        _ => String::new(),
     }
 }
 pub fn spectrum(pen: &mut Pen, core: &Core) {
-    let bottom = if pen.height > 50.0 { pen.height - 15.0 } else { pen.height };
-    hertz_axis(pen, bottom);
     let s = &core.charts.signal;
+    let area = room(pen, 30.0);
+    let p = Plot::inside(pen, area, (0.0, 1.0), (f64::from(s.loudest - DEEP), f64::from(s.loudest + 6.0)));
+    hertz_axis(pen, &p);
     if s.levels.is_empty() {
-        return nothing(pen, "No sound yet");
+        return p.nothing(pen, "No sound yet");
     }
-    // where the partials of the key on screen belong
-    if let Some(n) = core.tune.shown.key {
-        let k = crate::curves::key(n);
-        for p in 1..=8 {
-            let x = share(core.curves.partial(k, p) as f32) * pen.width;
-            if x < pen.width {
-                pen.alpha(0.5).line(Ink::Accent, 1.0, &[(x, 0.0), (x, bottom)]);
-            }
+    p.value_axis(pen, &[1.0, 2.0, 5.0, 10.0, 20.0, 40.0], |v| wording::signed(v, 0));
+    pen.clip();
+    let (_, measured, list) = partials_of(core);
+    let tall = (p.bottom - p.top) * 0.2;
+    for (number, f, used) in list {
+        let at = f64::from(share(f as f32));
+        if !p.shows(at) {
+            continue;
         }
+        let (x, color) = (p.x(at), if !measured { Ink::Accent } else if used { Ink::Good } else { Ink::Near });
+        pen.alpha(if measured { 0.9 } else { 0.5 }).dashed(color, 1.5, if measured { 0.0 } else { 3.0 }, &[(x, p.top), (x, p.top + tall)]);
         pen.alpha(1.0);
+        if pen.height > 90.0 && (number <= 8 || number % 5 == 0) {
+            words(pen, color, x + 3.0, p.top, Place::Start, Place::Start, number.to_string());
+        }
     }
     let rate = core.ear.rate as f32;
-    let n = (pen.width / 1.5) as usize;
-    let y = |v: f32| (1.0 - (v - s.loudest + DEEP) / DEEP).clamp(0.0, 1.0) * (bottom - 4.0) + 4.0;
-    let line: Vec<(f32, f32)> = (0..n).map(|i| (i as f32 / (n - 1) as f32 * pen.width, y(level_between(&s.levels, rate, hertz(i as f32 / n as f32), hertz((i + 1) as f32 / n as f32))))).collect();
+    let n = ((p.right - p.left) / 1.5) as usize;
+    let at = |i: usize| pen.view.x.0 + (pen.view.x.1 - pen.view.x.0) * i as f64 / n as f64;
+    let line: Vec<(f32, f32)> = (0..n).map(|i| (p.x(at(i)), p.y_held(f64::from(level_between(&s.levels, rate, hertz(at(i) as f32), hertz(at(i + 1) as f32)))))).collect();
     let mut under = line.clone();
-    under.extend([(pen.width, bottom), (0.0, bottom)]);
+    under.extend([(p.right, p.bottom), (p.left, p.bottom)]);
     pen.alpha(0.12).shape(Ink::Text, &under);
     pen.alpha(1.0).line(Ink::Text, 1.25, &line);
+    pen.unclip();
 }
+/// Sound over time and pitch, with the keyboard along the side, so that a line of colour can be read as a key.
 pub fn spectrogram(pen: &mut Pen, core: &Core) {
     let s = &core.charts.signal;
+    let area = room(pen, 22.0);
+    let seconds = COLUMNS as f64 * COLUMN / 1000.0;
+    let p = Plot::inside(pen, area, (-seconds, 0.0), (0.0, 1.0));
+    time_axis(pen, &p);
+    let (view, wide, high) = (pen.view, p.right - p.left, p.bottom - p.top);
+    // the cells in view, no finer than can be seen
+    let cells = |share: (f64, f64), all: usize| ((share.0 * all as f64) as usize, ((share.1 * all as f64).ceil() as usize).min(all));
+    let ((c0, c1), (r0, r1)) = (cells(view.x, COLUMNS), cells(view.y, ROWS));
+    let every = (((r1 - r0) as f32 / (high / 1.5)).ceil() as usize).max(1);
+    let rows = (r1 - r0) / every;
     let missing = COLUMNS - s.columns.len();
-    pen.heat(COLUMNS, ROWS, std::iter::repeat_n(0.0, missing * ROWS).chain(s.columns.iter().flatten().copied()));
+    let heat = (c0..c1).flat_map(|c| {
+        let column = c.checked_sub(missing).map(|c| &s.columns[c]);
+        (0..rows).map(move |r| column.map_or(0.0, |c| c[r0 + r * every..r0 + (r + 1) * every].iter().fold(0f32, |a, b| a.max(*b))))
+    });
+    let heat: Vec<f32> = heat.collect();
+    let across = |c: usize| p.left + ((c as f64 / COLUMNS as f64 - view.x.0) / (view.x.1 - view.x.0)) as f32 * wide;
+    let up = |r: usize| p.bottom - ((r as f64 / ROWS as f64 - view.y.0) / (view.y.1 - view.y.0)) as f32 * high;
+    let top = up(r0 + rows * every);
+    pen.fill(Ink::Heat0, p.left, p.top, wide, high, 0.0);
+    pen.clip();
+    pen.heat((across(c0), top, across(c1) - across(c0), up(r0) - top), c1 - c0, rows, &heat);
+    let shown = core.tune.shown.key;
+    let half = 2f64.powf(1.0 / 24.0);
+    let height = |f: f64| p.y_held(f64::from(share(f as f32)));
+    let semitone = height(440.0) - height(440.0 * half * half);
+    let mut last = f32::INFINITY;
+    for n in 1..=88u8 {
+        let f = core.curves.partial(crate::curves::key(n), 1);
+        let y = height(f);
+        let is_c = n % 12 == 4;
+        if !(p.top..=p.bottom).contains(&y) {
+            continue;
+        }
+        if shown == Some(n) {
+            pen.alpha(0.9).line(Ink::Heat4, 1.5, &[(p.left, y), (p.right, y)]);
+        } else if is_c || semitone > 5.0 {
+            pen.alpha(if is_c { 0.3 } else { 0.1 }).line(Ink::Heat4, 1.0, &[(p.left, y), (p.right, y)]);
+        }
+        if (is_c || shown == Some(n) || semitone > 14.0) && last - y > 13.0 {
+            pen.alpha(0.9);
+            words(pen, Ink::Heat4, p.left + 4.0, y - 2.0, Place::Start, Place::End, wording::name(n));
+            last = y;
+        }
+    }
+    pen.alpha(1.0).unclip();
+    pen.fill(Ink::Heat4, 0.0, p.top, p.left - 2.0, high, 0.0);
+    for n in 1..=88u8 {
+        let f = core.curves.partial(crate::curves::key(n), 1);
+        let (a, b) = (height(f * half).max(p.top), height(f / half).min(p.bottom));
+        if b <= a {
+            continue;
+        }
+        if shown == Some(n) {
+            pen.fill(Ink::Accent, 0.0, a, p.left - 2.0, b - a, 0.0);
+        } else if keyboard::is_black(n) {
+            pen.fill(Ink::Heat0, 0.0, a, (p.left - 2.0) * 0.62, b - a, 0.0);
+        }
+    }
 }
 
 /// The partials of the last strike: how loud each is, and how far above its harmonic.
 pub fn partials(pen: &mut Pen, core: &Core) {
-    let Some((n, string)) = &core.tune.partials else { return nothing(pen, "The partials of a strike show here") };
+    let Some((_, string)) = &core.tune.partials else { return nothing(pen, "The partials of a strike show here") };
     let list = &string.partials;
     let above = |p: &(u32, f64, f64, bool)| opentuner_dsp::cents(p.1, f64::from(p.0) * string.fundamental);
-    let (Some(last), false) = (list.last(), list.is_empty()) else { return nothing(pen, "No partials were read") };
+    let Some(last) = list.last() else { return nothing(pen, "No partials were read") };
     let most = list.iter().map(above).fold(4.0, f64::max) * 1.12;
     let loudest = list.iter().map(|p| p.2).fold(f64::NEG_INFINITY, f64::max);
-    let mut p = Plot::new(pen, 28.0, (0.3, f64::from(last.0) + 0.7), (0.0, most));
-    p.top += 11.0;
-    p.value_axis(pen, &[1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0], |v| format!("{v:.0}"));
+    let p = Plot::new(pen, 34.0, (0.3, f64::from(last.0) + 0.7), (0.0, most));
+    p.value_axis(pen, &[0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0], few_cents);
     let step = p.x(2.0) - p.x(1.0);
     let mut right = f32::NEG_INFINITY;
-    for q in list {
+    for q in list.iter().filter(|q| p.shows(f64::from(q.0))) {
         let x = p.x(f64::from(q.0));
-        // bars for loudness over a range of 60 dB
-        let tall = ((q.2 - loudest + 60.0) / 60.0).clamp(0.02, 1.0) as f32 * (p.bottom - p.top);
-        pen.alpha(0.14).fill(Ink::Text, x - step * 0.36, p.bottom - tall, step * 0.72, tall, 1.0);
         let name = q.0.to_string();
         let half = word_width(&name) / 2.0;
-        if pen.height > 64.0 && x - half > right + 5.0 {
-            pen.alpha(1.0);
+        if pen.height >= LOW && x - half > right + 5.0 {
             words(pen, Ink::TextMuted, x, pen.height, Place::Middle, Place::End, name);
             right = x + half;
         }
     }
+    pen.clip();
+    for q in list {
+        // bars for loudness over a range of 60 dB
+        let tall = ((q.2 - loudest + 60.0) / 60.0).clamp(0.02, 1.0) as f32 * (p.bottom - p.top);
+        pen.alpha(0.2).fill(if q.3 { Ink::Good } else { Ink::TextMuted }, p.x(f64::from(q.0)) - step * 0.36, p.bottom - tall, step * 0.72, tall, 1.0);
+    }
     let b = string.b;
-    let law: Vec<(f32, f32)> = (0..=40)
+    let law: Vec<(f32, f32)> = (0..=60)
         .map(|i| {
-            let k = 1.0 + (f64::from(last.0) - 1.0) * f64::from(i) / 40.0;
+            let k = 1.0 + (f64::from(last.0) - 1.0) * f64::from(i) / 60.0;
             (p.x(k), p.y_held(600.0 * (1.0 + b * k * k).log2()))
         })
         .collect();
     pen.alpha(1.0).line(Ink::TextSecondary, 1.25, &law);
     for q in list {
         let (x, y) = (p.x(f64::from(q.0)), p.y_held(above(q)));
-        if q.3 { pen.dot(Ink::Accent, x, y, 3.0) } else { pen.ring(Ink::TextMuted, 1.25, x, y, 2.8) }
+        if q.3 { pen.dot(Ink::Good, x, y, 3.0) } else { pen.ring(Ink::Near, 1.5, x, y, 2.8) }
     }
-    let name = format!("{}: cents above the harmonic", wording::name(*n));
-    if word_width(&name) < p.right - p.left {
-        words(pen, Ink::TextSecondary, p.left + 4.0, 0.0, Place::Start, Place::Start, name);
-    }
+    pen.unclip();
+}
+pub fn partials_words(core: &Core) -> String {
+    core.tune.partials.as_ref().map_or(String::new(), |(n, s)| {
+        let stiff = crate::sweep::stiffness_cents(s.b);
+        format!("{}, {} of {} fit, {:.2} Hz, stiffness {:.2} cents", wording::name(*n), s.partials.iter().filter(|p| p.3).count(), s.partials.len(), s.fundamental, stiff)
+    })
 }
 
 /// How sharply the sound rises, against the level that counts as a new sound.
 pub fn onsets(pen: &mut Pen, core: &Core) {
     let ear = &core.ear;
-    let top = ear.frames.iter().map(|f| f.0.max(f.1)).fold(30.0, f32::max);
     // high rises are squeezed, or the bar would be lost at the bottom
-    let y = |v: f32| pen.height - 2.0 - (v.max(0.0) / top).sqrt() * (pen.height - 16.0);
-    let x = |i: usize| (i + FRAMES - ear.frames.len()) as f32 / (FRAMES - 1) as f32 * pen.width;
-    let line: Vec<(f32, f32)> = ear.frames.iter().enumerate().map(|(i, f)| (x(i), y(f.0))).collect();
-    let bar: Vec<(f32, f32)> = ear.frames.iter().enumerate().map(|(i, f)| (x(i), y(f.1))).collect();
-    let marks: Vec<f32> = ear.onsets.iter().filter_map(|at| Some(x((ear.frames.len()).checked_sub((ear.frame - at) as usize + 1)?))).collect();
-    let tall = pen.height - 14.0;
-    for m in marks {
-        pen.alpha(BAND + 0.1).fill(Ink::Accent, m - 1.5, 14.0, 3.0, tall, 0.0);
+    let squeezed = |v: f32| f64::from(v.max(0.0)).ln_1p();
+    let top = squeezed(ear.frames.iter().map(|f| f.0.max(f.1)).fold(40.0, f32::max));
+    let area = room(pen, 30.0);
+    let p = Plot::inside(pen, area, (-(FRAMES as f64) / 100.0, 0.0), (0.0, top * 1.05));
+    time_axis(pen, &p);
+    let mut last = f32::INFINITY;
+    for v in [0.0, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0f32] {
+        let y = p.y(squeezed(v));
+        if p.holds(squeezed(v)) && last - y > 17.0 {
+            p.mark(pen, squeezed(v), &format!("{v:.0}"));
+            last = y;
+        }
     }
-    pen.alpha(1.0).line(Ink::Text, 1.25, &line);
-    pen.dashed(Ink::Near, 1.25, 3.0, &bar);
-    title(pen, "sharp rises, last 4 seconds");
+    let x = |i: usize| p.x((i as f64 - ear.frames.len() as f64) / 100.0);
+    let line: Vec<(f32, f32)> = ear.frames.iter().enumerate().map(|(i, f)| (x(i), p.y_held(squeezed(f.0)))).collect();
+    let bar: Vec<(f32, f32)> = ear.frames.iter().enumerate().map(|(i, f)| (x(i), p.y_held(squeezed(f.1)))).collect();
+    pen.clip();
+    for at in &ear.onsets {
+        if let Some(i) = ear.frames.len().checked_sub((ear.frame - at) as usize + 1) {
+            pen.alpha(BAND + 0.3).fill(Ink::Good, x(i) - 1.0, p.top, 2.0, p.bottom - p.top, 0.0);
+        }
+    }
+    pen.alpha(1.0).line(Ink::Accent, 1.25, &line);
+    pen.dashed(Ink::TextMuted, 1.25, 3.0, &bar);
+    pen.unclip();
 }

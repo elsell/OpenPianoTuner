@@ -12,7 +12,9 @@
 //! | 5 | outlined circle | colour, alpha, width, x, y, radius |
 //! | 6 | words | colour, alpha, role, size, x, y, across (0 left, 0.5 middle, 1 right), down (0 top, 0.5 middle, 1 bottom), word. Top and middle go by the height of a capital; bottom keeps a quarter of the size free under the line for tails |
 //! | 7 | filled shape | colour, alpha, n, then n x, y |
-//! | 8 | heat map | x, y, w, h, columns, rows, then columns x rows heats 0 to 1, column by column from the bottom; 0 is surfaceSunken, 0.5 accent, 1 text, blended between |
+//! | 8 | heat map | x, y, w, h, columns, rows, then columns x rows heats 0 to 1, column by column from the bottom; along the tokens' own ramp of heat colours |
+//! | 9 | what follows stays inside | x, y, w, h |
+//! | 10 | no longer | |
 
 use crate::generated::{Drawing, Ink, TypeRole};
 
@@ -41,16 +43,29 @@ impl Place {
     }
 }
 
+/// The part of a graph that shows, as shares of the whole: left to right, and bottom to top.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct View {
+    pub x: (f64, f64),
+    pub y: (f64, f64),
+}
+impl View {
+    pub const WHOLE: View = View { x: (0.0, 1.0), y: (0.0, 1.0) };
+}
+
 pub struct Pen {
     pub width: f32,
     pub height: f32,
+    pub view: View,
+    /// Where the graph itself is, inside its axes: left, top, right, bottom.
+    pub area: (f32, f32, f32, f32),
     strokes: Vec<f32>,
     words: Vec<String>,
     alpha: f32,
 }
 impl Pen {
     pub fn new(width: f32, height: f32) -> Pen {
-        Pen { width, height, strokes: Vec::new(), words: Vec::new(), alpha: 1.0 }
+        Pen { width, height, view: View::WHOLE, area: (0.0, 0.0, width, height), strokes: Vec::new(), words: Vec::new(), alpha: 1.0 }
     }
     /// How solid the next strokes are, 0 to 1.
     pub fn alpha(&mut self, alpha: f32) -> &mut Pen {
@@ -92,9 +107,22 @@ impl Pen {
         self.strokes.extend([7.0, ink as u8 as f32, self.alpha, points.len() as f32]);
         self.strokes.extend(points.iter().flat_map(|p| [p.0, p.1]));
     }
-    pub fn heat(&mut self, columns: usize, rows: usize, heats: impl Iterator<Item = f32>) {
-        self.strokes.extend([8.0, 0.0, 0.0, self.width, self.height, columns as f32, rows as f32]);
-        self.strokes.extend(heats.take(columns * rows));
+    /// Keeps what follows inside the graph. Only a zoomed graph has more than fits.
+    pub fn clip(&mut self) {
+        if self.view != View::WHOLE {
+            let (l, t, r, b) = self.area;
+            self.strokes.extend([9.0, l, t, r - l, b - t]);
+        }
+    }
+    pub fn unclip(&mut self) {
+        if self.view != View::WHOLE {
+            self.strokes.push(10.0);
+        }
+    }
+    /// A map of heats from 0 to 1 in this box (x, y, w, h), column by column from the bottom.
+    pub fn heat(&mut self, area: (f32, f32, f32, f32), columns: usize, rows: usize, heats: &[f32]) {
+        self.strokes.extend([8.0, area.0, area.1, area.2, area.3, columns as f32, rows as f32]);
+        self.strokes.extend(&heats[..columns * rows]);
     }
     pub fn finish(self, drawing: Drawing) -> Picture {
         Picture { drawing, strokes: self.strokes, words: self.words }

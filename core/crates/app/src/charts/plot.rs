@@ -7,11 +7,11 @@ use crate::wording;
 
 /// Room left of a chart for its cents, above it, right of it, and below it for the key names.
 const LEFT: f32 = 30.0;
-const TOP: f32 = 6.0;
+pub const TOP: f32 = 6.0;
 const RIGHT: f32 = 8.0;
-const BOTTOM: f32 = 17.0;
+pub const BOTTOM: f32 = 17.0;
 /// Shortest chart that has room for words below it.
-const LOW: f32 = 64.0;
+pub const LOW: f32 = 64.0;
 /// Least distance between two words in a row.
 const GAP: f32 = 7.0;
 pub const FAINT: f32 = 0.55;
@@ -62,15 +62,23 @@ pub struct Plot {
     pub bottom: f32,
     x: (f64, f64),
     y: (f64, f64),
+    zoomed: bool,
 }
 impl Plot {
     /// A chart with the keyboard along the bottom.
-    pub fn over_keys(pen: &Pen, low: f64, high: f64) -> Plot {
-        let room = if pen.height < LOW { 3.0 } else { BOTTOM };
-        Plot { left: LEFT, right: pen.width - RIGHT, top: TOP, bottom: pen.height - room, x: (0.0, 89.0), y: (low, high) }
+    pub fn over_keys(pen: &mut Pen, low: f64, high: f64) -> Plot {
+        Plot::new(pen, LEFT, (0.0, 89.0), (low, high))
     }
-    pub fn new(pen: &Pen, left: f32, x: (f64, f64), y: (f64, f64)) -> Plot {
-        Plot { left, ..Plot { x, ..Plot::over_keys(pen, y.0, y.1) } }
+    pub fn new(pen: &mut Pen, left: f32, x: (f64, f64), y: (f64, f64)) -> Plot {
+        let room = if pen.height < LOW { 3.0 } else { BOTTOM };
+        Plot::inside(pen, (left, TOP, pen.width - RIGHT, pen.height - room), x, y)
+    }
+    /// A chart in this part of the picture: left, top, right, bottom. A zoomed one shows a part of what it holds.
+    pub fn inside(pen: &mut Pen, area: (f32, f32, f32, f32), x: (f64, f64), y: (f64, f64)) -> Plot {
+        pen.area = area;
+        let part = |whole: (f64, f64), share: (f64, f64)| (whole.0 + (whole.1 - whole.0) * share.0, whole.0 + (whole.1 - whole.0) * share.1);
+        let zoomed = pen.view != crate::ink::View::WHOLE;
+        Plot { left: area.0, top: area.1, right: area.2, bottom: area.3, x: part(x, pen.view.x), y: part(y, pen.view.y), zoomed }
     }
     pub fn x(&self, v: f64) -> f32 {
         self.left + ((v - self.x.0) / (self.x.1 - self.x.0)) as f32 * (self.right - self.left)
@@ -78,9 +86,13 @@ impl Plot {
     pub fn y(&self, v: f64) -> f32 {
         self.bottom - ((v - self.y.0) / (self.y.1 - self.y.0)) as f32 * (self.bottom - self.top)
     }
-    /// The same, held at the edge when it is outside.
+    /// The same, held at the edge when it is outside. A zoomed chart runs on past its edge, where the pen stops.
     pub fn y_held(&self, v: f64) -> f32 {
-        self.y(v.clamp(self.y.0, self.y.1))
+        if self.zoomed { self.y(v).clamp(-1e4, 1e4) } else { self.y(v.clamp(self.y.0, self.y.1)) }
+    }
+    /// This spot across the chart is in view.
+    pub fn shows(&self, x: f64) -> bool {
+        (self.x.0..=self.x.1).contains(&x)
     }
     pub fn holds(&self, v: f64) -> bool {
         (self.y.0..=self.y.1).contains(&v)
@@ -90,14 +102,15 @@ impl Plot {
         self.x(2.0) - self.x(1.0)
     }
 
-    /// Names the C's along the bottom, with hairlines up from them.
+    /// Names the C's along the bottom, with hairlines up from them, and more keys when they are far apart.
     pub fn key_axis(&self, pen: &mut Pen) {
         let mut last = f32::NEG_INFINITY;
-        for n in (4..=88).step_by(12) {
+        let every = [1, 3, 6].into_iter().find(|e| self.step() * *e as f32 >= 30.0).unwrap_or(12);
+        for n in (1..=88).filter(|n| (n + 8) % every == 0 && self.shows(f64::from(*n))) {
             let x = self.x(f64::from(n));
             pen.alpha(FAINT).line(Ink::Line, 1.0, &[(x, self.top), (x, self.bottom)]);
             pen.alpha(1.0);
-            let name = wording::name(n);
+            let name = wording::name(n as u8);
             let half = word_width(&name) / 2.0;
             if pen.height >= LOW && x - half > last + GAP && x + half <= pen.width {
                 words(pen, Ink::TextMuted, x, pen.height, Place::Middle, Place::End, name);
@@ -117,6 +130,25 @@ impl Plot {
             v += step;
         }
     }
+    /// Marks values along the bottom, as many as have room, with hairlines up from them.
+    pub fn across_axis(&self, pen: &mut Pen, steps: &[f64], write: impl Fn(f64) -> String) {
+        let scale = f64::from(self.right - self.left) / (self.x.1 - self.x.0);
+        let step = steps.iter().copied().find(|s| s * scale >= 58.0).unwrap_or(steps[steps.len() - 1]);
+        let mut last = f32::NEG_INFINITY;
+        let (from, to) = ((self.x.0 / step - 1e-9).ceil() as i64, (self.x.1 / step + 1e-9).floor() as i64);
+        for i in from..=to {
+            let x = self.x(i as f64 * step);
+            pen.alpha(FAINT).line(Ink::Line, 1.0, &[(x, self.top), (x, self.bottom)]);
+            pen.alpha(1.0);
+            let text = write(i as f64 * step);
+            let half = word_width(&text) / 2.0;
+            let at = x.min(pen.width - half - 1.0).max(half + 1.0);
+            if pen.height >= LOW && at - half > last + GAP {
+                words(pen, Ink::TextMuted, at, pen.height, Place::Middle, Place::End, text);
+                last = at + half;
+            }
+        }
+    }
     pub fn mark(&self, pen: &mut Pen, v: f64, text: &str) {
         let y = self.y(v);
         pen.alpha(if v.abs() < 1e-9 { 1.0 } else { FAINT }).line(Ink::Line, 1.0, &[(self.left, y), (self.right, y)]);
@@ -128,7 +160,7 @@ impl Plot {
     /// The zone where a key counts as in tune, around a curve.
     pub fn band(&self, pen: &mut Pen, curve: &[f64; 88]) {
         let half = (self.y(0.0) - self.y(IN_TUNE)).max(THINNEST);
-        let edge = |by: f32| curve.iter().enumerate().map(move |(i, v)| (self.x(i as f64 + 1.0), (self.y(*v) + by).clamp(self.top, self.bottom)));
+        let edge = |by: f32| curve.iter().enumerate().map(move |(i, v)| (self.x(i as f64 + 1.0), (self.y_held(*v) + by).clamp(if self.zoomed { -1e4 } else { self.top }, if self.zoomed { 1e4 } else { self.bottom })));
         let points: Vec<(f32, f32)> = edge(-half).chain(edge(half).rev()).collect();
         pen.alpha(BAND).shape(Ink::Good, &points);
         pen.alpha(1.0);
@@ -149,23 +181,22 @@ impl Plot {
     }
     /// A small triangle at the edge for a dot that lies outside.
     pub fn beyond(&self, pen: &mut Pen, ink: Ink, x: f32, above: bool) {
+        if self.zoomed {
+            return;
+        }
         let (y, d) = if above { (self.top, 6.0) } else { (self.bottom, -6.0) };
         pen.shape(ink, &[(x, y), (x - 4.0, y + d), (x + 4.0, y + d)]);
     }
 }
 
-/// The key under a tap in a chart over the keyboard.
-pub fn key_at(x: f64, width: f32) -> Option<u8> {
-    let at = (x as f32 * width - LEFT) / (width - LEFT - RIGHT) * 89.0;
-    (0.0..=89.0).contains(&at).then(|| at.round().clamp(1.0, 88.0) as u8)
-}
 /// Limits for a chart of cents that hold these values, on round numbers.
 pub fn cents_range(values: impl Iterator<Item = f64>, least: f64, most: f64) -> (f64, f64) {
     let (low, high) = values.fold((-least, least), |(a, b), v| (a.min(v), b.max(v)));
     let step = if high - low > 60.0 { 10.0 } else { 5.0 };
     (((low.max(-most)) / step).floor() * step, ((high.min(most)) / step).ceil() * step)
 }
-pub const CENT_STEPS: [f64; 6] = [1.0, 2.0, 5.0, 10.0, 20.0, 50.0];
-pub fn whole_cents(v: f64) -> String {
-    wording::signed(v, 0)
+pub const CENT_STEPS: [f64; 9] = [0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0];
+/// Whole cents, unless a zoomed chart marks parts of one.
+pub fn few_cents(v: f64) -> String {
+    wording::signed(v, usize::from((v - v.round()).abs() > 0.01))
 }

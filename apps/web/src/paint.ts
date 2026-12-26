@@ -17,7 +17,7 @@ function readInk(): Ink {
     const weight = read(`type-${n}`).split(' ')[0];
     return (size: number) => `${weight} ${size}px ${family}`;
   });
-  return { colors, fonts, heat: ramp([colors[colorNames.indexOf('surfaceSunken')]!, colors[colorNames.indexOf('accent')]!, colors[colorNames.indexOf('text')]!]) };
+  return { colors, fonts, heat: ramp(colors.filter((_, i) => colorNames[i]!.startsWith('heat'))) };
 }
 
 /** 256 steps through these colours, for heat maps. */
@@ -141,6 +141,15 @@ export function paint(canvas: HTMLCanvasElement, { strokes: s, words }: Picture,
         }
         break;
       }
+      case 9:
+        c.save();
+        c.beginPath();
+        c.rect(next(), next(), next(), next());
+        c.clip();
+        break;
+      case 10:
+        c.restore();
+        break;
       default:
         console.error(`A drawing has a stroke this app doesn't know: ${code}`);
         return;

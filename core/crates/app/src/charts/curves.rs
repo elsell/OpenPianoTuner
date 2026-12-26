@@ -1,6 +1,6 @@
 //! Charts over the keyboard: the tuning curve with readings on it, the strings' stiffness, and the methods compared.
 
-use super::plot::{CENT_STEPS, FAINT, Plot, cents_range, whole_cents, words};
+use super::plot::{CENT_STEPS, FAINT, Plot, cents_range, few_cents, words};
 use super::{Core, ink};
 use crate::curves::{self, CLOSE};
 use crate::generated::{Ink, Tone};
@@ -8,6 +8,9 @@ use crate::ink::{Pen, Place};
 use crate::store::Strike;
 use crate::sweep::{Quality, stiffness_cents};
 use std::collections::BTreeMap;
+
+/// Where a dot is, and the strike and key it stands for.
+pub type Hit = (f32, f32, String, u8);
 
 fn dot_size(pen: &Pen) -> f32 {
     (pen.width / 130.0).clamp(2.6, 4.5)
@@ -30,8 +33,8 @@ fn reading(pen: &mut Pen, p: &Plot, n: u8, target: f64, off: f64, sigma: f64, co
     pen.dot(color, x, p.y(v), size);
 }
 
-/// Each key's latest reading against the curve in force.
-pub fn tune(pen: &mut Pen, core: &Core) {
+/// Each key's latest reading against the curve in force. Gives back where the dots are, for tapping.
+pub fn tune(pen: &mut Pen, core: &Core) -> Vec<Hit> {
     let curve = core.curves.drawn();
     let mut latest: BTreeMap<u8, &Strike> = BTreeMap::new();
     for s in core.store.in_visit(&core.store.visit().id) {
@@ -44,7 +47,8 @@ pub fn tune(pen: &mut Pen, core: &Core) {
     let (low, high) = cents_range(curve.iter().flat_map(|c| [c - 6.0, c + 6.0]).chain(read), 10.0, 90.0);
     let p = Plot::over_keys(pen, low, high);
     p.key_axis(pen);
-    p.value_axis(pen, &CENT_STEPS, whole_cents);
+    p.value_axis(pen, &CENT_STEPS, few_cents);
+    pen.clip();
     let x = p.x(f64::from(core.tune.key));
     pen.alpha(0.1).fill(Ink::Text, x - p.step().max(5.0) / 2.0, p.top, p.step().max(5.0), p.bottom - p.top, 2.0);
     pen.alpha(1.0);
@@ -55,20 +59,25 @@ pub fn tune(pen: &mut Pen, core: &Core) {
         p.curve(pen, Ink::Accent, 1.25, 4.0, &aims);
     }
     let size = dot_size(pen);
+    let mut hits = Vec::new();
     for (n, s) in latest.iter().filter(|(n, _)| live.is_none_or(|l| l.0 != **n)) {
         let c = core.curves.off(s);
         reading(pen, &p, *n, curve[usize::from(*n) - 1], c, s.sigma.unwrap_or(0.0), ink(curves::tone(c)), size);
+        hits.push((p.x(f64::from(*n)), p.y_held(curve[usize::from(*n) - 1] + c), s.id.clone(), *n));
     }
     if let Some((n, c)) = live {
         let (at, y) = (p.x(f64::from(n)), p.y_held(curve[usize::from(n) - 1] + c));
+        hits.push((at, y, String::new(), n));
         pen.dot(Ink::Surface, at, y, size + 4.0);
         pen.ring(Ink::Text, 1.5, at, y, size + 3.0);
         pen.dot(ink(curves::tone(c)), at, y, size + 0.5);
     }
+    pen.unclip();
+    hits
 }
 
 /// Every key of a visit before and after, for the client. Gives back where the dots are, for tapping.
-pub fn client(pen: &mut Pen, core: &Core) -> Vec<(f32, f32, String, u8)> {
+pub fn client(pen: &mut Pen, core: &Core) -> Vec<Hit> {
     let curve = core.curves.drawn();
     let strikes = core.store.by_key(&core.client_visit());
     let view = core.store.settings.client_view.as_str();
@@ -83,7 +92,7 @@ pub fn client(pen: &mut Pen, core: &Core) -> Vec<(f32, f32, String, u8)> {
     let (low, high) = cents_range(around, 5.0, 90.0);
     let p = Plot::over_keys(pen, low, high);
     p.key_axis(pen);
-    p.value_axis(pen, &CENT_STEPS, whole_cents);
+    p.value_axis(pen, &CENT_STEPS, few_cents);
     p.band(pen, &curve);
     p.curve(pen, Ink::TextSecondary, 1.25, 0.0, &curve);
     let size = dot_size(pen) + 0.3;
@@ -112,7 +121,7 @@ pub fn client(pen: &mut Pen, core: &Core) -> Vec<(f32, f32, String, u8)> {
                 pen.dot(Ink::Surface, x, y, size);
                 pen.ring(color, 1.4, x, y, size - 0.3);
             }
-            hits.push((x / pen.width, y / pen.height, s.id.clone(), k.0));
+            hits.push((x, y, s.id.clone(), k.0));
         }
     }
     if shown.is_empty() {
@@ -141,7 +150,7 @@ pub fn sweep(pen: &mut Pen, core: &Core) {
     let (low, high) = cents_range(around, 10.0, 90.0);
     let p = Plot::over_keys(pen, low, high);
     p.key_axis(pen);
-    p.value_axis(pen, &CENT_STEPS, whole_cents);
+    p.value_axis(pen, &CENT_STEPS, few_cents);
     p.band(pen, &curve);
     if !locked {
         let fits = &core.sweep.fits;
@@ -164,17 +173,25 @@ pub fn sweep(pen: &mut Pen, core: &Core) {
 
 /// Stiffness of each string on a scale that multiplies, with the line through them. Wound strings fall, plain ones rise.
 pub fn stiffness(pen: &mut Pen, core: &Core) {
+    stiffness_with(pen, core, false);
+}
+/// The same with the tuning curve it leads to, in dashes on a scale of its own.
+pub fn stiffness_and_curve(pen: &mut Pen, core: &Core) {
+    stiffness_with(pen, core, true);
+}
+fn stiffness_with(pen: &mut Pen, core: &Core, with_curve: bool) {
     let Some(live) = core.curves.latest_live() else { return };
     let ten = |b: f64| stiffness_cents(b.max(1e-7)).log10();
     let fit: [f64; 88] = live.model.all().map(ten);
     let read: Vec<(u8, f64, f64)> = live.strings.iter().map(|s| (s.key.number() as u8, ten(s.inharmonicity), s.ln_sigma.min(1.0) / std::f64::consts::LN_10)).collect();
     let (low, high) = fit.iter().copied().chain(read.iter().map(|r| r.1)).fold((-1.0, 0.7), |(a, b): (f64, f64), v| (a.min(v - 0.08), b.max(v + 0.08)));
-    let p = Plot::over_keys(pen, low.max(-2.3), high.min(1.7));
+    let (low, high) = (low.max(-2.3), high.min(1.7));
+    let p = Plot::over_keys(pen, low, high);
     p.key_axis(pen);
     let mut last = f32::INFINITY;
-    for v in [0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0f64] {
+    for v in [0.01, 0.02, 0.03, 0.05, 0.1, 0.2, 0.3, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 20.0, 30.0f64] {
         let y = p.y(v.log10());
-        if p.holds(v.log10()) && last - y > 15.0 {
+        if p.holds(v.log10()) && last - y > 26.0 {
             pen.alpha(FAINT).line(Ink::Line, 1.0, &[(p.left, y), (p.right, y)]);
             pen.alpha(1.0);
             words(pen, Ink::TextMuted, p.left - 5.0, y.clamp(6.0, pen.height - 6.0), Place::End, Place::Middle, format!("{v}"));
@@ -184,11 +201,20 @@ pub fn stiffness(pen: &mut Pen, core: &Core) {
     if let Some(k) = live.model.lowest_plain {
         // where copper-wound strings give way to plain ones
         let x = p.x(f64::from(k.number()) - 0.5);
-        pen.dashed(Ink::TextMuted, 1.0, 3.0, &[(x, p.top), (x, p.bottom)]);
-        if pen.height > 90.0 {
+        if p.shows(f64::from(k.number()) - 0.5) {
+            pen.dashed(Ink::TextMuted, 1.0, 3.0, &[(x, p.top), (x, p.bottom)]);
+        }
+        if pen.height > 90.0 && p.shows(f64::from(k.number()) - 0.5) {
             words(pen, Ink::TextMuted, x - 5.0, p.top, Place::End, Place::Start, "wound");
             words(pen, Ink::TextMuted, x + 5.0, p.top, Place::Start, Place::Start, "plain");
         }
+    }
+    pen.clip();
+    if with_curve {
+        let curve = core.curves.drawn();
+        let reach = curve.iter().fold(20.0, |a: f64, c| a.max(c.abs())) * 1.1;
+        let level = |c: f64| low + (high - low) * (0.5 + 0.5 * c / reach);
+        p.curve(pen, Ink::Near, 1.5, 4.0, &curve.map(level));
     }
     p.curve(pen, Ink::TextSecondary, 1.5, if read.is_empty() { 4.0 } else { 0.0 }, &fit);
     let size = dot_size(pen);
@@ -199,6 +225,7 @@ pub fn stiffness(pen: &mut Pen, core: &Core) {
         pen.alpha(0.6).line(color, 1.25, &[(x, p.y_held(v + sigma)), (x, p.y_held(v - sigma))]);
         pen.alpha(1.0).dot(color, x, p.y_held(v), size);
     }
+    pen.unclip();
 }
 
 /// Every method's curve on this piano's strings, the chosen one heavy.
@@ -208,7 +235,7 @@ pub fn methods(pen: &mut Pen, core: &Core) {
     let (low, high) = cents_range(all.iter().flat_map(|c| c.1).chain(chosen.first_partial).map(|v| v * 1.05), 10.0, 70.0);
     let p = Plot::over_keys(pen, low, high);
     p.key_axis(pen);
-    p.value_axis(pen, &CENT_STEPS, whole_cents);
+    p.value_axis(pen, &CENT_STEPS, few_cents);
     pen.alpha(0.55);
     for (m, curve) in all {
         if *m != chosen.method {
@@ -227,7 +254,7 @@ pub fn last_tuning(pen: &mut Pen, core: &Core) {
     let reach = far.get(far.len() * 98 / 100).map_or(10.0, |m| (m * 1.1).clamp(8.0, 40.0));
     let p = Plot::over_keys(pen, -reach, reach);
     p.key_axis(pen);
-    p.value_axis(pen, &CENT_STEPS, whole_cents);
+    p.value_axis(pen, &CENT_STEPS, few_cents);
     p.flat_band(pen);
     if l.dots.is_empty() {
         return p.nothing(pen, "Sweep the piano before you tune it");

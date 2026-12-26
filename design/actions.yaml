@@ -25,14 +25,16 @@ tune.step: { by: int }
 tune.toggleLock: {}
 tune.stopFollowing: {}
 tune.setWave: { value: text }
-tune.setPanel: { value: text }
 tune.pickKey: { x: number, y: number } # from a drawing: where it was tapped, 0 to 1
-tune.pickCurve: { x: number, y: number }
 tune.playStrike: { id: text }
 tune.banner: {}
 tune.nextStep: {}
 tune.previousStep: {}
-tune.toggleGraphs: {}
+tune.showGraph: { value: text } # brings this graph to the front
+tune.sizeGraph: { value: text } # makes it large, or small again
+tune.tapGraph: { graph: text, x: number, y: number } # large and small too, unless a dot was hit
+tune.zoomGraph: { graph: text, by: number, x: number, y: number, dx: number, dy: number }
+tune.wholeGraph: {}
 
 sweep.setPass: { value: text }
 sweep.pickKey: { x: number, y: number }

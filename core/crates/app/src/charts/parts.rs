@@ -20,6 +20,7 @@ pub fn times(pen: &mut Pen, core: &Core) {
     if t.now.keys.is_empty() && before.is_none() {
         return p.nothing(pen, "The time each key takes shows up here as you tune");
     }
+    pen.clip();
     let wide = (p.step() * 0.74).max(1.5);
     let place = |n: u8, s: f64| (p.x(f64::from(n)) - wide / 2.0, p.y_held(s));
     for (n, k) in before.into_iter().flatten() {
@@ -41,6 +42,7 @@ pub fn times(pen: &mut Pen, core: &Core) {
     let (x, _) = place(core.tune.key, 0.0);
     pen.alpha(0.12).fill(Ink::Text, x - 1.0, p.top, wide + 2.0, p.bottom - p.top, 1.0);
     pen.alpha(1.0);
+    pen.unclip();
 }
 
 /// Beats heard against beats expected, with the zone that counts as right.
