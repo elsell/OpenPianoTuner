@@ -20,18 +20,16 @@ impl Core {
         self.save_times(true);
         self.stop_clips();
         self.self_check_stop(false);
-        let now = self.now;
         self.store.settings.piano = id.to_owned();
         self.store.settings.step = 0;
         self.store.save_settings();
-        self.store.change_this_piano(|p| p.used = now);
         self.client.visit.clear();
         self.piano_form.ask_new_visit = false;
         self.tune.lock = None;
         self.visit_changed();
     }
     /// Everything on screen belongs to another piano or visit now.
-    fn visit_changed(&mut self) {
+    pub(crate) fn visit_changed(&mut self) {
         self.stop_following();
         self.tune.clear();
         self.sweep.forget_fits();
@@ -54,11 +52,7 @@ impl Core {
         self.save_times(true);
         self.piano_form.ask_new_visit = false;
         let visit = self.store.new_visit(false);
-        let now = self.now;
-        self.store.change_this_piano(|p| {
-            p.visits.push(visit);
-            p.used = now;
-        });
+        self.store.change_this_piano(|p| p.visits.push(visit));
         self.client.visit.clear();
         self.sweep.pass = crate::store::Pass::Before;
         self.visit_changed();
@@ -78,12 +72,13 @@ impl Core {
         s.name = piano.name.clone();
         let number = piano.visits.iter().filter(|v| !v.check).position(|v| v.id == visit.id).map_or(1, |i| i + 1);
         s.visit = format!("Visit {number}, {}", local.day(visit.began));
-        let mut pianos: Vec<_> = self.store.pianos.iter().collect();
-        pianos.sort_by(|a, b| b.used.total_cmp(&a.used));
+        // the open one first, then those used last
+        let used = self.store.used();
+        let mut pianos: Vec<_> = self.store.pianos.iter().zip(&used).collect();
+        pianos.sort_by(|(p, a), (q, b)| (q.id == piano.id).cmp(&(p.id == piano.id)).then(b.0.total_cmp(&a.0)));
         s.list = pianos
             .into_iter()
-            .map(|p| {
-                let strikes = self.store.strikes_of(p).count();
+            .map(|(p, &(_, strikes))| {
                 Row {
                     id: p.id.clone(),
                     title: p.name.clone(),
@@ -134,9 +129,7 @@ impl Core {
         };
         s.version = self.device.app.clone();
         s.screens = "Screens 1, built in".into();
-        s.account_title = "Not signed in".into();
-        s.account_text = "Everything works without an account. Sign in to keep your pianos in step on your other devices.".into();
-        (s.signed_in, s.signed_out, s.can_sync) = (false, true, false);
+        self.view_account(s);
     }
     fn break_words(&self) -> String {
         self.curves.lowest_plain(&self.store).map_or(String::new(), |k| format!(" The lowest plain string is {k}."))

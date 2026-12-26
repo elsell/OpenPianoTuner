@@ -78,10 +78,13 @@ impl Core {
             .collect();
         let times: Vec<Value> = piano.visits.iter().filter_map(|v| Some(json!({ "visit": v.id, "log": self.store.time_log(&v.id)? }))).collect();
         let locked = piano.lock.as_ref().and_then(|l| self.store.kept(&l.id));
+        // The whole piano: a piano as it is saved leaves its visits and its lock to records of their own.
+        let mut whole = serde_json::to_value(&piano).expect("plain data");
+        (whole["visits"], whole["lock"]) = (json!(piano.visits), json!(piano.lock));
         let about = json!({
             "format": "opentuner-piano", "version": 1, "app": self.device.app, "exported": self.now,
             "sound": "16-bit samples, low byte first, base64, from 10 ms before the strike; rate is in each strike's clip",
-            "piano": piano, "lockedCurve": locked, "settings": self.store.settings,
+            "piano": whole, "lockedCurve": locked, "settings": self.store.settings,
         });
         let name = file_name("piano", &piano.name, &self.local().stamp(self.now));
         self.hand_over(&name, &about, vec![("strikes", strikes), ("times", times)]);

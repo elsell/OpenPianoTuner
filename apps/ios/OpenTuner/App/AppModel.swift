@@ -8,6 +8,7 @@ import SwiftUI
     @ObservationIgnored let pictures = Pictures()
     @ObservationIgnored private let core: CoreRunner
     @ObservationIgnored private let sound: Sound
+    @ObservationIgnored private let signInPage = SignInPage()
     @ObservationIgnored private let knock = UIImpactFeedbackGenerator(style: .rigid)
 
     /// Nothing is drawn until the core has said what there is to show.
@@ -73,6 +74,10 @@ import SwiftUI
         switch effect {
         case .save(let record): core.records.save(record)
         case .delete(let key): core.records.delete(key)
+        case .saveSecret(let key, let text): Secrets.save(key, text)
+        case .deleteSecret(let key): Secrets.delete(key)
+        case .fetch(let request): core.fetch(request)
+        case .signIn(let page, let back): signInPage.show(page, back: back) { [core] in core.cameBack($0) }
         case .startMic: sound.listen()
         case .stopMic: sound.stopListening()
         case .play(let samples, let rate): sound.play(samples.floats, rate: rate)

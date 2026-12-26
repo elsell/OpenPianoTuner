@@ -241,6 +241,7 @@ impl Core {
         self.recording.sessions.iter().rfind(|s| s.piano == *piano)
     }
     pub(crate) fn recording_new_session(&mut self) {
+        self.store.change_this_piano(|_| {}); // a piano with recordings isn't an untouched one
         let set = self.store.settings.clone();
         let session = Session {
             id: self.store.new_id(),

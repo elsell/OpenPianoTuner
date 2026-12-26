@@ -2,7 +2,8 @@
 //! live pictures. The web, iOS and Android apps only show what it says and pass on what was touched, so they can't disagree.
 //!
 //! The app calls `hear` with sound, `act` with what was touched, and `tick` about 60 times a second. It never waits for a
-//! network and never reads a clock: time comes in with `tick`. Run it off the main thread; a strike takes some milliseconds.
+//! network and never reads a clock: time comes in with `tick`, and what a server said with `answered`. Run it off the main thread; a
+//! strike takes some milliseconds.
 
 pub mod generated;
 pub mod ink;
@@ -24,8 +25,10 @@ mod pianos;
 mod recording;
 mod self_check;
 mod session;
+mod sign_in;
 mod store;
 mod sweep;
+mod sync;
 mod test_piano;
 mod timing;
 mod tune;
@@ -44,6 +47,10 @@ pub struct Device {
     /// Minutes the local clock is ahead of UTC.
     pub minutes_from_utc: i32,
     pub clock_24_hours: bool,
+    /// The app's own address, where a sign-in page sends the person back to.
+    pub back: String,
+    /// 32 bytes from the device's own source of chance, new at each start. Whatever nobody may guess is made from them.
+    pub seed: [u8; 32],
 }
 
 /// One saved thing. The app stores it under its key and gives every record back at the next start.
@@ -65,11 +72,30 @@ pub enum Mic {
     Refused,
 }
 
+/// One question for a server.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Request {
+    pub id: u64,
+    pub method: String,
+    pub url: String,
+    pub headers: Vec<(String, String)>,
+    pub body: Vec<u8>,
+}
+
 /// Something only the app can do.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Effect {
     Save(Record),
     Delete { key: String },
+    /// Like a record, but for this device alone: kept where the device keeps passwords, and never written anywhere else. It comes back
+    /// with the records at the next start, under the same key.
+    SaveSecret { key: String, text: String },
+    DeleteSecret { key: String },
+    /// Ask a server this, then call `answered` with the same id, also when no answer came. Follow no redirects, and send no cookies.
+    Fetch(Request),
+    /// Show this page for signing in, in the device's own browser. When it goes to an address that starts with `back`, close it and call
+    /// `came_back` with that address, or with an empty one when the person closed it.
+    SignIn { page: String, back: String },
     StartMic,
     StopMic,
     /// Play this sound, then call `sound_ended`.

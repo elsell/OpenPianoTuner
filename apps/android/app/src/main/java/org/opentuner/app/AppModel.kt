@@ -23,6 +23,7 @@ import org.opentuner.app.ui.opening
 sealed interface Ask {
     data object Microphone : Ask
     data class Share(val intent: Intent) : Ask
+    data class SignIn(val page: String) : Ask
 }
 
 /** What is on screen, and the core behind it. Outlives rotation. */

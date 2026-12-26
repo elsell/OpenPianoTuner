@@ -83,6 +83,7 @@ settings.setTheme: { value: text }
 settings.setTestPiano: { value: bool }
 settings.setNewDetector: { value: bool }
 settings.export: {}
+settings.setServer: { value: text }
 settings.signIn: {}
 settings.signOut: {}
 settings.sync: {}

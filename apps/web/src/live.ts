@@ -1,5 +1,6 @@
 // The window's side of the core: live values, pictures and touches. Only what reads a value is drawn again when it changes.
 import { ref, shallowReactive } from 'vue';
+import { cameBack, home, signIn } from './sign-in.ts'; // first: it puts the address right before route.ts reads it
 import type { ActionCall, Bind, LiveState } from './generated/contract.ts';
 import * as device from './device.ts';
 import { show as showPicture } from './drawings.ts';
@@ -40,6 +41,7 @@ function perform(e: Effect): void {
     case 'showTab': return route.show(e.screen);
     case 'share': return void device.share(e.files);
     case 'stayAwake': return void device.stayAwake(e.on);
+    case 'signIn': return signIn(e.page);
     default: return e satisfies never;
   }
 }
@@ -84,7 +86,8 @@ export function startCore() {
   worker.onerror = e => { console.error(e.message); trouble.value = 'broken'; };
   toCore({
     do: 'start', app: `OpenTuner ${__VERSION__}`, minutesFromUtc: -new Date().getTimezoneOffset(),
-    clock24: Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle?.startsWith('h2') ?? false, takeOver,
+    clock24: Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle?.startsWith('h2') ?? false, back: home, takeOver,
   });
+  if (cameBack) toCore({ do: 'cameBack', address: cameBack });
   requestAnimationFrame(frame);
 }

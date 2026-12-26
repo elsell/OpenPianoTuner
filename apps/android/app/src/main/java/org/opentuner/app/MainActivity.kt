@@ -1,6 +1,7 @@
 package org.opentuner.app
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.os.Bundle
@@ -29,7 +30,10 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(Unit) { model.asks.collect(::answer) }
             Shell(model)
         }
-        if (savedInstanceState == null) review(intent)
+        if (savedInstanceState == null) {
+            cameBack(intent)
+            review(intent)
+        }
     }
 
     override fun onStart() {
@@ -44,12 +48,33 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        cameBack(intent)
         review(intent)
     }
 
     private fun answer(ask: Ask) = when (ask) {
         Ask.Microphone -> askForMic.launch(Manifest.permission.RECORD_AUDIO)
         is Ask.Share -> startActivity(ask.intent)
+        is Ask.SignIn -> try {
+            startActivity(signInPage(ask.page))
+            signingIn = true
+        } catch (_: ActivityNotFoundException) {
+            model.runner.cameBack("") // no browser
+        }
+    }
+
+    /** The sign-in page is open. Coming back without an address from it means that the person closed it. */
+    private var signingIn = false
+    private fun cameBack(intent: Intent) {
+        val address = intent.data ?: return
+        signingIn = false
+        model.runner.cameBack(address.toString())
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (signingIn) model.runner.cameBack("")
+        signingIn = false
     }
 
     private val reviewing get() = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0

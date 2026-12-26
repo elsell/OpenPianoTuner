@@ -1,6 +1,7 @@
 //! The core as Swift and Kotlin see it. Nothing is decided here; it only passes things through.
 
 use opentuner_app as app;
+use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard};
 
 uniffi::setup_scaffolding!("opentuner");
@@ -10,6 +11,9 @@ pub struct Device {
     pub app: String,
     pub minutes_from_utc: i32,
     pub clock24_hours: bool,
+    /// The address of the app itself, where a sign-in page sends the person back to.
+    #[uniffi(default = "opentuner://signed-in")]
+    pub back: String,
 }
 #[derive(uniffi::Record)]
 pub struct SavedRecord {
@@ -23,10 +27,25 @@ pub enum Mic {
     Off,
     Refused,
 }
+#[derive(uniffi::Record)]
+pub struct Request {
+    pub id: u64,
+    pub method: String,
+    pub url: String,
+    pub headers: HashMap<String, String>,
+    pub body: Vec<u8>,
+}
 #[derive(uniffi::Enum)]
 pub enum Effect {
     Save { record: SavedRecord },
     Delete { key: String },
+    /// Goes into the Keychain or the Keystore and nowhere else, not into a backup either. Give it back in `restore` like a record.
+    SaveSecret { key: String, text: String },
+    DeleteSecret { key: String },
+    /// Always answer with `answered`, also when there is no connection. Follow no redirects and send no cookies.
+    Fetch { request: Request },
+    /// Show this page in the device's own browser. Pass the address it comes back to, one that starts with `back`, to `came_back`.
+    SignIn { page: String, back: String },
     StartMic,
     StopMic,
     /// Samples as 32-bit floats, little-endian: a list of numbers would be boxed one by one in Kotlin.
@@ -73,7 +92,15 @@ impl Core {
 impl Core {
     #[uniffi::constructor]
     pub fn new(device: Device) -> Core {
-        Core(Mutex::new(app::Core::new(app::Device { app: device.app, minutes_from_utc: device.minutes_from_utc, clock_24_hours: device.clock24_hours })))
+        let mut seed = [0; 32];
+        getrandom::fill(&mut seed).expect("every phone has a source of chance");
+        Core(Mutex::new(app::Core::new(app::Device {
+            app: device.app,
+            minutes_from_utc: device.minutes_from_utc,
+            clock_24_hours: device.clock24_hours,
+            back: device.back,
+            seed,
+        })))
     }
     pub fn restore(&self, records: Vec<SavedRecord>) {
         self.core().restore(records.into_iter().map(|r| app::Record { key: r.key, text: r.text, blob: r.blob }).collect());
@@ -92,6 +119,14 @@ impl Core {
     }
     pub fn sound_ended(&self) {
         self.core().sound_ended();
+    }
+    /// What came back for a `Fetch`. No status means that no answer came.
+    pub fn answered(&self, id: u64, status: Option<u16>, body: Vec<u8>) {
+        self.core().answered(id, status, &body);
+    }
+    /// The address the sign-in page came back to, or an empty one when the person closed the page.
+    pub fn came_back(&self, address: String) {
+        self.core().came_back(&address);
     }
     pub fn act(&self, action: String) {
         self.core().act(&action);
@@ -119,6 +154,10 @@ fn effect(e: app::Effect) -> Effect {
     match e {
         app::Effect::Save(r) => Effect::Save { record: SavedRecord { key: r.key, text: r.text, blob: r.blob } },
         app::Effect::Delete { key } => Effect::Delete { key },
+        app::Effect::SaveSecret { key, text } => Effect::SaveSecret { key, text },
+        app::Effect::DeleteSecret { key } => Effect::DeleteSecret { key },
+        app::Effect::Fetch(r) => Effect::Fetch { request: Request { id: r.id, method: r.method, url: r.url, headers: r.headers.into_iter().collect(), body: r.body } },
+        app::Effect::SignIn { page, back } => Effect::SignIn { page, back },
         app::Effect::StartMic => Effect::StartMic,
         app::Effect::StopMic => Effect::StopMic,
         app::Effect::Play { samples, rate } => Effect::Play { samples: bytes(&samples), rate },

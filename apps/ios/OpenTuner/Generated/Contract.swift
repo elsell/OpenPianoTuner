@@ -301,10 +301,12 @@ enum StateKey: String, Decodable {
     case settingsCurve = "settings.curve"
     case settingsVersion = "settings.version"
     case settingsScreens = "settings.screens"
+    case settingsServer = "settings.server"
     case settingsAccountTitle = "settings.accountTitle"
     case settingsAccountText = "settings.accountText"
     case settingsSignedIn = "settings.signedIn"
     case settingsSignedOut = "settings.signedOut"
+    case settingsCanSignIn = "settings.canSignIn"
     case settingsCanSync = "settings.canSync"
     case testKey = "test.key"
     case testKeyOptions = "test.keyOptions"
@@ -519,10 +521,12 @@ enum StateKey: String, Decodable {
     var settingsCurve: String = ""
     var settingsVersion: String = ""
     var settingsScreens: String = ""
+    var settingsServer: String = ""
     var settingsAccountTitle: String = ""
     var settingsAccountText: String = ""
     var settingsSignedIn: Bool = false
     var settingsSignedOut: Bool = false
+    var settingsCanSignIn: Bool = false
     var settingsCanSync: Bool = false
     var testKey: String = ""
     var testKeyOptions: [Option] = []
@@ -737,10 +741,12 @@ enum StateKey: String, Decodable {
         if let v = c.settingsCurve { settingsCurve = v }
         if let v = c.settingsVersion { settingsVersion = v }
         if let v = c.settingsScreens { settingsScreens = v }
+        if let v = c.settingsServer { settingsServer = v }
         if let v = c.settingsAccountTitle { settingsAccountTitle = v }
         if let v = c.settingsAccountText { settingsAccountText = v }
         if let v = c.settingsSignedIn { settingsSignedIn = v }
         if let v = c.settingsSignedOut { settingsSignedOut = v }
+        if let v = c.settingsCanSignIn { settingsCanSignIn = v }
         if let v = c.settingsCanSync { settingsCanSync = v }
         if let v = c.testKey { testKey = v }
         if let v = c.testKeyOptions { testKeyOptions = v }
@@ -881,6 +887,7 @@ enum StateKey: String, Decodable {
         case .settingsCurve: settingsCurve
         case .settingsVersion: settingsVersion
         case .settingsScreens: settingsScreens
+        case .settingsServer: settingsServer
         case .settingsAccountTitle: settingsAccountTitle
         case .settingsAccountText: settingsAccountText
         case .testKey: testKey
@@ -934,6 +941,7 @@ enum StateKey: String, Decodable {
         case .settingsNewDetector: settingsNewDetector
         case .settingsSignedIn: settingsSignedIn
         case .settingsSignedOut: settingsSignedOut
+        case .settingsCanSignIn: settingsCanSignIn
         case .settingsCanSync: settingsCanSync
         case .recordingRunning: recordingRunning
         case .recordingIdle: recordingIdle
@@ -1203,10 +1211,12 @@ private struct StateChanges: Decodable {
     let settingsCurve: String?
     let settingsVersion: String?
     let settingsScreens: String?
+    let settingsServer: String?
     let settingsAccountTitle: String?
     let settingsAccountText: String?
     let settingsSignedIn: Bool?
     let settingsSignedOut: Bool?
+    let settingsCanSignIn: Bool?
     let settingsCanSync: Bool?
     let testKey: String?
     let testKeyOptions: [Option]?
@@ -1418,10 +1428,12 @@ private struct StateChanges: Decodable {
         case settingsCurve = "settings.curve"
         case settingsVersion = "settings.version"
         case settingsScreens = "settings.screens"
+        case settingsServer = "settings.server"
         case settingsAccountTitle = "settings.accountTitle"
         case settingsAccountText = "settings.accountText"
         case settingsSignedIn = "settings.signedIn"
         case settingsSignedOut = "settings.signedOut"
+        case settingsCanSignIn = "settings.canSignIn"
         case settingsCanSync = "settings.canSync"
         case testKey = "test.key"
         case testKeyOptions = "test.keyOptions"
@@ -1521,6 +1533,7 @@ enum ActionName: String, Codable {
     case settingsSetTestPiano = "settings.setTestPiano"
     case settingsSetNewDetector = "settings.setNewDetector"
     case settingsExport = "settings.export"
+    case settingsSetServer = "settings.setServer"
     case settingsSignIn = "settings.signIn"
     case settingsSignOut = "settings.signOut"
     case settingsSync = "settings.sync"

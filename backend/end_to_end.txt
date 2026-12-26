@@ -3,7 +3,7 @@ ok    The phone sends a piano, a visit, 500 strikes and the settings  (4 request
 ok    The laptop reads exactly those  (0.3 s)
 ok    Sending all of it again changes nothing
 ok    A change that was sent can't be rewritten  (a collection write cannot change this field: leave it out or give its stored value)
-ok    The laptop learns that the piano was deleted  (0.2 s)
+ok    The laptop learns that the piano was deleted  (0.3 s)
 ok    The laptop's late edit doesn't bring it back  (0.0 s)
 ok    A new device reads the same from the start
 ok    A sound clip of 250 KB arrives whole  (0.3 s)
@@ -15,3 +15,46 @@ ok    Ben's list of libraries holds only his own
 ok    Nobody gets in without signing in
 ok    The web app may call it from its own address
 ok    The OpenAPI document is open to everyone  (OpenAPI 3.0.3)
+-- without an account --
+ok    Without an account it all works and nothing goes out
+ok    Without an address there is nothing to sign in to
+      Everything works without an account. To keep your pianos in step on your other devices, type the address of an OpenTuner server and sign in there.
+-- signing in and the first sync --
+      Signed in: In step, just now.
+ok    The phone sent all it had
+ok    The tablet shows the piano, its strikes and its locked curve
+ok    The untouched piano it started with is gone
+ok    Both store the same, letter by letter
+ok    The sign-in is only in what is marked secret
+-- edits on both while offline --
+      phone: 5 changes waiting for a connection.
+ok    The phone says calmly that changes wait
+ok    Trying again gets rarer
+ok    What waits survives a restart
+ok    Both get all of it
+ok    Anna's phone has the new name, the new visit, no lock, and seven strikes
+ok    Anna's tablet has the new name, the new visit, no lock, and seven strikes
+-- while someone tunes --
+ok    A new piano arrives while the phone listens
+ok    The open piano's curve doesn't move under the pin
+      Changes from another device show up when you stop listening.
+ok    Once the microphone is off, the lock is there
+-- a deletion against an edit --
+ok    Both in step before
+ok    The strike deleted on the phone is moved later on the tablet
+ok    Both hold the same again
+ok    What was deleted stays deleted, and the other seven moved
+-- a restart in the middle of sending --
+ok    The change is out and its answer lost
+ok    The newest name arrives, and nothing is refused
+ok    Nothing waits on the phone
+-- tokens --
+ok    A token the server refuses is replaced by itself
+ok    So is one that ran out
+-- a stranger --
+ok    Ben sees nothing of Anna's
+-- signing out --
+ok    Signed out, the pianos stay and nothing goes out
+ok    Signed in again, only what changed meanwhile is sent
+ok    A day later it looks at all ids from the start, and reads and sends nothing twice
+ok    And in the end both hold the same

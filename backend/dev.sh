@@ -7,12 +7,20 @@ cd "$(dirname "$0")"
 dev=$PWD/.dev
 postgres_port=${POSTGRES_PORT:-55432} spicedb_port=${SPICEDB_PORT:-50051} spicedb_http_port=${SPICEDB_HTTP_PORT:-58443}
 port=${PORT:-8080} accounts_port=${ACCOUNTS_PORT:-8081} dex_port=${DEX_PORT:-5556}
+# Everything at one address, on this computer and on the local network. Browsers want https for the microphone.
+front_port=${FRONT_PORT:-8000} front_tls_port=${FRONT_TLS_PORT:-8443}
+web=$PWD/../apps/web/dist
 dex=http://localhost:$dex_port/dex
 issuer=https://accounts.opentuner.example
 origins=${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
 base=http://127.0.0.1:$port/api/v1
 
 secret() { openssl rand -hex 24; }
+# This computer's names and addresses, as another device on the local network types them.
+names() {
+  echo localhost
+  { hostname -I 2>/dev/null || ipconfig getifaddr en0 2>/dev/null || true; } | tr ' ' '\n' | grep -E '^[0-9]+(\.[0-9]+){3}$' || true
+}
 b64url() { printf %s "$1" | base64 | tr '+/' '-_' | tr -d '=\n'; }
 sql() { docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -qAt -U postgres "$@"; }
 until_ok() { # until_ok <what> <command...>
@@ -40,7 +48,10 @@ SPICEDB_DATASTORE_ENGINE=postgres
 SPICEDB_DATASTORE_CONN_URI=postgres://spicedb:$SPICEDB_DB@postgres:5432/spicedb?sslmode=disable
 EOF
   [ -f "$dev/accounts.pem" ] || openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$dev/accounts.pem" 2>/dev/null
-  chmod 600 "$dev"/*.env "$dev"/*-key "$dev"/accounts.pem
+  # A certificate made here, so a browser warns about it once. It holds this computer's addresses, so it is made at each start.
+  openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=opentuner -keyout "$dev/front.key" -out "$dev/front.crt" \
+    -addext "subjectAltName=$(names | awk '{ print (/^[0-9.]+$/ ? "IP:" : "DNS:") $0 }' | paste -sd, -)" 2>/dev/null
+  chmod 600 "$dev"/*.env "$dev"/*-key "$dev"/*.key "$dev"/accounts.pem
   # The containers run as users of their own, so what is mounted has to be readable. .dev itself is not.
   chmod 755 "$dev"/postgres "$dev"/dex; chmod 644 "$dev"/postgres/*
 }
@@ -64,6 +75,11 @@ database() {
 sign_in() {
   sql -d postgres -c "CREATE EXTENSION IF NOT EXISTS pgcrypto"
   hash() { sql -d postgres -c "SELECT crypt('$1', gen_salt('bf', 10))"; }
+  # The phone apps, the check, and the web app at each of its addresses.
+  back() {
+    printf '"opentuner://signed-in", "http://127.0.0.1/signed-in"'
+    names | while read -r name; do printf ', "http://%s:%s/", "https://%s:%s/"' "$name" "$front_port" "$name" "$front_tls_port"; done
+  }
   user() { printf -- '  - { email: %s@opentuner.example, username: %s, userID: "%s", hash: "%s" }\n' "$1" "$1" "$1" "$(hash "$2")"; }
   {
     cat <<EOF
@@ -73,7 +89,7 @@ web: { http: 0.0.0.0:5556, allowedOrigins: ["$origins"] }
 oauth2: { skipApprovalScreen: true }
 expiry: { idTokens: 15m }
 staticClients:
-  - { id: opentuner, name: OpenTuner, public: true, redirectURIs: ["opentuner://signed-in", "http://127.0.0.1/signed-in"] }
+  - { id: opentuner, name: OpenTuner, public: true, redirectURIs: [$(back)] }
 enablePasswordDB: true
 staticPasswords:
 EOF
@@ -113,6 +129,11 @@ ACCOUNTS_AUDIENCE=opentuner
 DEX_ISSUER=$dex
 DEX_CLIENT=opentuner
 API_URL=$base
+FRONT_ADDRESS=:$front_port
+FRONT_TLS_ADDRESS=:$front_tls_port
+FRONT_TLS_CERTIFICATE_FILE=$dev/front.crt
+FRONT_TLS_KEY_FILE=$dev/front.key
+FRONT_WEB=$web
 CORS_ALLOWED_ORIGINS=$origins
 EOF
   chmod 600 "$dev"/*.env
@@ -156,6 +177,9 @@ up() {
   echo $! >"$dev/service.pid"
   until_ok "The service" curl -fsS "http://127.0.0.1:$port/readyz/modes"
   echo "The backend is running at $base, accounts at http://127.0.0.1:$accounts_port, Dex at $dex"
+  echo "All of it at one address, to type into the app as the server address:"
+  names | while read -r name; do echo "  http://$name:$front_port  https://$name:$front_tls_port"; done
+  [ -f "$web/index.html" ] || echo "The web app is there too once it is built: npm install && npm run build in apps/web"
   echo "Test tuners: anna@opentuner.example and ben@opentuner.example. Their passwords are in .dev/secrets.env"
 }
 
@@ -164,6 +188,9 @@ case ${1:-up} in
   stop) stop_service; docker compose stop ;;
   reset) stop_service; docker compose down -v; rm -rf "$dev" ;;
   logs) docker compose logs --tail 40; tail -n 40 "$dev"/*.log ;;
-  check) shift; exec python3 end_to_end.py "$@" ;;
+  check)
+    python3 end_to_end.py
+    set -a; . "$dev/secrets.env"; set +a
+    SERVER=http://localhost:$front_port exec cargo run --quiet --release --manifest-path ../core/Cargo.toml -p opentuner-app --example sync ;;
   *) sed -n 2p "$0"; exit 2 ;;
 esac

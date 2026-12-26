@@ -229,10 +229,12 @@ enum class StateKey(override val word: String) : Word {
     SettingsCurve("settings.curve"),
     SettingsVersion("settings.version"),
     SettingsScreens("settings.screens"),
+    SettingsServer("settings.server"),
     SettingsAccountTitle("settings.accountTitle"),
     SettingsAccountText("settings.accountText"),
     SettingsSignedIn("settings.signedIn"),
     SettingsSignedOut("settings.signedOut"),
+    SettingsCanSignIn("settings.canSignIn"),
     SettingsCanSync("settings.canSync"),
     TestKey("test.key"),
     TestKeyOptions("test.keyOptions"),
@@ -448,10 +450,12 @@ class LiveState {
     var settingsCurve: String by mutableStateOf("")
     var settingsVersion: String by mutableStateOf("")
     var settingsScreens: String by mutableStateOf("")
+    var settingsServer: String by mutableStateOf("")
     var settingsAccountTitle: String by mutableStateOf("")
     var settingsAccountText: String by mutableStateOf("")
     var settingsSignedIn: Boolean by mutableStateOf(false)
     var settingsSignedOut: Boolean by mutableStateOf(false)
+    var settingsCanSignIn: Boolean by mutableStateOf(false)
     var settingsCanSync: Boolean by mutableStateOf(false)
     var testKey: String by mutableStateOf("")
     var testKeyOptions: List<Option> by mutableStateOf(emptyList<Option>())
@@ -669,10 +673,12 @@ class LiveState {
             "settings.curve" -> settingsCurve = v.text()
             "settings.version" -> settingsVersion = v.text()
             "settings.screens" -> settingsScreens = v.text()
+            "settings.server" -> settingsServer = v.text()
             "settings.accountTitle" -> settingsAccountTitle = v.text()
             "settings.accountText" -> settingsAccountText = v.text()
             "settings.signedIn" -> settingsSignedIn = v.bool()
             "settings.signedOut" -> settingsSignedOut = v.bool()
+            "settings.canSignIn" -> settingsCanSignIn = v.bool()
             "settings.canSync" -> settingsCanSync = v.bool()
             "test.key" -> testKey = v.text()
             "test.keyOptions" -> testKeyOptions = v.jsonArray.map { it.option() }
@@ -814,6 +820,7 @@ class LiveState {
         StateKey.SettingsCurve -> settingsCurve
         StateKey.SettingsVersion -> settingsVersion
         StateKey.SettingsScreens -> settingsScreens
+        StateKey.SettingsServer -> settingsServer
         StateKey.SettingsAccountTitle -> settingsAccountTitle
         StateKey.SettingsAccountText -> settingsAccountText
         StateKey.TestKey -> testKey
@@ -865,6 +872,7 @@ class LiveState {
         StateKey.SettingsNewDetector -> settingsNewDetector
         StateKey.SettingsSignedIn -> settingsSignedIn
         StateKey.SettingsSignedOut -> settingsSignedOut
+        StateKey.SettingsCanSignIn -> settingsCanSignIn
         StateKey.SettingsCanSync -> settingsCanSync
         StateKey.RecordingRunning -> recordingRunning
         StateKey.RecordingIdle -> recordingIdle
@@ -1009,6 +1017,7 @@ enum class ActionName(override val word: String) : Word {
     SettingsSetTestPiano("settings.setTestPiano"),
     SettingsSetNewDetector("settings.setNewDetector"),
     SettingsExport("settings.export"),
+    SettingsSetServer("settings.setServer"),
     SettingsSignIn("settings.signIn"),
     SettingsSignOut("settings.signOut"),
     SettingsSync("settings.sync"),
