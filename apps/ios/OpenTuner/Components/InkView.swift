@@ -34,6 +34,8 @@ struct InkView: View {
     @Environment(Pictures.self) private var pictures
     @State private var id = UUID()
     @State private var size = CGSize.zero
+    /// A view can be measured without being shown, while the screen looks for what fits.
+    @State private var shown = false
 
     var body: some View {
         let picture = pictures.box(name).picture
@@ -44,10 +46,16 @@ struct InkView: View {
         .dynamicTypeSize(.large)
         .onGeometryChange(for: CGSize.self, of: { $0.size }) { new in
             size = new
-            pictures.place(name, for: id, new)
+            if shown { pictures.place(name, for: id, new) }
         }
-        .onAppear { if size != .zero { pictures.place(name, for: id, size) } }
-        .onDisappear { pictures.place(name, for: id, nil) }
+        .onAppear {
+            shown = true
+            if size != .zero { pictures.place(name, for: id, size) }
+        }
+        .onDisappear {
+            shown = false
+            pictures.place(name, for: id, nil)
+        }
     }
 
     private static func draw(_ picture: Picture, in context: inout GraphicsContext) {
@@ -56,7 +64,7 @@ struct InkView: View {
             switch Int(code) {
             case 1:
                 let ink = pen.ink(), width = pen.number(), dash = pen.number()
-                context.stroke(pen.points(), with: ink, style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round, dash: dash > 0 ? [dash] : []))
+                context.stroke(pen.points(), with: ink, style: StrokeStyle(lineWidth: width, lineCap: dash > 0 ? .butt : .round, lineJoin: .round, dash: dash > 0 ? [dash] : []))
             case 2:
                 let ink = pen.ink(), box = pen.box()
                 context.fill(Path(roundedRect: box, cornerRadius: pen.number()), with: ink)
@@ -71,10 +79,13 @@ struct InkView: View {
                 context.stroke(pen.circle(), with: ink, lineWidth: width)
             case 6:
                 let colour = pen.colour(), role = TypeRole(rawValue: Int(pen.number())) ?? .chart
-                _ = pen.number() // the size the web draws this role at
-                let point = pen.point(), anchor = pen.point(), word = Int(pen.number())
+                let size = pen.number(), point = pen.point(), anchor = pen.point(), word = Int(pen.number())
                 guard picture.words.indices.contains(word) else { return }
-                context.draw(Text(picture.words[word]).font(role.font).foregroundStyle(colour), at: point, anchor: UnitPoint(x: anchor.x, y: anchor.y))
+                let text = context.resolve(Text(picture.words[word]).font(role.font).foregroundStyle(colour))
+                // Top and middle go by the height of a capital, which is what the eye sees. Bottom leaves room for tails.
+                let line = anchor.y == 1 ? point.y - size / 4 : point.y + UIFont.systemFont(ofSize: size).capHeight * (1 - anchor.y)
+                let baseline = text.firstBaseline(in: CGSize(width: CGFloat.infinity, height: CGFloat.infinity))
+                context.draw(text, at: CGPoint(x: point.x, y: line - baseline), anchor: UnitPoint(x: anchor.x, y: 0))
             case 7:
                 let ink = pen.ink()
                 var shape = pen.points()
@@ -82,7 +93,8 @@ struct InkView: View {
                 context.fill(shape, with: ink)
             case 8:
                 let box = pen.box(), columns = Int(pen.number()), rows = Int(pen.number())
-                if let image = heatMap(pen.take(columns * rows), columns, rows, Palette.accent.resolve(in: context.environment)) {
+                let colours = [Palette.surfaceSunken, Palette.accent, Palette.text].map { $0.resolve(in: context.environment) }
+                if let image = heatMap(pen.take(columns * rows), columns, rows, colours) {
                     context.draw(Image(decorative: image, scale: 1).interpolation(.low), in: box)
                 }
             default:
@@ -92,21 +104,24 @@ struct InkView: View {
     }
 
     /// Heats come column by column from the bottom, and an image is written row by row from the top.
-    private static func heatMap(_ heats: ArraySlice<Float>, _ columns: Int, _ rows: Int, _ colour: Color.Resolved) -> CGImage? {
+    /// The colours are what a heat of 0, a half and 1 look like, and those between are blended.
+    private static func heatMap(_ heats: ArraySlice<Float>, _ columns: Int, _ rows: Int, _ colours: [Color.Resolved]) -> CGImage? {
         guard columns > 0, rows > 0, heats.count == columns * rows, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
-        var pixels = [UInt8](repeating: 0, count: columns * rows * 4)
+        let ramp: [SIMD4<UInt8>] = (0...255).map { step in
+            let heat = Float(step) / 255 * 2, half = heat < 1 ? 0 : 1
+            let from = colours[half], to = colours[half + 1], part = heat - Float(half)
+            func mix(_ a: Float, _ b: Float) -> UInt8 { UInt8(min(1, max(0, a + (b - a) * part)) * 255) }
+            return SIMD4(mix(from.red, to.red), mix(from.green, to.green), mix(from.blue, to.blue), 255)
+        }
+        var pixels = [SIMD4<UInt8>](repeating: .zero, count: columns * rows)
         for column in 0..<columns {
             for row in 0..<rows {
                 let heat = min(1, max(0, heats[heats.startIndex + column * rows + row]))
-                let at = ((rows - 1 - row) * columns + column) * 4
-                pixels[at] = UInt8(min(1, max(0, colour.red)) * heat * 255)
-                pixels[at + 1] = UInt8(min(1, max(0, colour.green)) * heat * 255)
-                pixels[at + 2] = UInt8(min(1, max(0, colour.blue)) * heat * 255)
-                pixels[at + 3] = UInt8(heat * 255)
+                pixels[(rows - 1 - row) * columns + column] = ramp[Int(heat * 255)]
             }
         }
-        let layout = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue)
-        guard let data = CGDataProvider(data: Data(pixels) as CFData) else { return nil }
+        let layout = CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue)
+        guard let data = CGDataProvider(data: pixels.withUnsafeBytes { Data($0) } as CFData) else { return nil }
         return CGImage(width: columns, height: rows, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: columns * 4, space: space, bitmapInfo: layout, provider: data, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
     }
 }

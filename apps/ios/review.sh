@@ -1,11 +1,12 @@
 #!/bin/bash
 # Photographs the app on an iPhone and an iPad simulator into build/review, so that it can be looked at without a Mac.
-# Run build-core.sh first.
+# Run build-core.sh first. Whatever goes wrong on the way, the pictures taken so far stay there.
 set -uo pipefail
 cd "$(dirname "$0")"
 out="$PWD/build/review"
 app=org.opentuner.app
-rm -rf "$out"
+products=build/derived/Build/Products
+rm -rf "$out" build/*.xcresult
 mkdir -p "$out"
 
 find_device() {
@@ -19,39 +20,60 @@ for device in "$phone" "$pad"; do xcrun simctl boot "$device" & done
 
 xcodebuild build-for-testing -project OpenTuner.xcodeproj -scheme OpenTuner -destination 'generic/platform=iOS Simulator' \
   -derivedDataPath build/derived ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO -quiet || exit 1
-products=build/derived/Build/Products
 
-photograph() { # device, its name, then name:arguments for each picture
-  local device="$1" name="$2"; shift 2
+open_app() { # device, then what the app is started with
+  xcrun simctl launch --terminate-running-process "$1" $app "${@:2}" > /dev/null
+}
+photograph() { # device, the picture's name, then what the app is started with
+  open_app "$1" "${@:3}"
+  sleep 3 # a strike is heard about a second in, and is worth looking at two seconds later
+  xcrun simctl io "$1" screenshot "$out/$2.png" 2> /dev/null
+}
+tune=(-screen tune -act '{"do":"test.strike"}')
+check=(-screen check -act '{"do":"check.strike"}')
+octave=(-screen octave -act '{"do":"octave.strike"}')
+photograph_all() { # device, its name
+  local device="$1" name="$2" screen sample
   xcrun simctl bootstatus "$device" -b > /dev/null
   xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4
-  xcrun simctl install "$device" "$products/Debug-iphonesimulator/OpenTuner.app"
-  xcrun simctl launch "$device" $app > /dev/null; sleep 8 # the first start after a boot is slow
-  for shot in "$@"; do
-    xcrun simctl launch --terminate-running-process "$device" $app ${shot#*:} > /dev/null
-    sleep 3
-    xcrun simctl io "$device" screenshot "$out/$name-${shot%%:*}.png" 2> /dev/null
+  xcrun simctl install "$device" $products/Debug-iphonesimulator/OpenTuner.app || return 1
+  open_app "$device" -screen tune
+  sleep 8 # the first start after a boot is slow
+
+  # Before anything was heard, and from then on with a made-up piano that has been worked on.
+  if [ "$name" = iphone ]; then
+    for screen in tune sweep octave; do photograph "$device" "new-$screen" -screen $screen; done
+  fi
+  sample="$(xcrun simctl get_app_container "$device" $app data)/tmp/sample.json"
+  cp ../../review/sample-piano.json "$sample"
+  open_app "$device" -sample "$sample"
+  sleep 4
+
+  photograph "$device" "$name-tune" "${tune[@]}"
+  photograph "$device" "$name-check" "${check[@]}"
+  photograph "$device" "$name-octave" "${octave[@]}"
+  for screen in sweep client piano settings methods lastTuning testPiano recording selfCheck; do
+    photograph "$device" "$name-$screen" -screen $screen
   done
+  xcrun simctl ui "$device" appearance dark
+  photograph "$device" "$name-tune-dark" "${tune[@]}"
+  photograph "$device" "$name-check-dark" "${check[@]}"
+  photograph "$device" "$name-settings-dark" -screen settings
+  xcrun simctl ui "$device" appearance light
   xcrun simctl ui "$device" content_size accessibility-large
-  xcrun simctl launch --terminate-running-process "$device" $app -screen tune > /dev/null; sleep 3
-  xcrun simctl io "$device" screenshot "$out/$name-tune-large-text.png" 2> /dev/null
+  photograph "$device" "$name-tune-large-text" "${tune[@]}"
+  photograph "$device" "$name-settings-large-text" -screen settings
   xcrun simctl ui "$device" content_size large
   xcrun simctl terminate "$device" $app
 }
-shots=(
-  "tune:-screen tune -theme light" "tune-dark:-screen tune -theme dark" "sweep:-screen sweep" "check:-screen check"
-  "octave:-screen octave" "client:-screen client" "piano:-screen piano" "settings:-screen settings" "settings-dark:-screen settings -theme dark"
-  "methods:-screen methods" "testPiano:-screen testPiano" "recording:-screen recording" "selfCheck:-screen selfCheck"
-)
-photograph "$phone" iphone "${shots[@]}"
-photograph "$pad" ipad "${shots[@]}"
-
-touch_it() { # device, its name, which part of Review
-  xcodebuild test-without-building -xctestrun "$(ls $products/*.xctestrun)" -destination "id=$1" -only-testing "Review/Review/$3" \
-    -resultBundlePath "build/$2-$3.xcresult" > "$out/$2-$3.log" 2>&1
-  local result=$?
-  xcrun xcresulttool export attachments --path "build/$2-$3.xcresult" --output-path "build/$2-$3" > /dev/null
-  python3 - "build/$2-$3" "$out/$2" << 'P'
+touch_it() { # device, its name, then the parts of Review to run
+  local device="$1" name="$2" log="build/$2-touches.log" result
+  xcodebuild test-without-building -xctestrun "$(ls $products/*.xctestrun)" -destination "id=$device" "${@:3}" \
+    -test-timeouts-enabled YES -maximum-test-execution-time-allowance 240 -resultBundlePath "build/$name.xcresult" > "$log" 2>&1
+  result=$?
+  rm -rf "build/$name-touches"
+  xcrun xcresulttool export attachments --path "build/$name.xcresult" --output-path "build/$name-touches" > /dev/null
+  python3 - "build/$name-touches" "$out/$name" << 'P'
 import json, pathlib, shutil, sys
 folder = pathlib.Path(sys.argv[1])
 for test in json.loads((folder / "manifest.json").read_text()):
@@ -59,17 +81,16 @@ for test in json.loads((folder / "manifest.json").read_text()):
         if a["exportedFileName"].endswith(".png"):
             shutil.copy(folder / a["exportedFileName"], f"{sys.argv[2]}-{a['suggestedHumanReadableName'].split('_')[0]}.png")
 P
-  grep '^LOOK' "$out/$2-$3.log" | sed "s/^LOOK/$2/"
-  [ $result = 0 ] && echo "$2 $3: worked" || { echo "$2 $3: FAILED"; tail -30 "$out/$2-$3.log"; failed=1; }
+  if [ $result = 0 ]; then echo "$name: touches worked"; else echo "$name: touches FAILED"; tail -40 "$log"; fi
+  return $result
 }
+look() { # device, its name, then the parts of Review to run
+  photograph_all "$1" "$2"
+  touch_it "$@"
+}
+look "$phone" iphone -only-testing Review/Review/testTouches -only-testing Review/Review/testSideways & one=$!
+look "$pad" ipad -only-testing Review/Review/testSideways & two=$!
 failed=0
-rm -rf build/*.xcresult
-xcrun simctl io "$phone" recordVideo --codec h264 --force "$out/iphone-touches.mp4" 2> /dev/null &
-film=$!
-touch_it "$phone" iphone testTouches
-kill -INT $film; wait $film
-for way in testUpright testSideways; do
-  touch_it "$phone" iphone $way
-  touch_it "$pad" ipad $way
-done
+wait $one || failed=1
+wait $two || failed=1
 exit $failed

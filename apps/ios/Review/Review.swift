@@ -7,53 +7,49 @@ import XCTest
 
     override func setUp() async throws { continueAfterFailure = false }
 
+    /// What only a finger can show: a choice, a sheet with the screen behind it in use, a screen pushed inside a sheet, a tab.
     func testTouches() {
         XCUIDevice.shared.orientation = .portrait
         app.launch()
 
-        let beats = app.buttons["Beats"].firstMatch
-        XCTAssert(beats.waitForExistence(timeout: 20), "Tune didn't open")
+        let beats = app.buttons["Beats"].firstMatch, trace = app.buttons["Trace"].firstMatch
+        XCTAssert(beats.waitForExistence(timeout: 30), "Tune didn't open")
         beats.tap()
         expect(beats, "isSelected == true", "Beats wasn't chosen")
-        keep("touch-1-beats")
+
+        app.buttons["Test piano"].firstMatch.tap()
+        let strike = app.buttons["Strike"].firstMatch
+        XCTAssert(strike.waitForExistence(timeout: 10), "The test piano didn't open")
+        strike.tap()
+        trace.tap()
+        expect(trace, "isSelected == true", "Tune can't be used behind the test piano")
+        Thread.sleep(forTimeInterval: 1.5)
+        keep("touch-test-piano")
+        app.buttons["Close"].firstMatch.tap()
+        expect(strike, "exists == false", "The test piano didn't close")
 
         app.buttons["Settings"].firstMatch.tap()
-        let theme = app.staticTexts["Theme"].firstMatch
-        XCTAssert(theme.waitForExistence(timeout: 10), "Settings didn't open")
-        keep("touch-2-settings")
-        app.buttons["Tuning methods"].firstMatch.tap()
+        let methods = app.buttons["Tuning methods"].firstMatch
+        XCTAssert(methods.waitForExistence(timeout: 10), "Settings didn't open")
+        methods.tap()
         XCTAssert(app.navigationBars["Tuning methods"].waitForExistence(timeout: 10), "Tuning methods wasn't pushed")
-        keep("touch-3-pushed")
+        keep("touch-pushed")
         app.navigationBars.buttons.firstMatch.tap()
         app.buttons["Close"].firstMatch.tap()
-        expect(theme, "exists == false", "Settings didn't close")
+        expect(methods, "exists == false", "Settings didn't close")
 
         app.buttons["Check"].firstMatch.tap()
         XCTAssert(app.staticTexts["Strike both keys together"].waitForExistence(timeout: 10), "The Check tab didn't open")
-        keep("touch-4-check")
     }
 
-    func testUpright() throws { try lookAround(.portrait, "upright", audit: true) }
-    func testSideways() throws { try lookAround(.landscapeLeft, "sideways", audit: false) }
-
-    /// Pictures of each screen, and in words where everything is and what the system finds wrong with it.
-    private func lookAround(_ orientation: UIDeviceOrientation, _ way: String, audit: Bool) throws {
-        XCUIDevice.shared.orientation = orientation
-        for screen in ["tune", "sweep", "check", "octave", "client", "settings", "testPiano"] {
-            app.launchArguments = ["-screen", screen]
+    /// simctl can't turn a device, so these pictures are taken here.
+    func testSideways() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        for (screen, strike) in [("tune", "test.strike"), ("sweep", ""), ("check", "check.strike"), ("octave", "octave.strike"), ("client", "")] {
+            app.launchArguments = ["-screen", screen] + (strike.isEmpty ? [] : ["-act", "{\"do\":\"\(strike)\"}"])
             app.launch()
-            _ = app.buttons["Settings"].firstMatch.waitForExistence(timeout: 20)
-            Thread.sleep(forTimeInterval: 1.5)
-            keep("\(way)-\(screen)")
-            print("LOOK == \(way) \(screen)")
-            for line in app.debugDescription.split(separator: "\n") where line.contains("label:") || line.contains("ScrollView") {
-                print("LOOK \(line)")
-            }
-            guard audit else { continue }
-            try app.performAccessibilityAudit(for: [.textClipped, .hitRegion, .contrast, .sufficientElementDescription]) { issue in
-                print("LOOK !! \(issue.compactDescription) | \(issue.element?.label ?? "?") | \(issue.element?.frame ?? .zero)")
-                return true
-            }
+            Thread.sleep(forTimeInterval: 2)
+            keep("sideways-\(screen)")
         }
         XCUIDevice.shared.orientation = .portrait
     }

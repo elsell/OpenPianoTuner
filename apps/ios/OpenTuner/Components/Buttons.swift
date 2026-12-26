@@ -12,56 +12,67 @@ struct ButtonView: View {
             .keyboardShortcut(shortcut)
             .accessibilityLabel(live[n.title])
             .accessibilityAddTraits(live[n.active] ? .isSelected : [])
+            .sensoryFeedback(.selection, trigger: live[n.active])
     }
 
     @ViewBuilder private var styled: some View {
-        let active = live[n.active], fill = live[n.fill]
         switch place {
         case .toolbar:
-            button { label(.icon).foregroundStyle(active ? Palette.accent : Palette.text) }
+            button { label.foregroundStyle(ink) }
         case .bar, .side:
-            let shape = place == .side || !fill ? Parts.icon : .both
-            // Starting is the one thing to press. Once it is going it steps back, so the reading is what stands out.
-            let leads = n.role == .primary && !active
-            let look = button {
-                label(shape)
-                    .foregroundStyle(leads ? Palette.onAccent : active ? Palette.accent : Palette.text)
-                    .frame(maxWidth: fill && place == .bar ? .infinity : nil, minHeight: Touch.least - Space.m.points)
-            }
-                .buttonBorderShape(shape == .icon ? .circle : .capsule)
-                .controlSize(.regular)
+            let shape: ButtonBorderShape = place == .side ? .roundedRectangle(radius: Radius.panel) : iconOnly ? .circle : .capsule
+            let look = button { filled }.buttonBorderShape(shape)
             if leads { look.buttonStyle(.glassProminent) } else { look.buttonStyle(.glass) }
-        case .form where !(n.role == .primary && fill):
-            button { label(.both).fontWeight(n.role == .primary ? .semibold : nil) }
+        case .form where !(n.role == .primary && live[n.fill]):
+            button { label.fontWeight(n.role == .primary ? .semibold : nil) }
         case .form, .formRow, .screen, .panel, .row:
-            let chevron = !fill && (icon == .previous || icon == .next)
-            let look = button {
-                label(chevron ? .icon : .both)
-                    .foregroundStyle(n.role == .primary ? Palette.onAccent : n.role == .destructive ? Palette.off : Palette.accent)
-                    .frame(maxWidth: fill ? .infinity : nil, minHeight: Touch.least - Space.l.points)
-            }
-            .buttonBorderShape(.capsule)
-            switch n.role {
-            case .primary: look.buttonStyle(.borderedProminent)
-            case .secondary, .destructive: look.buttonStyle(.bordered)
-            case .quiet: look.buttonStyle(.borderless)
+            let look = button { filled }.buttonBorderShape(.capsule)
+            if leads {
+                look.buttonStyle(.borderedProminent)
+            } else if n.role == .quiet {
+                look.buttonStyle(.borderless)
+            } else {
+                look.buttonStyle(.bordered)
             }
         }
     }
 
-    private enum Parts { case icon, both }
     private var icon: IconName? { n.icon.map { live[$0] } }
+    private var iconOnly: Bool { icon != nil && (place == .toolbar || live[n.iconOnly]) }
+    /// Starting is the one thing to press. Once it is going it steps back, so the reading is what stands out.
+    private var leads: Bool { n.role == .primary && !live[n.active] }
+    private var ink: Color {
+        if !live[n.enabled] { return Palette.textMuted }
+        if place == .toolbar || place == .bar || place == .side {
+            return live[n.active] ? Palette.accent : leads ? Palette.onAccent : Palette.text
+        }
+        return leads ? Palette.onAccent : n.role == .destructive ? Palette.off : Palette.accent
+    }
 
     private func button(@ViewBuilder _ label: () -> some View) -> some View {
         Button(role: n.role == .destructive ? .destructive : nil) { model.act(n.action) } label: { label() }
     }
-    @ViewBuilder private func label(_ shape: Parts) -> some View {
+    /// Every style but the quiet one adds a margin of its own around this.
+    private var filled: some View {
+        let least = n.role == .quiet ? Touch.least : Touch.least - Space.m.points
+        return label
+            .foregroundStyle(ink)
+            .frame(minWidth: iconOnly ? least : nil, maxWidth: live[n.fill] || place == .side ? .infinity : nil, minHeight: least)
+            .contentShape(.rect)
+    }
+    @ViewBuilder private var label: some View {
         let title = Text(live[n.title]).lineLimit(1).minimumScaleFactor(0.7)
         if let icon {
             let picture = Image(systemName: icon.symbol).contentTransition(.symbolEffect(.replace))
-            switch shape {
-            case .icon: picture.frame(minWidth: place == .toolbar ? nil : Touch.least - Space.m.points)
-            case .both: Label { title } icon: { picture }
+            if iconOnly {
+                Label { title } icon: { picture }.labelStyle(.iconOnly)
+            } else if place == .side {
+                VStack(spacing: 0) {
+                    picture
+                    title.font(TypeRole.label.font)
+                }
+            } else {
+                Label { title } icon: { picture }
             }
         } else {
             title

@@ -29,19 +29,19 @@ struct SplitView: View {
     @Environment(\.window) private var window
 
     var body: some View {
-        let share = live[n.share]
-        Stack(axis: window.isWide ? .horizontal : .vertical, gap: gap) {
-            part(n.first, share)
-            part(n.second, 1 - share)
+        if window.isWide {
+            let gap = window.isShort ? Space.s.points : Space.l.points, share = live[n.share]
+            Stack(axis: .horizontal, gap: gap) {
+                Stack(axis: .vertical, gap: gap) { Nodes(n.first) }.layoutValue(key: Grow.self, value: share)
+                Stack(axis: .vertical, gap: gap) { Nodes(n.second) }.layoutValue(key: Grow.self, value: 1 - share)
+            }
+        } else {
+            // One above the other, both parts are one column, so what grows shares the spare height across them.
+            Stack(axis: .vertical, gap: Space.s.points) {
+                Nodes(n.first)
+                Nodes(n.second)
+            }
         }
-    }
-    private var gap: CGFloat { window.isWide && !window.isShort ? Space.l.points : Space.s.points }
-
-    /// One above the other, a part that has nothing to stretch takes the height it needs and leaves the rest.
-    private func part(_ nodes: [ScreenNode], _ share: Double) -> some View {
-        let stretches = nodes.contains { $0.shows(live) && ($0.base.grow ?? 0) > 0 }
-        return Stack(axis: .vertical, gap: gap) { Nodes(nodes) }
-            .layoutValue(key: Grow.self, value: window.isWide || stretches ? share : 0)
     }
 }
 

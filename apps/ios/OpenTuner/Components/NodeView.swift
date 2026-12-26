@@ -35,11 +35,12 @@ struct Nodes: View {
     let nodes: [ScreenNode]
     @Environment(LiveState.self) private var live
     @Environment(\.place) private var place
+    @Environment(\.aside) private var aside
 
     init(_ nodes: [ScreenNode]) { self.nodes = nodes }
 
     var body: some View {
-        ForEach(nodes.filter { $0.shows(live) }) { node in
+        ForEach(nodes.filter { $0.shows(live) && !aside.contains($0.id) }) { node in
             if place == .form { NodeView(node: node) } else { NodeView(node: node).layoutValue(key: Grow.self, value: node.grow(in: place, live)) }
         }
     }
@@ -51,6 +52,8 @@ enum Place {
 }
 extension EnvironmentValues {
     @Entry var place = Place.toolbar
+    /// The ids of the parts that have stepped aside, on a screen that has no room for all of it.
+    @Entry var aside: Set<String> = []
 }
 
 extension ScreenNode {
@@ -60,6 +63,19 @@ extension ScreenNode {
         if let grow = base.grow { return grow }
         if place == .bar, case .button(let button) = self, live[button.fill] { return 1 }
         return 0
+    }
+
+    /// The parts in here that show, and may step aside when there is no room.
+    @MainActor func yielding(_ live: LiveState) -> [NodeBase] {
+        guard shows(live) else { return [] }
+        let inside: [ScreenNode] = switch self {
+        case .row(let n): n.children
+        case .split(let n): n.first + n.second
+        case .panel(let n): n.children
+        case .section(let n): n.children
+        default: []
+        }
+        return (base.yields == nil ? [] : [base]) + inside.flatMap { $0.yielding(live) }
     }
 }
 
@@ -76,13 +92,18 @@ extension LiveState {
 /// The sizes the tokens leave to each platform. Everything else comes from Generated/Tokens.swift.
 enum Measure {
     static let bar: CGFloat = 640
+    /// The controls of a phone held sideways.
+    static let side: CGFloat = 88
+    /// What an iPad shows beside a screen.
+    static let beside: CGFloat = 360
     static let ring: CGFloat = 26
     static let ringLine: CGFloat = 4
     /// The big note shrinks from its token size to this when there is little room, and further only on a phone held sideways.
     static let leastReading: CGFloat = 84
     static let leastReadingSideways: CGFloat = 56
     static let leastList: CGFloat = 96
-    static let hairline: CGFloat = 1
+    /// Three choices and part of the next, so it is plain that there are more.
+    static let leastChoices: CGFloat = 154
 }
 extension DrawingHeight {
     /// Smallest and usual height. Only `fill` takes more.

@@ -3,7 +3,7 @@ name: Review iOS
 on:
   push:
     branches: [main, work/ios]
-    paths: ['apps/ios/**', 'core/**', 'design/**', 'tools/post-pictures.sh', '.github/workflows/review-ios.yml']
+    paths: ['apps/ios/**', 'core/**', 'design/**', 'review/**', 'tools/post-pictures.sh', '.github/workflows/review-ios.yml']
   workflow_dispatch:
 concurrency:
   group: review-ios-${{ github.ref }}
@@ -48,9 +48,10 @@ jobs:
           path: apps/ios/build/core
           key: ${{ steps.core.outputs.cache-primary-key }}
       - name: Build the app and look at it
+        timeout-minutes: 22 # so that there is time left to post what it has
         run: apps/ios/review.sh
       - name: Post the pictures
-        if: always()
+        if: always() && hashFiles('apps/ios/build/review/*.png') != ''
         env: { GH_TOKEN: '${{ github.token }}' }
         run: tools/post-pictures.sh ios apps/ios/build/review
       - uses: actions/upload-artifact@v4

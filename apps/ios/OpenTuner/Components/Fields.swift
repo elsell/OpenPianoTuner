@@ -22,11 +22,26 @@ struct ChoiceView: View {
                 picker(title ?? "").pickerStyle(.menu).labelsHidden().fixedSize()
             }
         case .list:
-            Rows(items: live[n.options]) { option in
-                Button { choose(option.id) } label: { row(option) }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(option.id == live.text(n.value) ? .isSelected : [])
+            if place == .form {
+                rows
+            } else {
+                // On a live screen a long list gives its height up before anything else has to, and scrolls in its own room.
+                ScrollViewReader { list in
+                    ScrollView { rows }
+                        .scrollBounceBehavior(.basedOnSize)
+                        .scrollIndicatorsFlash(onAppear: true)
+                        .frame(minHeight: Measure.leastChoices)
+                        .onAppear { list.scrollTo(live.text(n.value)) }
+                }
             }
+        }
+    }
+
+    private var rows: some View {
+        Rows(items: live[n.options]) { option in
+            Button { choose(option.id) } label: { row(option) }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(option.id == live.text(n.value) ? .isSelected : [])
         }
     }
 

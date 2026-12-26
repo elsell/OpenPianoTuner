@@ -7,27 +7,45 @@ struct AppView: View {
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        GeometryReader { window in
+        ZStack {
+            Palette.background.ignoresSafeArea()
             if model.ready {
-                TabView(selection: Binding { model.tab } set: { model.show(tab: $0) }) {
-                    ForEach(model.pack.app.tabs) { tab in
-                        Tab(tab.title, systemImage: tab.icon.symbol, value: tab.screen) {
-                            NavigationStack { ScreenView(screen: model.pack.screen(tab.screen)) }
-                        }
+                GeometryReader { window in
+                    tabs
+                        .sheet(item: Binding { halfway ? nil : model.sheet } set: { if $0 == nil { model.dismiss() } }) { SheetView(root: $0) }
+                        .environment(\.window, window.size)
+                }
+                // Beside the screen on an iPad, and halfway up it on a phone, so the instrument behind stays in view and in use.
+                .inspector(isPresented: Binding { halfway } set: { if !$0 { model.dismiss() } }) {
+                    if let screen = model.halfSheet {
+                        SheetView(root: screen)
+                            .inspectorColumnWidth(Measure.beside)
+                            .presentationDetents([.medium, .large])
+                            .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                            .presentationContentInteraction(.scrolls)
                     }
                 }
-                .tabViewStyle(.sidebarAdaptable)
-                // The instrument gets the iPad's whole width. The sidebar is a button away.
-                .defaultAdaptableTabBarPlacement(.tabBar)
-                .sheet(item: Binding { model.sheet } set: { if $0 == nil { model.dismiss() } }) { SheetView(root: $0) }
-                .environment(\.window, window.size)
             }
         }
-        .background(Palette.background)
         .tint(Palette.accent)
         .onChange(of: phase, initial: true) { model.awake(phase != .background) }
         .onChange(of: live.settingsTheme, initial: true) { wear(live.settingsTheme) }
     }
+
+    private var tabs: some View {
+        TabView(selection: Binding { model.tab } set: { model.show(tab: $0) }) {
+            ForEach(model.pack.app.tabs) { tab in
+                Tab(tab.title, systemImage: tab.icon.symbol, value: tab.screen) {
+                    NavigationStack { ScreenView(screen: model.pack.screen(tab.screen)) }
+                }
+            }
+        }
+        .tabViewStyle(.sidebarAdaptable)
+        // The instrument gets the iPad's whole width. The sidebar is a button away.
+        .defaultAdaptableTabBarPlacement(.tabBar)
+    }
+    /// The open sheet is a half sheet.
+    private var halfway: Bool { model.sheet != nil && model.sheet == model.halfSheet }
 
     /// Set on the window, so that sheets and menus change with it.
     private func wear(_ theme: String) {
@@ -66,6 +84,6 @@ private struct SheetView: View {
 }
 
 extension EnvironmentValues {
-    /// The size of the whole window, which decides how a split is arranged.
+    /// The size of the window, less what is beside the screen, which decides how a split is arranged.
     @Entry var window = CGSize.zero
 }

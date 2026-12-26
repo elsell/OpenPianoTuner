@@ -66,16 +66,13 @@ private struct RowLabel: View {
     var body: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs.points)) : AnyLayout(HStackLayout(spacing: Space.s.points))
         layout {
-            HStack(spacing: Space.s.points) {
-                if row.tone != .plain { Circle().fill(row.tone.color).frame(width: Space.s.points, height: Space.s.points) }
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(row.title).font(TypeRole.body.font).foregroundStyle(Palette.text)
-                    if !row.detail.isEmpty { Text(row.detail).font(TypeRole.detail.font).foregroundStyle(Palette.textSecondary) }
-                }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(row.title).font(TypeRole.body.font).foregroundStyle(row.trailing.isEmpty ? row.tone.color : Palette.text)
+                if !row.detail.isEmpty { Text(row.detail).font(TypeRole.detail.font).foregroundStyle(Palette.textSecondary) }
             }
             if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
             if !row.badge.isEmpty { Tag(text: row.badge, tone: .accent) }
-            if !row.trailing.isEmpty { Text(row.trailing).font(TypeRole.detail.font).monospacedDigit().foregroundStyle(Palette.textSecondary).lineLimit(1) }
+            if !row.trailing.isEmpty { Text(row.trailing).font(TypeRole.detail.font).monospacedDigit().foregroundStyle(row.tone == .plain ? Palette.textSecondary : row.tone.color).lineLimit(1) }
             if picks, row.selected, row.badge.isEmpty { Image(systemName: IconName.checkMark.symbol).font(TypeRole.headline.font).foregroundStyle(Palette.accent) }
         }
         .frame(maxWidth: .infinity, minHeight: Touch.least, alignment: .leading)

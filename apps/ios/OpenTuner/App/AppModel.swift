@@ -15,6 +15,8 @@ import SwiftUI
     private(set) var tab: ScreenId
     /// The open sheet, and the screens opened from inside it.
     private(set) var sheet: ScreenId?
+    /// The half sheet among them. It stays until another sheet opens, so it has something to show while it slides away.
+    private(set) var halfSheet: ScreenId?
     var path: [ScreenId] = []
 
     init() {
@@ -27,6 +29,9 @@ import SwiftUI
         self.core = core
         sound = Sound { core.pass($0) }
         pictures.placed = { core.place($0, $1) }
+        #if DEBUG
+        if let sample = Self.argument("sample") { core.records.replace(with: URL(filePath: sample)) }
+        #endif
         core.start(hearing: sound) { [weak self] in self?.take($0) }
         show(tab: tab)
         #if DEBUG
@@ -88,6 +93,7 @@ import SwiftUI
             show(tab: screen)
         } else if sheet == nil {
             path = []
+            halfSheet = pack.screen(screen).opensAs == .halfSheet ? screen : nil
             sheet = screen
         } else if sheet == screen {
             path = []
@@ -102,11 +108,16 @@ import SwiftUI
     }
 
     #if DEBUG
-    /// For looking at one screen: `-screen settings -theme dark`.
+    /// For looking at the app from a script: `-screen check` opens a screen, `-act '{"do":"check.strike"}'` does one thing on it,
+    /// and `-sample records.json` replaces everything saved with what is in that file.
     private func review() {
-        let arguments = UserDefaults.standard
-        if let theme = arguments.string(forKey: "theme") { act(ActionCall(.settingsSetTheme, ["value": .text(theme)])) }
-        if let screen = arguments.string(forKey: "screen").flatMap({ ScreenId(rawValue: $0) }) { open(screen) }
+        if let screen = Self.argument("screen").flatMap({ ScreenId(rawValue: $0) }) { open(screen) }
+        if let action = Self.argument("act") { core.act(action) }
+    }
+    private static func argument(_ name: String) -> String? {
+        let all = ProcessInfo.processInfo.arguments
+        guard let place = all.firstIndex(of: "-\(name)"), place + 1 < all.count else { return nil }
+        return all[place + 1]
     }
     #endif
 }

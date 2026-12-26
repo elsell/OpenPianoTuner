@@ -6,6 +6,15 @@ struct WordsView: View {
     @Environment(\.place) private var place
 
     var body: some View {
+        ZStack(alignment: n.align == .center ? .top : .topLeading) {
+            // A live sentence keeps two lines, so the drawings beside it hold still.
+            if place == .panel, n.style == .detail { Text(verbatim: " \n ").font(role.font).hidden() }
+            words
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: place == .row && n.base.grow == nil ? nil : .infinity, alignment: n.align == .center ? .center : .leading)
+    }
+    private var words: some View {
         Text(live[n.text])
             .font(role.font)
             .foregroundStyle(live[n.tone].color)
@@ -13,8 +22,6 @@ struct WordsView: View {
             // Beside other things a line stays a line. On its own it takes as many as it needs.
             .lineLimit(place == .row ? 1 : nil)
             .minimumScaleFactor(place == .row ? 0.7 : 1)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: place == .row && n.base.grow == nil ? nil : .infinity, alignment: n.align == .center ? .center : .leading)
             .accessibilityAddTraits(n.style == .title ? .isHeader : [])
     }
     private var role: TypeRole {
@@ -28,14 +35,21 @@ struct WordsView: View {
     }
 }
 
+extension TypeRole {
+    /// Stands in a value's place while nothing has been read yet.
+    @MainActor var nothing: Text { Text(verbatim: "–").font(font.weight(.light)).foregroundStyle(Palette.textMuted.opacity(0.6)) }
+}
+
 struct StatView: View {
     let n: StatNode
     @Environment(LiveState.self) private var live
 
     var body: some View {
+        let value = live[n.value]
+        let shown: Text = value.isEmpty ? TypeRole.value.nothing : Text(value).font(TypeRole.value.font).foregroundStyle(live[n.tone].color)
         VStack(alignment: .leading, spacing: 0) {
             Text(live[n.label]).font(TypeRole.label.font).foregroundStyle(Palette.textMuted)
-            Text(live[n.value]).font(TypeRole.value.font).foregroundStyle(live[n.tone].color)
+            shown.accessibilityHidden(value.isEmpty)
             if let detail = n.detail { Text(live[detail]).font(TypeRole.detail.font).foregroundStyle(Palette.textSecondary) }
         }
         .lineLimit(1)
@@ -91,7 +105,7 @@ struct BannerView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .layoutValue(key: Grow.self, value: 1)
                 if let button = n.button, let action = n.action {
-                    Button(live[button]) { model.act(action) }
+                    Button { model.act(action) } label: { Text(live[button]).frame(minHeight: Touch.least - Space.m.points) }
                         .buttonStyle(.bordered)
                         .buttonBorderShape(.capsule)
                         .tint(tone)

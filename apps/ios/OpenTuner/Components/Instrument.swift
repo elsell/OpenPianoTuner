@@ -34,13 +34,17 @@ struct ReadingView: View {
     @Environment(\.window) private var window
 
     var body: some View {
+        let letter = live.text(n.letter), cents = live.text(n.cents)
+        let note: Text = letter.isEmpty ? TypeRole.note.nothing : Text(letter).font(TypeRole.note.font)
+        let marks = Text(live.text(n.accidental) + live.text(n.octave)).font(TypeRole.reading.font)
+        let off: Text = cents.isEmpty ? TypeRole.reading.nothing : Text(cents).font(TypeRole.reading.font).foregroundStyle(live.tone(n.centsTone).color)
         HStack(alignment: .firstTextBaseline, spacing: Space.l.points) {
-            Text("\(Text(live.text(n.letter)).font(TypeRole.note.font))\(Text(live.text(n.accidental) + live.text(n.octave)).font(TypeRole.reading.font))")
+            Text("\(note)\(marks)")
                 .foregroundStyle(live.tone(n.noteTone).color)
                 .layoutPriority(1)
             Spacer(minLength: 0)
             VStack(alignment: .trailing, spacing: 0) {
-                Text(live.text(n.cents)).font(TypeRole.reading.font).foregroundStyle(live.tone(n.centsTone).color)
+                off
                 Text(live.text(n.detail)).font(TypeRole.detail.font).monospacedDigit().foregroundStyle(Palette.textSecondary)
             }
         }
@@ -48,9 +52,10 @@ struct ReadingView: View {
         .minimumScaleFactor(0.4)
         .frame(minHeight: window.isShort ? Measure.leastReadingSideways : Measure.leastReading, idealHeight: TypeRole.note.points, maxHeight: TypeRole.note.points)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(live.text(n.letter) + live.text(n.accidental) + live.text(n.octave))
-        .accessibilityValue("\(live.text(n.cents)), \(live.text(n.detail))")
+        .accessibilityLabel(letter + live.text(n.accidental) + live.text(n.octave))
+        .accessibilityValue("\(cents), \(live.text(n.detail))")
         .accessibilityAddTraits(.updatesFrequently)
+        .accessibilityHidden(letter.isEmpty)
     }
 }
 

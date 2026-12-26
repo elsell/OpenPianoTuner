@@ -39,22 +39,36 @@ struct ScreenView: View {
                 Stack(axis: .vertical, gap: Space.l.points) { Nodes(screen.body) }
                     .padding(Space.l.points)
             }
-            .environment(\.place, .panel)
+            .environment(\.place, .screen)
         case .fixed:
-            GeometryReader { room in
-                // It fits. Only at the largest text sizes, or in a very small window, is there anything to scroll to.
-                ScrollView {
-                    Fitted(room: room.size) {
-                        Stack(axis: .vertical, gap: Space.s.points) { Nodes(screen.body) }
-                            .padding(.horizontal, Space.l.points)
-                            .padding(.vertical, Space.s.points)
-                    }
-                }
-                .scrollBounceBehavior(.basedOnSize)
+            let asides = self.asides
+            ViewThatFits(in: .vertical) {
+                ForEach(asides, id: \.self) { parts(without: $0) }
+                // Only at the largest text sizes, or in a very small window, is there anything to scroll to.
+                ScrollView { parts(without: asides.last ?? []) }
+                    .scrollBounceBehavior(.basedOnSize)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .environment(\.place, .screen)
             .safeAreaInset(edge: .bottom, spacing: 0) { if !window.isShort { bar } }
             .safeAreaInset(edge: .trailing, spacing: 0) { if window.isShort { bar } }
+        }
+    }
+
+    private func parts(without aside: Set<String>) -> some View {
+        Squeezed {
+            Stack(axis: .vertical, gap: Space.s.points) { Nodes(screen.body) }
+                .padding(.horizontal, Space.l.points)
+                .padding(.vertical, Space.s.points)
+        }
+        .environment(\.aside, aside)
+    }
+    /// Which parts could step aside, the smallest loss first. It counts up in binary, and the part that yields first is the lowest
+    /// digit: a part leaves only when all those before it leaving isn't enough, and those come back when its place is enough.
+    private var asides: [Set<String>] {
+        let parts = screen.body.flatMap { $0.yielding(live) }.sorted { ($0.yields ?? 0) > ($1.yields ?? 0) }
+        return (0..<(1 << parts.count)).map { count in
+            Set(parts.indices.filter { (count >> $0) & 1 == 1 }.map { parts[$0].id })
         }
     }
 
@@ -65,6 +79,7 @@ struct ScreenView: View {
             GlassEffectContainer(spacing: 0) {
                 if window.isShort {
                     VStack(spacing: Space.s.points) { Nodes(screen.bar) }
+                        .frame(width: Measure.side)
                         .padding(.trailing, Space.s.points)
                         .environment(\.place, .side)
                 } else {
@@ -90,6 +105,7 @@ private struct TitleButton: View {
     var body: some View {
         Button(action: open) {
             AtMost(width: window.width * (window.isWide ? 0.25 : 0.36)) { words }
+                .frame(minHeight: Touch.least)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -100,7 +116,7 @@ private struct TitleButton: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: Space.xs.points) {
                 Text(title).font(TypeRole.headline.font).foregroundStyle(Palette.text)
-                Image(systemName: "chevron.down").font(TypeRole.label.font).foregroundStyle(Palette.textMuted)
+                Image(systemName: IconName.down.symbol).font(TypeRole.label.font).foregroundStyle(Palette.textMuted)
             }
             if !subtitle.isEmpty { Text(subtitle).font(TypeRole.label.font).foregroundStyle(Palette.textSecondary) }
         }
@@ -123,13 +139,10 @@ private struct AtMost: Layout {
     }
 }
 
-/// Gives its content the whole room, or more if it can't be made to fit.
-private struct Fitted: Layout {
-    let room: CGSize
-
+/// Asked how tall it would like to be, it answers with the least it can be, because that is what decides whether it fits.
+private struct Squeezed: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) -> CGSize {
-        let needed = subviews.first?.sizeThatFits(.init(room)).height ?? 0
-        return CGSize(width: room.width, height: max(room.height, needed))
+        subviews.first?.sizeThatFits(.init(width: proposal.width, height: proposal.height ?? 0)) ?? .zero
     }
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) {
         subviews.first?.place(at: bounds.origin, proposal: .init(bounds.size))
