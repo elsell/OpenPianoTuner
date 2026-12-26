@@ -117,10 +117,11 @@ struct GraphsView: View {
             guard phase == .idle, room != .zero, !grid.shows(at, from: first), graphs.indices.contains(first * grid.rows) else { return }
             model.act(n.show.with("value", .text(live[graphs[first * grid.rows].name])))
         }
-        .onGeometryChange(for: CGSize.self, of: { $0.size }) { room = $0 }
         .onChange(of: grid, initial: true) { _, new in go(to: new.reach(at, from: first), new) }
         .onChange(of: at) { if !grid.shows(at, from: first) { withAnimation(still ? nil : .snappy) { go(to: grid.reach(at, from: first), grid) } } }
-        .frame(maxHeight: .infinity)
+        // The pages are as tall as their room, which can't be asked of the scroll view: that is as tall as its pages.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onGeometryChange(for: CGSize.self, of: { $0.size }) { room = $0 }
     }
     private func go(to column: Int, _ grid: Grid) { position.scrollTo(x: CGFloat(column) * grid.step) }
 }
