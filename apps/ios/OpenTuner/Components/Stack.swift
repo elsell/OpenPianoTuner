@@ -96,8 +96,9 @@ struct Stack: Layout {
         // A view whose share is less than its smallest size keeps that size, and the others share what is left.
         var open = all.filter { grows[$0] > 0 }
         while !open.isEmpty {
-            let spare = room - all.filter { !open.contains($0) }.map { sizes[$0] }.reduce(0, +)
-            let parts = open.map { grows[$0] }.reduce(0, +)
+            let taken: CGFloat = all.filter { !open.contains($0) }.map { sizes[$0] }.reduce(0, +)
+            let spare = room - taken
+            let parts: Double = open.map { grows[$0] }.reduce(0, +)
             let tight = open.filter { spare * grows[$0] / parts < least[$0] }
             if tight.isEmpty {
                 for i in open { sizes[i] = spare * grows[i] / parts }
@@ -121,8 +122,13 @@ struct Wrap: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) -> CGSize {
         let lines = self.lines(subviews, width: proposal.width ?? .infinity)
-        let width = lines.map { $0.map(\.size.width).reduce(0, +) + gap * CGFloat($0.count - 1) }.max() ?? 0
-        return CGSize(width: proposal.width ?? width, height: lines.map { height($0) }.reduce(0, +) + gap * CGFloat(max(0, lines.count - 1)))
+        let widths: [CGFloat] = lines.map { line in
+            let words: CGFloat = line.map(\.size.width).reduce(0, +)
+            return words + gap * CGFloat(line.count - 1)
+        }
+        let heights: CGFloat = lines.map { height($0) }.reduce(0, +)
+        let between: CGFloat = gap * CGFloat(max(0, lines.count - 1))
+        return CGSize(width: proposal.width ?? widths.max() ?? 0, height: heights + between)
     }
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) {
         var y = bounds.minY

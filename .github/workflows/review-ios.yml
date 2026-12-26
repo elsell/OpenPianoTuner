@@ -29,7 +29,9 @@ jobs:
             ~/.cargo/registry
             core/target
           key: ios-cargo-${{ hashFiles('core/Cargo.lock') }}-${{ github.run_id }}
-          restore-keys: ios-cargo-${{ hashFiles('core/Cargo.lock') }}-
+          restore-keys: |
+            ios-cargo-${{ hashFiles('core/Cargo.lock') }}-
+            ios-cargo-
       - name: Build the core
         if: steps.core.outputs.cache-hit != 'true'
         run: apps/ios/build-core.sh sim
