@@ -64,6 +64,7 @@ struct PanelView: View {
                     }
                 }
                 .minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true)
             }
             Nodes(n.children)
         }

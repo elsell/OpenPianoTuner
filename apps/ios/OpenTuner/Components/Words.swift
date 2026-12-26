@@ -40,6 +40,7 @@ struct StatView: View {
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }

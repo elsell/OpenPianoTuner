@@ -22,6 +22,7 @@ struct StatusView: View {
             .minimumScaleFactor(0.6)
             Spacer(minLength: 0)
         }
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.updatesFrequently)
     }
@@ -60,7 +61,7 @@ struct DrawingView: View {
     @State private var size = CGSize.zero
 
     var body: some View {
-        let height = n.height.range(touched: n.action != nil, roomy: window.isWide && !window.isShort)
+        let height = n.height.range(touched: n.action != nil, in: window)
         let picture = InkView(name: n.name)
             .frame(minHeight: height.least, idealHeight: height.usual, maxHeight: n.height == .fill ? .infinity : height.usual)
             .frame(maxWidth: .infinity)

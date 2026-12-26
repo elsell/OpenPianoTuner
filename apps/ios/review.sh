@@ -11,7 +11,7 @@ mkdir -p "$out"
 find_device() {
   xcrun simctl list devices available -j | python3 -c '
 import json, sys
-found = [d["udid"] for kind in json.load(sys.stdin)["devices"].values() for d in kind if d["name"].startswith(sys.argv[1])]
+found = [d["udid"] for kind in json.load(sys.stdin)["devices"].values() for d in kind if d["name"].split(" (")[0] == sys.argv[1]]
 print(found[-1])' "$1"
 }
 phone="$(find_device 'iPhone 17 Pro')" && pad="$(find_device 'iPad Pro 13-inch')" || { echo "no such simulator" >&2; exit 1; }

@@ -85,23 +85,41 @@ private struct TitleButton: View {
     let title: String
     let subtitle: String
     let open: () -> Void
+    @Environment(\.window) private var window
 
     var body: some View {
         Button(action: open) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: Space.xs.points) {
-                    Text(title).font(TypeRole.headline.font).foregroundStyle(Palette.text)
-                    Image(systemName: "chevron.down").font(TypeRole.label.font).foregroundStyle(Palette.textMuted)
-                }
-                if !subtitle.isEmpty { Text(subtitle).font(TypeRole.label.font).foregroundStyle(Palette.textSecondary) }
-            }
-            .lineLimit(1)
-            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-            .contentShape(.rect)
+            AtMost(width: window.width * (window.isWide ? 0.25 : 0.36)) { words }
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("\(title), \(subtitle)"))
         .accessibilityAddTraits(.isHeader)
+    }
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: Space.xs.points) {
+                Text(title).font(TypeRole.headline.font).foregroundStyle(Palette.text)
+                Image(systemName: "chevron.down").font(TypeRole.label.font).foregroundStyle(Palette.textMuted)
+            }
+            if !subtitle.isEmpty { Text(subtitle).font(TypeRole.label.font).foregroundStyle(Palette.textSecondary) }
+        }
+        .lineLimit(1)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+}
+
+/// As wide as its content likes, up to a limit. A toolbar would otherwise squeeze a title that can be shortened down to nothing.
+private struct AtMost: Layout {
+    let width: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) -> CGSize {
+        guard let view = subviews.first else { return .zero }
+        let wide = min(width, view.sizeThatFits(.unspecified).width.rounded(.up))
+        return CGSize(width: wide, height: view.sizeThatFits(.init(width: wide, height: nil)).height)
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) {
+        subviews.first?.place(at: bounds.origin, proposal: .init(bounds.size))
     }
 }
 

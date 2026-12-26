@@ -17,6 +17,8 @@ struct AppView: View {
                     }
                 }
                 .tabViewStyle(.sidebarAdaptable)
+                // The instrument gets the iPad's whole width. The sidebar is a button away.
+                .defaultAdaptableTabBarPlacement(.tabBar)
                 .sheet(item: Binding { model.sheet } set: { if $0 == nil { model.dismiss() } }) { SheetView(root: $0) }
                 .environment(\.window, window.size)
             }

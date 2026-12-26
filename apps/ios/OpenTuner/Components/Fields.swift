@@ -42,11 +42,9 @@ struct ChoiceView: View {
                 if let detail = option.detail, !detail.isEmpty { Text(detail).font(TypeRole.detail.font).foregroundStyle(Palette.textSecondary) }
             }
             Spacer(minLength: 0)
-            Image(systemName: IconName.checkMark.symbol)
-                .font(TypeRole.headline.font)
-                .foregroundStyle(Palette.accent)
-                .opacity(option.id == live.text(n.value) ? 1 : 0)
-                .accessibilityHidden(true)
+            if option.id == live.text(n.value) {
+                Image(systemName: IconName.checkMark.symbol).font(TypeRole.headline.font).foregroundStyle(Palette.accent).accessibilityHidden(true)
+            }
         }
         .frame(minHeight: Touch.least)
         .contentShape(.rect)
