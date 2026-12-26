@@ -18,6 +18,7 @@ import org.opentuner.app.generated.ScreenId
 import uniffi.opentuner.Core
 import uniffi.opentuner.Device
 import uniffi.opentuner.Effect
+import uniffi.opentuner.Export
 import uniffi.opentuner.Mic
 import java.io.File
 import java.util.EnumMap
@@ -145,17 +146,21 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
             is Effect.Open -> screenIds[effect.screen]?.let(screen::open)
             Effect.Close -> screen.close()
             is Effect.ShowTab -> screenIds[effect.screen]?.let(screen::open)
-            is Effect.Share -> share(effect)
+            is Effect.Share -> share(effect.files)
             is Effect.StayAwake -> screen.stayAwake(effect.on)
         }
     }
 
-    private fun share(file: Effect.Share) {
+    private fun share(files: List<Export>) {
         records.background {
             val folder = File(app.cacheDir, "share").apply { deleteRecursively(); mkdirs() }
-            val made = File(folder, file.name.replace(Regex("[^\\p{L}\\p{N} ._-]"), "_")).apply { writeBytes(file.data) }
-            val uri = FileProvider.getUriForFile(app, app.packageName + ".files", made)
-            val send = Intent(Intent.ACTION_SEND).setType(file.kind).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val uris = files.map {
+                val made = File(folder, it.name.replace(Regex("[^\\p{L}\\p{N} ._-]"), "_")).apply { writeBytes(it.data) }
+                FileProvider.getUriForFile(app, app.packageName + ".files", made)
+            }
+            val send = if (uris.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
+            else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+            send.setType("application/json").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             main.post { screen.ask(Ask.Share(Intent.createChooser(send, null))) }
         }
     }

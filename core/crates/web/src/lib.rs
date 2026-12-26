@@ -91,7 +91,10 @@ fn effect(e: app::Effect) -> JsValue {
         app::Effect::Open(s) => object(&[("do", "open".into()), ("screen", s.word().into())]),
         app::Effect::Close => object(&[("do", "close".into())]),
         app::Effect::ShowTab(s) => object(&[("do", "showTab".into()), ("screen", s.word().into())]),
-        app::Effect::Share { name, kind, data } => object(&[("do", "share".into()), ("name", name.into()), ("kind", kind.into()), ("data", Uint8Array::from(data.as_slice()).into())]),
+        app::Effect::Share(files) => {
+            let files: Array = files.iter().map(|f| object(&[("name", f.name.as_str().into()), ("data", Uint8Array::from(f.data.as_slice()).into())])).collect();
+            object(&[("do", "share".into()), ("files", files.into())])
+        }
         app::Effect::StayAwake(on) => object(&[("do", "stayAwake".into()), ("on", on.into())]),
     }
 }

@@ -22,7 +22,7 @@ export type Effect =
   | { do: 'open'; screen: ScreenId }
   | { do: 'close' }
   | { do: 'showTab'; screen: ScreenId }
-  | { do: 'share'; name: string; kind: string; data: Uint8Array<ArrayBuffer> }
+  | { do: 'share'; files: { name: string; data: Uint8Array<ArrayBuffer> }[] }
   | { do: 'stayAwake'; on: boolean };
 
 export type FromCore =
