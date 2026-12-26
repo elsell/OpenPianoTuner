@@ -5,6 +5,7 @@ struct ChoiceView: View {
     @Environment(AppModel.self) private var model
     @Environment(LiveState.self) private var live
     @Environment(\.place) private var place
+    @Environment(\.window) private var window
 
     var body: some View {
         let title = n.title.map { live[$0] }
@@ -13,7 +14,7 @@ struct ChoiceView: View {
             if let title {
                 LabeledContent(title) { picker(title).pickerStyle(.segmented).fixedSize() }
             } else {
-                picker("").pickerStyle(.segmented).labelsHidden().fixedSize(horizontal: place == .row && n.base.grow == nil, vertical: true)
+                picker("").pickerStyle(.segmented).labelsHidden().fixedSize(horizontal: place == .row, vertical: true)
             }
         case .menu:
             if let title, place == .form {
@@ -24,8 +25,11 @@ struct ChoiceView: View {
         case .list:
             if place == .form {
                 rows
+            } else if window.isShort, let chosen = live[n.options].first(where: { $0.id == live.text(n.value) }) {
+                // On a phone held sideways there is no room for a list, so it folds into a menu.
+                Menu { picker(title ?? "").pickerStyle(.inline) } label: { row(chosen, mark: "chevron.up.chevron.down") }
+                    .buttonStyle(.plain)
             } else {
-                // On a live screen a long list gives its height up before anything else has to, and scrolls in its own room.
                 ScrollViewReader { list in
                     ScrollView { rows }
                         .scrollBounceBehavior(.basedOnSize)
@@ -39,7 +43,7 @@ struct ChoiceView: View {
 
     private var rows: some View {
         Rows(items: live[n.options]) { option in
-            Button { choose(option.id) } label: { row(option) }
+            Button { choose(option.id) } label: { row(option, mark: option.id == live.text(n.value) ? IconName.checkMark.symbol : nil) }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(option.id == live.text(n.value) ? .isSelected : [])
         }
@@ -50,15 +54,15 @@ struct ChoiceView: View {
             ForEach(live[n.options]) { Text($0.title).tag($0.id) }
         }
     }
-    private func row(_ option: Option) -> some View {
+    private func row(_ option: Option, mark: String?) -> some View {
         HStack(spacing: Space.m.points) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(option.title).font(TypeRole.body.font).foregroundStyle(Palette.text)
                 if let detail = option.detail, !detail.isEmpty { Text(detail).font(TypeRole.detail.font).foregroundStyle(Palette.textSecondary) }
             }
             Spacer(minLength: 0)
-            if option.id == live.text(n.value) {
-                Image(systemName: IconName.checkMark.symbol).font(TypeRole.headline.font).foregroundStyle(Palette.accent).accessibilityHidden(true)
+            if let mark {
+                Image(systemName: mark).font(TypeRole.headline.font).foregroundStyle(Palette.accent).accessibilityHidden(true)
             }
         }
         .frame(minHeight: Touch.least)

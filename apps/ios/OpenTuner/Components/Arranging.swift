@@ -8,11 +8,14 @@ struct RowView: View {
 
     var body: some View {
         // At the largest text sizes words need the whole width, so what doesn't fit goes on to the next line.
-        let layout = live[n.wrap] || (typeSize.isAccessibilitySize && n.base.grow == nil)
+        let layout = live[n.wrap] || (typeSize.isAccessibilitySize && n.base.grow == nil && n.children.count(where: { !isIcon($0) }) > 1)
             ? AnyLayout(Wrap(gap: n.gap.points))
             : AnyLayout(Stack(axis: .horizontal, gap: n.gap.points, across: across))
         layout { Nodes(n.children) }
             .environment(\.place, place == .form ? .formRow : .row)
+    }
+    private func isIcon(_ node: ScreenNode) -> Bool {
+        if case .button(let button) = node { live[button.iconOnly] } else { false }
     }
     private var across: Stack.Across {
         switch n.align {
@@ -52,7 +55,7 @@ struct PanelView: View {
 
     var body: some View {
         let roomy = window.isWide && !window.isShort
-        Stack(axis: .vertical, gap: roomy ? Space.m.points : Space.s.points) {
+        Stack(axis: .vertical, gap: roomy ? Space.m.points : window.isShort ? Space.xs.points : Space.s.points) {
             if let title = n.title {
                 HStack(alignment: .firstTextBaseline, spacing: Space.s.points) {
                     Text(live[title]).font(TypeRole.headline.font).foregroundStyle(Palette.text)
@@ -63,6 +66,7 @@ struct PanelView: View {
                             .multilineTextAlignment(.trailing)
                     }
                 }
+                .lineLimit(window.isShort ? 1 : nil)
                 .minimumScaleFactor(0.8)
                 .fixedSize(horizontal: false, vertical: true)
             }

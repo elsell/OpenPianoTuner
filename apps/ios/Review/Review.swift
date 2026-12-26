@@ -45,10 +45,11 @@ import XCTest
     /// simctl can't turn a device, so these pictures are taken here.
     func testSideways() {
         XCUIDevice.shared.orientation = .landscapeLeft
-        for (screen, strike) in [("tune", "test.strike"), ("sweep", ""), ("check", "check.strike"), ("octave", "octave.strike"), ("client", "")] {
+        for (screen, strike) in [("tune", "test.strike"), ("sweep", ""), ("check", "check.strike"), ("octave", "octave.strike"), ("client", ""), ("testPiano", "test.strike")] {
             app.launchArguments = ["-screen", screen] + (strike.isEmpty ? [] : ["-act", "{\"do\":\"\(strike)\"}"])
             app.launch()
-            Thread.sleep(forTimeInterval: 2)
+            XCTAssert(app.buttons.firstMatch.waitForExistence(timeout: 30), "The app didn't open")
+            Thread.sleep(forTimeInterval: 3)
             keep("sideways-\(screen)")
         }
         XCUIDevice.shared.orientation = .portrait

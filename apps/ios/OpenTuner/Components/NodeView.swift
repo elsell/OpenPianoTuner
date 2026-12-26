@@ -61,8 +61,12 @@ extension ScreenNode {
 
     @MainActor func grow(in place: Place, _ live: LiveState) -> Double {
         if let grow = base.grow { return grow }
-        if place == .bar, case .button(let button) = self, live[button.fill] { return 1 }
-        return 0
+        switch self {
+        case .button(let n) where place == .bar && live[n.fill]: return 1
+        // A long list takes the room there is, and scrolls in it.
+        case .choice(let n) where place == .panel && n.style == .list: return 1
+        default: return 0
+        }
     }
 
     /// This part and all the parts in it that show now.
@@ -108,7 +112,7 @@ extension DrawingHeight {
     func range(touched: Bool, in window: CGSize) -> (least: CGFloat, usual: CGFloat) {
         let roomy = window.isWide && !window.isShort
         return switch self {
-        case .strip: roomy ? (52, 52) : touched ? (Touch.least, Touch.least) : (32, 32)
+        case .strip: roomy ? (52, 52) : touched ? (window.isShort ? 36 : Touch.least, Touch.least) : (32, 32)
         case .short: roomy ? (120, 120) : (72, 96)
         case .medium: roomy ? (220, 220) : (160, 180)
         case .fill: (44, 160)

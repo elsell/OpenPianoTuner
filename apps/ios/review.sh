@@ -21,8 +21,13 @@ for device in "$phone" "$pad"; do xcrun simctl boot "$device" & done
 xcodebuild build-for-testing -project OpenTuner.xcodeproj -scheme OpenTuner -destination 'generic/platform=iOS Simulator' \
   -derivedDataPath build/derived ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO -quiet || exit 1
 
-open_app() { # device, then what the app is started with
+open_app() { # device, then what the app is started with. Comes back once the app has something to show
+  local ready i
+  ready="$(xcrun simctl get_app_container "$1" $app data)/tmp/ready"
+  rm -f "$ready"
   xcrun simctl launch --terminate-running-process "$1" $app "${@:2}" > /dev/null
+  for i in {1..120}; do [ -e "$ready" ] && return; sleep 0.25; done
+  echo "the app didn't get ready: ${*:2}" >&2
 }
 photograph() { # device, the picture's name, then what the app is started with
   open_app "$1" "${@:3}"
@@ -38,7 +43,7 @@ photograph_all() { # device, its name
   xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4
   xcrun simctl install "$device" $products/Debug-iphonesimulator/OpenTuner.app || return 1
   open_app "$device" -screen tune
-  sleep 8 # the first start after a boot is slow
+  sleep 3 # the first start after a boot is slow
 
   # Before anything was heard, and from then on with a made-up piano that has been worked on.
   if [ "$name" = iphone ]; then
@@ -47,7 +52,7 @@ photograph_all() { # device, its name
   sample="$(xcrun simctl get_app_container "$device" $app data)/tmp/sample.json"
   cp ../../review/sample-piano.json "$sample"
   open_app "$device" -sample "$sample"
-  sleep 4
+  sleep 2
 
   photograph "$device" "$name-tune" "${tune[@]}"
   photograph "$device" "$name-check" "${check[@]}"
@@ -81,6 +86,7 @@ for test in json.loads((folder / "manifest.json").read_text()):
         if a["exportedFileName"].endswith(".png"):
             shutil.copy(folder / a["exportedFileName"], f"{sys.argv[2]}-{a['suggestedHumanReadableName'].split('_')[0]}.png")
 P
+  sips -r 270 "$out/$name"-sideways-*.png > /dev/null # they come out as the device lies, not as it is held
   if [ $result = 0 ]; then echo "$name: touches worked"; else echo "$name: touches FAILED"; tail -40 "$log"; fi
   return $result
 }

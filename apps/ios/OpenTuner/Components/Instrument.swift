@@ -22,6 +22,8 @@ struct StatusView: View {
             .minimumScaleFactor(0.6)
             Spacer(minLength: 0)
         }
+        // As tall as the button that may stand beside it, so that nothing below moves when that comes and goes.
+        .frame(minHeight: Touch.least)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.updatesFrequently)
@@ -35,7 +37,7 @@ struct ReadingView: View {
 
     var body: some View {
         let letter = live.text(n.letter), cents = live.text(n.cents)
-        let note: Text = letter.isEmpty ? TypeRole.note.nothing : Text(letter).font(TypeRole.note.font)
+        let note: Text = letter.isEmpty ? TypeRole.reading.nothing : Text(letter).font(TypeRole.note.font)
         let marks = Text(live.text(n.accidental) + live.text(n.octave)).font(TypeRole.reading.font)
         let off: Text = cents.isEmpty ? TypeRole.reading.nothing : Text(cents).font(TypeRole.reading.font).foregroundStyle(live.tone(n.centsTone).color)
         HStack(alignment: .firstTextBaseline, spacing: Space.l.points) {
@@ -44,7 +46,8 @@ struct ReadingView: View {
                 .layoutPriority(1)
             Spacer(minLength: 0)
             VStack(alignment: .trailing, spacing: 0) {
-                off
+                // A dash keeps its size, so that it and the note's are a pair.
+                off.fixedSize(horizontal: false, vertical: cents.isEmpty)
                 Text(live.text(n.detail)).font(TypeRole.detail.font).monospacedDigit().foregroundStyle(Palette.textSecondary)
             }
         }

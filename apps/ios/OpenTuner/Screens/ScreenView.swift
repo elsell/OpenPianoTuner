@@ -25,6 +25,10 @@ struct ScreenView: View {
             .environment(\.place, .toolbar)
     }
 
+    private var startsWithHeading: Bool {
+        guard case .section(let first)? = screen.body.first else { return true }
+        return first.title != nil
+    }
     private var subtitle: String { screen.subtitle.map { live[$0] } ?? "" }
 
     @ViewBuilder private var content: some View {
@@ -32,6 +36,8 @@ struct ScreenView: View {
         case .form:
             Form { Nodes(screen.body) }
                 .scrollContentBackground(.hidden)
+                // Where no heading comes first, the form would leave a gap for one.
+                .contentMargins(.top, startsWithHeading ? nil : Space.s.points, for: .scrollContent)
                 .scrollDismissesKeyboard(.interactively)
                 .environment(\.place, .form)
         case .scroll:
@@ -67,7 +73,7 @@ struct ScreenView: View {
                         .environment(\.place, .bar)
                 }
             }
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         }
     }
 }
@@ -79,7 +85,10 @@ private struct Fitted: View {
     @Environment(\.window) private var window
     @Environment(\.dynamicTypeSize) private var typeSize
     /// What was left out, for each room it was worked out for. Trying them all costs too much to do with every new number.
-    @State private var known: [Room: Set<String>] = [:]
+    @State private var known: [Room: Aside] = [:]
+
+    /// The parts that leave, or nothing where all of them stay and the screen scrolls.
+    private typealias Aside = Set<String>?
 
     private struct Room: Hashable {
         let width, height: CGFloat
@@ -91,15 +100,22 @@ private struct Fitted: View {
         let showing = nodes.flatMap { $0.showing(live) }
         let room = Room(width: window.width, height: window.height, typeSize: typeSize, showing: showing.map(\.id))
         if let aside = known[room] {
-            parts(without: aside)
+            screen(aside)
         } else {
             ViewThatFits(in: .vertical) {
                 ForEach(asides(showing), id: \.self) { aside in
-                    parts(without: aside).onAppear { known[room] = aside }
+                    screen(aside).onAppear { known.updateValue(aside, forKey: room) }
                 }
-                // Only at the largest text sizes, or in a very small window, is there anything to scroll to.
-                ScrollView { parts(without: []) }.scrollBounceBehavior(.basedOnSize)
             }
+        }
+    }
+
+    @ViewBuilder private func screen(_ aside: Aside) -> some View {
+        if let aside {
+            parts(without: aside)
+        } else {
+            // Only at the largest text sizes, or in a very small window, is there anything to scroll to.
+            ScrollView { parts(without: []) }.scrollBounceBehavior(.basedOnSize)
         }
     }
 
@@ -107,16 +123,19 @@ private struct Fitted: View {
         Squeezed {
             Stack(axis: .vertical, gap: Space.s.points) { Nodes(nodes) }
                 .padding(.horizontal, Space.l.points)
-                .padding(.vertical, Space.s.points)
+                // The bars of a phone held sideways have air of their own.
+                .padding(.top, window.isShort ? 0 : Space.s.points)
+                .padding(.bottom, window.isShort ? Space.xs.points : Space.s.points)
         }
         .environment(\.aside, aside)
     }
 
-    /// What could be left out, the smallest loss first: the part that yields most, then that and the next one, and so on. Before
-    /// each of those, the newest part alone, since it may be big enough by itself.
-    private func asides(_ showing: [NodeBase]) -> [Set<String>] {
+    /// What could be left out, the smallest loss first, and scrolling last. This counts in twos, with the part that yields most as
+    /// the lowest digit: a part leaves only when all those that yield more aren't enough, and they come back if there is room.
+    private func asides(_ showing: [NodeBase]) -> [Aside] {
         let parts = showing.filter { $0.yields != nil }.sorted { ($0.yields ?? 0) > ($1.yields ?? 0) }.map(\.id)
-        return [[]] + parts.indices.flatMap { $0 == 0 ? [[parts[0]]] : [[parts[$0]], Set(parts[...$0])] }
+        let leaving: [Aside] = (0..<(1 << parts.count)).map { count in Set(parts.indices.filter { (count >> $0) & 1 == 1 }.map { parts[$0] }) }
+        return leaving + [nil]
     }
 }
 
