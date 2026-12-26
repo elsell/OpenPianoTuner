@@ -26,6 +26,7 @@ tune.toggleLock: {}
 tune.stopFollowing: {}
 tune.setWave: { value: text }
 tune.pickKey: { x: number, y: number } # from a drawing: where it was tapped, 0 to 1
+tune.slideKey: { x: number } # the finger that picked a key moved on
 tune.playStrike: { id: text }
 tune.banner: {}
 tune.nextStep: {}
@@ -38,6 +39,7 @@ tune.wholeGraph: {}
 
 sweep.setPass: { value: text }
 sweep.pickKey: { x: number, y: number }
+sweep.slideKey: { x: number }
 sweep.restart: {}
 sweep.redoWeak: {}
 sweep.skip: {}
@@ -46,6 +48,7 @@ sweep.unlockCurve: {}
 
 check.step: { by: int }
 check.pickKey: { x: number, y: number }
+check.slideKey: { x: number }
 check.setInterval: { value: text }
 check.setOffBy: { value: number }
 check.strike: {}
@@ -66,19 +69,21 @@ client.stopSelfCheck: {}
 client.skipKey: {}
 
 methods.setCurve: { value: text }
-methods.setTemperament: { value: text }
-methods.setRaise: { value: text }
-methods.setCap: { value: text }
-methods.setKind: { value: text }
-methods.setOrder: { value: text }
+methods.setShowSweep: { value: bool }
 methods.setKeyboardFit: { value: text }
 methods.setStringFit: { value: text }
 methods.reset: {}
 
+plan.setTemperament: { value: text }
+plan.setRaise: { value: text }
+plan.setCap: { value: text }
+plan.setKind: { value: text }
+plan.setOrder: { value: text }
+plan.reset: {}
+
 steps.go: { id: text }
 
 settings.setA4: { value: number }
-settings.setTargets: { value: text }
 settings.setTheme: { value: text }
 settings.setTestPiano: { value: bool }
 settings.setNewDetector: { value: bool }

@@ -21,7 +21,7 @@ body:
             detail: $check.keyDetail
             children:
               - text: { text: $check.key, style: title, align: center }
-              - drawing: { name: keyboard, height: strip, yields: 1, label: The two keys of this check. Tap a key to make it the upper one, action: { do: check.pickKey } }
+              - drawing: { name: keyboard, height: strip, yields: 1, label: "The two keys of this check. Tap a key to make it the upper one, or slide along to the one you want", action: { do: check.pickKey }, slide: { do: check.slideKey } }
         - panel:
             title: Interval
             grow: 1

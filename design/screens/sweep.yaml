@@ -4,6 +4,7 @@ titleOpens: piano
 layout: fixed
 live: true
 toolbar:
+  - { title: Tuning plan, icon: plan, active: $plan.changed, action: { do: app.open, screen: plan } }
   - { title: Methods, icon: methods, action: { do: app.open, screen: methods } }
   - { title: Test piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
   - { title: Settings, icon: settings, action: { do: app.open, screen: settings } }
@@ -39,7 +40,7 @@ body:
             title: Keys
             detail: $sweep.count
             children:
-              - drawing: { name: sweepKeyboard, height: strip, label: Keys read in this pass. Tap a key to go to it, action: { do: sweep.pickKey } }
+              - drawing: { name: sweepKeyboard, height: strip, label: "Keys read in this pass. Tap a key to go to it, or slide along to the one you want", action: { do: sweep.pickKey }, slide: { do: sweep.slideKey } }
               - row:
                   yields: 2
                   children:

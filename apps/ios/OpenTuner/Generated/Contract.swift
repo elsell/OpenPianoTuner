@@ -34,6 +34,7 @@ enum IconName: String, Decodable {
     case warning = "warning"
     case info = "info"
     case methods = "methods"
+    case plan = "plan"
     case history = "history"
     case test = "test"
     case larger = "larger"
@@ -47,9 +48,11 @@ enum ScreenId: String, Decodable, Identifiable {
     case lastTuning = "lastTuning"
     case methods = "methods"
     case moveStrikes = "moveStrikes"
+    case newPiano = "newPiano"
     case news = "news"
     case octave = "octave"
     case piano = "piano"
+    case plan = "plan"
     case recording = "recording"
     case selfCheck = "selfCheck"
     case settings = "settings"
@@ -77,6 +80,7 @@ enum DrawingName: String, Decodable, CaseIterable {
     case checkChart = "checkChart"
     case octaveScale = "octaveScale"
     case octaveWave = "octaveWave"
+    case octaveKeys = "octaveKeys"
     case clientPlot = "clientPlot"
     case clientKeyboard = "clientKeyboard"
     case methodCurves = "methodCurves"
@@ -226,6 +230,7 @@ enum StateKey: String, Decodable {
     case octaveStageTone = "octave.stageTone"
     case octaveVerdict = "octave.verdict"
     case octavePairs = "octave.pairs"
+    case octaveGuide = "octave.guide"
     case octaveHas = "octave.has"
     case octaveNone = "octave.none"
     case octaveLog = "octave.log"
@@ -263,28 +268,32 @@ enum StateKey: String, Decodable {
     case methodsCurve = "methods.curve"
     case methodsCurveOptions = "methods.curveOptions"
     case methodsCurveText = "methods.curveText"
-    case methodsTemperament = "methods.temperament"
-    case methodsTemperamentOptions = "methods.temperamentOptions"
-    case methodsTemperamentText = "methods.temperamentText"
-    case methodsRaise = "methods.raise"
-    case methodsRaiseOptions = "methods.raiseOptions"
-    case methodsRaiseText = "methods.raiseText"
-    case methodsRaiseOn = "methods.raiseOn"
-    case methodsCap = "methods.cap"
-    case methodsKind = "methods.kind"
-    case methodsRaiseWarning = "methods.raiseWarning"
-    case methodsHasRaiseWarning = "methods.hasRaiseWarning"
-    case methodsOrder = "methods.order"
-    case methodsOrderOptions = "methods.orderOptions"
-    case methodsOrderText = "methods.orderText"
     case methodsKeyboardFit = "methods.keyboardFit"
     case methodsKeyboardFitOptions = "methods.keyboardFitOptions"
     case methodsKeyboardFitText = "methods.keyboardFitText"
     case methodsStringFit = "methods.stringFit"
     case methodsStringFitOptions = "methods.stringFitOptions"
     case methodsStringFitText = "methods.stringFitText"
+    case methodsShowSweep = "methods.showSweep"
+    case methodsHasSweep = "methods.hasSweep"
+    case methodsSweepDetail = "methods.sweepDetail"
     case methodsSummary = "methods.summary"
     case methodsChanged = "methods.changed"
+    case planTemperament = "plan.temperament"
+    case planTemperamentOptions = "plan.temperamentOptions"
+    case planTemperamentText = "plan.temperamentText"
+    case planRaise = "plan.raise"
+    case planRaiseOptions = "plan.raiseOptions"
+    case planRaiseText = "plan.raiseText"
+    case planRaiseOn = "plan.raiseOn"
+    case planCap = "plan.cap"
+    case planKind = "plan.kind"
+    case planRaiseWarning = "plan.raiseWarning"
+    case planHasRaiseWarning = "plan.hasRaiseWarning"
+    case planOrder = "plan.order"
+    case planOrderOptions = "plan.orderOptions"
+    case planOrderText = "plan.orderText"
+    case planChanged = "plan.changed"
     case stepsTitle = "steps.title"
     case stepsList = "steps.list"
     case lastHeadline = "last.headline"
@@ -293,8 +302,6 @@ enum StateKey: String, Decodable {
     case lastNone = "last.none"
     case lastMethods = "last.methods"
     case settingsA4 = "settings.a4"
-    case settingsTargets = "settings.targets"
-    case settingsTargetOptions = "settings.targetOptions"
     case settingsTheme = "settings.theme"
     case settingsNewDetector = "settings.newDetector"
     case settingsStorage = "settings.storage"
@@ -446,6 +453,7 @@ enum StateKey: String, Decodable {
     var octaveStageTone: Tone = .plain
     var octaveVerdict: String = ""
     var octavePairs: [Row] = []
+    var octaveGuide: [Row] = []
     var octaveHas: Bool = false
     var octaveNone: Bool = false
     var octaveLog: [Row] = []
@@ -483,28 +491,32 @@ enum StateKey: String, Decodable {
     var methodsCurve: String = ""
     var methodsCurveOptions: [Option] = []
     var methodsCurveText: String = ""
-    var methodsTemperament: String = ""
-    var methodsTemperamentOptions: [Option] = []
-    var methodsTemperamentText: String = ""
-    var methodsRaise: String = ""
-    var methodsRaiseOptions: [Option] = []
-    var methodsRaiseText: String = ""
-    var methodsRaiseOn: Bool = false
-    var methodsCap: String = ""
-    var methodsKind: String = ""
-    var methodsRaiseWarning: String = ""
-    var methodsHasRaiseWarning: Bool = false
-    var methodsOrder: String = ""
-    var methodsOrderOptions: [Option] = []
-    var methodsOrderText: String = ""
     var methodsKeyboardFit: String = ""
     var methodsKeyboardFitOptions: [Option] = []
     var methodsKeyboardFitText: String = ""
     var methodsStringFit: String = ""
     var methodsStringFitOptions: [Option] = []
     var methodsStringFitText: String = ""
+    var methodsShowSweep: Bool = false
+    var methodsHasSweep: Bool = false
+    var methodsSweepDetail: String = ""
     var methodsSummary: String = ""
     var methodsChanged: Bool = false
+    var planTemperament: String = ""
+    var planTemperamentOptions: [Option] = []
+    var planTemperamentText: String = ""
+    var planRaise: String = ""
+    var planRaiseOptions: [Option] = []
+    var planRaiseText: String = ""
+    var planRaiseOn: Bool = false
+    var planCap: String = ""
+    var planKind: String = ""
+    var planRaiseWarning: String = ""
+    var planHasRaiseWarning: Bool = false
+    var planOrder: String = ""
+    var planOrderOptions: [Option] = []
+    var planOrderText: String = ""
+    var planChanged: Bool = false
     var stepsTitle: String = ""
     var stepsList: [Row] = []
     var lastHeadline: String = ""
@@ -513,8 +525,6 @@ enum StateKey: String, Decodable {
     var lastNone: Bool = false
     var lastMethods: [Row] = []
     var settingsA4: Double = 0
-    var settingsTargets: String = ""
-    var settingsTargetOptions: [Option] = []
     var settingsTheme: String = ""
     var settingsNewDetector: Bool = false
     var settingsStorage: String = ""
@@ -666,6 +676,7 @@ enum StateKey: String, Decodable {
         if let v = c.octaveStageTone { octaveStageTone = v }
         if let v = c.octaveVerdict { octaveVerdict = v }
         if let v = c.octavePairs { octavePairs = v }
+        if let v = c.octaveGuide { octaveGuide = v }
         if let v = c.octaveHas { octaveHas = v }
         if let v = c.octaveNone { octaveNone = v }
         if let v = c.octaveLog { octaveLog = v }
@@ -703,28 +714,32 @@ enum StateKey: String, Decodable {
         if let v = c.methodsCurve { methodsCurve = v }
         if let v = c.methodsCurveOptions { methodsCurveOptions = v }
         if let v = c.methodsCurveText { methodsCurveText = v }
-        if let v = c.methodsTemperament { methodsTemperament = v }
-        if let v = c.methodsTemperamentOptions { methodsTemperamentOptions = v }
-        if let v = c.methodsTemperamentText { methodsTemperamentText = v }
-        if let v = c.methodsRaise { methodsRaise = v }
-        if let v = c.methodsRaiseOptions { methodsRaiseOptions = v }
-        if let v = c.methodsRaiseText { methodsRaiseText = v }
-        if let v = c.methodsRaiseOn { methodsRaiseOn = v }
-        if let v = c.methodsCap { methodsCap = v }
-        if let v = c.methodsKind { methodsKind = v }
-        if let v = c.methodsRaiseWarning { methodsRaiseWarning = v }
-        if let v = c.methodsHasRaiseWarning { methodsHasRaiseWarning = v }
-        if let v = c.methodsOrder { methodsOrder = v }
-        if let v = c.methodsOrderOptions { methodsOrderOptions = v }
-        if let v = c.methodsOrderText { methodsOrderText = v }
         if let v = c.methodsKeyboardFit { methodsKeyboardFit = v }
         if let v = c.methodsKeyboardFitOptions { methodsKeyboardFitOptions = v }
         if let v = c.methodsKeyboardFitText { methodsKeyboardFitText = v }
         if let v = c.methodsStringFit { methodsStringFit = v }
         if let v = c.methodsStringFitOptions { methodsStringFitOptions = v }
         if let v = c.methodsStringFitText { methodsStringFitText = v }
+        if let v = c.methodsShowSweep { methodsShowSweep = v }
+        if let v = c.methodsHasSweep { methodsHasSweep = v }
+        if let v = c.methodsSweepDetail { methodsSweepDetail = v }
         if let v = c.methodsSummary { methodsSummary = v }
         if let v = c.methodsChanged { methodsChanged = v }
+        if let v = c.planTemperament { planTemperament = v }
+        if let v = c.planTemperamentOptions { planTemperamentOptions = v }
+        if let v = c.planTemperamentText { planTemperamentText = v }
+        if let v = c.planRaise { planRaise = v }
+        if let v = c.planRaiseOptions { planRaiseOptions = v }
+        if let v = c.planRaiseText { planRaiseText = v }
+        if let v = c.planRaiseOn { planRaiseOn = v }
+        if let v = c.planCap { planCap = v }
+        if let v = c.planKind { planKind = v }
+        if let v = c.planRaiseWarning { planRaiseWarning = v }
+        if let v = c.planHasRaiseWarning { planHasRaiseWarning = v }
+        if let v = c.planOrder { planOrder = v }
+        if let v = c.planOrderOptions { planOrderOptions = v }
+        if let v = c.planOrderText { planOrderText = v }
+        if let v = c.planChanged { planChanged = v }
         if let v = c.stepsTitle { stepsTitle = v }
         if let v = c.stepsList { stepsList = v }
         if let v = c.lastHeadline { lastHeadline = v }
@@ -733,8 +748,6 @@ enum StateKey: String, Decodable {
         if let v = c.lastNone { lastNone = v }
         if let v = c.lastMethods { lastMethods = v }
         if let v = c.settingsA4 { settingsA4 = v }
-        if let v = c.settingsTargets { settingsTargets = v }
-        if let v = c.settingsTargetOptions { settingsTargetOptions = v }
         if let v = c.settingsTheme { settingsTheme = v }
         if let v = c.settingsNewDetector { settingsNewDetector = v }
         if let v = c.settingsStorage { settingsStorage = v }
@@ -864,24 +877,24 @@ enum StateKey: String, Decodable {
         case .clientSelfMessage: clientSelfMessage
         case .methodsCurve: methodsCurve
         case .methodsCurveText: methodsCurveText
-        case .methodsTemperament: methodsTemperament
-        case .methodsTemperamentText: methodsTemperamentText
-        case .methodsRaise: methodsRaise
-        case .methodsRaiseText: methodsRaiseText
-        case .methodsCap: methodsCap
-        case .methodsKind: methodsKind
-        case .methodsRaiseWarning: methodsRaiseWarning
-        case .methodsOrder: methodsOrder
-        case .methodsOrderText: methodsOrderText
         case .methodsKeyboardFit: methodsKeyboardFit
         case .methodsKeyboardFitText: methodsKeyboardFitText
         case .methodsStringFit: methodsStringFit
         case .methodsStringFitText: methodsStringFitText
+        case .methodsSweepDetail: methodsSweepDetail
         case .methodsSummary: methodsSummary
+        case .planTemperament: planTemperament
+        case .planTemperamentText: planTemperamentText
+        case .planRaise: planRaise
+        case .planRaiseText: planRaiseText
+        case .planCap: planCap
+        case .planKind: planKind
+        case .planRaiseWarning: planRaiseWarning
+        case .planOrder: planOrder
+        case .planOrderText: planOrderText
         case .stepsTitle: stepsTitle
         case .lastHeadline: lastHeadline
         case .lastSummary: lastSummary
-        case .settingsTargets: settingsTargets
         case .settingsTheme: settingsTheme
         case .settingsStorage: settingsStorage
         case .settingsCurve: settingsCurve
@@ -933,9 +946,12 @@ enum StateKey: String, Decodable {
         case .clientNone: clientNone
         case .clientSelfRunning: clientSelfRunning
         case .clientSelfDone: clientSelfDone
-        case .methodsRaiseOn: methodsRaiseOn
-        case .methodsHasRaiseWarning: methodsHasRaiseWarning
+        case .methodsShowSweep: methodsShowSweep
+        case .methodsHasSweep: methodsHasSweep
         case .methodsChanged: methodsChanged
+        case .planRaiseOn: planRaiseOn
+        case .planHasRaiseWarning: planHasRaiseWarning
+        case .planChanged: planChanged
         case .lastHas: lastHas
         case .lastNone: lastNone
         case .settingsNewDetector: settingsNewDetector
@@ -995,6 +1011,7 @@ enum StateKey: String, Decodable {
         case .tuneHistory: tuneHistory
         case .tuneDecisions: tuneDecisions
         case .octavePairs: octavePairs
+        case .octaveGuide: octaveGuide
         case .octaveLog: octaveLog
         case .clientSelfResults: clientSelfResults
         case .stepsList: stepsList
@@ -1011,12 +1028,11 @@ enum StateKey: String, Decodable {
         case .checkIntervals: checkIntervals
         case .clientVisits: clientVisits
         case .methodsCurveOptions: methodsCurveOptions
-        case .methodsTemperamentOptions: methodsTemperamentOptions
-        case .methodsRaiseOptions: methodsRaiseOptions
-        case .methodsOrderOptions: methodsOrderOptions
         case .methodsKeyboardFitOptions: methodsKeyboardFitOptions
         case .methodsStringFitOptions: methodsStringFitOptions
-        case .settingsTargetOptions: settingsTargetOptions
+        case .planTemperamentOptions: planTemperamentOptions
+        case .planRaiseOptions: planRaiseOptions
+        case .planOrderOptions: planOrderOptions
         case .testKeyOptions: testKeyOptions
         default: preconditionFailure("\(key.rawValue) isn't options")
         }
@@ -1136,6 +1152,7 @@ private struct StateChanges: Decodable {
     let octaveStageTone: Tone?
     let octaveVerdict: String?
     let octavePairs: [Row]?
+    let octaveGuide: [Row]?
     let octaveHas: Bool?
     let octaveNone: Bool?
     let octaveLog: [Row]?
@@ -1173,28 +1190,32 @@ private struct StateChanges: Decodable {
     let methodsCurve: String?
     let methodsCurveOptions: [Option]?
     let methodsCurveText: String?
-    let methodsTemperament: String?
-    let methodsTemperamentOptions: [Option]?
-    let methodsTemperamentText: String?
-    let methodsRaise: String?
-    let methodsRaiseOptions: [Option]?
-    let methodsRaiseText: String?
-    let methodsRaiseOn: Bool?
-    let methodsCap: String?
-    let methodsKind: String?
-    let methodsRaiseWarning: String?
-    let methodsHasRaiseWarning: Bool?
-    let methodsOrder: String?
-    let methodsOrderOptions: [Option]?
-    let methodsOrderText: String?
     let methodsKeyboardFit: String?
     let methodsKeyboardFitOptions: [Option]?
     let methodsKeyboardFitText: String?
     let methodsStringFit: String?
     let methodsStringFitOptions: [Option]?
     let methodsStringFitText: String?
+    let methodsShowSweep: Bool?
+    let methodsHasSweep: Bool?
+    let methodsSweepDetail: String?
     let methodsSummary: String?
     let methodsChanged: Bool?
+    let planTemperament: String?
+    let planTemperamentOptions: [Option]?
+    let planTemperamentText: String?
+    let planRaise: String?
+    let planRaiseOptions: [Option]?
+    let planRaiseText: String?
+    let planRaiseOn: Bool?
+    let planCap: String?
+    let planKind: String?
+    let planRaiseWarning: String?
+    let planHasRaiseWarning: Bool?
+    let planOrder: String?
+    let planOrderOptions: [Option]?
+    let planOrderText: String?
+    let planChanged: Bool?
     let stepsTitle: String?
     let stepsList: [Row]?
     let lastHeadline: String?
@@ -1203,8 +1224,6 @@ private struct StateChanges: Decodable {
     let lastNone: Bool?
     let lastMethods: [Row]?
     let settingsA4: Double?
-    let settingsTargets: String?
-    let settingsTargetOptions: [Option]?
     let settingsTheme: String?
     let settingsNewDetector: Bool?
     let settingsStorage: String?
@@ -1353,6 +1372,7 @@ private struct StateChanges: Decodable {
         case octaveStageTone = "octave.stageTone"
         case octaveVerdict = "octave.verdict"
         case octavePairs = "octave.pairs"
+        case octaveGuide = "octave.guide"
         case octaveHas = "octave.has"
         case octaveNone = "octave.none"
         case octaveLog = "octave.log"
@@ -1390,28 +1410,32 @@ private struct StateChanges: Decodable {
         case methodsCurve = "methods.curve"
         case methodsCurveOptions = "methods.curveOptions"
         case methodsCurveText = "methods.curveText"
-        case methodsTemperament = "methods.temperament"
-        case methodsTemperamentOptions = "methods.temperamentOptions"
-        case methodsTemperamentText = "methods.temperamentText"
-        case methodsRaise = "methods.raise"
-        case methodsRaiseOptions = "methods.raiseOptions"
-        case methodsRaiseText = "methods.raiseText"
-        case methodsRaiseOn = "methods.raiseOn"
-        case methodsCap = "methods.cap"
-        case methodsKind = "methods.kind"
-        case methodsRaiseWarning = "methods.raiseWarning"
-        case methodsHasRaiseWarning = "methods.hasRaiseWarning"
-        case methodsOrder = "methods.order"
-        case methodsOrderOptions = "methods.orderOptions"
-        case methodsOrderText = "methods.orderText"
         case methodsKeyboardFit = "methods.keyboardFit"
         case methodsKeyboardFitOptions = "methods.keyboardFitOptions"
         case methodsKeyboardFitText = "methods.keyboardFitText"
         case methodsStringFit = "methods.stringFit"
         case methodsStringFitOptions = "methods.stringFitOptions"
         case methodsStringFitText = "methods.stringFitText"
+        case methodsShowSweep = "methods.showSweep"
+        case methodsHasSweep = "methods.hasSweep"
+        case methodsSweepDetail = "methods.sweepDetail"
         case methodsSummary = "methods.summary"
         case methodsChanged = "methods.changed"
+        case planTemperament = "plan.temperament"
+        case planTemperamentOptions = "plan.temperamentOptions"
+        case planTemperamentText = "plan.temperamentText"
+        case planRaise = "plan.raise"
+        case planRaiseOptions = "plan.raiseOptions"
+        case planRaiseText = "plan.raiseText"
+        case planRaiseOn = "plan.raiseOn"
+        case planCap = "plan.cap"
+        case planKind = "plan.kind"
+        case planRaiseWarning = "plan.raiseWarning"
+        case planHasRaiseWarning = "plan.hasRaiseWarning"
+        case planOrder = "plan.order"
+        case planOrderOptions = "plan.orderOptions"
+        case planOrderText = "plan.orderText"
+        case planChanged = "plan.changed"
         case stepsTitle = "steps.title"
         case stepsList = "steps.list"
         case lastHeadline = "last.headline"
@@ -1420,8 +1444,6 @@ private struct StateChanges: Decodable {
         case lastNone = "last.none"
         case lastMethods = "last.methods"
         case settingsA4 = "settings.a4"
-        case settingsTargets = "settings.targets"
-        case settingsTargetOptions = "settings.targetOptions"
         case settingsTheme = "settings.theme"
         case settingsNewDetector = "settings.newDetector"
         case settingsStorage = "settings.storage"
@@ -1483,6 +1505,7 @@ enum ActionName: String, Codable {
     case tuneStopFollowing = "tune.stopFollowing"
     case tuneSetWave = "tune.setWave"
     case tunePickKey = "tune.pickKey"
+    case tuneSlideKey = "tune.slideKey"
     case tunePlayStrike = "tune.playStrike"
     case tuneBanner = "tune.banner"
     case tuneNextStep = "tune.nextStep"
@@ -1494,6 +1517,7 @@ enum ActionName: String, Codable {
     case tuneWholeGraph = "tune.wholeGraph"
     case sweepSetPass = "sweep.setPass"
     case sweepPickKey = "sweep.pickKey"
+    case sweepSlideKey = "sweep.slideKey"
     case sweepRestart = "sweep.restart"
     case sweepRedoWeak = "sweep.redoWeak"
     case sweepSkip = "sweep.skip"
@@ -1501,6 +1525,7 @@ enum ActionName: String, Codable {
     case sweepUnlockCurve = "sweep.unlockCurve"
     case checkStep = "check.step"
     case checkPickKey = "check.pickKey"
+    case checkSlideKey = "check.slideKey"
     case checkSetInterval = "check.setInterval"
     case checkSetOffBy = "check.setOffBy"
     case checkStrike = "check.strike"
@@ -1518,17 +1543,18 @@ enum ActionName: String, Codable {
     case clientStopSelfCheck = "client.stopSelfCheck"
     case clientSkipKey = "client.skipKey"
     case methodsSetCurve = "methods.setCurve"
-    case methodsSetTemperament = "methods.setTemperament"
-    case methodsSetRaise = "methods.setRaise"
-    case methodsSetCap = "methods.setCap"
-    case methodsSetKind = "methods.setKind"
-    case methodsSetOrder = "methods.setOrder"
+    case methodsSetShowSweep = "methods.setShowSweep"
     case methodsSetKeyboardFit = "methods.setKeyboardFit"
     case methodsSetStringFit = "methods.setStringFit"
     case methodsReset = "methods.reset"
+    case planSetTemperament = "plan.setTemperament"
+    case planSetRaise = "plan.setRaise"
+    case planSetCap = "plan.setCap"
+    case planSetKind = "plan.setKind"
+    case planSetOrder = "plan.setOrder"
+    case planReset = "plan.reset"
     case stepsGo = "steps.go"
     case settingsSetA4 = "settings.setA4"
-    case settingsSetTargets = "settings.setTargets"
     case settingsSetTheme = "settings.setTheme"
     case settingsSetTestPiano = "settings.setTestPiano"
     case settingsSetNewDetector = "settings.setNewDetector"
@@ -1974,13 +2000,14 @@ struct GraphNode: Decodable {
         children = try c.decode([ScreenNode].self, forKey: .init("children"))
     }
 }
-/// A picture the core draws, line by line, so it is the same picture in every app. `action` gets where it was tapped (x, y). With `zoom`, a pinch or the wheel does that action with how much closer (by), around where (x, y), and how far it was dragged (dx, dy), all as shares of its size; the core draws it again closer up.
+/// A picture the core draws, line by line, so it is the same picture in every app. `action` gets where it was tapped (x, y). With `slide`, `action` is done as soon as a finger lands, and `slide` whenever it moves on, also when it has left the picture above or below, with where it is from left to right (x): so something small can be picked with a whole finger. With `zoom`, a pinch or the wheel does that action with how much closer (by), around where (x, y), and how far it was dragged (dx, dy), all as shares of its size; the core draws it again closer up.
 struct DrawingNode: Decodable {
     let base: NodeBase
     let name: DrawingName
     let label: Bind<String>
     let height: DrawingHeight
     let action: ActionCall?
+    let slide: ActionCall?
     let zoom: ActionCall?
     init(from decoder: Decoder) throws {
         base = try NodeBase(from: decoder)
@@ -1989,6 +2016,7 @@ struct DrawingNode: Decodable {
         label = try c.decode(Bind<String>.self, forKey: .init("label"))
         height = try c.decodeIfPresent(DrawingHeight.self, forKey: .init("height")) ?? .medium
         action = try c.decodeIfPresent(ActionCall.self, forKey: .init("action"))
+        slide = try c.decodeIfPresent(ActionCall.self, forKey: .init("slide"))
         zoom = try c.decodeIfPresent(ActionCall.self, forKey: .init("zoom"))
     }
 }
@@ -2086,6 +2114,8 @@ struct Screen: Decodable, Identifiable {
     let opensAs: ScreenOpening
     let toolbar: [ScreenNode]
     let bar: [ScreenNode]
+    /// Stays in sight while the body scrolls under it.
+    let top: [ScreenNode]
     let body: [ScreenNode]
 }
 struct AppTab: Decodable, Identifiable { let screen: ScreenId; let title: String; let icon: IconName; var id: String { screen.rawValue } }

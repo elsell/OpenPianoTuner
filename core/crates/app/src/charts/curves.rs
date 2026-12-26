@@ -1,6 +1,6 @@
 //! Charts over the keyboard: the tuning curve with readings on it, the strings' stiffness, and the methods compared.
 
-use super::plot::{CENT_STEPS, FAINT, Plot, cents_range, few_cents, words};
+use super::plot::{CENT_STEPS, FAINT, Plot, cents_range, few_cents, within, words};
 use super::{Core, ink};
 use crate::curves::{self, CLOSE};
 use crate::generated::{Ink, Tone};
@@ -194,7 +194,7 @@ fn stiffness_with(pen: &mut Pen, core: &Core, with_curve: bool) {
         if p.holds(v.log10()) && last - y > 26.0 {
             pen.alpha(FAINT).line(Ink::Line, 1.0, &[(p.left, y), (p.right, y)]);
             pen.alpha(1.0);
-            words(pen, Ink::TextMuted, p.left - 5.0, y.clamp(6.0, pen.height - 6.0), Place::End, Place::Middle, format!("{v}"));
+            words(pen, Ink::TextMuted, p.left - 5.0, within(y, pen.height, 6.0), Place::End, Place::Middle, format!("{v}"));
             last = y;
         }
     }
@@ -228,22 +228,29 @@ fn stiffness_with(pen: &mut Pen, core: &Core, with_curve: bool) {
     pen.unclip();
 }
 
-/// Every method's curve on this piano's strings, the chosen one heavy.
+/// Every method's curve on this piano's strings and the fixed tables, the chosen one heavy, and over them where the sweep
+/// found the strings if that is asked for: the nearer to the chosen curve, the better its colour.
 pub fn methods(pen: &mut Pen, core: &Core) {
     let all = &core.compared.curves;
-    let chosen = core.curves.curve();
-    let (low, high) = cents_range(all.iter().flat_map(|c| c.1).chain(chosen.first_partial).map(|v| v * 1.05), 10.0, 70.0);
+    let used = core.curve_in_use();
+    let Some((_, chosen)) = all.iter().find(|c| c.0 == used) else { return };
+    let swept = if core.store.settings.sweep_on_curves { core.swept() } else { BTreeMap::new() };
+    let (low, high) = cents_range(all.iter().flat_map(|c| c.1).map(|v| v * 1.05).chain(swept.values().copied()), 10.0, 70.0);
     let p = Plot::over_keys(pen, low, high);
     p.key_axis(pen);
     p.value_axis(pen, &CENT_STEPS, few_cents);
     pen.alpha(0.55);
-    for (m, curve) in all {
-        if *m != chosen.method {
-            p.curve(pen, Ink::TextMuted, 1.0, 0.0, curve);
-        }
+    for (_, curve) in all.iter().filter(|c| c.0 != used) {
+        p.curve(pen, Ink::TextMuted, 1.0, 0.0, curve);
     }
     pen.alpha(1.0);
-    p.curve(pen, Ink::Accent, 2.5, 0.0, &chosen.first_partial);
+    p.curve(pen, Ink::Accent, 2.5, 0.0, chosen);
+    let size = dot_size(pen);
+    for (n, v) in swept {
+        let off = v - chosen[usize::from(n) - 1];
+        let (color, x) = (ink(curves::tone(off)), p.x(f64::from(n)));
+        if p.holds(v) { pen.dot(color, x, p.y(v), size) } else { p.beyond(pen, color, x, v > high) }
+    }
 }
 
 /// The keys as they were found, less the stretch and the level the piano drifted to: what is left is temperament and drift.

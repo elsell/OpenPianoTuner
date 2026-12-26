@@ -1,0 +1,24 @@
+title: Tuning plan
+layout: form
+opensAs: sheet
+toolbar:
+  - { title: Usual settings, icon: restart, action: { do: plan.reset }, visible: $plan.changed }
+body:
+  - section:
+      title: Pitch raise
+      footer: $plan.raiseText
+      children:
+        - choice: { title: Pitch raise, value: $plan.raise, options: $plan.raiseOptions, action: { do: plan.setRaise } }
+        - choice: { title: Largest pull past the target, value: $plan.cap, visible: $plan.raiseOn, options: [{ id: usual, title: "20 cents wound, 35 plain" }, { id: gentle, title: "10 cents wound, 20 plain" }], action: { do: plan.setCap } }
+        - choice: { title: Kind of piano, value: $plan.kind, visible: $plan.raiseOn, options: [{ id: grand, title: Grand }, { id: upright, title: Upright }], action: { do: plan.setKind } }
+        - banner: { text: $plan.raiseWarning, tone: near, visible: $plan.hasRaiseWarning }
+  - section:
+      title: Tuning order
+      footer: $plan.orderText
+      children:
+        - choice: { title: Order, value: $plan.order, options: $plan.orderOptions, action: { do: plan.setOrder } }
+  - section:
+      title: Temperament
+      footer: $plan.temperamentText
+      children:
+        - choice: { title: Temperament, value: $plan.temperament, options: $plan.temperamentOptions, action: { do: plan.setTemperament } }

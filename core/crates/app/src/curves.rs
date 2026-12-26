@@ -20,6 +20,55 @@ pub fn tone(cents: f64) -> Tone {
 pub fn key(n: u8) -> Key {
     Key::new(i32::from(n.clamp(1, 88))).expect("on the keyboard")
 }
+/// Targets that aren't worked out from the piano: the same stretch for every one, or none.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Table {
+    None,
+    Light,
+    Medium,
+}
+impl Table {
+    pub const ALL: [Table; 3] = [Table::None, Table::Light, Table::Medium];
+    pub fn id(self) -> &'static str {
+        match self {
+            Table::None => "none",
+            Table::Light => "light",
+            Table::Medium => "medium",
+        }
+    }
+    pub fn from_id(id: &str) -> Option<Table> {
+        Table::ALL.into_iter().find(|t| t.id() == id)
+    }
+    pub fn title(self) -> &'static str {
+        match self {
+            Table::None => "Equal temperament, no stretch",
+            Table::Light => "Light stretch table",
+            Table::Medium => "Medium stretch table",
+        }
+    }
+    pub fn explanation(self) -> &'static str {
+        match self {
+            Table::None => "Every key at its calculated pitch. The same for every piano, whatever its strings.",
+            Table::Light => "Treble 12 cents sharp and bass 8 cents flat at the ends. The same for every piano.",
+            Table::Medium => "Twice the light table. The same for every piano.",
+        }
+    }
+    /// A key's place in it, in cents.
+    fn cents(self, k: Key) -> f64 {
+        let strength = match self {
+            Table::None => 0.0,
+            Table::Light => 1.0,
+            Table::Medium => 2.0,
+        };
+        let d = (k.index() as f64 - 48.0) / 39.0;
+        strength * if d > 0.0 { 12.0 * d * d } else { -8.0 * d * d }
+    }
+}
+/// How far above its harmonic a typical string's partial lies, as a factor.
+fn typical_sharpness(k: Key, partial: f64) -> f64 {
+    (1.0 + opentuner_dsp::typical_inharmonicity(f64::from(k.number())) * partial * partial).sqrt()
+}
+
 /// Stiffness and curve as the strikes so far give them, for the sweep's charts.
 pub struct Live {
     pub strings: Vec<StringStiffness>,
@@ -55,7 +104,7 @@ impl Default for Curves {
     }
 }
 
-/// The chosen methods, read from the settings' ids.
+/// The chosen methods, read from the settings' ids. Where a table is chosen, the usual method stands by for the charts.
 fn methods(s: &Store) -> (CurveMethod, Temperament, StringFit, KeyboardFit) {
     let s = &s.settings;
     (
@@ -73,15 +122,9 @@ pub fn reported_partial(n: u8) -> f64 {
         _ => 4.0,
     }
 }
-/// A key's place in the fixed stretch tables, in cents.
-fn table(name: &str, n: usize) -> f64 {
-    let strength = match name {
-        "light" => 1.0,
-        "medium" => 2.0,
-        _ => 0.0,
-    };
-    let d = (n as f64 - 48.0) / 39.0;
-    strength * if d > 0.0 { 12.0 * d * d } else { -8.0 * d * d }
+fn table_cents(t: Table, temperament: Temperament, i: usize) -> f64 {
+    let k = key(i as u8 + 1);
+    t.cents(k) + temperament.offset(k)
 }
 fn readings<'a>(strikes: impl Iterator<Item = &'a Strike>) -> Vec<Reading> {
     strikes.filter_map(|s| s.string.as_ref()?.reading(s.key)).collect()
@@ -97,7 +140,7 @@ impl Curves {
         let (method, temperament, string_fit, keyboard_fit) = methods(store);
         let counted = |s: &&Strike| s.at <= visit.targets_from;
         let n = if lock.is_empty() { store.strikes_of(piano).filter(counted).count() } else { 0 };
-        let from = format!("{}|{}|{}|{lock}|{n}|{}|{:?}|{}|{method:?}|{temperament:?}|{string_fit:?}|{keyboard_fit:?}", piano.id, visit.id, visit.targets_from, set.a4, piano.plain_low, set.targets);
+        let from = format!("{}|{}|{}|{lock}|{n}|{}|{:?}|{}|{method:?}|{temperament:?}|{string_fit:?}|{keyboard_fit:?}", piano.id, visit.id, visit.targets_from, set.a4, piano.plain_low, set.curve);
         if from == self.from {
             return;
         }
@@ -114,10 +157,12 @@ impl Curves {
             (self.lowest_plain, self.measured) = (model.lowest_plain, model.measured);
         }
         self.curve = self.basis.curve(method, temperament, set.a4);
-        self.engine = if set.targets == "measured" {
-            self.curve.to_engine()
-        } else {
-            Tuning { a4: set.a4, stretch_cents: std::array::from_fn(|i| table(&set.targets, i)), inharmonicity: [None; KEY_COUNT], reference: CentsReference::ReportedPartial }
+        self.engine = match Table::from_id(&set.curve) {
+            None => self.curve.to_engine(),
+            Some(t) => {
+                let at = |i| table_cents(t, temperament, i);
+                Tuning { a4: set.a4, stretch_cents: std::array::from_fn(at), inharmonicity: [None; KEY_COUNT], reference: CentsReference::ReportedPartial }
+            }
         };
     }
 
@@ -160,6 +205,20 @@ impl Curves {
     pub fn compare(&self, method: CurveMethod) -> Option<Curve> {
         Some(self.basis.curve(method, self.curve.temperament, self.curve.a4)).filter(|c| c.method == method)
     }
+    /// Where a table puts each key's first partial, in cents from equal temperament. A table speaks of the partial a key is
+    /// reported on, and a typical string says how much lower its first one lies.
+    pub fn compare_table(&self, t: Table) -> [f64; KEY_COUNT] {
+        std::array::from_fn(|i| {
+            let k = key(i as u8 + 1);
+            let below = typical_sharpness(k, reported_partial(k.number() as u8)) / typical_sharpness(k, 1.0);
+            table_cents(t, self.curve.temperament, i) - 1200.0 * below.log2()
+        })
+    }
+    /// Where the string's first partial was at a strike, in cents from equal temperament, whichever targets are in force.
+    pub fn first_partial_at(&self, s: &Strike) -> Option<f64> {
+        let k = key(s.key);
+        (s.frequency > 0.0 && s.partial > 0).then(|| self.curve.first_partial[k.index()] + self.curve.off_target(k, u32::from(s.partial), s.frequency))
+    }
     /// The lowest plain string: as the tuner gave it, or as found.
     pub fn lowest_plain(&self, store: &Store) -> Option<Key> {
         store.piano().plain_low.map(key).or(self.lowest_plain)
@@ -181,8 +240,7 @@ impl Curves {
             return self.curve().partial_frequency(k, number);
         }
         // tables say where the partial a key is reported on belongs, and a typical string gives the others
-        let b = opentuner_dsp::typical_inharmonicity(f64::from(k.number()));
-        let above = |p: f64| p * (1.0 + b * p * p).sqrt();
+        let above = |p: f64| p * typical_sharpness(k, p);
         let reported = reported_partial(k.number() as u8);
         self.engine.target(k) * reported * above(f64::from(number)) / above(reported)
     }

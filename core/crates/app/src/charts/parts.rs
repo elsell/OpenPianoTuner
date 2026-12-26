@@ -1,6 +1,6 @@
 //! The smaller charts: time for each key, the gauge and log of checks, and where an octave lies.
 
-use super::plot::{BAND, Plot, word_width, words, words_inside};
+use super::plot::{BAND, Plot, within, word_width, words, words_inside};
 use super::{Core, ink};
 use crate::curves::{self, IN_TUNE};
 use crate::generated::{Ink, Tone};
@@ -141,7 +141,7 @@ pub fn octave_scale(pen: &mut Pen, core: &Core) {
     let mut free = vec![f32::NEG_INFINITY; rows];
     for (v, name, color) in &marks {
         let half = word_width(name) / 2.0 + 3.0;
-        let at = x(*v).clamp(half, w - half);
+        let at = within(x(*v), w, half);
         let row = (0..rows).find(|row| at - half > free[*row]);
         let from = row.map_or(top, |row| 14.0 * (rows - row) as f32 - 1.0);
         pen.alpha(0.8).dashed(*color, 1.25, 3.0, &[(x(*v), from), (x(*v), floor)]);

@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
@@ -52,6 +53,7 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -284,13 +286,28 @@ private fun Tools(screen: Screen) {
 private fun Body(screen: Screen, modifier: Modifier) {
     when (screen.layout) {
         ScreenLayout.Fixed -> Fitted(screen.body, screenGap(), edge = Space.L.dp, modifier)
-        ScreenLayout.Scroll, ScreenLayout.Form -> Box(modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 640.dp)) {
-                Stack(if (screen.layout == ScreenLayout.Form) Space.L.dp else Space.M.dp, Modifier.padding(start = Space.L.dp, end = Space.L.dp, bottom = Space.Xl.dp)) { Nodes(screen.body) }
-                Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+        ScreenLayout.Scroll, ScreenLayout.Form -> Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (screen.top.isNotEmpty()) Pinned(screen.top)
+            Box(Modifier.weight(1f).fillMaxWidth().imePadding().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+                Column(Modifier.widthIn(max = 640.dp)) {
+                    if (screen.top.isNotEmpty()) Spacer(Modifier.height(Space.M.dp))
+                    Stack(if (screen.layout == ScreenLayout.Form) Space.L.dp else Space.M.dp, Modifier.padding(start = Space.L.dp, end = Space.L.dp, bottom = Space.Xl.dp)) { Nodes(screen.body) }
+                    Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+                }
             }
         }
     }
+}
+
+/** What stays in sight while the page scrolls under it. */
+@Composable
+private fun Pinned(nodes: List<ScreenNode>) {
+    CompositionLocalProvider(LocalPlace provides Place.Panel) {
+        Surface(Modifier.widthIn(max = 640.dp).padding(start = Space.L.dp, end = Space.L.dp, bottom = Space.S.dp), shape = RoundedCornerShape(Radius.panel), color = LocalPalette.current.surface) {
+            Stack(Space.S.dp, Modifier.padding(Space.M.dp)) { Nodes(nodes) }
+        }
+    }
+    HorizontalDivider(color = LocalPalette.current.line)
 }
 
 // ---- screens that open over a tab ----
@@ -305,7 +322,8 @@ private fun BottomSheet(model: AppModel, open: Boolean) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var there by remember { mutableStateOf(false) }
     LaunchedEffect(open) {
-        if (open) there = true
+        // One that was on its way out, and is needed again, comes back.
+        if (open) { if (there) state.show() else there = true }
         else {
             if (there) state.hide()
             there = false

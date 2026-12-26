@@ -66,4 +66,5 @@ piano, so they only change with an app release.
 
 A screen never asks what device it is on. `split` puts its two parts side by side when the window is at least 700 points wide, or
 when it is wider than it is tall and under 500 points tall; otherwise one above the other. `layout: fixed` fits the window without
-scrolling, `form` is the platform's grouped form, and `scroll` scrolls. In a `fixed` screen, `grow` shares out the spare height.
+scrolling, `form` is the platform's grouped form, and `scroll` scrolls. In a `fixed` screen, `grow` shares out the spare height. What a
+`form` or `scroll` screen lists under `top` stays in sight while the rest scrolls under it.

@@ -27,10 +27,16 @@ pub fn word_width(words: &str) -> f32 {
 pub fn words(pen: &mut Pen, ink: Ink, x: f32, y: f32, across: Place, down: Place, text: impl Into<String>) {
     pen.words(ink, TypeRole::Chart, x, y, across, down, text);
 }
+/// This far from both ends of a stretch that starts at 0, or in its middle where that is too short: while a screen is laid out, a
+/// drawing can be a few points wide or high.
+pub fn within(v: f32, all: f32, edge: f32) -> f32 {
+    let edge = edge.min(all / 2.0);
+    v.clamp(edge, all - edge)
+}
 /// Words centred on `x`, moved just enough to stay inside.
 pub fn words_inside(pen: &mut Pen, ink: Ink, x: f32, y: f32, down: Place, text: &str) {
     let half = word_width(text) / 2.0 + 2.0;
-    let x = x.clamp(half.min(pen.width / 2.0), (pen.width - half).max(pen.width / 2.0));
+    let x = within(x, pen.width, half);
     words(pen, ink, x, y, Place::Middle, down, text);
 }
 /// What an empty picture says.
@@ -154,13 +160,13 @@ impl Plot {
         pen.alpha(if v.abs() < 1e-9 { 1.0 } else { FAINT }).line(Ink::Line, 1.0, &[(self.left, y), (self.right, y)]);
         pen.alpha(1.0);
         // half a line of words has to fit above and below
-        let y = y.clamp(6.0, pen.height - 6.0);
+        let y = within(y, pen.height, 6.0);
         words(pen, Ink::TextMuted, self.left - 5.0, y, Place::End, Place::Middle, text);
     }
     /// The zone where a key counts as in tune, around a curve.
     pub fn band(&self, pen: &mut Pen, curve: &[f64; 88]) {
         let half = (self.y(0.0) - self.y(IN_TUNE)).max(THINNEST);
-        let edge = |by: f32| curve.iter().enumerate().map(move |(i, v)| (self.x(i as f64 + 1.0), (self.y_held(*v) + by).clamp(if self.zoomed { -1e4 } else { self.top }, if self.zoomed { 1e4 } else { self.bottom })));
+        let edge = |by: f32| curve.iter().enumerate().map(move |(i, v)| (self.x(i as f64 + 1.0), (self.y_held(*v) + by).max(if self.zoomed { -1e4 } else { self.top }).min(if self.zoomed { 1e4 } else { self.bottom })));
         let points: Vec<(f32, f32)> = edge(-half).chain(edge(half).rev()).collect();
         pen.alpha(BAND).shape(Ink::Good, &points);
         pen.alpha(1.0);

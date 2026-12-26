@@ -330,6 +330,7 @@ impl Core {
                     Screen::Methods => self.compare_methods(),
                     Screen::LastTuning => self.find_last_tuning(),
                     Screen::MoveStrikes => self.prepare_move(),
+                    Screen::NewPiano => self.piano_form.new_name.clear(),
                     Screen::News => self.read_news(),
                     _ => {}
                 }
@@ -391,7 +392,8 @@ impl Core {
                     self.store.save_settings();
                 }
             }
-            Action::TunePickKey { x, y } => self.pick_key(on_keyboard(x, y)),
+            Action::TunePickKey { x, y } => self.touch_key(x, y),
+            Action::TuneSlideKey { x } => self.slide_key(x),
             Action::TunePlayStrike { id } => self.play_strike(&id),
             Action::TuneBanner => self.banner_pressed(),
             Action::TuneNextStep => self.step_by(1),
@@ -404,6 +406,7 @@ impl Core {
 
             Action::SweepSetPass { value } => self.sweep_set_pass(value == "after"),
             Action::SweepPickKey { x, y } => self.sweep_go_to(on_keyboard(x, y)),
+            Action::SweepSlideKey { x } => self.sweep_slide_to(keyboard::key_beside(x, self.sweep.key)),
             Action::SweepRestart => self.sweep_restart(),
             Action::SweepRedoWeak => self.sweep_redo_weak(),
             Action::SweepSkip => self.sweep_skip(),
@@ -412,6 +415,12 @@ impl Core {
 
             Action::CheckStep { by } => self.check_key((i64::from(self.check.key) + by).clamp(1, 88) as u8),
             Action::CheckPickKey { x, y } => self.check_key(on_keyboard(x, y)),
+            Action::CheckSlideKey { x } => {
+                let n = keyboard::key_beside(x, self.check.key);
+                if n != self.check.key {
+                    self.check_key(n);
+                }
+            }
             Action::CheckSetInterval { value } => self.check_interval(&value),
             Action::CheckSetOffBy { value } => self.check.off_by = value.clamp(-6.0, 6.0),
             Action::CheckStrike => {
@@ -460,14 +469,16 @@ impl Core {
             Action::ClientSkipKey => self.self_check_skip(),
 
             Action::MethodsSetCurve { value } => self.set_curve(&value),
-            Action::MethodsSetTemperament { value } => self.set_temperament(&value),
-            Action::MethodsSetRaise { value } => self.set_raise(&value),
-            Action::MethodsSetCap { value } => self.set_cap(&value),
-            Action::MethodsSetKind { value } => self.set_kind(&value),
-            Action::MethodsSetOrder { value } => self.set_order(&value),
+            Action::PlanSetTemperament { value } => self.set_temperament(&value),
+            Action::PlanSetRaise { value } => self.set_raise(&value),
+            Action::PlanSetCap { value } => self.set_cap(&value),
+            Action::PlanSetKind { value } => self.set_kind(&value),
+            Action::PlanSetOrder { value } => self.set_order(&value),
             Action::MethodsSetKeyboardFit { value } => self.set_keyboard_fit(&value),
             Action::MethodsSetStringFit { value } => self.set_string_fit(&value),
             Action::MethodsReset => self.reset_methods(),
+            Action::PlanReset => self.reset_plan(),
+            Action::MethodsSetShowSweep { value } => self.show_sweep_on_curves(value),
             Action::StepsGo { id } => {
                 if let Ok(at) = id.parse() {
                     self.go_to_step(at);
@@ -482,15 +493,6 @@ impl Core {
                     self.stop_following();
                     self.tune.clear();
                     self.sweep.forget_fits();
-                    self.targets_changed();
-                }
-            }
-            Action::SettingsSetTargets { value } => {
-                if matches!(value.as_str(), "measured" | "none" | "light" | "medium") {
-                    self.store.settings.targets = value;
-                    self.store.save_settings();
-                    self.stop_following();
-                    self.tune.clear();
                     self.targets_changed();
                 }
             }
@@ -546,6 +548,7 @@ impl Core {
             self.begin();
         }
         self.pass_time(dt);
+        self.forget_touch();
 
         self.view();
         let mut changes = Object::new();
@@ -620,6 +623,7 @@ impl Core {
             self.view_octave(&mut s.octave);
             self.view_client(&mut s.client);
             self.view_methods(&mut s.methods);
+            self.view_plan(&mut s.plan);
             self.view_steps(&mut s.steps);
             self.view_last(&mut s.last);
             self.view_settings(&mut s.settings);

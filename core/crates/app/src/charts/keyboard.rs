@@ -1,7 +1,7 @@
 //! The piano's keyboard: which keys are read, how close they are, and which one is meant.
 
 use super::ink;
-use super::plot::word_width;
+use super::plot::{within, word_width};
 use crate::generated::{Ink, Screen, TypeRole};
 use crate::ink::{Pen, Place};
 use crate::sweep::Quality;
@@ -84,8 +84,15 @@ impl Keys {
     fn mark(&self, pen: &mut Pen, n: u8) {
         let (x, w, h) = self.boxes[usize::from(n) - 1];
         pen.alpha(1.0).outline(Ink::Text, 1.5, x - 0.3, 0.8, w + 0.6, h - 0.8, 1.5);
-        let m = self.middle(n).clamp(4.0, pen.width - 4.0);
+        let m = within(self.middle(n), pen.width, 4.0);
         pen.shape(Ink::Text, &[(m, self.height + 1.5), (m - 4.0, self.height + MARK), (m + 4.0, self.height + MARK)]);
+    }
+    /// Its name, under the mark.
+    fn name(&self, pen: &mut Pen, n: u8) {
+        let name = wording::name(n);
+        let half = word_width(&name);
+        let x = within(self.middle(n), pen.width, half);
+        pen.words(Ink::Accent, TypeRole::Value, x, pen.height, Place::Middle, Place::End, name);
     }
 }
 fn keys(pen: &Pen) -> Keys {
@@ -103,6 +110,19 @@ pub fn key_at(x: f64, y: f64) -> u8 {
         let white = ((x * WHITE as f64) as usize).min(WHITE - 1);
         (1..=88).filter(|n| !is_black(*n)).nth(white).unwrap_or(1)
     })
+}
+
+/// The key a sliding finger is at, 0 to 1 across and as far up or down as it likes: black and white keys alike get their
+/// turn. The key it was at keeps it a little past its own edges, so that a finger lying still picks one key and not two by turns.
+pub fn key_beside(x: f64, was: u8) -> u8 {
+    let keys = Keys::new(1.0, 1.0);
+    let x = x.clamp(0.0, 1.0) as f32;
+    let (left, w, _) = keys.boxes[usize::from(was) - 1];
+    if (x - left - w / 2.0).abs() <= w / 2.0 + 0.1 / WHITE as f32 {
+        return was;
+    }
+    let far = |n: &u8| (keys.middle(*n) - x).abs();
+    (1..=88).min_by(|a, b| far(a).total_cmp(&far(b))).unwrap_or(was)
 }
 
 /// Every key coloured by how close it is; on Check, the two keys of the interval.
@@ -144,6 +164,16 @@ pub fn client(pen: &mut Pen, core: &Core) {
         k.mark(pen, n);
     }
 }
+/// An octave to start with: A3 and A4, lit and named.
+pub fn octave(pen: &mut Pen) {
+    let k = Keys::new(pen.width, pen.height - MARK - 20.0);
+    let lit = [37, 49];
+    k.draw(pen, |n| Paint { fill: lit.contains(&n).then_some((Ink::Accent, 1.0)), dot: None });
+    for n in lit {
+        k.mark(pen, n);
+        k.name(pen, n);
+    }
+}
 /// The key to press, lit, with its name; the other keys of the check are hinted at.
 pub fn self_check(pen: &mut Pen, core: &Core) {
     let named = pen.height > 60.0;
@@ -166,9 +196,6 @@ pub fn self_check(pen: &mut Pen, core: &Core) {
     let Some(n) = lit else { return };
     k.mark(pen, n);
     if named {
-        let name = wording::name(n);
-        let half = word_width(&name);
-        let x = k.middle(n).clamp(half, pen.width - half);
-        pen.words(Ink::Accent, TypeRole::Value, x, pen.height, Place::Middle, Place::End, name);
+        k.name(pen, n);
     }
 }

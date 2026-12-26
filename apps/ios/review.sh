@@ -27,10 +27,11 @@ xcodebuild build-for-testing -project OpenTuner.xcodeproj -scheme OpenTuner -des
   -derivedDataPath build/derived ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO -quiet || exit 1
 
 open_app() { # device, then what the app is started with. Comes back once the app has something to show
-  local ready i
+  local ready i pid
   ready="$(xcrun simctl get_app_container "$1" $app data)/tmp/ready"
   rm -f "$ready"
-  xcrun simctl launch --terminate-running-process "$1" $app "${@:2}" > /dev/null
+  pid="$(xcrun simctl launch --terminate-running-process "$1" $app "${@:2}")"
+  running="${pid##* }"
   for i in {1..120}; do [ -e "$ready" ] && return; sleep 0.25; done
   echo "the app didn't get ready: ${*:2}" >&2
 }
@@ -38,6 +39,11 @@ photograph() { # device, the picture's name, then what the app is started with
   open_app "$1" "${@:3}"
   sleep 3 # a strike is heard about a second in, and is worth looking at two seconds later
   xcrun simctl io "$1" screenshot "$out/$2.png" 2> /dev/null
+  kill -0 "$running" 2> /dev/null && return
+  echo "$2: THE APP CLOSED BY ITSELF"
+  sleep 5 # the report takes a moment
+  find ~/Library/Logs/DiagnosticReports -name 'OpenTuner*' -mmin -2 -exec cp {} "$out/" \;
+  failed=1
 }
 tune=(-screen tune -act '{"do":"test.strike"}')
 check=(-screen check -act '{"do":"check.strike"}')
@@ -62,9 +68,10 @@ photograph_all() { # device, its name
   photograph "$device" "$name-check" "${check[@]}"
   photograph "$device" "$name-octave" "${octave[@]}"
   photograph "$device" "$name-tune-graph" -screen tune -act '{"do":"tune.sizeGraph","value":"spectrogram"}'
-  for screen in sweep client piano settings methods lastTuning testPiano recording selfCheck; do
+  for screen in sweep client piano newPiano settings methods plan lastTuning testPiano recording selfCheck; do
     photograph "$device" "$name-$screen" -screen $screen
   done
+  photograph "$device" "$name-methods-sweep" -screen methods -act '{"do":"methods.setShowSweep","value":true}'
   xcrun simctl ui "$device" appearance dark
   photograph "$device" "$name-tune-dark" "${tune[@]}"
   photograph "$device" "$name-check-dark" "${check[@]}"

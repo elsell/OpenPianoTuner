@@ -72,10 +72,10 @@ impl Core {
         s.name = piano.name.clone();
         let number = piano.visits.iter().filter(|v| !v.check).position(|v| v.id == visit.id).map_or(1, |i| i + 1);
         s.visit = format!("Visit {number}, {}", local.day(visit.began));
-        // the open one first, then those used last
+        // the ones used last first; the open one has a place of its own
         let used = self.store.used();
-        let mut pianos: Vec<_> = self.store.pianos.iter().zip(&used).collect();
-        pianos.sort_by(|(p, a), (q, b)| (q.id == piano.id).cmp(&(p.id == piano.id)).then(b.0.total_cmp(&a.0)));
+        let mut pianos: Vec<_> = self.store.pianos.iter().zip(&used).filter(|(p, _)| p.id != piano.id).collect();
+        pianos.sort_by(|(_, a), (_, b)| b.0.total_cmp(&a.0));
         s.list = pianos
             .into_iter()
             .map(|(p, &(_, strikes))| {
@@ -83,10 +83,8 @@ impl Core {
                     id: p.id.clone(),
                     title: p.name.clone(),
                     detail: format!("{}, {}{}", wording::count(tunings(p), "visit", "visits"), wording::count(strikes, "strike", "strikes"), if p.lock.is_some() { ", curve locked" } else { "" }),
-                    trailing: String::new(),
                     tone: Tone::Plain,
-                    badge: if p.id == piano.id { "Open".into() } else { String::new() },
-                    selected: p.id == piano.id,
+                    ..Row::default()
                 }
             })
             .collect();
@@ -106,15 +104,6 @@ impl Core {
     pub(crate) fn view_settings(&self, s: &mut SettingsState) {
         let set = &self.store.settings;
         s.a4 = set.a4;
-        s.targets = set.targets.clone();
-        s.target_options = [
-            ("measured", "This piano's measured curve"),
-            ("none", "Equal temperament, no stretch"),
-            ("light", "Light stretch table"),
-            ("medium", "Medium stretch table"),
-        ]
-        .map(|(id, title)| Choice { id: id.into(), title: title.into(), detail: String::new() })
-        .into();
         s.theme = set.theme.clone();
         s.new_detector = set.new_detector;
         let bytes = self.store.sound_bytes() + self.recording.bytes();

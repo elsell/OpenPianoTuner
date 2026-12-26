@@ -13,7 +13,6 @@ body:
       footer: $methods.summary
       children:
         - numberField: { title: A4, value: $settings.a4, unit: Hz, min: 400, max: 480, step: 0.1, action: { do: settings.setA4 } }
-        - choice: { title: Targets, value: $settings.targets, options: $settings.targetOptions, action: { do: settings.setTargets } }
         - link: { title: Tuning methods, icon: methods, opens: methods }
         - link: { title: What the last tuner used, icon: history, opens: lastTuning }
   - section:

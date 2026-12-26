@@ -4,6 +4,7 @@
 //! by record (sync.rs). What a strike measured never changes once its last look is done: a strike can only be filed under another
 //! visit or deleted. What is deleted leaves its key behind, marked as deleted.
 
+use crate::curves::Table;
 use crate::{Effect, Record};
 use opentuner_dsp::{Key, StrikeReading};
 use opentuner_tuning::{Partial, Plan, Reading, TopReading};
@@ -243,7 +244,9 @@ pub struct TimeLog {
 pub struct Settings {
     pub piano: String,
     pub a4: f64,
-    pub targets: String,
+    /// Only read: the fixed tables were a setting of their own before they joined `curve`.
+    #[serde(skip_serializing)]
+    targets: String,
     pub theme: String,
     pub test_piano: bool,
     pub new_detector: bool,
@@ -251,7 +254,10 @@ pub struct Settings {
     /// The graph in front on Tune.
     pub graph: String,
     pub client_view: String,
+    /// A method for the piano's own strings, or one of the fixed tables.
     pub curve: String,
+    /// The readings of the sweep lie over the methods' curves.
+    pub sweep_on_curves: bool,
     pub temperament: String,
     pub raise: String,
     pub cap: String,
@@ -271,7 +277,7 @@ impl Default for Settings {
         Settings {
             piano: String::new(),
             a4: 440.0,
-            targets: s("measured"),
+            targets: String::new(),
             theme: s("auto"),
             test_piano: true,
             new_detector: false,
@@ -279,6 +285,7 @@ impl Default for Settings {
             graph: s("curve"),
             client_view: s("both"),
             curve: s("blend"),
+            sweep_on_curves: false,
             temperament: s("equal"),
             raise: s("off"),
             cap: s("usual"),
@@ -290,6 +297,16 @@ impl Default for Settings {
             device: String::new(),
             changed: 0.0,
         }
+    }
+}
+impl Settings {
+    /// Settings of an earlier version, so that every target stays where it was. No temperament moved the tables then.
+    fn up_to_date(mut self) -> Settings {
+        let targets = std::mem::take(&mut self.targets);
+        if Table::from_id(&targets).is_some() {
+            (self.curve, self.temperament) = (targets, "equal".into());
+        }
+        self
     }
 }
 
@@ -418,7 +435,7 @@ impl Store {
     pub fn restore(&mut self, records: Vec<Record>) {
         for r in records {
             match r.key.split_once('/').unwrap_or((&r.key, "")) {
-                ("settings", _) => self.settings = read(&r.text).unwrap_or_default(),
+                ("settings", _) => self.settings = read::<Settings>(&r.text).unwrap_or_default().up_to_date(),
                 ("unsent", key) => drop(self.unsent.insert(key.to_owned())),
                 ("clip", id) if !r.blob.is_empty() => {
                     self.bytes += r.blob.len();

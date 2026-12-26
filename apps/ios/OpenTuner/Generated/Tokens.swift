@@ -121,6 +121,7 @@ extension IconName {
         case .warning: "exclamationmark.triangle"
         case .info: "info.circle"
         case .methods: "slider.horizontal.3"
+        case .plan: "checklist"
         case .history: "clock.arrow.circlepath"
         case .test: "waveform"
         case .larger: "arrow.up.left.and.arrow.down.right"

@@ -250,7 +250,7 @@ impl Core {
             condition: "unknown".into(),
             app: self.device.app.clone(),
             a4: set.a4,
-            targets: set.targets,
+            targets: crate::curves::Table::from_id(&set.curve).map_or("measured", |t| t.id()).into(),
             new_detector: set.new_detector,
             ..Session::default()
         };
