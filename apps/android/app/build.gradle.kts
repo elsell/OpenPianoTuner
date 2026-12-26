@@ -13,7 +13,7 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = System.getenv("BUILD_NUMBER")?.toInt() ?: 1
-        versionName = rootDir.resolve("../../VERSION").readText().trim()
+        versionName = System.getenv("VERSION") ?: "0.0.0" // the Deliver workflow works it out (docs/releases.md)
     }
     // Only the Deliver workflow has the upload key.
     val uploadKey = System.getenv("UPLOAD_KEY")

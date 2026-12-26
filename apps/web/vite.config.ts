@@ -7,7 +7,8 @@ import { defineConfig, type Plugin } from 'vite';
 import { icons } from './src/generated/contract.ts';
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
-const version = (JSON.parse(readFileSync(here('package.json'), 'utf8')) as { version: string }).version;
+/** Worked out for each release (docs/releases.md). */
+const version = process.env.VERSION ?? '0.0.0';
 
 /** Only the icons the design names, and the two the shell itself needs. */
 function iconSet(): Plugin {

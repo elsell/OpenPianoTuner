@@ -1,0 +1,16 @@
+name: Commits
+# Whether the new commits are worded so that a release and its changelog can come of them (docs/releases.md), before they reach main.
+on:
+  push:
+    branches-ignore: [main, 'pictures-*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  wording:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0, ref: '${{ github.event.pull_request.head.sha || github.sha }}' }
+      - run: node tools/release/plan.mjs --check origin/main

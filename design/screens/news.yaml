@@ -4,4 +4,4 @@ opensAs: sheet
 body:
   - section:
       children:
-        - list: { items: $news.list }
+        - list: { items: $news.list, empty: "This version was not made by a release, so nobody wrote down what is new in it." }

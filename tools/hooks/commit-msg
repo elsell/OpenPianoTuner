@@ -1,0 +1,3 @@
+#!/bin/sh
+# Turn this on once in your copy: git config core.hooksPath tools/hooks
+exec node "$(git rev-parse --show-toplevel)/tools/release/plan.mjs" --message "$1"

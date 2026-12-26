@@ -6,3 +6,4 @@
 - Tests only where the maths matters: the core's readings and curves. No snapshot or UI test suites. Look at the apps instead: the Review workflow photographs them.
 - Never commit recordings of a real piano, anything derived from them, or secrets.
 - Plain words in the interface, in sentence case. No jargon a tuner wouldn't use.
+- Word commits as docs/releases.md asks. They become the version and the changelog, so write the release notes for a tuner.

@@ -266,4 +266,4 @@ state:
     needsDone: bool = false
 
   news:
-    list: { type: rows, sample: [{ id: "0.1.0", title: "The first OpenTuner", detail: "The prototype, rebuilt as an app for the web, iPhone, iPad and Android.", trailing: "Dec 26", tone: plain, badge: "New", selected: false }] }
+    list: { type: rows, sample: [{ id: "0", title: "Pinch a graph to look closer.", detail: "0.1.0, Dec 26", trailing: "", tone: plain, badge: "New", selected: false }] }

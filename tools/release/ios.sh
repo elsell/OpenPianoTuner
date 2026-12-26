@@ -5,11 +5,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 app=com.jsksell.opentuner.app
+version=${VERSION:-0.0.0} # the Deliver workflow works it out (docs/releases.md)
 
 if [ "${1:-}" = --rehearse ]; then
   apps/ios/build-core.sh device
   xcodebuild archive -quiet -project apps/ios/OpenTuner.xcodeproj -scheme OpenTuner -configuration Release -destination 'generic/platform=iOS' \
-    -archivePath apps/ios/build/rehearsal.xcarchive MARKETING_VERSION="$(cat VERSION)" CURRENT_PROJECT_VERSION=1 CODE_SIGNING_ALLOWED=NO
+    -archivePath apps/ios/build/rehearsal.xcarchive MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION=1 CODE_SIGNING_ALLOWED=NO
   built=apps/ios/build/rehearsal.xcarchive/Products/Applications/OpenTuner.app
   plutil -p "$built/Info.plist"; ls -la "$built"
   [ "$(plutil -extract CFBundleIdentifier raw "$built/Info.plist")" = "$app" ]
@@ -52,8 +53,8 @@ PLIST
 
 apps/ios/build-core.sh device
 xcodebuild archive -quiet -project apps/ios/OpenTuner.xcodeproj -scheme OpenTuner -configuration Release -destination 'generic/platform=iOS' \
-  -archivePath "$room/OpenTuner.xcarchive" MARKETING_VERSION="$(cat VERSION)" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+  -archivePath "$room/OpenTuner.xcarchive" MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY='Apple Distribution' DEVELOPMENT_TEAM="$team" PROVISIONING_PROFILE_SPECIFIER="$uuid"
 xcodebuild -exportArchive -archivePath "$room/OpenTuner.xcarchive" -exportPath "$room/out" -exportOptionsPlist "$room/options.plist" \
   -authenticationKeyPath "$room/key.p8" -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
-echo "Sent OpenTuner $(cat VERSION) ($BUILD_NUMBER) to TestFlight. Apple usually takes a few minutes to process it." | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+echo "Sent OpenTuner $version ($BUILD_NUMBER) to TestFlight. Apple usually takes a few minutes to process it." | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"

@@ -1,32 +1,42 @@
-//! What's new, newest first.
+//! What's new, newest first. The notes come from the commits, by way of the Deliver workflow (docs/releases.md).
 
 use crate::Core;
 use crate::generated::{NewsState, Row};
 
 struct News {
     version: &'static str,
-    title: &'static str,
-    detail: &'static str,
     day: &'static str,
+    note: &'static str,
 }
-const NEWS: [News; 1] = [News { version: "0.1.0", title: "The first OpenTuner", detail: "The prototype, rebuilt as an app for the web, iPhone, iPad and Android.", day: "Dec 26" }];
+/// One line for each note: version, day and words, with tabs between them. A build made anywhere else has none.
+fn all() -> impl Iterator<Item = News> {
+    option_env!("OPENTUNER_NEWS").unwrap_or_default().lines().filter_map(|line| {
+        let mut parts = line.splitn(3, '\t');
+        Some(News { version: parts.next()?, day: parts.next()?, note: parts.next()? })
+    })
+}
 
 impl Core {
     pub(crate) fn read_news(&mut self) {
         // what was new stays marked while the list is open
         self.news_seen.get_or_insert(self.store.settings.news.clone());
-        if self.store.settings.news != NEWS[0].version {
-            self.store.settings.news = NEWS[0].version.into();
+        if let Some(newest) = all().next().filter(|n| n.version != self.store.settings.news) {
+            self.store.settings.news = newest.version.into();
             self.store.save_settings();
         }
     }
     pub(crate) fn view_news(&self, s: &mut NewsState) {
         let seen = self.news_seen.as_ref().unwrap_or(&self.store.settings.news);
-        let unread = NEWS.iter().position(|n| n.version == seen).unwrap_or(NEWS.len());
-        s.list = NEWS
-            .iter()
+        let unread = all().take_while(|n| n.version != seen).count();
+        s.list = all()
             .enumerate()
-            .map(|(i, n)| Row { id: n.version.into(), title: n.title.into(), detail: n.detail.into(), trailing: n.day.into(), badge: if i < unread { "New".into() } else { String::new() }, ..Row::default() })
+            .map(|(i, n)| Row {
+                id: i.to_string(),
+                title: n.note.into(),
+                detail: format!("{}, {}", n.version, n.day),
+                badge: if i < unread { "New".into() } else { String::new() },
+                ..Row::default()
+            })
             .collect();
     }
 }
