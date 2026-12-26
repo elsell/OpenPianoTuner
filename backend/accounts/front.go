@@ -1,0 +1,48 @@
+package main
+
+import (
+	"log"
+	"mime"
+	"net/http"
+	"net/http/httputil"
+	"net/url"
+	"os"
+	"time"
+)
+
+// front puts everything at one address, for a server in the workshop or at home: the web app, Dex's sign-in page, POST /token
+// and the service. So people type one address into the app, and a browser sees one site. A larger setup does this in its own proxy.
+func (a *accounts) front(own http.Handler) {
+	address := os.Getenv("FRONT_ADDRESS")
+	if address == "" {
+		return
+	}
+	_ = mime.AddExtensionType(".webmanifest", "application/manifest+json")
+	mux := http.NewServeMux()
+	mux.Handle("/dex/", pass(a.dex))
+	mux.Handle("/api/", pass(a.api))
+	mux.Handle("/accounts/", http.StripPrefix("/accounts", own))
+	mux.Handle("/", http.FileServer(http.Dir(os.Getenv("FRONT_WEB"))))
+	serve := func(address string) *http.Server {
+		return &http.Server{Addr: address, Handler: mux, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: time.Minute, WriteTimeout: time.Minute}
+	}
+	go func() { log.Fatal(serve(address).ListenAndServe()) }()
+	if secure := os.Getenv("FRONT_TLS_ADDRESS"); secure != "" {
+		go func() {
+			log.Fatal(serve(secure).ListenAndServeTLS(os.Getenv("FRONT_TLS_CERTIFICATE_FILE"), os.Getenv("FRONT_TLS_KEY_FILE")))
+		}()
+	}
+}
+
+// pass hands a request on to the program at this address, with the path as it is.
+func pass(to string) http.Handler {
+	target, err := url.Parse(to)
+	if err != nil {
+		log.Fatal("an address to pass requests on to: ", err)
+	}
+	target.Path = ""
+	return &httputil.ReverseProxy{Rewrite: func(r *httputil.ProxyRequest) {
+		r.SetURL(target)
+		r.Out.Header.Del("Origin") // the browser sees one site, so there is nothing to allow
+	}}
+}

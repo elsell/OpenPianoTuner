@@ -572,10 +572,12 @@ pub struct SettingsState {
     pub curve: String,
     pub version: String,
     pub screens: String,
+    pub server: String,
     pub account_title: String,
     pub account_text: String,
     pub signed_in: bool,
     pub signed_out: bool,
+    pub can_sign_in: bool,
     pub can_sync: bool,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -818,10 +820,12 @@ impl State {
         if shown.is_none_or(|s| s.settings.curve != self.settings.curve) { write_value(out, "settings.curve", &self.settings.curve); }
         if shown.is_none_or(|s| s.settings.version != self.settings.version) { write_value(out, "settings.version", &self.settings.version); }
         if shown.is_none_or(|s| s.settings.screens != self.settings.screens) { write_value(out, "settings.screens", &self.settings.screens); }
+        if shown.is_none_or(|s| s.settings.server != self.settings.server) { write_value(out, "settings.server", &self.settings.server); }
         if shown.is_none_or(|s| s.settings.account_title != self.settings.account_title) { write_value(out, "settings.accountTitle", &self.settings.account_title); }
         if shown.is_none_or(|s| s.settings.account_text != self.settings.account_text) { write_value(out, "settings.accountText", &self.settings.account_text); }
         if shown.is_none_or(|s| s.settings.signed_in != self.settings.signed_in) { write_value(out, "settings.signedIn", &self.settings.signed_in); }
         if shown.is_none_or(|s| s.settings.signed_out != self.settings.signed_out) { write_value(out, "settings.signedOut", &self.settings.signed_out); }
+        if shown.is_none_or(|s| s.settings.can_sign_in != self.settings.can_sign_in) { write_value(out, "settings.canSignIn", &self.settings.can_sign_in); }
         if shown.is_none_or(|s| s.settings.can_sync != self.settings.can_sync) { write_value(out, "settings.canSync", &self.settings.can_sync); }
         if shown.is_none_or(|s| s.test.key != self.test.key) { write_value(out, "test.key", &self.test.key); }
         if shown.is_none_or(|s| s.test.key_options != self.test.key_options) { write_value(out, "test.keyOptions", &self.test.key_options); }
@@ -923,6 +927,7 @@ pub enum Action {
     SettingsSetTestPiano { value: bool },
     SettingsSetNewDetector { value: bool },
     SettingsExport,
+    SettingsSetServer { value: String },
     SettingsSignIn,
     SettingsSignOut,
     SettingsSync,
@@ -1021,6 +1026,7 @@ impl Action {
             "settings.setTestPiano" => Action::SettingsSetTestPiano { value: args.boolean("value")? },
             "settings.setNewDetector" => Action::SettingsSetNewDetector { value: args.boolean("value")? },
             "settings.export" => Action::SettingsExport,
+            "settings.setServer" => Action::SettingsSetServer { value: args.text("value")? },
             "settings.signIn" => Action::SettingsSignIn,
             "settings.signOut" => Action::SettingsSignOut,
             "settings.sync" => Action::SettingsSync,

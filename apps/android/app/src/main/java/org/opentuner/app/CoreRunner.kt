@@ -44,6 +44,8 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
     private val work = Handler(thread.looper)
     private val main = Handler(Looper.getMainLooper())
     private val records = RecordStore(app)
+    private val secrets = Secrets(app)
+    private val server = Server { id, status, body -> work.post { core.answered(id, status, body) } }
     private val microphone = Microphone(app) { samples, rate -> work.post { core.hear(samples.bytes(), rate) } }
     private val speaker = Speaker { work.post { core.soundEnded() } }
     private lateinit var core: Core
@@ -60,7 +62,7 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
                     clock24Hours = DateFormat.is24HourFormat(app),
                 )
             )
-            core.restore(records.all())
+            core.restore(records.all() + secrets.all())
         }
     }
 
@@ -126,6 +128,9 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
         when (effect) {
             is Effect.Save -> records.save(effect.record)
             is Effect.Delete -> records.delete(effect.key)
+            is Effect.SaveSecret -> secrets.save(effect.key, effect.text)
+            is Effect.DeleteSecret -> secrets.delete(effect.key)
+            is Effect.Fetch -> server.ask(effect.request)
             else -> return false
         }
         return true
@@ -133,7 +138,8 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
 
     private fun perform(effect: Effect) {
         when (effect) {
-            is Effect.Save, is Effect.Delete -> Unit
+            is Effect.Save, is Effect.Delete, is Effect.SaveSecret, is Effect.DeleteSecret, is Effect.Fetch -> Unit
+            is Effect.SignIn -> screen.ask(Ask.SignIn(effect.page))
             Effect.StartMic -> startMic()
             Effect.StopMic -> {
                 resumeMic = false
@@ -179,6 +185,11 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
 
     fun micAnswered(yes: Boolean) = if (yes) startMic() else tellMic(Mic.REFUSED)
 
+    /** The sign-in page came back to this address, or to none when the person closed it. */
+    fun cameBack(address: String) {
+        work.post { core.cameBack(address) }
+    }
+
     private fun tellMic(mic: Mic) {
         work.post { core.mic(mic) }
     }
@@ -216,6 +227,7 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
         work.post {
             core.close()
             records.close()
+            server.close()
             thread.quitSafely()
         }
     }

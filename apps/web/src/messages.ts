@@ -2,7 +2,8 @@ import type { DrawingName, LiveState, ScreenId } from './generated/contract.ts';
 
 /** What the window tells the worker that runs the core. */
 export type ToCore =
-  | { do: 'start'; app: string; minutesFromUtc: number; clock24: boolean; takeOver: boolean }
+  | { do: 'start'; app: string; minutesFromUtc: number; clock24: boolean; back: string; takeOver: boolean }
+  | { do: 'cameBack'; address: string }
   | { do: 'act'; action: string }
   | { do: 'place'; drawing: DrawingName; width: number; height: number }
   | { do: 'frame' }
@@ -12,7 +13,7 @@ export type ToCore =
 
 export type Picture = { drawing: DrawingName; strokes: Float32Array; words: string[] };
 
-/** What only the window can do for the core. Records are the worker's own business. */
+/** What only the window can do for the core. Records and questions to a server are the worker's own business. */
 export type Effect =
   | { do: 'startMic' }
   | { do: 'stopMic' }
@@ -23,7 +24,8 @@ export type Effect =
   | { do: 'close' }
   | { do: 'showTab'; screen: ScreenId }
   | { do: 'share'; files: { name: string; data: Uint8Array<ArrayBuffer> }[] }
-  | { do: 'stayAwake'; on: boolean };
+  | { do: 'stayAwake'; on: boolean }
+  | { do: 'signIn'; page: string };
 
 export type FromCore =
   | { do: 'tick'; state?: Partial<LiveState>; pictures: Picture[]; effects: Effect[] }

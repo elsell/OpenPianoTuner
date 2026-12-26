@@ -16,6 +16,7 @@ use crate::recording::Recording;
 use crate::self_check::SelfCheck;
 use crate::store::Store;
 use crate::sweep::Sweep;
+use crate::sync::Sync;
 use crate::test_piano::TestPiano;
 use crate::timing::Timing;
 use crate::tune::Tune;
@@ -33,6 +34,7 @@ pub struct Core {
     /// Milliseconds since 1970, from the last tick.
     pub(crate) now: f64,
     pub(crate) store: Store,
+    pub(crate) sync: Sync,
     pub(crate) curves: Curves,
     pub(crate) ear: Ear,
     pub(crate) tab: Screen,
@@ -73,6 +75,7 @@ pub struct Core {
 impl Core {
     pub fn new(device: Device) -> Core {
         Core {
+            sync: Sync::new(device.seed),
             device,
             now: 0.0,
             store: Store::default(),
@@ -111,7 +114,10 @@ impl Core {
     }
     /// Everything saved before, once, right after `new`.
     pub fn restore(&mut self, mut records: Vec<Record>) {
-        records.iter_mut().for_each(|r| self.recording.restore(r));
+        for r in &mut records {
+            self.recording.restore(r);
+            self.sync.restore(r);
+        }
         self.store.restore(records);
     }
     pub(crate) fn local(&self) -> Local {
@@ -501,8 +507,10 @@ impl Core {
                 self.store.save_settings();
             }
             Action::SettingsExport => self.export_piano(),
-            // there is no account to sign in to yet, and the buttons say so by being off
-            Action::SettingsSignIn | Action::SettingsSignOut | Action::SettingsSync => {}
+            Action::SettingsSetServer { value } => self.set_server(value),
+            Action::SettingsSignIn => self.sign_in(),
+            Action::SettingsSignOut => self.sign_out(),
+            Action::SettingsSync => self.sync_now(),
 
             Action::TestSetKey { value } => self.test.key = value.parse().map_or(self.test.key, |n: u8| n.clamp(1, 88)),
             Action::TestSetStrings { value } => self.test.strings = value.parse().map_or(self.test.strings, |n: usize| n.clamp(1, 3)),
@@ -550,7 +558,8 @@ impl Core {
         Tick { state: (!changes.is_empty()).then(|| Value::Object(changes).to_string()), pictures, effects: std::mem::take(&mut self.effects) }
     }
     fn begin(&mut self) {
-        self.store.begin(self.now);
+        self.store.begin(self.now, self.sync.mark());
+        self.sync_begin();
         self.targets_changed();
         self.sweep_resume();
         self.sum_times();
@@ -578,7 +587,10 @@ impl Core {
         self.store.settle_old();
         self.save_times(false);
         // slow work waits until nobody is playing
-        if self.now - self.last_strike > QUIET {
+        let quiet = self.now - self.last_strike > QUIET;
+        let ringing = self.tune.is_live(self.now) || self.tune.measured_for(self.now).is_some_and(|s| s < 5.0) || self.ear.playing().is_some();
+        self.sync_tick(quiet && !ringing);
+        if quiet {
             if !self.curves.live_is_current(&self.store) {
                 self.curves.live(&self.store);
                 self.stale = true;

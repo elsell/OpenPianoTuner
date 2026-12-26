@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Two of Anna's devices and one of Ben's, against the running backend. Start it with ./dev.sh up, then ./dev.sh check
 
-Device is also the smallest complete example of how the app keeps in step.
+This is the server's side of it: what it keeps, refuses and hides. The app's own side, with its real core, follows in
+core/crates/app/examples/sync.rs. Device is also the smallest example of how the app keeps in step.
 """
 import base64, datetime, hashlib, http.client, json, os, pathlib, re, secrets, sys, time
 from urllib.parse import parse_qs, urlencode, urlparse
@@ -123,7 +124,7 @@ class Device:
             rank = (change["deleted"], datetime.datetime.fromisoformat(change["changed_at"]), change["change_id"])
             if change["record"] not in newest or rank > newest[change["record"]][0]:
                 newest[change["record"]] = rank, change
-        return {name: json.loads(change["body"]) for name, (_, change) in sorted(newest.items()) if not change["deleted"]}
+        return {name: [json.loads(line) for line in change["body"].splitlines()] for name, (_, change) in sorted(newest.items()) if not change["deleted"]}
 
 
 def check(what, right, detail=""):

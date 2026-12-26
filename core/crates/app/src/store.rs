@@ -1,20 +1,24 @@
 //! What is kept: pianos with their visits, strikes, the sound of each, and the settings.
 //!
-//! Each thing is one record with an id of its own and the time it last changed, so that two devices can later be brought in
-//! step record by record. What a strike measured never changes once its last look is done: a strike can only be filed under
-//! another visit or deleted, and a deleted one leaves its key behind marked as deleted.
+//! Each thing is one record with an id of its own and the time it last changed, so that two devices can be brought in step record
+//! by record (sync.rs). What a strike measured never changes once its last look is done: a strike can only be filed under another
+//! visit or deleted. What is deleted leaves its key behind, marked as deleted.
 
 use crate::{Effect, Record};
 use opentuner_dsp::{Key, StrikeReading};
 use opentuner_tuning::{Partial, Plan, Reading, TopReading};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 /// Version of the record format. Records of a newer version are left alone.
 const VERSION: u32 = 1;
 /// Most strikes kept for one key in one visit, apart from those of a sweep.
 const MOST_PER_KEY: usize = 8;
+
+/// What a tuner's devices share: pianos, their visits, strikes, locked curves, and how long each key took. Everything else stays
+/// on this device: its settings, the sound of strikes, recordings for training, and the sign-in.
+const SHARED: [&str; 5] = ["piano", "visit", "strike", "lock", "times"];
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -32,13 +36,16 @@ pub struct Piano {
     pub kind: Kind,
     /// The lowest plain string, when the person knows it.
     pub plain_low: Option<u8>,
+    /// Its visits by the time they began, and the newest lock. Both are records of their own; old piano records still hold them.
+    #[serde(skip_serializing)]
     pub visits: Vec<Visit>,
+    #[serde(skip_serializing)]
     pub lock: Option<Lock>,
     /// The visit in which the person said that this is the right piano after all.
     pub known_in: String,
     /// Visits the person said belong here although their strings look like another piano's.
     pub known_visits: Vec<String>,
-    pub used: f64,
+    /// 0 for the piano a new device starts with, until something is done with it.
     pub changed: f64,
 }
 
@@ -46,6 +53,7 @@ pub struct Piano {
 #[serde(rename_all = "camelCase", default)]
 pub struct Visit {
     pub id: String,
+    pub piano: String,
     pub began: f64,
     /// A client's self-check rather than a tuning.
     pub check: bool,
@@ -54,9 +62,10 @@ pub struct Visit {
     /// When the before and the after pass were last started over: older strikes of a pass don't count for its progress.
     pub before_from: f64,
     pub after_from: f64,
+    pub changed: f64,
 }
 
-/// A locked tuning curve. Its numbers are a record of their own, written once.
+/// What a piano says of its locked tuning curve.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Lock {
@@ -71,6 +80,10 @@ pub struct Lock {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Kept {
+    pub piano: String,
+    pub at: f64,
+    /// How many keys had been measured.
+    pub keys: usize,
     /// Stiffness of each string.
     pub stiffness: Vec<u64>,
     /// Every method's targets, in the order of their list. One that couldn't be worked out is empty.
@@ -85,7 +98,7 @@ impl Kept {
             stiffness: plan.b.to_vec(),
             curves: plan.curves.iter().map(|c| c.map(Vec::from)).collect(),
             lowest_plain: lowest_plain.map(|k| k.number() as u8),
-            changed: 0.0,
+            ..Kept::default()
         }
     }
     /// The same numbers for the maths; None for a damaged record.
@@ -287,11 +300,63 @@ struct Envelope<'a, T> {
     #[serde(flatten)]
     thing: &'a T,
 }
+/// What every record has, and the two ways one names what it belongs to.
 #[derive(Deserialize)]
 struct Head {
     v: u32,
     #[serde(default)]
     deleted: bool,
+    #[serde(default)]
+    changed: f64,
+    #[serde(default)]
+    piano: String,
+    #[serde(default)]
+    visit: String,
+}
+/// What a deleted thing leaves behind.
+#[derive(Serialize)]
+struct Gone<'a> {
+    id: &'a str,
+    deleted: bool,
+    changed: f64,
+}
+fn write(thing: &impl Serialize) -> String {
+    serde_json::to_string(&Envelope { v: VERSION, thing }).expect("plain data")
+}
+/// Whether only a newer version of the app can read a record.
+pub fn is_newer(text: &str) -> bool {
+    serde_json::from_str::<Head>(text).is_ok_and(|h| h.v > VERSION)
+}
+pub fn gone(id: &str, changed: f64) -> String {
+    write(&Gone { id, deleted: true, changed })
+}
+
+/// Which of two versions of a record counts, on every device alike: a deletion always wins, then the newest edit. Should two edits
+/// share a millisecond, their text decides, so that all devices still agree.
+#[derive(Clone, Copy, Debug, Default, PartialEq, PartialOrd)]
+pub struct Version {
+    pub deleted: bool,
+    pub changed: f64,
+    text: u64,
+}
+impl Version {
+    fn of(text: &str) -> Option<Version> {
+        let head: Head = serde_json::from_str(text).ok()?;
+        let hash = text.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3));
+        Some(Version { deleted: head.deleted, changed: head.changed, text: hash })
+    }
+}
+
+/// How the store notes what still has to be sent.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Noting {
+    /// Nobody ever signed in here.
+    #[default]
+    Nothing,
+    /// All of it waits, after the first sign-in. Nothing is written down for each record.
+    Everything,
+    /// Each record that waits has a note of its own, so that a restart forgets none.
+    Each,
 }
 
 fn read<T: DeserializeOwned>(text: &str) -> Option<T> {
@@ -331,6 +396,15 @@ pub struct Store {
     clips: HashMap<String, Vec<u8>>,
     times: HashMap<String, TimeLog>,
     locks: HashMap<String, Kept>,
+    /// Pianos that have no visit yet and visits whose piano isn't here yet: the rest may still arrive from another device.
+    bare: Vec<Piano>,
+    loose: Vec<Visit>,
+    /// The version of every shared record.
+    versions: HashMap<String, Version>,
+    /// Keys of the shared records that wait to be sent, and when the last one was changed.
+    pub unsent: BTreeSet<String>,
+    pub noting: Noting,
+    pub edited: f64,
     /// Goes up with every change to pianos or strikes, for whatever is worked out from them.
     pub revision: u64,
     outbox: Vec<Effect>,
@@ -343,48 +417,135 @@ impl Store {
     /// Takes in everything saved before.
     pub fn restore(&mut self, records: Vec<Record>) {
         for r in records {
-            let (kind, id) = r.key.split_once('/').unwrap_or((&r.key, ""));
-            match kind {
-                "settings" => self.settings = read(&r.text).unwrap_or_default(),
-                "piano" => self.pianos.extend(read::<Piano>(&r.text)),
-                "strike" => self.strikes.extend(read::<Strike>(&r.text).map(|s| Strike { settled: true, ..s })),
-                "times" => drop(read(&r.text).map(|t| self.times.insert(id.to_owned(), t))),
-                "lock" => drop(read(&r.text).map(|k| self.locks.insert(id.to_owned(), k))),
-                "clip" if !r.blob.is_empty() => {
+            match r.key.split_once('/').unwrap_or((&r.key, "")) {
+                ("settings", _) => self.settings = read(&r.text).unwrap_or_default(),
+                ("unsent", key) => drop(self.unsent.insert(key.to_owned())),
+                ("clip", id) if !r.blob.is_empty() => {
                     self.bytes += r.blob.len();
                     self.clips.insert(id.to_owned(), r.blob);
                 }
-                _ => {}
+                _ => self.take_in(&r.key, &r.text),
             }
         }
-        self.pianos.retain(|p| !p.visits.is_empty());
-        // a lock whose numbers are lost or damaged holds nothing, so the app says that it isn't locked
-        for p in &mut self.pianos {
-            p.lock = p.lock.take().filter(|l| self.locks.get(&l.id).is_some_and(|k| k.plan().is_some()));
+        self.gather();
+    }
+    /// Takes in a shared record in place of the one with the same key. `gather` has to follow.
+    fn take_in(&mut self, key: &str, text: &str) {
+        let Some((kind, id)) = key.split_once('/').filter(|k| SHARED.contains(&k.0)) else { return };
+        let Some(version) = Version::of(text) else { return };
+        let known = self.versions.insert(key.to_owned(), version).is_some();
+        match kind {
+            "piano" => {
+                self.bare.retain(|p| p.id != id);
+                self.bare.extend(read::<Piano>(text));
+            }
+            "visit" => {
+                self.loose.retain(|v| v.id != id);
+                self.loose.extend(read::<Visit>(text));
+            }
+            "strike" => {
+                if known {
+                    self.strikes.retain(|s| s.id != id);
+                }
+                self.strikes.extend(read::<Strike>(text).map(|s| Strike { settled: true, ..s }));
+            }
+            "lock" => {
+                self.locks.remove(id);
+                self.locks.extend(read(text).map(|k| (id.to_owned(), k)));
+            }
+            _ => {
+                self.times.remove(id);
+                self.times.extend(read(text).map(|t| (id.to_owned(), t)));
+            }
         }
+    }
+    /// Takes every piano apart again, for `take_in`.
+    fn scatter(&mut self) {
+        self.bare.append(&mut self.pianos);
+        self.loose.extend(self.bare.iter_mut().flat_map(|p| std::mem::take(&mut p.visits)));
+    }
+    /// Gives every piano its visits and its lock.
+    fn gather(&mut self) {
+        for p in &mut self.bare {
+            // as they were saved before visits and locks had records of their own
+            self.loose.extend(p.visits.drain(..).map(|v| Visit { piano: p.id.clone(), changed: v.changed.max(p.changed), ..v }));
+            if let Some((l, kept)) = p.lock.take().and_then(|l| Some((self.locks.get_mut(&l.id)?, l))).filter(|(k, _)| k.piano.is_empty()) {
+                (l.piano, l.at, l.keys) = (p.id.clone(), kept.at, kept.keys);
+            }
+        }
+        self.loose.sort_by(|a, b| a.id.cmp(&b.id).then(b.changed.total_cmp(&a.changed)));
+        self.loose.dedup_by(|a, b| a.id == b.id);
+        self.loose.sort_by(|a, b| a.began.total_cmp(&b.began));
+        for v in std::mem::take(&mut self.loose) {
+            match self.bare.iter_mut().find(|p| p.id == v.piano) {
+                Some(p) => p.visits.push(v),
+                None => self.loose.push(v),
+            }
+        }
+        for p in &mut self.bare {
+            // a lock whose numbers are damaged holds nothing, so the app says that it isn't locked
+            let locks = self.locks.iter().filter(|(_, k)| k.piano == p.id && k.plan().is_some());
+            p.lock = locks.max_by(|a, b| a.1.at.total_cmp(&b.1.at).then(a.0.cmp(b.0))).map(|(id, k)| Lock { id: id.clone(), at: k.at, keys: k.keys });
+        }
+        let (whole, bare) = std::mem::take(&mut self.bare).into_iter().partition(|p| !p.visits.is_empty());
+        (self.pianos, self.bare) = (whole, bare);
         self.strikes.sort_by(|a, b| a.at.total_cmp(&b.at));
         self.revision += 1;
     }
-    /// Sets the clock, and makes the first piano when there is none.
-    pub fn begin(&mut self, now: f64) {
-        self.now = now;
+    /// Sets the clock, and makes the first piano when there is none. `mark` tells this device's ids from those of others.
+    pub fn begin(&mut self, now: f64, mark: u64) {
+        self.set_now(now);
         if self.settings.device.is_empty() {
-            use std::hash::{BuildHasher, RandomState};
-            self.settings.device = base36(RandomState::new().hash_one(now.to_bits()) % 1_679_616);
+            self.settings.device = base36(mark % 1_679_616);
             self.save_settings();
         }
+        self.renew();
         if self.pianos.is_empty() {
-            let id = self.add_piano("Practice piano", None);
+            // saved as it is, with no time of a change
+            let id = self.make_piano("Practice piano", None);
+            let p = self.pianos[0].clone();
+            self.put(format!("piano/{id}"), &p, Vec::new());
+            self.put(format!("visit/{}", p.visits[0].id), &p.visits[0], Vec::new());
             self.settings.piano = id;
             self.save_settings();
         }
-        if self.piano_by_id(&self.settings.piano).is_none() {
-            let newest = self.pianos.iter().max_by(|a, b| a.used.total_cmp(&b.used));
-            self.settings.piano = newest.map_or(String::new(), |p| p.id.clone());
+        self.find_open();
+    }
+    /// Writes visits and locks that were saved inside their piano as records of their own.
+    fn renew(&mut self) {
+        for p in self.pianos.clone() {
+            let old: Vec<&Visit> = p.visits.iter().filter(|v| !self.versions.contains_key(&format!("visit/{}", v.id))).collect();
+            if old.is_empty() {
+                continue;
+            }
+            if let Some((id, kept)) = p.lock.as_ref().and_then(|l| Some((&l.id, self.locks.get(&l.id)?.clone()))) {
+                self.put(format!("lock/{id}"), &kept, Vec::new());
+            }
+            for v in old {
+                self.put(format!("visit/{}", v.id), v, Vec::new());
+            }
+            self.put(format!("piano/{}", p.id), &p, Vec::new());
         }
     }
+    /// Opens the piano used last when the open one isn't there.
+    fn find_open(&mut self) {
+        if self.piano_by_id(&self.settings.piano).is_none() {
+            let newest = self.pianos.iter().zip(self.used()).max_by(|a, b| a.1.0.total_cmp(&b.1.0));
+            self.settings.piano = newest.map_or(String::new(), |(p, _)| p.id.clone());
+        }
+    }
+    /// For every piano, when it was last struck or its last visit began, and how many strikes it has.
+    pub fn used(&self) -> Vec<(f64, usize)> {
+        let mut struck: HashMap<&str, (f64, usize)> = HashMap::new();
+        for s in &self.strikes {
+            let (last, count) = struck.entry(&s.visit).or_default();
+            (*last, *count) = (last.max(s.at), *count + 1);
+        }
+        let of = |v: &Visit| struck.get(v.id.as_str()).map_or((v.began, 0), |s| (s.0.max(v.began), s.1));
+        self.pianos.iter().map(|p| p.visits.iter().map(of).fold((0f64, 0), |a, b| (a.0.max(b.0), a.1 + b.1))).collect()
+    }
     pub fn set_now(&mut self, now: f64) {
-        self.now = now;
+        self.now = now.round();
     }
     pub fn new_id(&mut self) -> String {
         self.made += 1;
@@ -395,23 +556,57 @@ impl Store {
     }
 
     fn put(&mut self, key: String, thing: &impl Serialize, blob: Vec<u8>) {
-        let text = serde_json::to_string(&Envelope { v: VERSION, thing }).expect("plain data");
+        let text = write(thing);
+        if key.split_once('/').is_some_and(|k| SHARED.contains(&k.0)) {
+            let version = Version::of(&text).expect("just written");
+            self.versions.insert(key.clone(), version);
+            if version.changed > 0.0 {
+                self.wait_to_send(&key);
+            }
+        }
         self.outbox.push(Effect::Save(Record { key, text, blob }));
+    }
+    /// Leaves a mark that a thing is deleted.
+    fn bury(&mut self, key: String) {
+        let changed = self.stamp(&key);
+        let id = key.split_once('/').map_or(String::new(), |k| k.1.to_owned());
+        self.put(key, &Gone { id: &id, deleted: true, changed }, Vec::new());
+    }
+    /// The time of an edit made now. It is always later than the version it replaces, even when that came from a device whose clock
+    /// is ahead.
+    fn stamp(&self, key: &str) -> f64 {
+        self.versions.get(key).map_or(self.now, |v| self.now.max(v.changed + 1.0))
     }
     pub fn save_settings(&mut self) {
         self.settings.changed = self.now;
         let settings = self.settings.clone();
         self.put("settings".into(), &settings, Vec::new());
     }
-    /// Changes a piano and saves it.
+    /// Changes a piano, and saves what of it and its visits is different then.
     pub fn change_piano(&mut self, id: &str, change: impl FnOnce(&mut Piano)) {
-        let now = self.now;
-        let Some(p) = self.pianos.iter_mut().find(|p| p.id == id) else { return };
-        change(p);
-        p.changed = now;
-        let p = p.clone();
+        let Some(at) = self.pianos.iter().position(|p| p.id == id) else { return };
+        let old = self.pianos[at].clone();
+        change(&mut self.pianos[at]);
         self.revision += 1;
-        self.put(format!("piano/{id}"), &p, Vec::new());
+        let mut p = self.pianos[at].clone();
+        let itself = |p: &Piano| Piano { visits: Vec::new(), lock: None, ..p.clone() };
+        if old.changed == 0.0 || itself(&p) != itself(&old) {
+            p.changed = self.stamp(&format!("piano/{id}"));
+            self.put(format!("piano/{id}"), &p, Vec::new());
+        }
+        for v in &mut p.visits {
+            id.clone_into(&mut v.piano);
+            if v.changed == 0.0 || !old.visits.contains(v) {
+                v.changed = self.stamp(&format!("visit/{}", v.id));
+                self.put(format!("visit/{}", v.id), v, Vec::new());
+            }
+        }
+        self.pianos[at] = p;
+        for v in old.visits {
+            if !self.pianos.iter().any(|p| p.visits.iter().any(|w| w.id == v.id)) {
+                self.bury(format!("visit/{}", v.id));
+            }
+        }
     }
     pub fn change_this_piano(&mut self, change: impl FnOnce(&mut Piano)) {
         let id = self.piano().id.clone();
@@ -420,11 +615,111 @@ impl Store {
     pub fn new_visit(&mut self, check: bool) -> Visit {
         Visit { id: self.new_id(), began: self.now, check, targets_from: self.now, ..Visit::default() }
     }
-    pub fn add_piano(&mut self, name: &str, plain_low: Option<u8>) -> String {
+    fn make_piano(&mut self, name: &str, plain_low: Option<u8>) -> String {
         let (id, visit) = (self.new_id(), self.new_visit(false));
-        self.pianos.push(Piano { id: id.clone(), name: name.to_owned(), plain_low, visits: vec![visit], used: self.now, ..Piano::default() });
+        self.pianos.push(Piano { id: id.clone(), name: name.to_owned(), plain_low, visits: vec![Visit { piano: id.clone(), ..visit }], ..Piano::default() });
+        id
+    }
+    pub fn add_piano(&mut self, name: &str, plain_low: Option<u8>) -> String {
+        let id = self.make_piano(name, plain_low);
         self.change_piano(&id, |_| {});
         id
+    }
+
+    // ---- what other devices get, and what comes from them ----
+
+    fn wait_to_send(&mut self, key: &str) {
+        self.edited = self.now;
+        if self.noting != Noting::Nothing && self.unsent.insert(key.to_owned()) && self.noting == Noting::Each {
+            self.outbox.push(Effect::Save(Record { key: format!("unsent/{key}"), ..Record::default() }));
+        }
+    }
+    /// The server has the version that is here now.
+    pub fn is_sent(&mut self, key: &str) {
+        if self.unsent.remove(key) && self.noting == Noting::Each {
+            self.outbox.push(Effect::Delete { key: format!("unsent/{key}") });
+        }
+    }
+    /// All that is here waits to be sent, but for a piano nobody has touched.
+    pub fn send_everything(&mut self) {
+        for key in std::mem::take(&mut self.unsent) {
+            self.outbox.push(Effect::Delete { key: format!("unsent/{key}") });
+        }
+        self.noting = Noting::Everything;
+        self.unsent = self.versions.iter().filter(|(_, v)| v.changed > 0.0).map(|(k, _)| k.clone()).collect();
+    }
+    /// From now on, each record that waits has its own note.
+    pub fn note_each(&mut self) {
+        self.noting = Noting::Each;
+        self.outbox.extend(self.unsent.iter().map(|key| Effect::Save(Record { key: format!("unsent/{key}"), ..Record::default() })));
+    }
+    pub fn version(&self, key: &str) -> Option<Version> {
+        self.versions.get(key).copied()
+    }
+    /// A shared record as it is now. None for one that only a newer app can read.
+    pub fn text(&self, key: &str) -> Option<String> {
+        let (kind, id) = key.split_once('/')?;
+        let version = self.version(key)?;
+        if version.deleted {
+            return Some(gone(id, version.changed));
+        }
+        match kind {
+            "piano" => self.pianos.iter().chain(&self.bare).find(|p| p.id == id).map(write),
+            "visit" => self.pianos.iter().flat_map(|p| &p.visits).chain(&self.loose).find(|v| v.id == id).map(write),
+            "strike" => self.strike(id).map(write),
+            "lock" => self.locks.get(id).map(write),
+            _ => self.times.get(id).map(write),
+        }
+    }
+    /// Whether a record belongs to the piano that is open.
+    pub fn is_open(&self, key: &str, text: &str) -> bool {
+        let Ok(head) = serde_json::from_str::<Head>(text) else { return false };
+        let id = key.split_once('/').map_or("", |k| k.1);
+        let p = self.piano();
+        let visit = |id: &str| p.visits.iter().any(|v| v.id == id);
+        p.id == id || p.id == head.piano || visit(id) || visit(&head.visit) || p.lock.as_ref().is_some_and(|l| l.id == id) || self.versions.contains_key(key) && self.strike(id).is_some_and(|s| visit(&s.visit))
+    }
+    /// Takes in records from another device, each where it counts more than the version here.
+    pub fn arrive(&mut self, records: Vec<(String, String)>) {
+        self.scatter();
+        for (key, text) in records {
+            let Some(new) = Version::of(&text).filter(|_| key.split_once('/').is_some_and(|k| SHARED.contains(&k.0))) else { continue };
+            match self.version(&key) {
+                Some(here) if here >= new => {}
+                _ => {
+                    self.take_in(&key, &text);
+                    if let Some(id) = key.strip_prefix("strike/").filter(|_| new.deleted) {
+                        self.forget_clip(id);
+                    }
+                    self.outbox.push(Effect::Save(Record { key, text, blob: Vec::new() }));
+                }
+            }
+        }
+        self.gather();
+        // the untouched piano this device started with gives way to the tuner's own
+        let open = self.pianos.iter().position(|p| p.id == self.settings.piano && p.changed == 0.0 && self.strikes_of(p).next().is_none());
+        if let Some(at) = open.filter(|_| self.pianos.len() > 1) {
+            let p = self.pianos.remove(at);
+            let keys = p.visits.iter().map(|v| format!("visit/{}", v.id)).chain([format!("piano/{}", p.id)]);
+            for key in keys {
+                self.versions.remove(&key);
+                self.outbox.push(Effect::Delete { key });
+            }
+        }
+        let open = self.settings.piano.clone();
+        if self.pianos.is_empty() {
+            self.make_piano("Practice piano", None);
+        }
+        self.find_open();
+        if self.settings.piano != open {
+            self.save_settings();
+        }
+    }
+    fn forget_clip(&mut self, id: &str) {
+        if let Some(clip) = self.clips.remove(id) {
+            self.bytes -= clip.len();
+            self.outbox.push(Effect::Delete { key: format!("clip/{id}") });
+        }
     }
 
     pub fn piano_by_id(&self, id: &str) -> Option<&Piano> {
@@ -496,7 +791,7 @@ impl Store {
     }
     /// Writes a strike down for good, and lets go of the least useful one when its key has too many.
     pub fn settle(&mut self, id: &str) {
-        let now = self.now;
+        let now = self.stamp(&format!("strike/{id}"));
         let Some(s) = self.strikes.iter_mut().rfind(|s| s.id == id) else { return };
         s.settled = true;
         s.changed = now;
@@ -510,8 +805,8 @@ impl Store {
             }
             self.put(format!("clip/{id}"), &Sound { rate: s.clip.as_ref().map_or(0.0, |c| c.rate), changed: now }, clip);
         }
-        let piano = self.settings.piano.clone();
-        self.change_piano(&piano, |p| p.used = now);
+        // the piano a device starts with is the tuner's own from its first strike
+        self.change_this_piano(|_| {});
         self.thin_out(s.key, &s.visit);
     }
     /// Strikes whose last look never came are kept as they are.
@@ -536,23 +831,19 @@ impl Store {
     }
     pub fn delete_strike(&mut self, id: &str) {
         let Some(at) = self.strikes.iter().rposition(|s| s.id == id) else { return };
-        let gone = self.strikes.remove(at);
-        self.bytes -= self.clips.remove(id).map_or(0, |c| c.len());
+        let strike = self.strikes.remove(at);
         self.revision += 1;
-        if gone.settled {
-            #[derive(Serialize)]
-            struct Gone {
-                deleted: bool,
-                changed: f64,
-            }
-            self.put(format!("strike/{id}"), &Gone { deleted: true, changed: self.now }, Vec::new());
-            self.outbox.push(Effect::Delete { key: format!("clip/{id}") });
+        if strike.settled {
+            self.forget_clip(id);
+            self.bury(format!("strike/{id}"));
+        } else {
+            self.bytes -= self.clips.remove(id).map_or(0, |c| c.len());
         }
     }
     /// Files strikes under another visit.
     pub fn refile(&mut self, ids: &[String], visit: &str) {
         for id in ids {
-            let now = self.now;
+            let now = self.stamp(&format!("strike/{id}"));
             let Some(s) = self.strikes.iter_mut().find(|s| s.id == *id) else { continue };
             s.visit = visit.to_owned();
             s.changed = now;
@@ -576,7 +867,7 @@ impl Store {
     /// Locks the open piano's curve on these numbers.
     pub fn lock(&mut self, kept: Kept, keys: usize) {
         let id = self.new_id();
-        let kept = Kept { changed: self.now, ..kept };
+        let kept = Kept { piano: self.piano().id.clone(), at: self.now, keys, changed: self.now, ..kept };
         self.put(format!("lock/{id}"), &kept, Vec::new());
         self.locks.insert(id.clone(), kept);
         let at = self.now;
@@ -584,10 +875,16 @@ impl Store {
     }
     /// Lets the targets follow the strikes made so far.
     pub fn unlock(&mut self) {
-        let (now, visit) = (self.now, self.visit().id.clone());
-        let Some(lock) = self.piano().lock.clone() else { return };
-        self.locks.remove(&lock.id);
-        self.outbox.push(Effect::Delete { key: format!("lock/{}", lock.id) });
+        let (now, visit, piano) = (self.now, self.visit().id.clone(), self.piano().id.clone());
+        // two devices can each have locked it
+        let locks: Vec<String> = self.locks.iter().filter(|(_, k)| k.piano == piano).map(|(id, _)| id.clone()).collect();
+        if locks.is_empty() {
+            return;
+        }
+        for id in locks {
+            self.locks.remove(&id);
+            self.bury(format!("lock/{id}"));
+        }
         self.change_this_piano(|p| {
             p.lock = None;
             for v in p.visits.iter_mut().filter(|v| v.id == visit) {
@@ -602,11 +899,20 @@ impl Store {
         self.times.entry(visit.to_owned()).or_default()
     }
     pub fn save_time_log(&mut self, visit: &str) {
-        let now = self.now;
+        let now = self.stamp(&format!("times/{visit}"));
         let Some(log) = self.times.get_mut(visit) else { return };
         log.changed = now;
         let log = log.clone();
         self.put(format!("times/{visit}"), &log, Vec::new());
+    }
+    /// Keeps something only this device may know, or lets go of it.
+    pub fn keep_secret(&mut self, key: &str, text: Option<String>) {
+        let key = key.to_owned();
+        self.outbox.push(text.map_or(Effect::DeleteSecret { key: key.clone() }, |text| Effect::SaveSecret { key, text }));
+    }
+    /// Lets go of a record of another part of the app.
+    pub fn delete_record(&mut self, key: String) {
+        self.outbox.push(Effect::Delete { key });
     }
     /// Keeps a record of another part of the app, like a recording session.
     pub fn save_record(&mut self, key: String, thing: &impl Serialize, blob: Vec<u8>) {

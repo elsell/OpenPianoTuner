@@ -26,7 +26,7 @@ enum Log {
     func start(hearing sound: Sound, _ take: @escaping (Tick) -> Void) {
         self.sound = sound
         self.take = take
-        queue.async { [core, records] in core.restore(records: records.all()) }
+        queue.async { [core, records] in core.restore(records: records.all() + Secrets.all()) }
         let link = CADisplayLink(target: FrameTarget { [weak self] in self?.frame() }, selector: #selector(FrameTarget.step))
         link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
         link.add(to: .main, forMode: .common)
@@ -37,6 +37,16 @@ enum Log {
     }
     func place(_ drawing: DrawingName, _ size: CGSize) {
         queue.async { [core] in core.place(drawing: drawing.rawValue, width: Float(size.width), height: Float(size.height)) }
+    }
+    /// Asks a server for the core, and always answers it.
+    func fetch(_ request: Request) {
+        Task { [queue, core] in
+            let (status, body) = await Server.answer(to: request)
+            queue.async { core.answered(id: request.id, status: status, body: body) }
+        }
+    }
+    func cameBack(_ address: String) {
+        queue.async { [core] in core.cameBack(address: address) }
     }
     nonisolated func pass(_ news: Sound.News) {
         queue.async { [core] in
@@ -50,7 +60,7 @@ enum Log {
     private func frame() {
         guard !busy else { return }
         busy = true
-        queue.async { [core, sound] in
+        queue.async { [weak self, core, sound] in
             if let heard = sound?.heard() { core.hear(samples: Data(floats: heard.samples), rate: heard.rate) }
             let tick = core.tick(now: Date.now.timeIntervalSince1970 * 1000)
             Task { @MainActor [weak self] in

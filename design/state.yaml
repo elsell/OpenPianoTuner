@@ -235,10 +235,12 @@ state:
     curve: text = "31 keys measured. The bass break is at E3."
     version: text = "OpenTuner 0.1.0"
     screens: text = "Screens 1, built in"
+    server: text = ""
     accountTitle: text = "Not signed in"
-    accountText: text = "Everything works without an account. Sign in to keep your pianos in step on your other devices."
+    accountText: text = "Everything works without an account. To keep your pianos in step on your other devices, type the address of an OpenTuner server and sign in there."
     signedIn: bool = false
     signedOut: bool = true
+    canSignIn: bool = false
     canSync: bool = false
 
   test:

@@ -23,11 +23,24 @@ Anything decided twice will one day be decided differently. So each decision has
 
 1. The app hands sound to `core.hear` and touches to `core.act`, on a background thread.
 2. About 60 times a second it calls `core.tick`. Back come the values that changed, the pictures that are showing, and things only
-   the app can do: save a record, start the microphone, play a sound, open a sheet.
+   the app can do: save a record, start the microphone, play a sound, open a sheet, ask a server.
 3. The app puts changed values in its live state. Only the controls that read them are drawn again. Pictures are lists of simple
    strokes (`core/crates/app/src/ink.rs`), drawn on the platform's own canvas.
 
 The core has no clock, files, network or threads. The app stores records by key and gives them all back at the next start.
+
+## Accounts and sync
+
+The app is whole without an account. Signing in keeps a tuner's own devices in step, and all of that is in the core too:
+`core/crates/app/src/sync.rs` decides what to ask the server next, `sign_in.rs` signs in, and `store.rs` says what is shared and which
+of two versions counts. An app adds four small services:
+
+- **Fetch**: ask a server this and hand back the status and body with `answered`, or no status when nothing came back.
+- **SignIn**: show this page in the device's own browser and hand back the address it returns to with `came_back`.
+- **SaveSecret** and **DeleteSecret**: keep a text where the device keeps passwords, and give it back at the start with the records.
+
+Settings has the server's address, since anyone can run one ([backend/README.md](../backend/README.md)). An address for everyone would
+go into `SERVER` in `sync.rs`.
 
 ## The maths
 

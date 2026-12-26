@@ -4,8 +4,12 @@
 //   - It gives the app a token Stego accepts. Dex leaves the optional typ out of a token's header, and Stego refuses
 //     such a token. See STEGO.md.
 //
-// The app signs in at Dex, sends Dex's access token to POST /token here, and uses the token it gets back for
-// everything else. Dex itself checks its token: a person is only who Dex's userinfo says they are.
+// It also keeps a device signed in. Dex can't: it holds one refresh token for each person and app, so signing in on a tablet
+// signs the phone out.
+//
+// The app signs in at Dex and sends Dex's access token to POST /token here. It gets a token for the service, good for minutes,
+// and a pass, good for months, which it sends to POST /token from then on. Dex itself checks its token: a person is only who
+// Dex's userinfo says they are. A pass can't be taken back alone; a new ACCOUNTS_KEY_FILE ends all of them.
 package main
 
 import (
@@ -33,7 +37,9 @@ import (
 
 const (
 	lifetime = 15 * time.Minute
-	operator = "accounts" // the name under which this program opens spaces, granted once in SpiceDB
+	passLife = 180 * 24 * time.Hour
+	renewal  = 7 * 24 * time.Hour // a pass older than this is exchanged for a new one
+	operator = "accounts"         // the name under which this program opens spaces, granted once in SpiceDB
 )
 
 type accounts struct {
@@ -67,13 +73,17 @@ func main() {
 	mux.HandleFunc("POST /token", a.token)
 	mux.HandleFunc("OPTIONS /token", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	mux.HandleFunc("GET /healthz", func(http.ResponseWriter, *http.Request) {})
+	a.front(mux)
 	server := &http.Server{Addr: os.Getenv("ACCOUNTS_ADDRESS"), Handler: a.crossOrigin(mux), ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout: 10 * time.Second, WriteTimeout: 30 * time.Second, MaxHeaderBytes: 32 << 10}
 	log.Fatal(server.ListenAndServe())
 }
 
 func (a *accounts) token(w http.ResponseWriter, r *http.Request) {
-	subject, status := a.person(r)
+	subject, issued, status := a.holder(r)
+	if status != http.StatusOK && issued.IsZero() {
+		subject, status = a.person(r)
+	}
 	if status != http.StatusOK {
 		http.Error(w, http.StatusText(status), status)
 		return
@@ -85,14 +95,47 @@ func (a *accounts) token(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "try again later", http.StatusServiceUnavailable)
 		return
 	}
-	token, err := a.sign(subject, space)
+	token, err := a.sign(a.audience, lifetime, map[string]any{"sub": subject, "tenant": space})
 	if err != nil {
 		http.Error(w, "try again later", http.StatusInternalServerError)
 		return
 	}
+	answer := map[string]any{"access_token": token, "token_type": "Bearer", "expires_in": int(lifetime.Seconds())}
+	if time.Since(issued) > renewal {
+		if answer["refresh_token"], err = a.sign(a.passes(), passLife, map[string]any{"sub": subject}); err != nil {
+			http.Error(w, "try again later", http.StatusInternalServerError)
+			return
+		}
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
-	_ = json.NewEncoder(w).Encode(map[string]any{"access_token": token, "token_type": "Bearer", "expires_in": int(lifetime.Seconds())})
+	_ = json.NewEncoder(w).Encode(answer)
+}
+
+// passes is the audience of a pass. The service takes only its own, so a pass is no use there, and a token for it is none here.
+func (a *accounts) passes() string { return a.issuer + "/token" }
+
+// holder says whose pass the request carries and when it was given out. The time is zero for anything but a pass of ours.
+func (a *accounts) holder(r *http.Request) (string, time.Time, int) {
+	pass := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+	at := strings.LastIndex(pass, ".")
+	head, body, _ := strings.Cut(pass[:max(at, 0)], ".")
+	signature, err := base64.RawURLEncoding.DecodeString(pass[at+1:])
+	sum := sha256.Sum256([]byte(head + "." + body))
+	if err != nil || rsa.VerifyPKCS1v15(&a.key.PublicKey, crypto.SHA256, sum[:], signature) != nil {
+		return "", time.Time{}, http.StatusUnauthorized
+	}
+	var claims struct {
+		Audience string `json:"aud"`
+		Subject  string `json:"sub"`
+		Issued   int64  `json:"iat"`
+		Expires  int64  `json:"exp"`
+	}
+	text, err := base64.RawURLEncoding.DecodeString(body)
+	if err != nil || json.Unmarshal(text, &claims) != nil || claims.Audience != a.passes() || time.Now().Unix() > claims.Expires {
+		return "", time.Unix(claims.Issued, 0), http.StatusUnauthorized
+	}
+	return claims.Subject, time.Unix(claims.Issued, 0), http.StatusOK
 }
 
 // person asks Dex who the bearer is.
@@ -128,7 +171,7 @@ func (a *accounts) open(r *http.Request, space, admin string) error {
 	if _, known := a.opened.Load(space); known {
 		return nil
 	}
-	token, err := a.sign(operator, operator)
+	token, err := a.sign(a.audience, lifetime, map[string]any{"sub": operator, "tenant": operator})
 	if err != nil {
 		return err
 	}
@@ -155,12 +198,12 @@ func (a *accounts) open(r *http.Request, space, admin string) error {
 	return nil
 }
 
-func (a *accounts) sign(subject, space string) (string, error) {
+func (a *accounts) sign(audience string, life time.Duration, claims map[string]any) (string, error) {
 	now := time.Now()
+	claims["iss"], claims["aud"], claims["iat"], claims["exp"] = a.issuer, audience, now.Unix(), now.Add(life).Unix()
 	header, _ := json.Marshal(map[string]string{"alg": "RS256", "typ": "at+jwt", "kid": a.keyID})
-	claims, _ := json.Marshal(map[string]any{"iss": a.issuer, "aud": a.audience, "sub": subject, "tenant": space,
-		"iat": now.Unix(), "exp": now.Add(lifetime).Unix()})
-	text := encode(header) + "." + encode(claims)
+	body, _ := json.Marshal(claims)
+	text := encode(header) + "." + encode(body)
 	sum := sha256.Sum256([]byte(text))
 	signature, err := rsa.SignPKCS1v15(rand.Reader, a.key, crypto.SHA256, sum[:])
 	return text + "." + encode(signature), err

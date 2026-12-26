@@ -1,6 +1,6 @@
 //! The core as the web app's worker sees it. Nothing is decided here; it only passes things through.
 
-use js_sys::{Array, Float32Array, Object, Reflect, Uint8Array};
+use js_sys::{Array, Float32Array, Function, Object, Reflect, Uint8Array};
 use opentuner_app as app;
 use wasm_bindgen::prelude::*;
 
@@ -15,14 +15,25 @@ fn get(o: &JsValue, k: &str) -> JsValue {
     Reflect::get(o, &JsValue::from_str(k)).unwrap_or(JsValue::UNDEFINED)
 }
 
+/// 32 bytes from the browser's own source of chance.
+fn seed() -> [u8; 32] {
+    let bytes = Uint8Array::new_with_length(32);
+    let crypto = get(&js_sys::global(), "crypto");
+    let filled = get(&crypto, "getRandomValues").dyn_into::<Function>().and_then(|f| f.call1(&crypto, &bytes));
+    filled.expect("every browser has a source of chance");
+    let mut seed = [0; 32];
+    bytes.copy_to(&mut seed);
+    seed
+}
+
 #[wasm_bindgen]
 pub struct Core(app::Core);
 
 #[wasm_bindgen]
 impl Core {
     #[wasm_bindgen(constructor)]
-    pub fn new(name: String, minutes_from_utc: i32, clock_24_hours: bool) -> Core {
-        Core(app::Core::new(app::Device { app: name, minutes_from_utc, clock_24_hours }))
+    pub fn new(name: String, minutes_from_utc: i32, clock_24_hours: bool, back: String) -> Core {
+        Core(app::Core::new(app::Device { app: name, minutes_from_utc, clock_24_hours, back, seed: seed() }))
     }
     /// An array of `{ key, text, blob }`.
     pub fn restore(&mut self, records: Array) {
@@ -51,6 +62,14 @@ impl Core {
     #[wasm_bindgen(js_name = soundEnded)]
     pub fn sound_ended(&mut self) {
         self.0.sound_ended();
+    }
+    /// Without a status when no answer came.
+    pub fn answered(&mut self, id: f64, status: Option<u16>, body: &[u8]) {
+        self.0.answered(id as u64, status, body);
+    }
+    #[wasm_bindgen(js_name = cameBack)]
+    pub fn came_back(&mut self, address: &str) {
+        self.0.came_back(address);
     }
     pub fn act(&mut self, action: &str) {
         self.0.act(action);
@@ -83,6 +102,14 @@ fn effect(e: app::Effect) -> JsValue {
     match e {
         app::Effect::Save(r) => object(&[("do", "save".into()), ("key", r.key.into()), ("text", r.text.into()), ("blob", Uint8Array::from(r.blob.as_slice()).into())]),
         app::Effect::Delete { key } => object(&[("do", "delete".into()), ("key", key.into())]),
+        // this browser's own database is the safest place a web page has, and the records are there too
+        app::Effect::SaveSecret { key, text } => object(&[("do", "save".into()), ("key", key.into()), ("text", text.into()), ("blob", Uint8Array::new_with_length(0).into())]),
+        app::Effect::DeleteSecret { key } => object(&[("do", "delete".into()), ("key", key.into())]),
+        app::Effect::Fetch(r) => {
+            let headers: Vec<(&str, JsValue)> = r.headers.iter().map(|(k, v)| (k.as_str(), v.into())).collect();
+            object(&[("do", "fetch".into()), ("id", (r.id as f64).into()), ("method", r.method.into()), ("url", r.url.into()), ("headers", object(&headers)), ("body", Uint8Array::from(r.body.as_slice()).into())])
+        }
+        app::Effect::SignIn { page, .. } => object(&[("do", "signIn".into()), ("page", page.into())]),
         app::Effect::StartMic => object(&[("do", "startMic".into())]),
         app::Effect::StopMic => object(&[("do", "stopMic".into())]),
         app::Effect::Play { samples, rate } => object(&[("do", "play".into()), ("samples", Float32Array::from(samples.as_slice()).into()), ("rate", rate.into())]),

@@ -11,6 +11,7 @@ crate-type = ["staticlib", "cdylib", "lib"]
 
 [dependencies]
 opentuner-app = { path = "../app" }
+getrandom = "0.4" # the device's own source of chance
 uniffi = { version = "0.31", features = ["cli"] }
 
 [[bin]]

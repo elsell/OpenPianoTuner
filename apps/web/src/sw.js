@@ -2,6 +2,7 @@
 // it takes over only once every window of the app has been closed, so nothing changes under someone's hands.
 const CACHE = __CACHE__;
 const FILES = __FILES__;
+const HOME = new URL('./', location.href).pathname;
 
 addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
 
@@ -11,7 +12,10 @@ addEventListener('activate', e => e.waitUntil((async () => {
 })()));
 
 addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  const { origin, pathname } = new URL(e.request.url);
+  if (e.request.method !== 'GET' || origin !== location.origin) return;
+  // The sign-in page can live at the same address as the app. Only the app's own page is answered from here.
+  if (e.request.mode === 'navigate' && pathname !== HOME && pathname !== `${HOME}index.html`) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const kept = await cache.match(e.request.mode === 'navigate' ? './' : e.request, { ignoreSearch: true });

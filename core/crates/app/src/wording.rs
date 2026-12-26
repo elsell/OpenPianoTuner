@@ -121,7 +121,7 @@ pub struct Local {
     pub clock_24_hours: bool,
 }
 impl Local {
-    fn parts(self, ms: f64) -> (i64, usize, i64, i64) {
+    pub fn parts(self, ms: f64) -> (i64, usize, i64, i64) {
         let minutes = (ms / 60_000.0).floor() as i64 + i64::from(self.minutes_from_utc);
         // days to a date, counting years from March so that leap days come last
         let z = minutes.div_euclid(1440) + 719_468;
@@ -156,6 +156,15 @@ impl Local {
         let h = minutes / 60;
         let s = (ms / 1000.0).floor().rem_euclid(60.0) as i64;
         format!("{}:{:02}:{s:02}", if self.clock_24_hours { h } else { (h + 11) % 12 + 1 }, minutes % 60)
+    }
+    /// `just now`, `2 minutes ago`, `on Dec 26`.
+    pub fn ago(self, then: f64, now: f64) -> String {
+        match ((now - then) / 60_000.0).max(0.0) as usize {
+            0 => "just now".into(),
+            m @ 1..60 => format!("{} ago", count(m, "minute", "minutes")),
+            m @ 60..1440 => format!("{} ago", count(m / 60, "hour", "hours")),
+            _ => format!("on {}", self.day(then)),
+        }
     }
     /// `2026-12-26-14-14`, for file names.
     pub fn stamp(self, ms: f64) -> String {
