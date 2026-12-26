@@ -27,6 +27,31 @@ pub(crate) fn powers_at<const N: usize>(
     std::array::from_fn(|i| (s1[i] * s1[i] + s2[i] * s2[i] - c[i] * s1[i] * s2[i]).max(0.0))
 }
 
+/// Complex amplitude of `x` at each frequency, its phase counted from the first sample, in one pass for every eight.
+pub(crate) fn phasors_at(x: &[f64], sample_rate: f64, frequencies: &[f64], out: &mut [(f64, f64)]) {
+    const LANES: usize = 8;
+    for (some, out) in frequencies.chunks(LANES).zip(out.chunks_mut(LANES)) {
+        let omega: [f64; LANES] =
+            std::array::from_fn(|i| 2.0 * PI * some.get(i).copied().unwrap_or(0.0) / sample_rate);
+        let c = omega.map(|w| 2.0 * w.cos());
+        let (mut s1, mut s2) = ([0.0; LANES], [0.0; LANES]);
+        for &v in x {
+            for i in 0..LANES {
+                let s = v + c[i] * s1[i] - s2[i];
+                s2[i] = s1[i];
+                s1[i] = s;
+            }
+        }
+        for (i, z) in out.iter_mut().enumerate().take(some.len()) {
+            // the recursion ends with the phase of the last sample: turn it back to the first
+            let (sin, cos) = omega[i].sin_cos();
+            let (re, im) = (s1[i] - s2[i] * cos, s2[i] * sin);
+            let (sin, cos) = (omega[i] * (x.len() as f64 - 1.0)).sin_cos();
+            *z = (re * cos + im * sin, im * cos - re * sin);
+        }
+    }
+}
+
 /// Power of `x` at one frequency.
 pub(crate) fn power_at(x: &[f64], sample_rate: f64, frequency: f64) -> f64 {
     powers_at(x, sample_rate, [frequency])[0]
@@ -266,49 +291,5 @@ impl SlopeReader {
             centre = frequency;
         }
         None
-    }
-
-    /// The reading, plus its wobble: weighted RMS in cents of the frame-to-frame frequency about a straight line. A pin
-    /// turn moves the frequency along a line; a beat null swings it up and down, so a large wobble marks a rough reading.
-    pub fn read_with_wobble(
-        &mut self,
-        x: &[f32],
-        sample_rate: f64,
-        guess: f64,
-        fundamental: f64,
-    ) -> Option<(SlopeReading, f64)> {
-        let reading = self.read(x, sample_rate, guess, fundamental)?;
-        let (frame, hop) = frame_and_hop(sample_rate, fundamental);
-        self.demodulate(x, sample_rate, reading.frequency, frame, hop);
-        if self.steps.len() < 3 {
-            return Some((reading, 0.0));
-        }
-        let to_cents = 1200.0 / std::f64::consts::LN_2 * (sample_rate / (2.0 * PI * hop as f64))
-            / reading.frequency;
-        let (mut w, mut wx, mut wy, mut wxx, mut wxy) = (0.0, 0.0, 0.0, 0.0, 0.0);
-        for (m, (turn, weight)) in self.steps.iter().enumerate() {
-            let (m, y) = (m as f64, turn * to_cents);
-            w += weight;
-            wx += weight * m;
-            wy += weight * y;
-            wxx += weight * m * m;
-            wxy += weight * m * y;
-        }
-        let den = w * wxx - wx * wx;
-        let slope = if den > 0.0 {
-            (w * wxy - wx * wy) / den
-        } else {
-            0.0
-        };
-        let level = (wy - slope * wx) / w;
-        let error = self
-            .steps
-            .iter()
-            .enumerate()
-            .fold(0.0, |sum, (m, (turn, weight))| {
-                let off = turn * to_cents - (level + slope * m as f64);
-                sum + weight * off * off
-            });
-        Some((reading, (error / w).sqrt()))
     }
 }

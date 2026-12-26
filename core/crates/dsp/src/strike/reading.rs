@@ -9,6 +9,8 @@ use crate::key::{CentsReference, Key, partial_ratio};
 use crate::math::{cents, samples};
 use crate::onset::SegmentInfo;
 use crate::spectrum::Workspace;
+use crate::strings::Strings;
+use crate::together::read_sound;
 use crate::tone::{Peak, SlopeReader, SlopeReading, find_peak};
 
 /// Seconds after the onset where the pitch reading starts (it skips the hammer) and where everything stops.
@@ -34,6 +36,10 @@ pub struct StrikeReading {
     pub cents: f64,
     /// Standard deviation of `cents`, when the strike was long enough to tell.
     pub sigma: Option<f64>,
+    /// Frequency of that partial read alone, in Hz. The others leave out the swing that beating strings give it.
+    pub alone: f64,
+    /// Whether its strings are at different pitches.
+    pub strings: Strings,
     /// Steadiness of the unison.
     pub unison: Unison,
     /// Seconds of sound after the onset.
@@ -142,6 +148,12 @@ pub(super) fn read(
             (frequency, sigma)
         }
     };
+    let alone = partial_frequency;
+    let (partial_frequency, sigma, strings) = read_sound(sound, sr, k, alone, b)
+        .filter(|(all, _)| cents(all.frequency, alone).abs() < 30.0)
+        .map_or((alone, sigma, Strings::default()), |(all, strings)| {
+            (all.frequency, Some(all.sigma), strings)
+        });
     let frequency = partial_frequency / ratio(k);
     let offset = match options.tuning.reference {
         CentsReference::NominalFundamental => cents(frequency, target),
@@ -204,6 +216,8 @@ pub(super) fn read(
         partial_frequency,
         cents: offset,
         sigma,
+        alone,
+        strings,
         unison,
         seconds: spectra.available as f64 / sr,
     }

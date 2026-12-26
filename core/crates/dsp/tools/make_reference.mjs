@@ -65,19 +65,19 @@ const RECIPES = {
 };
 function mix(x, at, sr, y, gain) { const i0 = Math.round(at * sr); for (let i = 0; i < y.length && i0 + i < x.length; i++) x[i0 + i] += y[i] * gain; }
 
-/* ---------- one stream through detector, judge, follower and needle ---------- */
+/* ---------- one stream through detector and judge ---------- */
 function run(x, sr, o) {
-  const T = useTuning(o.tuning), ev = [], fol = [], needles = [], strikes = [], sustained = [], onsets = [], flux = [];
-  let queue = [], recent = o.recent || 0, last = null, rising = null, until = 0, next = 0; const settled = new Map();
+  const T = useTuning(o.tuning), ev = [], strikes = [], sustained = [], onsets = [], flux = [];
+  let queue = [], recent = o.recent || 0, rising = null; const settled = new Map();
   const det = new E.Detector(sr, (seg, info) => queue.push({ seg, info }));
   det.post = o.seconds || 0;
-  const F = new E.Follower(sr, det, e => fol.push(e)); let started = [];
+  let started = [];
   det.onOnset = pk => started.push(pk);
   det.onFrame = (f, thr) => flux.push([f, thr]);
   const level = (at, a, b) => { const s = det.get(at + Math.round(a * sr), at + Math.round(b * sr)); let e = 0; for (const v of s) e += v * v; return 10 * Math.log10(e / Math.max(1, s.length) + 1e-20); };
   const take = () => {
     for (const pk of started) {
-      onsets.push([pk.at, pk.flux]); last = pk.at; F.onset(pk.at, pk.flux); until = det.pos + Math.round(3.5 * sr);
+      onsets.push([pk.at, pk.flux]);
       if (!(pk.flux < P.endFlux)) rising = { at: pk.at, pre: level(pk.at, -0.12, -0.02) };
     }
     started = [];
@@ -90,35 +90,19 @@ function run(x, sr, o) {
       strikes.push({ info, r, len: seg.length });
       if (r.ok && !key) {
         recent = r.note; if (info.stage === 'early') settled.set(info.onset, r.note);
-        if (o.follow) { if (F.t && F.t.note === r.note && F.t.k === r.k) F.reref(r.fk, r.cents); else F.set({ note: r.note, k: r.k, fk: r.fk, c0: r.cents, B: (P.Bkey && P.Bkey[r.note]) || 0, on: info.onset }); }
       }
-      if ((r.ok || info.stage === 'final') && last === info.onset) until = 0;
     }
     queue = [];
-  };
-  // liveTick of app.js: the pitch of the last 8192 samples, ten times a second
-  const needle = () => {
-    if (F.t || det.pos >= until || det.pos < next) return;
-    next = det.pos + Math.round(0.1 * sr);
-    const buf = det.get(det.pos - 8192, det.pos), fr = E.liveFrame(buf, sr); if (!fr || !(fr.q >= 0.8)) return;
-    const cur = o.lock || recent; let m = 0;
-    if (cur) for (const q of [1, 2, 3, 0.5, 1 / 3]) if (Math.abs(E.cents(fr.f, q * E.target(cur, T.a4, T.stretch))) < 60) { m = q; break; }
-    if (o.lock && !m) return;
-    const key = m ? cur : E.nearestKey(fr.f, T.a4); if (!(key >= 1 && key <= 88)) return;
-    const fund = m ? fr.f / m : fr.f, tg = E.target(key, T.a4, T.stretch), k = E.measurePartial(key), Bn = (P.Bkey && P.Bkey[key]) || 0;
-    const rk = T.stretch === 'measured' ? k * Math.sqrt(1 + Bn * k * k) : k, c = E.cents(E.peakSearch(E.windowed(buf, 0, buf.length), sr, rk * (o.lock ? tg : fund), 50).f, rk * tg);
-    needles.push([det.pos, fr.f, fr.q, fr.rms, key, Math.abs(c) > 60 ? null : c]);
   };
   for (let i = 0; i < x.length; i += 1024) {
     det.push(x.subarray(i, Math.min(x.length, i + 1024))); take();
     if (i + 1024 > x.length) break;
-    F.step();
     if (rising && det.pos >= rising.at + Math.round(0.12 * sr)) { if (level(rising.at, 0.04, 0.12) - rising.pre >= 4) sustained.push(rising.at); rising = null; }
-    judge(); needle();
+    judge();
   }
   det.flush(); take(); judge();
 
-  line('count', flux.length, onsets.length, sustained.length, strikes.length, fol.length, needles.length);
+  line('count', flux.length, onsets.length, sustained.length, strikes.length);
   flux.forEach((f, i) => { if (i % every(120) === 0) line('frame', i, n(f[0]), n(f[1])); });
   onsets.forEach((q, i) => { if (i % every(3) === 0) line('onset', i, q[0], n(q[1])); });
   sustained.forEach((q, i) => line('sustained', i, q));
@@ -133,13 +117,6 @@ function run(x, sr, o) {
     if (full) line('features', i, ...r.feat);
     if (r.ok) line('read', i, n(r.freq), r.k, n(r.fk), n(r.cents), n(r.centsSigma), n(r.target), n(r.depth), n(r.rate), r.kB, n(r.frac), n(r.spreadCents), n(r.beatDur), n(r.dur), n(r.score));
   });
-  fol.forEach((e, i) => {
-    if (e.kind === 'live' && !e.restore && i % every(45)) return;
-    if (e.kind === 'skip') line('follow', i, 'skip', e.onset, e.why.replace(/[^a-z ]/gi, '').trim().split(/ +/)[0]);
-    else if (e.kind === 'live') line('follow', i, ...(e.restore ? ['back', n(e.cents), e.why || 'sound'] : ['live', e.pos, n(e.cents), n(e.raw), n(e.sigma), n(e.wob), n(e.snr), n(e.f), n(e.win)]));
-    else line('follow', i, e.kind, e.onset, n(e.cents), n(e.sigma), n(e.wob), n(e.lat));
-  });
-  needles.forEach((v, i) => { if (i % every(7) === 0) line('needle', i, ...v.map(n)); });
 }
 
 let cases = 0;

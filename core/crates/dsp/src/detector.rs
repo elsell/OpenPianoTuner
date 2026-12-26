@@ -1,11 +1,12 @@
 //! The whole engine on one stream: onsets, strikes, the followed key and the live needle.
 
-use crate::follow::{FollowEvent, FollowTarget, Follower};
+use crate::follow::{FollowEvent, FollowTarget, Follower, MAX_MOVE, ROUGH};
 use crate::key::{CentsReference, Key, Tuning, partial_ratio};
 use crate::math::{cents, samples};
 use crate::onset::{Onset, OnsetDetector, OnsetEvent, SampleRing, Segment, Stage};
 use crate::pitch::{Pitch, PitchReader};
 use crate::spectrum::Workspace;
+use crate::together::{FIND_IN, Together};
 use crate::strike::{StrikeAnalysis, StrikeAnalyzer, StrikeModel, StrikeOptions};
 use crate::tone::find_peak;
 
@@ -17,6 +18,9 @@ pub const BLOCK: usize = 1024;
 const NEEDLE_EVERY: f64 = 0.1;
 const NEEDLE_FOR: f64 = 3.5;
 const NEEDLE_SAMPLES: i64 = 8192;
+/// Seconds after an onset where the needle starts reading, and how much it needs.
+const NEEDLE_FROM: f64 = 0.1;
+const NEEDLE_NEEDS: f64 = 0.15;
 
 /// What the engine needs to know from the app.
 #[derive(Clone, Debug, PartialEq)]
@@ -244,6 +248,7 @@ impl Detector {
                 .onset(onset, &mut |e| events.push(Event::Follow(e)));
             self.needle.until = self.ring().position() + samples(NEEDLE_FOR, self.sample_rate);
             if onset.is_strong() {
+                self.needle.onset = onset.at;
                 self.rising = Some((onset.at, self.level(onset.at, -0.12, -0.02)));
             }
         }
@@ -321,8 +326,12 @@ impl Detector {
                 }
                 if self.settings.follow {
                     if self.follower.following() == Some((reading.key, reading.partial)) {
-                        self.follower
-                            .set_reference(reading.partial_frequency, reading.cents);
+                        self.follower.set_reference(
+                            reading.partial_frequency,
+                            reading.cents,
+                            onset,
+                            self.onsets.ring(),
+                        );
                     } else {
                         let inharmonicity = self.settings.tuning.inharmonicity[reading.key.index()];
                         self.follower.follow(
@@ -349,6 +358,9 @@ struct Needle {
     /// Absolute sample up to which it reads, and of the next reading.
     until: i64,
     next: i64,
+    /// The last strong onset, and the string that has been ringing since: its key, onset, and how far it was read.
+    onset: i64,
+    string: Option<(Key, i64, i64, Together)>,
     pitch: PitchReader,
     work: Workspace,
     sound: Vec<f32>,
@@ -404,14 +416,69 @@ impl Needle {
             ratio * if locked { target } else { fundamental },
             50.0,
         );
-        let offset = cents(peak.frequency, ratio * target);
+        // on the partial a strike will be read on, and counted the way a strike's reading is
+        let b = tuning.inharmonicity_or_typical(key);
+        let above = |k: usize| partial_ratio(k as f64, b);
+        let (own, reported) = (key.read_partial(), key.reported_partial());
+        let near = peak.frequency * above(own) / above(reported);
+        let offset = self
+            .steady(ring, sample_rate, key, own, near, b)
+            .map(|f| match tuning.reference {
+                CentsReference::NominalFundamental => cents(f / above(own), target),
+                CentsReference::ReportedPartial => {
+                    cents(f * above(reported) / above(own), reported as f64 * target)
+                }
+            });
         Some(NeedleFrame {
             at,
             pitch: frame.pitch,
             rms: frame.rms,
             key,
-            cents: Some(offset).filter(|c| c.abs() <= 60.0),
+            cents: offset.filter(|c| c.abs() <= 60.0),
         })
+    }
+
+    /// Frequency of the key's partial from all its partials together, since the last strong onset.
+    fn steady(
+        &mut self,
+        ring: &SampleRing,
+        sample_rate: f64,
+        key: Key,
+        partial: usize,
+        near: f64,
+        inharmonicity: f64,
+    ) -> Option<f64> {
+        let (now, from) = (ring.position(), self.onset + samples(NEEDLE_FROM, sample_rate));
+        if now < from + samples(NEEDLE_NEEDS, sample_rate) {
+            return None;
+        }
+        match &mut self.string {
+            Some((k, onset, read_to, together)) if *k == key && *onset == self.onset => {
+                let (hop, frame) = (together.hop() as i64, together.frame() as i64);
+                while *read_to + hop <= now {
+                    *read_to += hop;
+                    ring.copy_into(*read_to - hop - frame, *read_to, &mut self.sound);
+                    together.step(&self.sound);
+                }
+                together.read()
+            }
+            _ => {
+                ring.copy_into(from, now, &mut self.sound);
+                let start = self.sound.len().min((FIND_IN * sample_rate) as usize);
+                let found = &self.sound[..start];
+                let mut together = Together::find(found, sample_rate, partial, near, inharmonicity);
+                self.string = None;
+                if together.is_empty() {
+                    return None;
+                }
+                together.begin(&self.sound);
+                let read = together.read();
+                self.string = Some((key, self.onset, now, together));
+                read
+            }
+        }
+        .filter(|read| read.sigma <= ROUGH && cents(read.frequency, near).abs() <= MAX_MOVE)
+        .map(|read| read.frequency)
     }
 }
 

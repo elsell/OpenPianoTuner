@@ -1,5 +1,8 @@
 //! Compares the engine with the JavaScript prototype it was ported from.
 //!
+//! The pitch shown comes from all of a key's partials together and the prototype read one, so the needle, the following and
+//! the final cents have no answers there: `steady.rs` tests those. What is compared is the one partial read by itself.
+//!
 //! `tests/fixture.txt` holds the prototype's answers to a fixed set of sounds, written by `tools/make_reference.mjs`. The
 //! sounds are recipes, rebuilt here with the engine's own test piano. To compare everything on the prototype's own
 //! samples instead, write a full set (see the script) and run
@@ -281,16 +284,14 @@ fn check_case(case: &Case, folder: Option<&PathBuf>) -> Report {
     }
     detector.flush(&mut events);
 
-    let (mut frames, mut onsets, mut sustained, mut strikes, mut follows, mut needles) =
-        (vec![], vec![], vec![], vec![], vec![], vec![]);
+    let (mut frames, mut onsets, mut sustained, mut strikes) = (vec![], vec![], vec![], vec![]);
     for event in events {
         match event {
             Event::Frame { flux, threshold } => frames.push((flux, threshold)),
             Event::Onset(o) => onsets.push(o),
             Event::Sustained { onset } => sustained.push(onset),
             Event::Strike(s) => strikes.push(*s),
-            Event::Follow(f) => follows.push(f),
-            Event::Needle(n) => needles.push(n),
+            Event::Follow(_) | Event::Needle(_) => {}
         }
     }
     for l in &case.lines {
@@ -303,12 +304,10 @@ fn check_case(case: &Case, folder: Option<&PathBuf>) -> Report {
                     onsets.len(),
                     sustained.len(),
                     strikes.len(),
-                    follows.len(),
-                    needles.len(),
                 ]
                 .map(|c| c.to_string());
                 r.same(
-                    "number of frames, onsets, sustained, strikes, follow events, needles",
+                    "number of frames, onsets, sustained, strikes",
                     &place(),
                     counts.join(" "),
                     l[1..].join(" "),
@@ -338,28 +337,6 @@ fn check_case(case: &Case, folder: Option<&PathBuf>) -> Report {
                 if let Some(strike) = strikes.get(index()) {
                     check_strike(strike, l, &place(), r);
                 }
-            }
-            "follow" => {
-                if let Some(event) = follows.get(index()) {
-                    check_follow(event, l, &place(), r);
-                }
-            }
-            "needle" => {
-                let Some(f) = needles.get(index()) else {
-                    continue;
-                };
-                r.same("needle time", &place(), f.at, num(l[2]));
-                r.near(
-                    "needle frequency (relative)",
-                    &place(),
-                    f.pitch.frequency / num::<f64>(l[3]),
-                    "1",
-                    1e-7,
-                );
-                r.near("needle quality", &place(), f.pitch.quality, l[4], 1e-7);
-                r.near("needle level", &place(), f.rms, l[5], 1e-7);
-                r.same("needle key", &place(), f.key.number(), num(l[6]));
-                r.near_if("needle cents", &place(), f.cents, l[7], 0.01);
             }
             _ => {}
         }
@@ -419,19 +396,13 @@ fn check_strike(strike: &Strike, l: &[&str], place: &str, r: &mut Report) {
             r.near(
                 "frequency (relative)",
                 place,
-                read.frequency / num::<f64>(l[2]),
+                read.alone / num::<f64>(l[4]),
                 "1",
                 1e-7,
             );
-            r.near(
-                "frequency (relative)",
-                place,
-                read.partial_frequency / num::<f64>(l[4]),
-                "1",
-                1e-7,
-            );
-            r.near("strike cents", place, read.cents, l[5], 0.01);
-            r.near_if("strike sigma (cents)", place, read.sigma, l[6], 0.01);
+            // the same shift that the others give it
+            let together = 1200.0 * (read.partial_frequency / read.alone).log2();
+            r.near("strike cents", place, read.cents - together, l[5], 0.01);
             r.near(
                 "frequency (relative)",
                 place,
@@ -442,16 +413,8 @@ fn check_strike(strike: &Strike, l: &[&str], place: &str, r: &mut Report) {
             r.near("beat depth (dB)", place, read.unison.depth, l[8], 1e-4);
             r.near("beat rate", place, read.unison.rate, l[9], 1e-6);
             r.near("beat share", place, read.unison.share, l[11], 1e-5);
-            r.near(
-                "beat spread (cents)",
-                place,
-                read.unison.spread_cents,
-                l[12],
-                1e-4,
-            );
             r.near("seconds", place, read.unison.seconds, l[13], 1e-6);
             r.near("seconds", place, read.seconds, l[14], 1e-6);
-            r.near("strike cents", place, read.score(), l[15], 0.01);
         }
         _ => {
             let Some(j) = &analysis.judgement else {
@@ -530,67 +493,6 @@ fn check_strike(strike: &Strike, l: &[&str], place: &str, r: &mut Report) {
                 }
             }
         }
-    }
-}
-
-fn check_follow(event: &FollowEvent, l: &[&str], place: &str, r: &mut Report) {
-    let (kind, strike) = match event {
-        FollowEvent::Fast(s) => ("fast", Some(s)),
-        FollowEvent::Refined(s) => ("refine", Some(s)),
-        FollowEvent::Rough(s) => ("rough", Some(s)),
-        FollowEvent::Live(_) => ("live", None),
-        FollowEvent::Back { .. } => ("back", None),
-        FollowEvent::Skipped { .. } => ("skip", None),
-    };
-    if kind != l[2] {
-        return r.same("follow event", place, kind, l[2]);
-    }
-    if let Some(s) = strike {
-        r.same("onset followed", place, s.onset, num(l[3]));
-        r.near("follow cents", place, s.cents, l[4], 0.01);
-        r.near("follow sigma (cents)", place, s.sigma, l[5], 0.01);
-        r.near("follow wobble (cents)", place, s.wobble, l[6], 0.01);
-        r.near("seconds", place, s.latency, l[7], 1e-6);
-    }
-    match event {
-        FollowEvent::Live(live) => {
-            r.same("time", place, live.at, num(l[3]));
-            for (got, want) in [live.cents, live.window_cents].into_iter().zip(&l[4..]) {
-                r.near("follow cents", place, got, want, 0.01);
-            }
-            r.near("follow sigma (cents)", place, live.sigma, l[6], 0.01);
-            r.near("follow wobble (cents)", place, live.wobble, l[7], 0.01);
-            r.near("follow SNR (dB)", place, live.snr, l[8], 1e-4);
-            r.near(
-                "frequency (relative)",
-                place,
-                live.frequency / num::<f64>(l[9]),
-                "1",
-                1e-7,
-            );
-            r.near("seconds", place, live.window, l[10], 1e-6);
-        }
-        FollowEvent::Back { cents, cause } => {
-            r.near("follow cents", place, *cents, l[3], 0.01);
-            r.same(
-                "cause",
-                place,
-                *cause == StepBack::Released,
-                l[4] == "release",
-            );
-        }
-        FollowEvent::Skipped { onset, why } => {
-            r.same("onset skipped", place, *onset, num(l[3]));
-            let why = match why {
-                NotFollowed::WeakPartial(_) => "partial",
-                NotFollowed::NotRising(_) => "partials",
-                NotFollowed::OddPartialsMissing => "odd",
-                NotFollowed::NoSecondPartial => "no",
-                NotFollowed::LowerNote(_) => "a",
-            };
-            r.same("why skipped", place, why, l[4]);
-        }
-        _ => {}
     }
 }
 

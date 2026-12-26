@@ -5,8 +5,10 @@
 //! 1. An onset whose spectrum holds the key's partials (the measured one clearly up and rising, a second one too, and no
 //!    lower note whose harmonic lands on it) is read a quarter second after the onset.
 //! 2. It is read again at one second.
-//! 3. While the note rings, a sliding 0.2 s window is read after every block and fed to a constant-rate Kalman tracker,
-//!    whose measurement noise comes from the window's halves and wobble. A sound that is not the key never moves it.
+//! 3. While the note rings, every block of sound moves the reading on. A sound that is not the key never moves it.
+//!
+//! Every reading is of all the string's partials together ([`crate::together`]), so that strings beating against each
+//! other don't move the number and a pin does.
 //!
 //! Readings are in the same cents as the logged strike the follower was set with.
 
@@ -17,7 +19,9 @@ use crate::math::{cents, samples};
 use crate::onset::{Onset, SampleRing};
 use crate::spectrum::Workspace;
 use crate::strike::StrikeReading;
-use crate::tone::{Peak, SlopeReader, SlopeReading, find_peak, frame_seconds, power_at, powers_at};
+use crate::together::{AT_ODDS, Common, FIND_IN, Together};
+use crate::tone::{Peak, find_peak, frame_seconds, power_at, powers_at};
+use crate::detector::BLOCK;
 
 /// Seconds after the onset before reading (hammer).
 const READ_FROM: f64 = 0.1;
@@ -25,13 +29,6 @@ const READ_FROM: f64 = 0.1;
 const FAST_DATA: f64 = 0.15;
 /// Seconds after the onset for the refined reading.
 const REFINE_AT: f64 = 1.0;
-/// Live window, the shortest one used, and the one used while the strings beat (the short one follows the beats).
-const WINDOW: f64 = 0.2;
-const MIN_WINDOW: f64 = 0.12;
-const LONG_WINDOW: f64 = 0.45;
-/// Wobble in cents that marks beating, and how long the long window stays after it last showed.
-const BEATING_WOBBLE: f64 = 0.4;
-const BEATING_HOLD: f64 = 0.6;
 /// The key is taken as let go when its partial falls this many dB within this time, and as still down when it comes
 /// back to within `DAMPER_BACK` dB (a beat null).
 const DAMPER_DROP: f64 = 9.0;
@@ -41,21 +38,10 @@ const DAMPER_BACK: f64 = 4.0;
 const FREEZE: f64 = 0.1;
 /// A weak onset this soon after a read strike is part of it.
 const MERGE: f64 = 0.4;
-/// Tracker: process noise of the pitch's rate of change (cents^2/s^3), measurement noise floor (cents), how much wobble
-/// counts toward that noise, and the fastest the pitch may move (cents/s).
-const TRACK_NOISE: f64 = 60.0;
-const MEASURE_FLOOR: f64 = 0.08;
-const WOBBLE_NOISE: f64 = 1.5;
-const MAX_RATE: f64 = 15.0;
-/// A reading this many deviations (and `JUMP` cents) off the track needs `CONFIRM` readings in a row to be believed.
-const OUTLIER: f64 = 4.0;
-const JUMP: f64 = 1.5;
-const CONFIRM: u32 = 3;
-/// Windows with more wobble or uncertainty than this are no reading at all.
-const MAX_WOBBLE: f64 = 1.2;
-const MAX_SIGMA: f64 = 1.5;
-/// Strike readings with more wobble than this are not shown.
-const ROUGH_WOBBLE: f64 = 3.0;
+/// Cents the number may be off a strike that was just judged before it is read again.
+const ASTRAY: f64 = 4.0;
+/// Strike readings less sure than this (cents) are not shown.
+pub(crate) const ROUGH: f64 = 3.0;
 /// The gate: SNR of the measured partial, rise of the key's partials, SNR and rise of a second (odd) one, all in dB.
 const GATE_SNR: f64 = 15.0;
 const GATE_RISE: f64 = 2.0;
@@ -66,10 +52,10 @@ const LOWER_SNR: f64 = 12.0;
 const LOWER_RISE: f64 = 6.0;
 const LOWER_WITHIN: f64 = 20.0;
 /// Cents the partial may have moved since the last reading.
-const MAX_MOVE: f64 = 25.0;
+pub(crate) const MAX_MOVE: f64 = 25.0;
 /// The live track needs this SNR, and holds this far below the loudest level since the strike.
 const LIVE_SNR: f64 = 12.0;
-const LIVE_DROP: f64 = 24.0;
+const LIVE_DROP: f64 = 36.0;
 /// Rise at the partial just after a foreign onset that makes the live window restart, and seconds until it may.
 const DISTURBED_RISE: f64 = 1.5;
 const DISTURBED_FOR: f64 = 0.3;
@@ -120,8 +106,8 @@ pub struct FollowStrike {
     pub sigma: f64,
     /// Frequency of the partial in Hz.
     pub frequency: f64,
-    /// Swing of the frequency within the reading in cents.
-    pub wobble: f64,
+    /// How far the partials disagree, in cents.
+    pub apart: f64,
     /// Seconds from the onset to this reading.
     pub latency: f64,
 }
@@ -133,18 +119,16 @@ pub struct FollowLive {
     pub at: i64,
     /// The tracked offset from the target: what to show.
     pub cents: f64,
-    /// The reading of this window alone, and its standard deviation.
-    pub window_cents: f64,
-    /// Standard deviation of `window_cents`.
+    /// Standard deviation of `cents`.
     pub sigma: f64,
-    /// Swing of the frequency within the window in cents.
-    pub wobble: f64,
-    /// Height of the partial above the noise floor in dB.
+    /// How far the partials disagree, in cents.
+    pub apart: f64,
+    /// Height of the partials above the sound between them in dB.
     pub snr: f64,
     /// Frequency of the partial in Hz.
     pub frequency: f64,
-    /// Seconds of sound in the window.
-    pub window: f64,
+    /// Partials read.
+    pub partials: usize,
 }
 
 /// Why the number went back to an earlier value.
@@ -178,7 +162,7 @@ pub enum FollowEvent {
     Fast(FollowStrike),
     /// Better reading of the same strike.
     Refined(FollowStrike),
-    /// A strike whose strings swing too much to show a first reading; the live track takes over.
+    /// A strike whose partials disagree too much to show a reading.
     Rough(FollowStrike),
     /// The number while the note rings.
     Live(FollowLive),
@@ -226,30 +210,6 @@ struct Heard {
     matched: bool,
 }
 
-/// Constant-rate Kalman tracker of the pitch in cents.
-#[derive(Clone, Copy, Debug)]
-struct Track {
-    x: f64,
-    rate: f64,
-    p00: f64,
-    p01: f64,
-    p10: f64,
-    p11: f64,
-}
-
-impl Track {
-    fn at(x: f64, variance: f64) -> Track {
-        Track {
-            x,
-            rate: 0.0,
-            p00: variance,
-            p01: 0.0,
-            p10: 0.0,
-            p11: 4.0,
-        }
-    }
-}
-
 /// Follows one key through the stream of an onset detector.
 #[derive(Clone, Debug)]
 pub struct Follower {
@@ -261,13 +221,10 @@ pub struct Follower {
     value: Option<f64>,
     /// The live window never reaches back past this sample.
     window_start: Option<i64>,
-    track: Option<Track>,
-    /// What the tracker last gave: when the shown value differs, something else set it.
-    tracked: Option<f64>,
-    /// Readings in a row off the track, with the last one's time and cents.
-    off_track: (u32, i64, f64),
-    last_live: i64,
+    /// The string's partials, once found.
+    together: Option<Together>,
     last_onset: Option<i64>,
+    last_strong: Option<i64>,
     onsets: Vec<Heard>,
     /// Onset of the last strike that was read.
     strike: Option<i64>,
@@ -279,9 +236,7 @@ pub struct Follower {
     levels: VecDeque<(i64, f64)>,
     /// Level before the damper fell.
     damped: Option<f64>,
-    beating_until: i64,
     work: Workspace,
-    slopes: SlopeReader,
     sound: Vec<f32>,
     segment: Vec<f64>,
 }
@@ -304,20 +259,16 @@ impl Follower {
             frequency: 0.0,
             value: None,
             window_start: None,
-            track: None,
-            tracked: None,
-            off_track: (0, 0, 0.0),
-            last_live: -1_000_000_000,
+            together: None,
             last_onset: None,
+            last_strong: None,
             onsets: Vec::new(),
             strike: None,
             history: VecDeque::new(),
             peak_level: f64::NEG_INFINITY,
             levels: VecDeque::new(),
             damped: None,
-            beating_until: 0,
             work: Workspace::default(),
-            slopes: SlopeReader::default(),
             sound: Vec::new(),
             segment: Vec::new(),
         }
@@ -348,25 +299,47 @@ impl Follower {
             self.frequency = target.partial_frequency;
             self.value = None;
             self.window_start = None;
-            self.off_track.0 = 0;
-            self.last_live = -1_000_000_000;
+            self.together = None;
             self.strike = None;
         }
         if let Some(onset) = target.onset
             && self.window_start.is_none_or(|start| start < onset)
         {
-            // the strike that set the key is still ringing: track it from there
-            self.window_start = Some(onset + samples(READ_FROM, self.sample_rate));
-            self.value = Some(target.cents);
-            self.last_live = ring.position();
+            // the strike that set the key is still ringing
+            let t = self.followed.expect("just set");
+            self.go_on_from(&t, ring, onset, target.partial_frequency);
         }
     }
 
-    /// Takes a newer logged reading of the same partial as the reference, with no jump.
-    pub fn set_reference(&mut self, partial_frequency: f64, cents: f64) {
-        if let Some(t) = &mut self.followed {
-            t.reference = partial_frequency;
-            t.reference_cents = cents;
+    /// Takes a newer logged reading of the same partial as the reference, with no jump. When the number has gone astray from
+    /// that strike, it is read again from the strike's onset.
+    pub fn set_reference(
+        &mut self,
+        partial_frequency: f64,
+        cents_read: f64,
+        onset: i64,
+        ring: &SampleRing,
+    ) {
+        let Some(t) = &mut self.followed else { return };
+        t.reference = partial_frequency;
+        t.reference_cents = cents_read;
+        let t = *t;
+        let newer = self.strike.is_some_and(|at| at > onset + samples(DISTURBED_FOR / 3.0, self.sample_rate));
+        if !newer && cents(self.frequency, partial_frequency).abs() > ASTRAY {
+            self.together = None;
+            self.go_on_from(&t, ring, onset, partial_frequency);
+        }
+    }
+
+    /// Goes on from a strike that was judged while it rings.
+    fn go_on_from(&mut self, t: &Followed, ring: &SampleRing, onset: i64, frequency: f64) {
+        self.window_start = Some(onset + samples(READ_FROM, self.sample_rate));
+        self.frequency = frequency;
+        self.value = Some(t.reference_cents + cents(frequency, t.reference));
+        let cut = self.last_strong.filter(|at| *at > onset).unwrap_or(i64::MAX);
+        let read = self.read_strike(t, ring, onset, ring.position().min(cut), frequency);
+        if let Some(read) = read.filter(|r| cents(r.frequency, frequency).abs() <= MAX_MOVE) {
+            self.frequency = read.frequency;
         }
     }
 
@@ -416,6 +389,7 @@ impl Follower {
         let strong = onset.is_strong();
         self.last_onset = Some(onset.at);
         if strong {
+            self.last_strong = Some(onset.at);
             self.damped = None; // the key is down again
             self.levels.clear();
         }
@@ -472,7 +446,9 @@ impl Follower {
         let peak = find_peak(&after, sr, self.frequency, MAX_MOVE);
         let peak_level = level(&after, sr, peak.frequency);
         let snr = peak_level - self.floor(t, &after, peak.frequency);
-        if !(snr >= GATE_SNR) {
+        // at the edge of the search it is another sound's skirt, not a peak
+        let edge = cents(peak.frequency, self.frequency).abs() > MAX_MOVE - 1.0;
+        if edge || !(snr >= GATE_SNR) {
             return Err(NotFollowed::WeakPartial(snr));
         }
 
@@ -554,19 +530,45 @@ impl Follower {
         Ok(peak)
     }
 
-    /// Reads the partial near `guess` over samples `from..to`.
-    fn slope(
+    /// Reads a strike from its onset up to `to`, its measured partial seen near `frequency`.
+    fn read_strike(
         &mut self,
         t: &Followed,
         ring: &SampleRing,
-        from: i64,
+        onset: i64,
         to: i64,
-        guess: f64,
-    ) -> Option<(SlopeReading, f64)> {
+        frequency: f64,
+    ) -> Option<Common> {
+        let from = onset + self.samples(READ_FROM);
+        // the string found before, unless this strike shows more of its partials
+        ring.copy_into(from, to.min(from + self.samples(FIND_IN)), &mut self.sound);
+        let known = self.together.take();
+        let mut together = match known {
+            Some(known) if known.is_full() => known,
+            known => {
+                let found = Together::find(
+                    &self.sound,
+                    self.sample_rate,
+                    t.partial,
+                    frequency,
+                    t.inharmonicity,
+                );
+                match known {
+                    Some(known) if known.count() >= found.count() => known,
+                    _ if found.is_empty() => return None,
+                    _ => found,
+                }
+            }
+        };
+        let before = together.clone();
+        together.strike(frequency);
         ring.copy_into(from, to, &mut self.sound);
-        self.slopes
-            .read_with_wobble(&self.sound, self.sample_rate, guess, t.fundamental)
-            .filter(|(r, _)| cents(r.frequency, guess).abs() <= 30.0)
+        together.begin(&self.sound);
+        let read = together.read()?;
+        let sound = read.sigma <= ROUGH && cents(read.frequency, frequency).abs() <= MAX_MOVE;
+        // what made no sense teaches nothing about the string
+        self.together = Some(if sound { together } else { before });
+        Some(read)
     }
 
     /// Call after each block of sound went into the detector.
@@ -581,6 +583,13 @@ impl Follower {
         self.onsets
             .retain(|o| !o.done || ((now - o.at) as f64) < keep);
         self.step_live(&t, ring, emit);
+    }
+
+    /// Leaves out the sound that began at `onset` until it has mostly gone.
+    fn wait_out(&mut self, onset: i64) {
+        let restart = onset + self.samples(DISTURBED_FOR);
+        let start = self.window_start.map_or(restart, |s| s.max(restart));
+        self.window_start = Some(start);
     }
 
     /// Reads one onset when enough of it has been heard.
@@ -599,7 +608,8 @@ impl Follower {
                 .strike
                 .is_some_and(|strike| o.at > strike && o.at - strike < self.samples(MERGE))
         {
-            self.onsets[index].done = true;
+            // it no longer keeps the number still either
+            (self.onsets[index].done, self.onsets[index].holds) = (true, false);
             return;
         }
         let end = o.cut.map_or(i64::MAX, |cut| cut - self.samples(0.02));
@@ -638,40 +648,35 @@ impl Follower {
                 Err(why) => {
                     o.done = true;
                     if o.disturbed {
-                        let restart = o.at + self.samples(DISTURBED_FOR);
-                        self.window_start = Some(
-                            self.window_start
-                                .map_or(restart, |start| start.max(restart)),
-                        );
+                        self.wait_out(o.at);
                     }
                     self.onsets[index] = o;
                     emit(FollowEvent::Skipped { onset: o.at, why });
                     return;
                 }
                 Ok(peak) => {
-                    let Some((reading, wobble)) =
-                        self.slope(t, ring, read_from, now.min(end), peak.frequency)
-                    else {
+                    let read = self.read_strike(t, ring, o.at, now.min(end), peak.frequency);
+                    let near = |r: &Common| cents(r.frequency, peak.frequency).abs() <= MAX_MOVE;
+                    let Some(read) = read.filter(near) else {
                         o.done = true;
                         self.onsets[index] = o;
                         return;
                     };
-                    self.window_start = Some(read_from);
-                    self.off_track.0 = 0;
-                    self.strike = Some(o.at);
-                    self.last_live = now;
-                    o.matched = true;
-                    self.onsets[index] = o;
-                    let mut strike = strike_reading(t, o.at, &reading, wobble, latency);
-                    if wobble > ROUGH_WOBBLE {
-                        strike.cents =
-                            t.reference_cents + cents(reading.frequency, t.set_frequency);
-                        emit(FollowEvent::Rough(strike));
+                    if read.sigma > ROUGH || read.apart > 2.0 * AT_ODDS {
+                        o.done = true;
+                        self.onsets[index] = o;
+                        self.wait_out(o.at);
+                        emit(FollowEvent::Rough(strike_reading(t, o.at, &read, latency)));
                         return;
                     }
-                    self.frequency = reading.frequency;
-                    self.value = Some(strike.cents);
+                    self.window_start = Some(read_from);
+                    self.strike = Some(o.at);
                     self.peak_level = f64::NEG_INFINITY;
+                    o.matched = true;
+                    self.onsets[index] = o;
+                    let strike = strike_reading(t, o.at, &read, latency);
+                    self.frequency = read.frequency;
+                    self.value = Some(strike.cents);
                     self.history.push_back((now, strike.cents));
                     emit(FollowEvent::Fast(strike));
                 }
@@ -679,15 +684,8 @@ impl Follower {
         }
         if o.matched && (now >= o.at + self.samples(REFINE_AT) || end <= now) {
             o.done = true;
-            let to = now.min(end).min(o.at + self.samples(REFINE_AT));
-            let near = self.frequency;
-            if let Some((reading, wobble)) = self
-                .slope(t, ring, read_from, to, near)
-                .filter(|r| r.1 <= ROUGH_WOBBLE)
-            {
-                emit(FollowEvent::Refined(strike_reading(
-                    t, o.at, &reading, wobble, latency,
-                )));
+            if let Some(read) = self.together.as_ref().and_then(Together::read) {
+                emit(FollowEvent::Refined(strike_reading(t, o.at, &read, latency)));
             }
         }
         self.onsets[index] = o;
@@ -706,66 +704,41 @@ impl Follower {
         let Some(window_start) = self.window_start else {
             return;
         }; // nothing read yet
-        let frame = frame_seconds(t.fundamental);
-        let from = window_start.max(now - self.samples(WINDOW.max(1.7 * frame)));
-        if now - from < self.samples(MIN_WINDOW.max(1.6 * frame)) {
+        let Some(together) = &mut self.together else {
+            return;
+        };
+        let need = (together.frame() + BLOCK) as i64;
+        if now - need < window_start {
             return;
         }
-        ring.copy_into(from, now, &mut self.sound);
-        let mut segment = std::mem::take(&mut self.segment);
-        self.work
-            .windowed_into(&self.sound, 0, self.sound.len(), &mut segment);
-        let loud = level(&segment, sr, self.frequency);
-        let snr = loud - self.floor(t, &segment, self.frequency);
         // the last 40 ms alone, for the damper
-        let short = self.sound.len().min(self.samples(0.04) as usize);
-        self.work.windowed_into(
-            &self.sound,
-            (self.sound.len() - short) as i64,
-            short,
-            &mut segment,
-        );
-        self.segment = segment;
-        if !(snr >= LIVE_SNR) {
+        ring.copy_into(now - samples(0.04, sr), now, &mut self.sound);
+        self.work
+            .windowed_into(&self.sound, 0, self.sound.len(), &mut self.segment);
+        let short = level_of(together.power_in(&self.segment), self.segment.len());
+        if self.damper_fell(now, short, emit) {
             return;
         }
-        // late in the ring the strings' slow decay and the beating pull the reading about: hold the number
+        let Some(together) = &mut self.together else {
+            return;
+        };
+        let hop = together.hop() as i64;
+        for later in (0..BLOCK as i64 / hop).rev() {
+            let at = now - later * hop;
+            ring.copy_into(at - hop - together.frame() as i64, at, &mut self.sound);
+            together.step(&self.sound);
+        }
+        let Some(read) = together.read() else { return };
+        let partials = together.count();
+        // late in the ring little is left of the string: hold the number
+        let loud = 10.0 * (read.power + 1e-30).log10();
         self.peak_level = self.peak_level.max(loud);
-        if loud < self.peak_level - LIVE_DROP {
+        if !(read.snr >= LIVE_SNR) || loud < self.peak_level - LIVE_DROP {
             return;
         }
-        if self.damper_fell(now, level(&self.segment, sr, self.frequency), emit) {
-            return;
-        }
-
-        let near = self.frequency;
-        let Some((mut reading, mut wobble)) = self.slope(t, ring, from, now, near) else {
-            return;
-        };
-        if wobble > BEATING_WOBBLE || now < self.beating_until {
-            if wobble > BEATING_WOBBLE {
-                self.beating_until = now + self.samples(BEATING_HOLD);
-            }
-            let longer = window_start.max(now - self.samples(LONG_WINDOW.max(1.7 * frame)));
-            if longer < from
-                && let Some(long) = self.slope(t, ring, longer, now, near)
-            {
-                (reading, wobble) = long;
-            }
-        }
-        let heard = t.reference_cents + cents(reading.frequency, t.reference);
-        let sigma = reading.sigma();
-        if wobble > MAX_WOBBLE || sigma > MAX_SIGMA {
-            self.off_track.0 = 0; // a sound over the note, or a deep beat null: no reading at all
-            return;
-        }
-        let Some(shown) = self.track(now, heard, sigma, wobble) else {
-            return;
-        };
+        let shown = t.reference_cents + cents(read.frequency, t.reference);
         self.value = Some(shown);
-        self.tracked = Some(shown);
-        self.last_live = now;
-        self.frequency = reading.frequency;
+        self.frequency = read.frequency;
         self.history.push_back((now, shown));
         if self.history.len() > 40 {
             self.history.pop_front();
@@ -773,12 +746,11 @@ impl Follower {
         emit(FollowEvent::Live(FollowLive {
             at: now,
             cents: shown,
-            window_cents: heard,
-            sigma,
-            wobble,
-            snr,
-            frequency: reading.frequency,
-            window: (now - from) as f64 / sr,
+            sigma: read.sigma,
+            apart: read.apart,
+            snr: read.snr,
+            frequency: read.frequency,
+            partials,
         }));
     }
 
@@ -824,83 +796,15 @@ impl Follower {
         }
         true
     }
-
-    /// Feeds one window's reading to the tracker and gives the value to show; `None` while a jump waits for a second opinion.
-    fn track(&mut self, now: i64, heard: f64, sigma: f64, wobble: f64) -> Option<f64> {
-        let sr = self.sample_rate;
-        let gap = (now - self.last_live) as f64 / sr;
-        let noise = MEASURE_FLOOR.max(sigma).max(WOBBLE_NOISE * wobble).powi(2);
-        // a strike reading or a step back set the number: track from it
-        if let (Some(value), Some(_)) = (self.value, self.track)
-            && self.tracked != Some(value)
-        {
-            self.track = Some(Track::at(value, noise.max(0.25)));
-            self.off_track.0 = 0;
-        }
-        let (Some(last), true, true) = (self.track, self.value.is_some(), gap <= 1.0) else {
-            let start = self.value.filter(|_| gap <= 1.0).unwrap_or(heard);
-            self.track = Some(Track::at(start, noise));
-            self.off_track.0 = 0;
-            return Some(start);
-        };
-        let dt = gap.min(0.1); // after a gap the track does not coast: a change must be confirmed
-        let mut k = Track {
-            x: last.x + last.rate * dt,
-            rate: last.rate,
-            p00: last.p00
-                + dt * (last.p01 + last.p10)
-                + dt * dt * last.p11
-                + TRACK_NOISE * dt * dt * dt / 3.0,
-            p01: last.p01 + dt * last.p11 + TRACK_NOISE * dt * dt / 2.0,
-            p10: 0.0,
-            p11: last.p11 + TRACK_NOISE * dt,
-        };
-        let off = heard - k.x;
-        let spread = k.p00 + noise;
-        if off.abs() > OUTLIER * spread.sqrt() && off.abs() > JUMP {
-            // taken only when the next windows, back to back, agree on the new pitch: a pin turn holds there, a knock does not
-            let (count, at, there) = self.off_track;
-            let agrees = count > 0
-                && ((now - at) as f64) < 0.08 * sr
-                && (heard - there).abs() < (2.0 * sigma).max(0.6);
-            self.off_track = (if agrees { count + 1 } else { 1 }, now, heard);
-            if self.off_track.0 < CONFIRM {
-                k.p10 = k.p01;
-                self.track = Some(k);
-                self.last_live = now;
-                return None;
-            }
-            k = Track::at(heard, noise);
-        } else {
-            let (gain, rate_gain) = (k.p00 / spread, k.p01 / spread);
-            k.x += gain * off;
-            k.rate += rate_gain * off;
-            k.p11 -= rate_gain * k.p01;
-            k.p01 -= gain * k.p01;
-            k.p00 -= gain * k.p00;
-        }
-        self.off_track.0 = 0;
-        k.p10 = k.p01;
-        k.rate = k.rate.clamp(-MAX_RATE, MAX_RATE);
-        self.track = Some(k);
-        Some(k.x)
-    }
 }
 
-/// A strike's reading; its uncertainty grows with the wobble, since beating unisons read less surely in a short look.
-fn strike_reading(
-    t: &Followed,
-    onset: i64,
-    reading: &SlopeReading,
-    wobble: f64,
-    latency: f64,
-) -> FollowStrike {
+fn strike_reading(t: &Followed, onset: i64, read: &Common, latency: f64) -> FollowStrike {
     FollowStrike {
         onset,
-        cents: t.reference_cents + cents(reading.frequency, t.reference),
-        sigma: reading.sigma().hypot(wobble),
-        frequency: reading.frequency,
-        wobble,
+        cents: t.reference_cents + cents(read.frequency, t.reference),
+        sigma: read.sigma,
+        frequency: read.frequency,
+        apart: read.apart,
         latency,
     }
 }

@@ -258,9 +258,8 @@ impl Core {
             return;
         }
         let Some(c) = f.cents else { return };
-        let smooth = t.shown.cents.map_or(c, |old| old + 0.4 * (c - old));
-        t.shown = Shown { key: Some(n), cents: Some(smooth), look: Look::Live, ..Shown::default() };
-        self.trace_live(smooth, 0.0);
+        t.shown = Shown { key: Some(n), cents: Some(c), look: Look::Live, ..Shown::default() };
+        self.trace_live(c, 0.0);
     }
     fn trace_live(&mut self, cents: f64, sigma: f64) {
         let Some(n) = self.tune.shown.key else { return };
@@ -445,7 +444,8 @@ impl Core {
             self.tune.ringing.push(Ringing { onset: segment.info.onset, key: n, id: id.clone(), unison_before });
         }
         // a number that already follows the pin isn't pulled back to the strike's
-        let followed = self.tune.following.is_some_and(|f| f.key == n && self.now - f.live_at.max(f.fast_at) < 400.0) && self.tune.shown.key == Some(n);
+        let since = at + 50.0;
+        let followed = self.tune.following.is_some_and(|f| f.key == n && (f.fast_at > since || self.now - f.live_at < 400.0)) && self.tune.shown.key == Some(n);
         if followed {
             self.tune.shown.reading = Some(r.clone());
             self.tune.shown.sure = sure;
