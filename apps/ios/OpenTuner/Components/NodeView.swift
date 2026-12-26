@@ -1,0 +1,98 @@
+import SwiftUI
+
+/// Every component the catalogue has. No default, so a new one stops the build until it is drawn.
+struct NodeView: View {
+    let node: ScreenNode
+
+    var body: some View {
+        switch node {
+        case .row(let n): RowView(n: n)
+        case .split(let n): SplitView(n: n)
+        case .panel(let n): PanelView(n: n)
+        case .section(let n): SectionView(n: n)
+        case .text(let n): WordsView(n: n)
+        case .stat(let n): StatView(n: n)
+        case .badge(let n): BadgeView(n: n)
+        case .banner(let n): BannerView(n: n)
+        case .empty(let n): EmptyPlaceView(n: n)
+        case .button(let n): ButtonView(n: n)
+        case .choice(let n): ChoiceView(n: n)
+        case .toggle(let n): ToggleView(n: n)
+        case .slider(let n): SliderView(n: n)
+        case .numberField(let n): NumberFieldView(n: n)
+        case .textField(let n): TextFieldView(n: n)
+        case .link(let n): LinkView(n: n)
+        case .list(let n): ListView(n: n)
+        case .status(let n): StatusView(n: n)
+        case .reading(let n): ReadingView(n: n)
+        case .drawing(let n): DrawingView(n: n)
+        }
+    }
+}
+
+/// The nodes that show right now, one after another.
+struct Nodes: View {
+    let nodes: [ScreenNode]
+    @Environment(LiveState.self) private var live
+    @Environment(\.place) private var place
+
+    init(_ nodes: [ScreenNode]) { self.nodes = nodes }
+
+    var body: some View {
+        ForEach(nodes.filter { $0.shows(live) }) { node in
+            if place == .form { NodeView(node: node) } else { NodeView(node: node).layoutValue(key: Grow.self, value: node.grow(in: place, live)) }
+        }
+    }
+}
+
+/// Where a component is, which decides how the platform draws it: a button in a form is a row, and in a toolbar it is a symbol.
+enum Place {
+    case toolbar, bar, side, screen, panel, row, form, formRow
+}
+extension EnvironmentValues {
+    @Entry var place = Place.toolbar
+}
+
+extension ScreenNode {
+    @MainActor func shows(_ live: LiveState) -> Bool { base.visible?.holds(live) ?? true }
+
+    @MainActor func grow(in place: Place, _ live: LiveState) -> Double {
+        if let grow = base.grow { return grow }
+        if place == .bar, case .button(let button) = self, live[button.fill] { return 1 }
+        return 0
+    }
+}
+
+/// A value the screen wrote down, or the one live state holds now.
+extension LiveState {
+    subscript(_ bind: Bind<String>) -> String { switch bind { case .value(let v): v; case .state(let key): text(key) } }
+    subscript(_ bind: Bind<Bool>) -> Bool { switch bind { case .value(let v): v; case .state(let key): bool(key) } }
+    subscript(_ bind: Bind<Double>) -> Double { switch bind { case .value(let v): v; case .state(let key): number(key) } }
+    subscript(_ bind: Bind<Tone>) -> Tone { switch bind { case .value(let v): v; case .state(let key): tone(key) } }
+    subscript(_ bind: Bind<IconName>) -> IconName { switch bind { case .value(let v): v; case .state(let key): icon(key) } }
+    subscript(_ list: Options) -> [Option] { switch list { case .fixed(let v): v; case .state(let key): options(key) } }
+}
+
+/// The sizes the tokens leave to each platform. Everything else comes from Generated/Tokens.swift.
+enum Measure {
+    static let bar: CGFloat = 640
+    static let ring: CGFloat = 26
+    static let ringLine: CGFloat = 4
+    /// The big note shrinks from its token size to this when there is little room, and further only on a phone held sideways.
+    static let leastReading: CGFloat = 84
+    static let leastReadingSideways: CGFloat = 56
+    static let leastList: CGFloat = 96
+    static let hairline: CGFloat = 1
+}
+extension DrawingHeight {
+    /// Smallest and usual height. Only `fill` takes more.
+    func range(touched: Bool, in window: CGSize) -> (least: CGFloat, usual: CGFloat) {
+        let roomy = window.isWide && !window.isShort
+        return switch self {
+        case .strip: roomy ? (52, 52) : touched ? (Touch.least, Touch.least) : (32, 32)
+        case .short: roomy ? (120, 120) : (72, 96)
+        case .medium: roomy ? (220, 220) : (160, 180)
+        case .fill: (44, 160)
+        }
+    }
+}

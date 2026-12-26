@@ -1,0 +1,57 @@
+name: Review iOS
+# Builds the app and photographs it on an iPhone and an iPad, so that it can be looked at without a Mac.
+on:
+  push:
+    branches: [main, work/ios]
+    paths: ['apps/ios/**', 'core/**', 'design/**', '.github/workflows/review-ios.yml']
+  workflow_dispatch:
+concurrency:
+  group: review-ios-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      # The built core, for as long as nothing in it changes.
+      - uses: actions/cache/restore@v4
+        id: core
+        with:
+          path: apps/ios/build/core
+          key: ios-core-${{ hashFiles('core/**', 'apps/ios/build-core.sh', 'apps/web/src/generated/sample.json') }}
+      - uses: actions/cache/restore@v4
+        if: steps.core.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            core/target
+          key: ios-cargo-${{ hashFiles('core/Cargo.lock') }}-${{ github.run_id }}
+          restore-keys: |
+            ios-cargo-${{ hashFiles('core/Cargo.lock') }}-
+            ios-cargo-
+      - name: Build the core
+        if: steps.core.outputs.cache-hit != 'true'
+        run: apps/ios/build-core.sh sim
+      - uses: actions/cache/save@v4
+        if: steps.core.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            core/target
+          key: ios-cargo-${{ hashFiles('core/Cargo.lock') }}-${{ github.run_id }}
+      - uses: actions/cache/save@v4
+        if: steps.core.outputs.cache-hit != 'true'
+        with:
+          path: apps/ios/build/core
+          key: ${{ steps.core.outputs.cache-primary-key }}
+      - name: Build the app and look at it
+        run: apps/ios/review.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-pictures
+          path: apps/ios/build/review
+          retention-days: 7

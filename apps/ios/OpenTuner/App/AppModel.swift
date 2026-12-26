@@ -1,0 +1,136 @@
+import SwiftUI
+
+/// Joins the core to the screens: what it says goes into `live` and `pictures`, what is touched goes back to it, and what only
+/// the app can do is done here.
+@MainActor @Observable final class AppModel {
+    @ObservationIgnored let pack: Pack
+    @ObservationIgnored let live = LiveState()
+    @ObservationIgnored let pictures = Pictures()
+    @ObservationIgnored private let core: CoreRunner
+    @ObservationIgnored private let sound: Sound
+    @ObservationIgnored private let knock = UIImpactFeedbackGenerator(style: .rigid)
+
+    /// Nothing is drawn until the core has said what there is to show.
+    private(set) var ready = false
+    private(set) var tab: ScreenId
+    /// The open sheet, and the screens opened from inside it.
+    private(set) var sheet: ScreenId?
+    var path: [ScreenId] = []
+
+    init() {
+        guard let url = Bundle.main.url(forResource: "screens", withExtension: "json"), let pack = try? JSONDecoder().decode(Pack.self, from: Data(contentsOf: url)) else {
+            fatalError("screens.json doesn't match this app. Run `npm run generate` in design/.")
+        }
+        self.pack = pack
+        tab = pack.app.start
+        let core = CoreRunner()
+        self.core = core
+        sound = Sound { core.pass($0) }
+        pictures.placed = { core.place($0, $1) }
+        core.start(hearing: sound) { [weak self] in self?.take($0) }
+        show(tab: tab)
+        #if DEBUG
+        review()
+        #endif
+    }
+
+    func act(_ action: ActionCall) { core.act(action.json) }
+
+    func show(tab: ScreenId) {
+        self.tab = tab
+        act(ActionCall(.appTab, ["tab": .text(tab.rawValue)]))
+    }
+
+    /// The app is in front, or it has gone away.
+    func awake(_ awake: Bool) {
+        core.running = awake
+        sound.awake(awake)
+    }
+
+    /// The person put the sheet away themselves.
+    func dismiss() {
+        guard sheet != nil else { return }
+        close()
+        act(ActionCall(.appClose))
+    }
+
+    private func take(_ tick: Tick) {
+        if let state = tick.state {
+            do { try live.apply(Data(state.utf8)) } catch { assertionFailure("The core sent state this app can't read: \(error)") }
+        }
+        for picture in tick.pictures { pictures.show(picture) }
+        for effect in tick.effects { perform(effect) }
+        if !ready { ready = true }
+    }
+
+    private func perform(_ effect: Effect) {
+        switch effect {
+        case .save(let record): core.records.save(record)
+        case .delete(let key): core.records.delete(key)
+        case .startMic: sound.listen()
+        case .stopMic: sound.stopListening()
+        case .play(let samples, let rate): sound.play(samples, rate: rate)
+        case .stopSound: sound.stopPlaying()
+        case .knock: knock.impactOccurred()
+        case .open(let screen): if let screen = ScreenId(rawValue: screen) { open(screen) }
+        case .close: close()
+        case .showTab(let screen):
+            close()
+            if let screen = ScreenId(rawValue: screen) { show(tab: screen) }
+        case .share(let name, _, let data): ShareSheet.show(name: name, data: data)
+        case .stayAwake(let on): UIApplication.shared.isIdleTimerDisabled = on
+        }
+    }
+
+    private func open(_ screen: ScreenId) {
+        if pack.screen(screen).opensAs == .tab {
+            close()
+            show(tab: screen)
+        } else if sheet == nil {
+            path = []
+            sheet = screen
+        } else if sheet == screen {
+            path = []
+        } else if let place = path.firstIndex(of: screen) {
+            path.removeSubrange((place + 1)...)
+        } else {
+            path.append(screen)
+        }
+    }
+    private func close() {
+        sheet = nil
+    }
+
+    #if DEBUG
+    /// For looking at one screen: `-screen settings -theme dark`.
+    private func review() {
+        let arguments = UserDefaults.standard
+        if let theme = arguments.string(forKey: "theme") { act(ActionCall(.settingsSetTheme, ["value": .text(theme)])) }
+        if let screen = arguments.string(forKey: "screen").flatMap({ ScreenId(rawValue: $0) }) { open(screen) }
+    }
+    #endif
+}
+
+/// The system's own share sheet, for a file the core has finished.
+@MainActor enum ShareSheet {
+    static func show(name: String, data: Data) {
+        let folder = URL.temporaryDirectory.appending(path: "share", directoryHint: .isDirectory)
+        let file = folder.appending(path: name.replacingOccurrences(of: "/", with: "-"))
+        do {
+            try? FileManager.default.removeItem(at: folder)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try data.write(to: file, options: .atomic)
+        } catch {
+            Log.app.error("Could not write the file to share: \(error)")
+            return
+        }
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard var top = scenes.compactMap(\.keyWindow).first?.rootViewController else { return }
+        while let next = top.presentedViewController { top = next }
+        let share = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+        share.popoverPresentationController?.sourceView = top.view
+        share.popoverPresentationController?.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
+        share.popoverPresentationController?.permittedArrowDirections = []
+        top.present(share, animated: true)
+    }
+}
