@@ -85,7 +85,10 @@ fun TextView(node: ScreenNode.Text, modifier: Modifier) {
         TextAlign.Start -> ComposeAlign.Start
         TextAlign.Center -> ComposeAlign.Center
     }
-    Words(node.text.words(), role, node.tone.tone().color(LocalPalette.current), modifier, align)
+    val color = node.tone.tone().color(LocalPalette.current)
+    // Beside other things a small line stays a line.
+    if (node.style == TextStyle.Label && LocalPlace.current == Place.Row) OneLine(node.text.words(), role, color, modifier)
+    else Words(node.text.words(), role, color, modifier, align)
 }
 
 /** Stands where a value will be, before anything has been read. */
@@ -162,7 +165,8 @@ fun StatusView(node: ScreenNode.Status, modifier: Modifier) {
     val strong = live.bool(node.strong)
     val color = live.tone(node.tone).color(p)
     val progress by animateFloatAsState(live.number(node.progress).toFloat().coerceIn(0f, 1f), label = "measured")
-    Row(modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(Space.M.dp), verticalAlignment = Alignment.CenterVertically) {
+    // As tall as the button that may stand beside it, so that nothing below moves when that comes and goes.
+    Row(modifier.heightIn(min = Touch.least).semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(Space.M.dp), verticalAlignment = Alignment.CenterVertically) {
         CircularProgressIndicator({ progress }, Modifier.size(28.dp).clearAndSetSemantics {}, color = if (strong) color else p.accent, strokeWidth = 4.dp, trackColor = p.line, gapSize = 0.dp)
         Column(Modifier.weight(1f)) {
             Words(live.text(node.word), TypeRole.Headline, if (strong) color else p.textSecondary)
@@ -171,7 +175,7 @@ fun StatusView(node: ScreenNode.Status, modifier: Modifier) {
     }
 }
 
-/** The note on the left, how far off it is on the right, both as large as the width allows. */
+/** The note on the left, how far off it is on the right, both as large as the width allows, but no larger than usual where height is short. */
 @Composable
 fun ReadingView(node: ScreenNode.Reading, modifier: Modifier) {
     val live = LocalLive.current
@@ -190,16 +194,21 @@ fun ReadingView(node: ScreenNode.Reading, modifier: Modifier) {
     // Laid out at the size the tokens give, then drawn larger or smaller as a whole. The reader's text size is left out: this
     // already fills the width.
     val even = Density(1f, 1f)
+    val most = if (LocalRoom.current.short) 1f else 1.7f
     val parts = remember(letter, accidental, octave, off) {
         fun line(text: String, style: ComposeStyle) = measurer.measure(text, style, softWrap = false, maxLines = 1, density = even)
-        fun read(text: String, style: ComposeStyle) = if (text.isEmpty()) line(NOTHING, style.copy(fontWeight = FontWeight.Light)) else line(text, style)
+        // Both dashes are of one size, so that they read as a pair.
+        fun read(text: String, style: ComposeStyle) = if (text.isEmpty()) line(NOTHING, cents.copy(fontWeight = FontWeight.Light)) else line(text, style)
+        fun wide(vararg texts: TextLayoutResult) = texts.maxOf { it.size.width }.toFloat()
         val away = read(off, cents)
-        ReadingParts(read(letter, note), line(accidental, small), line(octave, small), away, widest = maxOf(away.size.width, line("+88.8", cents).size.width).toFloat())
+        // One size for every note, and for none, so nothing below moves when a key is read.
+        val width = wide(line("G", note)) + wide(line("♯", small), line("8", small)) + 3 * ReadingParts.GAP + wide(away, line("+88.8", cents))
+        ReadingParts(read(letter, note), line(accidental, small), line(octave, small), away, width)
     }
     Column(modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = listOf("$letter$accidental$octave", off, detail).filter { it.isNotEmpty() }.joinToString() }) {
-        Layout(Modifier.fillMaxWidth().drawBehind { draw(parts, noteColor, p.textSecondary, centsColor) }) { _, room ->
+        Layout(Modifier.fillMaxWidth().drawBehind { draw(parts, most, noteColor, p.textSecondary, centsColor) }) { _, room ->
             val width = if (room.hasBoundedWidth) room.maxWidth else (parts.width * density).toInt()
-            layout(width, (parts.height * parts.scale(width / density) * density).toInt()) {}
+            layout(width, (parts.height * parts.scale(width / density, most) * density).toInt()) {}
         }
         Words(detail, TypeRole.Detail, p.textSecondary, Modifier.fillMaxWidth(), align = ComposeAlign.End, lines = 1)
     }
@@ -208,21 +217,19 @@ fun ReadingView(node: ScreenNode.Reading, modifier: Modifier) {
 @Composable
 private fun big(role: TypeRole) = role.style.copy(fontSize = role.size.sp, lineHeight = 1.em, letterSpacing = 0.sp)
 
-private class ReadingParts(val letter: TextLayoutResult, val accidental: TextLayoutResult, val octave: TextLayoutResult, val cents: TextLayoutResult, val widest: Float) {
-    val beside = maxOf(accidental.size.width, octave.size.width).toFloat()
+private class ReadingParts(val letter: TextLayoutResult, val accidental: TextLayoutResult, val octave: TextLayoutResult, val cents: TextLayoutResult, val width: Float) {
     /** From the top of a capital to the line it stands on. */
     val capital = TypeRole.Note.size * CAPITAL
     val height = capital + 14f
-    val width = letter.size.width + GAP + beside + 2 * GAP + widest
-    fun scale(room: Float) = (room / width).coerceIn(0.4f, 1.7f)
+    fun scale(room: Float, most: Float) = (room / width).coerceIn(0.4f, most)
     companion object {
         const val CAPITAL = 0.711f
         const val GAP = 6f
     }
 }
 
-private fun DrawScope.draw(r: ReadingParts, note: Color, octave: Color, cents: Color) {
-    val scale = r.scale(size.width / density)
+private fun DrawScope.draw(r: ReadingParts, most: Float, note: Color, octave: Color, cents: Color) {
+    val scale = r.scale(size.width / density, most)
     val room = size.width / density / scale
     val line = r.capital + 7f
     scale(scale * density, Offset.Zero) {

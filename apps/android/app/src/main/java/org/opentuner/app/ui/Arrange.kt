@@ -34,6 +34,8 @@ import org.opentuner.app.generated.ScreenNode
 /** The room the window gives, in the two questions the layout rules ask (docs/architecture.md). */
 data class Room(val wide: Boolean, val short: Boolean) {
     val sideBySide get() = wide || short
+    /** Room to spare in both directions. */
+    val roomy get() = wide && !short
 }
 val LocalRoom = staticCompositionLocalOf { Room(wide = false, short = false) }
 

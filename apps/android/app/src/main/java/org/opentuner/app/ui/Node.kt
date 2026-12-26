@@ -38,7 +38,7 @@ val LocalLive = staticCompositionLocalOf<LiveState> { error("no live state") }
 val LocalAct = staticCompositionLocalOf<(ActionCall) -> Unit> { error("nobody to act") }
 
 /** What a component stands in, where that changes its native shape: a button in a form is a row, one in a toolbar an icon. */
-enum class Place { Page, Panel, Row, Section, Bar }
+enum class Place { Page, Panel, Row, Section, Bar, Side }
 val LocalPlace = compositionLocalOf { Place.Page }
 
 @Composable fun Bind<String>.words(): String = when (this) { is Bind.Value -> value; is Bind.State -> LocalLive.current.text(key) }
@@ -85,18 +85,20 @@ fun Nodes(nodes: List<ScreenNode>, each: Modifier = Modifier) {
 @Composable
 private fun RowView(node: ScreenNode.Row, modifier: Modifier) {
     val gap = Arrangement.spacedBy(node.gap.dp)
+    val align = if (node.align == RowAlign.Center) Alignment.CenterVertically else Alignment.Top
     CompositionLocalProvider(LocalPlace provides Place.Row) {
         // With very large text, words side by side would become columns a word wide; they go on to a second line instead.
         val crowded = LocalDensity.current.fontScale >= 1.3f && !LocalRoom.current.wide && node.children.any { it is ScreenNode.Text || it is ScreenNode.Stat }
-        if (node.wrap.holds() || crowded) {
-            FlowRow(modifier.fillMaxWidth(), horizontalArrangement = gap, verticalArrangement = gap) {
+        // In the narrow columns of a split, words beside a choice go under it where they don't fit.
+        val loose = LocalRoom.current.sideBySide && node.children.any { it is ScreenNode.Choice }
+        if (node.wrap.holds() || crowded || loose) {
+            FlowRow(modifier.fillMaxWidth(), horizontalArrangement = gap, verticalArrangement = gap, itemVerticalAlignment = align) {
                 for (n in node.children) if (n.isVisible()) {
                     val share = n.grow?.takeIf { it > 0 }
                     Node(n, if (share == null) Modifier else Modifier.weight(share.toFloat()).widthIn(min = 120.dp))
                 }
             }
         } else {
-            val align = if (node.align == RowAlign.Center) Alignment.CenterVertically else Alignment.Top
             Row(modifier.fillMaxWidth(), horizontalArrangement = gap, verticalAlignment = align) {
                 for (n in node.children) if (n.isVisible()) {
                     var m: Modifier = Modifier
@@ -109,9 +111,9 @@ private fun RowView(node: ScreenNode.Row, modifier: Modifier) {
     }
 }
 
-/** Between the panels of a screen. A narrow window has its height to save. */
+/** Between the panels of a screen. A phone has its height to save. */
 @Composable
-fun screenGap() = if (LocalRoom.current.sideBySide) Space.M.dp else Space.S.dp
+fun screenGap() = if (LocalRoom.current.roomy) Space.M.dp else Space.S.dp
 
 @Composable
 private fun SplitView(node: ScreenNode.Split, modifier: Modifier) {
@@ -136,7 +138,7 @@ private fun PanelView(node: ScreenNode.Panel, modifier: Modifier) {
     val edge = Space.L.dp
     Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(Radius.panel), color = LocalPalette.current.surface) {
         CompositionLocalProvider(LocalPlace provides Place.Panel) {
-            Stack(Space.S.dp, Modifier.padding(horizontal = edge, vertical = Space.M.dp)) {
+            Stack(Space.S.dp, Modifier.padding(horizontal = edge, vertical = if (LocalRoom.current.short) Space.S.dp else Space.M.dp)) {
                 PanelHeading(node)
                 Nodes(node.children)
             }
