@@ -1,0 +1,66 @@
+name: Deliver
+# Every change to the apps on main goes to TestFlight and to Google Play's internal testing. Each half waits quietly until its
+# secrets are there (docs/accounts.md). Releasing to the public stays a person's decision, in App Store Connect and Play Console.
+on:
+  push:
+    branches: [main]
+    paths: ['apps/ios/**', 'apps/android/**', 'core/**', 'design/**', VERSION, 'tools/release/**', '.github/workflows/deliver.yml']
+  workflow_dispatch:
+concurrency:
+  group: deliver
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  ready:
+    runs-on: ubuntu-24.04
+    outputs:
+      ios: ${{ steps.look.outputs.ios }}
+      android: ${{ steps.look.outputs.android }}
+    steps:
+      - id: look
+        env:
+          IOS: ${{ secrets.BUILD_CERTIFICATE_BASE64 != '' && secrets.P12_PASSWORD != '' && secrets.BUILD_PROVISION_PROFILE_BASE64 != '' && secrets.APP_STORE_CONNECT_API_KEY_BASE64 != '' && secrets.APP_STORE_CONNECT_KEY_ID != '' && secrets.APP_STORE_CONNECT_ISSUER_ID != '' }}
+          ANDROID: ${{ secrets.ANDROID_UPLOAD_KEY_BASE64 != '' && secrets.ANDROID_UPLOAD_KEY_PASSWORD != '' && secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON != '' }}
+        run: |
+          echo "ios=$IOS" >> "$GITHUB_OUTPUT"; echo "android=$ANDROID" >> "$GITHUB_OUTPUT"
+          [ "$IOS" = true ] || echo "TestFlight: waiting for its six secrets. docs/accounts.md says where each comes from." >> "$GITHUB_STEP_SUMMARY"
+          [ "$ANDROID" = true ] || echo "Google Play: waiting for its three secrets. docs/accounts.md says where each comes from." >> "$GITHUB_STEP_SUMMARY"
+  testflight:
+    needs: ready
+    if: needs.ready.outputs.ios == 'true'
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - run: tools/release/ios.sh
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+          BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          BUILD_PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
+          APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+  play:
+    needs: ready
+    if: needs.ready.outputs.android == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build and sign the bundle
+        working-directory: apps/android
+        env:
+          KEY: ${{ secrets.ANDROID_UPLOAD_KEY_BASE64 }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          export JAVA_HOME=$JAVA_HOME_21_X64 UPLOAD_KEY=$RUNNER_TEMP/upload.p12
+          (umask 077; printf %s "$KEY" | base64 -d > "$UPLOAD_KEY")
+          rustup target add aarch64-linux-android x86_64-linux-android
+          ./gradlew bundleRelease --console=plain
+          rm -f "$UPLOAD_KEY"
+      - run: node tools/release/play.mjs apps/android/app/build/outputs/bundle/release/app-release.aab
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}

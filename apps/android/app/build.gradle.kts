@@ -12,11 +12,21 @@ android {
         applicationId = "org.opentuner.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = System.getenv("BUILD_NUMBER")?.toInt() ?: 1
+        versionName = rootDir.resolve("../../VERSION").readText().trim()
+    }
+    // Only the Deliver workflow has the upload key.
+    val uploadKey = System.getenv("UPLOAD_KEY")
+    if (uploadKey != null) signingConfigs.create("upload") {
+        storeFile = file(uploadKey)
+        storeType = "pkcs12"
+        storePassword = System.getenv("UPLOAD_KEY_PASSWORD")
+        keyAlias = "upload"
+        keyPassword = storePassword
     }
     buildTypes {
         release {
+            if (uploadKey != null) signingConfig = signingConfigs.getByName("upload")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
