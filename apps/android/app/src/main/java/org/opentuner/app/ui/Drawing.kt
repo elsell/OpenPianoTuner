@@ -1,0 +1,200 @@
+package org.opentuner.app.ui
+
+import android.graphics.Bitmap
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.os.Build
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import org.opentuner.app.Picture
+import org.opentuner.app.generated.DrawingHeight
+import org.opentuner.app.generated.DrawingName
+import org.opentuner.app.generated.LocalPalette
+import org.opentuner.app.generated.Palette
+import org.opentuner.app.generated.ScreenNode
+import org.opentuner.app.generated.TypeRole
+
+/** The pictures now showing, and who shows them. Each picture is watched on its own, so a new one redraws nothing else. */
+class Stage {
+    private class Holder(val owner: Any, var width: Float, var height: Float)
+
+    var placed: (DrawingName, Float, Float) -> Unit = { _, _, _ -> }
+    private val pictures = DrawingName.entries.map { mutableStateOf<Picture?>(null) }
+    /** A sheet can hold the same drawing as the screen under it. The core draws it for the newest, then for the one below again. */
+    private val holders = DrawingName.entries.map { ArrayList<Holder>() }
+
+    fun picture(name: DrawingName): Picture? = pictures[name.ordinal].value
+    fun show(picture: Picture) {
+        if (holders[picture.drawing.ordinal].isNotEmpty()) pictures[picture.drawing.ordinal].value = picture
+    }
+    fun place(owner: Any, name: DrawingName, width: Float, height: Float) {
+        val all = holders[name.ordinal]
+        val mine = all.find { it.owner === owner } ?: Holder(owner, width, height).also(all::add)
+        mine.width = width
+        mine.height = height
+        if (mine === all.last()) placed(name, width, height)
+    }
+    fun leave(owner: Any, name: DrawingName) {
+        val all = holders[name.ordinal]
+        all.removeAll { it.owner === owner }
+        val below = all.lastOrNull()
+        if (below == null) pictures[name.ordinal].value = null
+        placed(name, below?.width ?: 0f, below?.height ?: 0f)
+    }
+}
+val LocalStage = staticCompositionLocalOf<Stage> { error("no stage") }
+
+@Composable
+fun DrawingView(node: ScreenNode.Drawing, modifier: Modifier) {
+    val stage = LocalStage.current
+    val palette = LocalPalette.current
+    val density = LocalDensity.current
+    val act = LocalAct.current
+    val label = node.label.words()
+    val owner = remember { Any() }
+    val brush = remember { Brush() }
+    DisposableEffect(stage, node.name) { onDispose { stage.leave(owner, node.name) } }
+    val sized = when (node.height) {
+        DrawingHeight.Strip -> modifier.fillMaxWidth().height(44.dp)
+        DrawingHeight.Short -> modifier.fillMaxWidth().height(120.dp)
+        DrawingHeight.Medium -> modifier.fillMaxWidth().height(200.dp)
+        DrawingHeight.Fill -> modifier.least(72.dp).fillMaxSize()
+    }
+    val touched = node.action?.let { action ->
+        sized.pointerInput(action) {
+            detectTapGestures { at ->
+                act(action.with("x", (at.x / size.width).toDouble().coerceIn(0.0, 1.0)).with("y", (at.y / size.height).toDouble().coerceIn(0.0, 1.0)))
+            }
+        }
+    } ?: sized
+    Canvas(
+        touched
+            .onSizeChanged { with(density) { stage.place(owner, node.name, it.width.toDp().value, it.height.toDp().value) } }
+            .semantics { contentDescription = label }
+            .clipToBounds()
+    ) {
+        stage.picture(node.name)?.let { with(brush) { paint(it, palette) } }
+    }
+}
+
+/** Draws the strokes of a picture; core/crates/app/src/ink.rs says what each code means. */
+private class Brush {
+    private val path = Path()
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
+    private val faces = TypeRole.entries.map {
+        if (Build.VERSION.SDK_INT >= 28) Typeface.create(Typeface.DEFAULT, it.weight.weight, false)
+        else if (it.weight.weight >= 600) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+    }
+    private val smooth = Paint(Paint.FILTER_BITMAP_FLAG)
+    private var heat: Bitmap? = null
+    private var pixels = IntArray(0)
+
+    fun DrawScope.paint(picture: Picture, palette: Palette) {
+        val s = picture.strokes
+        val d = density
+        // Words on a drawing have fixed places, so they follow the reader's text size only a little way.
+        val larger = fontScale.coerceIn(1f, 1.25f)
+        var i = 0
+        fun next() = s[i++]
+        fun point() = Offset(next() * d, next() * d)
+        fun color(): Color = palette.all[next().toInt()].copy(alpha = next())
+        fun trace(n: Int) = path.apply {
+            rewind()
+            repeat(n) { k -> point().let { if (k == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y) } }
+        }
+        while (i < s.size) when (val code = next().toInt()) {
+            1 -> {
+                val color = color()
+                val width = next() * d
+                val dash = next() * d
+                val line = trace(next().toInt())
+                drawPath(line, color, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = if (dash > 0f) PathEffect.dashPathEffect(floatArrayOf(dash, dash)) else null))
+            }
+            2 -> drawRoundRect(color(), point(), Size(next() * d, next() * d), CornerRadius(next() * d))
+            3 -> {
+                val color = color()
+                val style = Stroke(next() * d)
+                drawRoundRect(color, point(), Size(next() * d, next() * d), CornerRadius(next() * d), style)
+            }
+            4 -> {
+                val color = color()
+                val at = point()
+                drawCircle(color, next() * d, at)
+            }
+            5 -> {
+                val color = color()
+                val style = Stroke(next() * d)
+                val at = point()
+                drawCircle(color, next() * d, at, style = style)
+            }
+            6 -> {
+                text.color = color().toArgb()
+                val role = TypeRole.entries[next().toInt()]
+                text.typeface = faces[role.ordinal]
+                text.fontFeatureSettings = if (role.digits) "tnum" else null
+                text.textSize = next() * d * larger
+                val at = point()
+                val across = next()
+                val down = next()
+                val words = picture.words[next().toInt()]
+                val m = text.fontMetrics
+                val x = at.x - text.measureText(words) * across
+                drawContext.canvas.nativeCanvas.drawText(words, x, at.y - m.ascent - (m.descent - m.ascent) * down, text)
+            }
+            7 -> {
+                val color = color()
+                val shape = trace(next().toInt())
+                shape.close()
+                drawPath(shape, color)
+            }
+            8 -> {
+                val box = RectF(next() * d, next() * d, 0f, 0f)
+                box.right = box.left + next() * d
+                box.bottom = box.top + next() * d
+                val columns = next().toInt()
+                val rows = next().toInt()
+                if (pixels.size != columns * rows) pixels = IntArray(columns * rows)
+                for (c in 0 until columns) for (r in 0 until rows) {
+                    pixels[(rows - 1 - r) * columns + c] = warmth(next().coerceIn(0f, 1f), palette).toArgb()
+                }
+                val map = heat?.takeIf { it.width == columns && it.height == rows } ?: Bitmap.createBitmap(columns, rows, Bitmap.Config.ARGB_8888).also { heat = it }
+                map.setPixels(pixels, 0, columns, 0, 0, columns, rows)
+                drawContext.canvas.nativeCanvas.drawBitmap(map, Rect(0, 0, columns, rows), box, smooth)
+            }
+            else -> error("no stroke $code")
+        }
+    }
+
+    private fun warmth(heat: Float, p: Palette): Color = if (heat < 0.6f) lerp(p.surfaceSunken, p.accent, heat / 0.6f) else lerp(p.accent, p.text, (heat - 0.6f) / 0.4f)
+}

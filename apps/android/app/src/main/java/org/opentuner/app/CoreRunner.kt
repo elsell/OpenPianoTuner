@@ -1,0 +1,225 @@
+package org.opentuner.app
+
+import android.Manifest
+import android.app.Application
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Looper
+import android.os.Process
+import android.os.SystemClock
+import android.text.format.DateFormat
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import org.opentuner.app.generated.ActionCall
+import org.opentuner.app.generated.DrawingName
+import org.opentuner.app.generated.ScreenId
+import uniffi.opentuner.Core
+import uniffi.opentuner.Device
+import uniffi.opentuner.Effect
+import uniffi.opentuner.Mic
+import java.io.File
+import java.util.EnumMap
+import java.util.TimeZone
+
+/** A finished drawing: the core's list of strokes (core/crates/app/src/ink.rs). */
+class Picture(val drawing: DrawingName, val strokes: FloatArray, val words: List<String>)
+
+/** Owns the core on a thread of its own. Sound and touches go in; state, pictures and effects come out on the main thread. */
+class CoreRunner(private val app: Application, private val screen: Screen) {
+    /** Always called on the main thread. */
+    interface Screen {
+        fun state(json: String)
+        fun picture(picture: Picture)
+        fun open(screen: ScreenId)
+        fun close()
+        fun knock()
+        fun stayAwake(on: Boolean)
+        fun ask(ask: Ask)
+    }
+
+    private val thread = HandlerThread("core", Process.THREAD_PRIORITY_DISPLAY).apply { start() }
+    private val work = Handler(thread.looper)
+    private val main = Handler(Looper.getMainLooper())
+    private val records = RecordStore(File(app.filesDir, "records"))
+    private val microphone = Microphone(app) { samples, rate -> work.post { core.hear(samples.asList(), rate) } }
+    private val speaker = Speaker { work.post { core.soundEnded() } }
+    private lateinit var core: Core
+
+    private val drawingNames = DrawingName.entries.associateBy { it.word }
+    private val screenIds = ScreenId.entries.associateBy { it.word }
+
+    init {
+        work.post {
+            core = Core(
+                Device(
+                    app = "OpenTuner " + app.packageManager.getPackageInfo(app.packageName, 0).versionName,
+                    minutesFromUtc = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000,
+                    clock24Hours = DateFormat.is24HourFormat(app),
+                )
+            )
+            core.restore(records.all())
+        }
+    }
+
+    // ---- 60 times a second, while the app is showing ----
+
+    private var ticking = false // on the core's thread
+    private var next = 0L
+    private val beat = object : Runnable {
+        override fun run() {
+            if (!ticking) return
+            tick()
+            next = maxOf(next + 16, SystemClock.uptimeMillis())
+            work.postAtTime(this, next)
+        }
+    }
+
+    private fun tick() {
+        val t = core.tick(System.currentTimeMillis().toDouble())
+        val effects = t.effects.filterNot(::keep)
+        if (t.state == null && t.pictures.isEmpty() && effects.isEmpty()) return
+        synchronized(mail) {
+            t.state?.let(mail.states::add)
+            for (p in t.pictures) drawingNames[p.drawing]?.let { mail.pictures[it] = Picture(it, p.strokes.toFloatArray(), p.words) }
+            mail.effects += effects
+            if (mail.sent) return
+            mail.sent = true
+        }
+        main.post(deliver)
+    }
+
+    /** What waits for the main thread. When it is busy, newer pictures replace older ones instead of queueing up. */
+    private class Mail {
+        val states = ArrayList<String>()
+        val pictures = EnumMap<DrawingName, Picture>(DrawingName::class.java)
+        val effects = ArrayList<Effect>()
+        var sent = false
+    }
+    private val mail = Mail()
+    private val deliver = Runnable {
+        val states: List<String>
+        val pictures: List<Picture>
+        val effects: List<Effect>
+        synchronized(mail) {
+            states = mail.states.toList()
+            pictures = mail.pictures.values.toList()
+            effects = mail.effects.toList()
+            mail.states.clear()
+            mail.pictures.clear()
+            mail.effects.clear()
+            mail.sent = false
+        }
+        states.forEach(screen::state)
+        pictures.forEach(screen::picture)
+        effects.forEach(::perform)
+    }
+
+    // ---- what the core asks for ----
+
+    /** Saving needs no screen, so it never waits for one. */
+    private fun keep(effect: Effect): Boolean {
+        when (effect) {
+            is Effect.Save -> records.save(effect.record)
+            is Effect.Delete -> records.delete(effect.key)
+            else -> return false
+        }
+        return true
+    }
+
+    private fun perform(effect: Effect) {
+        when (effect) {
+            is Effect.Save, is Effect.Delete -> Unit
+            Effect.StartMic -> startMic()
+            Effect.StopMic -> {
+                resumeMic = false
+                microphone.stop()
+                tellMic(Mic.OFF)
+            }
+            is Effect.Play -> speaker.play(effect.samples.toFloatArray(), effect.rate.toInt())
+            Effect.StopSound -> speaker.stop()
+            Effect.Knock -> screen.knock()
+            is Effect.Open -> screenIds[effect.screen]?.let(screen::open)
+            Effect.Close -> screen.close()
+            is Effect.ShowTab -> screenIds[effect.screen]?.let(screen::open)
+            is Effect.Share -> share(effect)
+            is Effect.StayAwake -> screen.stayAwake(effect.on)
+        }
+    }
+
+    private fun share(file: Effect.Share) {
+        records.background {
+            val folder = File(app.cacheDir, "share").apply { deleteRecursively(); mkdirs() }
+            val made = File(folder, file.name.replace(Regex("[^\\p{L}\\p{N} ._-]"), "_")).apply { writeBytes(file.data) }
+            val uri = FileProvider.getUriForFile(app, app.packageName + ".files", made)
+            val send = Intent(Intent.ACTION_SEND).setType(file.kind).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            main.post { screen.ask(Ask.Share(Intent.createChooser(send, null))) }
+        }
+    }
+
+    // ---- microphone, on the main thread ----
+
+    private var resumeMic = false
+
+    private fun startMic() {
+        if (ContextCompat.checkSelfPermission(app, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            screen.ask(Ask.Microphone)
+            return
+        }
+        tellMic(if (microphone.start()) Mic.ON else Mic.REFUSED)
+    }
+
+    fun micAnswered(yes: Boolean) = if (yes) startMic() else tellMic(Mic.REFUSED)
+
+    private fun tellMic(mic: Mic) {
+        work.post { core.mic(mic) }
+    }
+
+    // ---- the app ----
+
+    fun start() {
+        work.post {
+            if (ticking) return@post
+            ticking = true
+            next = SystemClock.uptimeMillis()
+            beat.run()
+        }
+        if (resumeMic) startMic()
+        resumeMic = false
+    }
+
+    /** Nothing listens or plays while the app is out of sight. */
+    fun stop() {
+        resumeMic = microphone.isOn
+        if (resumeMic) {
+            microphone.stop()
+            tellMic(Mic.OFF)
+        }
+        speaker.stop()
+        work.post {
+            tick() // so that nothing just asked for goes unsaved
+            ticking = false
+        }
+    }
+
+    fun end() {
+        microphone.stop()
+        speaker.stop()
+        work.post {
+            core.close()
+            records.close()
+            thread.quitSafely()
+        }
+    }
+
+    fun act(action: ActionCall) {
+        val json = action.json
+        work.post { core.act(json) }
+    }
+
+    /** The room a drawing has, in points. None means it isn't showing. */
+    fun place(drawing: DrawingName, width: Float, height: Float) {
+        work.post { core.place(drawing.word, width, height) }
+    }
+}

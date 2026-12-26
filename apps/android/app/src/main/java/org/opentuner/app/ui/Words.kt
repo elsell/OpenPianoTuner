@@ -1,0 +1,227 @@
+package org.opentuner.app.ui
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import org.opentuner.app.generated.IconName
+import org.opentuner.app.generated.LocalPalette
+import org.opentuner.app.generated.Radius
+import org.opentuner.app.generated.ScreenNode
+import org.opentuner.app.generated.Space
+import org.opentuner.app.generated.TextAlign
+import org.opentuner.app.generated.TextStyle
+import org.opentuner.app.generated.Tone
+import org.opentuner.app.generated.Touch
+import org.opentuner.app.generated.TypeRole
+import org.opentuner.app.generated.color
+import org.opentuner.app.generated.dp
+import androidx.compose.ui.text.TextStyle as ComposeStyle
+import androidx.compose.ui.text.style.TextAlign as ComposeAlign
+
+@Composable
+fun Words(text: String, role: TypeRole, color: Color, modifier: Modifier = Modifier, align: ComposeAlign = ComposeAlign.Start, lines: Int = Int.MAX_VALUE) =
+    Text(text, modifier, color, textAlign = align, maxLines = lines, overflow = TextOverflow.Ellipsis, style = role.style)
+
+/** One line that gets a little smaller before it gives up. */
+@Composable
+fun OneLine(text: String, role: TypeRole, color: Color, modifier: Modifier = Modifier) {
+    val size = role.style.fontSize
+    Text(
+        text, modifier, color, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, style = role.style,
+        autoSize = TextAutoSize.StepBased(minFontSize = size * 0.65f, maxFontSize = size, stepSize = 0.5.sp),
+    )
+}
+
+@Composable
+fun TextView(node: ScreenNode.Text, modifier: Modifier) {
+    val role = when (node.style) {
+        TextStyle.Title -> TypeRole.Title
+        TextStyle.Headline -> TypeRole.Headline
+        TextStyle.Body -> TypeRole.Body
+        TextStyle.Detail -> TypeRole.Detail
+        TextStyle.Label -> TypeRole.Label
+    }
+    val align = when (node.align) {
+        TextAlign.Start -> ComposeAlign.Start
+        TextAlign.Center -> ComposeAlign.Center
+    }
+    Words(node.text.words(), role, node.tone.tone().color(LocalPalette.current), modifier, align)
+}
+
+@Composable
+fun StatView(node: ScreenNode.Stat, modifier: Modifier) {
+    val p = LocalPalette.current
+    Column(modifier.semantics(mergeDescendants = true) {}) {
+        Words(node.label.words(), TypeRole.Label, p.textMuted)
+        Words(node.value.words(), TypeRole.Value, node.tone.tone().color(p))
+        node.detail?.words()?.takeIf { it.isNotEmpty() }?.let { Words(it, TypeRole.Detail, p.textSecondary) }
+    }
+}
+
+@Composable
+fun BadgeView(node: ScreenNode.Badge, modifier: Modifier) = Loose(modifier) { Pill(node.text.words(), node.tone.tone()) }
+
+@Composable
+fun Pill(text: String, tone: Tone) {
+    val p = LocalPalette.current
+    val color = tone.color(p)
+    Words(text, TypeRole.Label, color, Modifier.background(color.wash(p.surface), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp))
+}
+
+@Composable
+fun BannerView(node: ScreenNode.Banner, modifier: Modifier) {
+    val p = LocalPalette.current
+    val act = LocalAct.current
+    val tone = node.tone.tone()
+    val color = tone.color(p)
+    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(Radius.panel), color = color.wash(p.surface)) {
+        FlowRow(
+            Modifier.padding(start = Space.L.dp, end = Space.S.dp),
+            horizontalArrangement = Arrangement.End, itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                Modifier.weight(1f).widthIn(min = 200.dp).heightIn(min = Touch.least).padding(top = Space.S.dp, bottom = Space.S.dp, end = Space.S.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.M.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Symbol(if (tone == Tone.Near || tone == Tone.Off) IconName.Warning else IconName.Info, Modifier.size(20.dp), tint = color)
+                Words(node.text.words(), TypeRole.Detail, p.text)
+            }
+            val title = node.button?.words().orEmpty()
+            val action = node.action
+            if (title.isNotEmpty() && action != null) TextButton({ act(action) }) { Words(title, TypeRole.Headline, color) }
+        }
+    }
+}
+
+@Composable
+fun EmptyView(node: ScreenNode.Empty, modifier: Modifier) {
+    val p = LocalPalette.current
+    Box(modifier.fillMaxWidth().padding(Space.Xl.dp), contentAlignment = Alignment.Center) {
+        Column(Modifier.widthIn(max = 360.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.S.dp)) {
+            Box(Modifier.padding(bottom = Space.S.dp).size(72.dp).background(p.accent.wash(p.background), CircleShape), contentAlignment = Alignment.Center) {
+                Symbol(node.icon.icon(), Modifier.size(32.dp), tint = p.accent)
+            }
+            Words(node.title.words(), TypeRole.Title, p.text, align = ComposeAlign.Center)
+            node.text?.words()?.let { Words(it, TypeRole.Body, p.textSecondary, align = ComposeAlign.Center) }
+        }
+    }
+}
+
+// ---- the instrument ----
+
+@Composable
+fun StatusView(node: ScreenNode.Status, modifier: Modifier) {
+    val live = LocalLive.current
+    val p = LocalPalette.current
+    val strong = live.bool(node.strong)
+    val color = live.tone(node.tone).color(p)
+    val progress by animateFloatAsState(live.number(node.progress).toFloat().coerceIn(0f, 1f), label = "measured")
+    Row(modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(Space.M.dp), verticalAlignment = Alignment.CenterVertically) {
+        CircularProgressIndicator({ progress }, Modifier.size(28.dp).clearAndSetSemantics {}, color = if (strong) color else p.accent, strokeWidth = 4.dp, trackColor = p.line, gapSize = 0.dp)
+        Column(Modifier.weight(1f)) {
+            Words(live.text(node.word), TypeRole.Headline, if (strong) color else p.textSecondary)
+            Words(live.text(node.detail), TypeRole.Detail, p.textSecondary, lines = 2)
+        }
+    }
+}
+
+/** The note on the left, how far off it is on the right, both as large as the width allows. */
+@Composable
+fun ReadingView(node: ScreenNode.Reading, modifier: Modifier) {
+    val live = LocalLive.current
+    val p = LocalPalette.current
+    val measurer = rememberTextMeasurer()
+    val note = big(TypeRole.Note)
+    val cents = big(TypeRole.Reading)
+    val small = note.copy(fontSize = note.fontSize * 0.42f)
+    val letter = live.text(node.letter)
+    val accidental = live.text(node.accidental)
+    val octave = live.text(node.octave)
+    val off = live.text(node.cents)
+    val detail = live.text(node.detail)
+    val noteColor = live.tone(node.noteTone).color(p)
+    val centsColor = live.tone(node.centsTone).color(p)
+    // Laid out at the size the tokens give, then drawn larger or smaller as a whole. The reader's text size is left out: this
+    // already fills the width.
+    val even = Density(1f, 1f)
+    val parts = remember(letter, accidental, octave, off) {
+        fun line(text: String, style: ComposeStyle) = measurer.measure(text, style, softWrap = false, maxLines = 1, density = even)
+        ReadingParts(line(letter, note), line(accidental, small), line(octave, small), line(off, cents), widest = maxOf(line(off, cents).size.width, line("+88.8", cents).size.width).toFloat())
+    }
+    Column(modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "$letter$accidental$octave, $off, $detail" }) {
+        Layout(Modifier.fillMaxWidth().drawBehind { draw(parts, noteColor, p.textSecondary, centsColor) }) { _, room ->
+            val width = if (room.hasBoundedWidth) room.maxWidth else (parts.width * density).toInt()
+            layout(width, (parts.height * parts.scale(width / density) * density).toInt()) {}
+        }
+        Words(detail, TypeRole.Detail, p.textSecondary, Modifier.fillMaxWidth(), align = ComposeAlign.End, lines = 1)
+    }
+}
+
+@Composable
+private fun big(role: TypeRole) = role.style.copy(fontSize = role.size.sp, lineHeight = 1.em, letterSpacing = 0.sp)
+
+private class ReadingParts(val letter: TextLayoutResult, val accidental: TextLayoutResult, val octave: TextLayoutResult, val cents: TextLayoutResult, val widest: Float) {
+    val beside = maxOf(accidental.size.width, octave.size.width).toFloat()
+    /** From the top of a capital to the line it stands on. */
+    val capital = TypeRole.Note.size * CAPITAL
+    val height = capital + 14f
+    val width = letter.size.width + GAP + beside + 2 * GAP + widest
+    fun scale(room: Float) = (room / width).coerceIn(0.4f, 1.7f)
+    companion object {
+        const val CAPITAL = 0.711f
+        const val GAP = 6f
+    }
+}
+
+private fun DrawScope.draw(r: ReadingParts, note: Color, octave: Color, cents: Color) {
+    val scale = r.scale(size.width / density)
+    val room = size.width / density / scale
+    val line = r.capital + 7f
+    scale(scale * density, Offset.Zero) {
+        fun put(t: TextLayoutResult, color: Color, x: Float, base: Float) = drawText(t, color, Offset(x, base - t.firstBaseline))
+        put(r.letter, note, 0f, line)
+        val x = r.letter.size.width + ReadingParts.GAP
+        val small = r.capital * 0.42f
+        put(r.accidental, note, x, line - r.capital + small)
+        put(r.octave, octave, x, line)
+        put(r.cents, cents, room - r.cents.size.width, line)
+    }
+}

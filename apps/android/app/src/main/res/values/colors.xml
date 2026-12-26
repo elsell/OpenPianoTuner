@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For the icon and the moment before the app draws; `background` in design/tokens.yaml. -->
+<resources>
+    <color name="start_background">#F4F4F1</color>
+    <color name="icon_background">#17191B</color>
+</resources>

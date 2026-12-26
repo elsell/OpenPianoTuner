@@ -1,0 +1,47 @@
+package org.opentuner.app.ui
+
+import androidx.annotation.DrawableRes
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import org.opentuner.app.R
+import org.opentuner.app.generated.IconName
+
+/** Material Symbols, as `symbol` in the generated tokens names them. Only the ones in use are in the app. */
+@get:DrawableRes
+private val IconName.drawable: Int
+    get() = when (this) {
+        IconName.Sweep, IconName.Piano -> R.drawable.symbol_piano
+        IconName.Tune -> R.drawable.symbol_graphic_eq
+        IconName.Check -> R.drawable.symbol_rule
+        IconName.Octave -> R.drawable.symbol_height
+        IconName.Client -> R.drawable.symbol_assignment_ind
+        IconName.Settings -> R.drawable.symbol_settings
+        IconName.Previous -> R.drawable.symbol_chevron_left
+        IconName.Next -> R.drawable.symbol_chevron_right
+        IconName.Mic -> R.drawable.symbol_mic
+        IconName.MicOff -> R.drawable.symbol_mic_off
+        IconName.Lock -> R.drawable.symbol_lock
+        IconName.Unlock -> R.drawable.symbol_lock_open
+        IconName.Play -> R.drawable.symbol_play_arrow
+        IconName.Stop -> R.drawable.symbol_stop
+        IconName.Add -> R.drawable.symbol_add
+        IconName.Share -> R.drawable.symbol_share
+        IconName.More -> R.drawable.symbol_more_horiz
+        IconName.Restart -> R.drawable.symbol_restart_alt
+        IconName.CheckMark -> R.drawable.symbol_check
+        IconName.Warning -> R.drawable.symbol_warning
+        IconName.Info -> R.drawable.symbol_info
+        IconName.Methods -> R.drawable.symbol_tune
+        IconName.History -> R.drawable.symbol_history
+        IconName.Test -> R.drawable.symbol_play_circle
+        IconName.Graphs -> R.drawable.symbol_monitoring
+        IconName.Account -> R.drawable.symbol_account_circle
+    }
+
+@Composable
+fun Symbol(name: IconName, modifier: Modifier = Modifier, says: String? = null, tint: Color = LocalContentColor.current) =
+    Icon(painterResource(name.drawable), says, modifier, tint)

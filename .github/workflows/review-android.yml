@@ -1,4 +1,5 @@
 name: Review Android
+# Builds the app and photographs it on a phone and a tablet. The pictures are for a person to look at; nothing is compared.
 on:
   push:
     branches: [work/android, main]
@@ -6,18 +7,67 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: review-android-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   look:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 30
+    env:
+      IMAGE: system-images;android-36;google_apis;x86_64
+      ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
-      - name: What there is to build with
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            core/target
+          key: android-core-${{ hashFiles('core/**/*.rs', 'core/Cargo.lock') }}
+          restore-keys: android-core-
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('apps/android/gradle/**', 'apps/android/**/*.kts') }}
+          restore-keys: gradle-
+      - name: Let the emulator use the processor
         run: |
-          g=https://dl.google.com/dl/android/maven2
-          for a in com/android/tools/build/gradle androidx/compose/compose-bom androidx/activity/activity-compose androidx/lifecycle/lifecycle-viewmodel-compose androidx/lifecycle/lifecycle-runtime-compose androidx/core/core-ktx androidx/compose/material3/material3 androidx/compose/material3/material3-adaptive-navigation-suite androidx/core/core-splashscreen androidx/compose/material3/adaptive/adaptive; do
-            echo "== $a"; curl -sS $g/$a/maven-metadata.xml | grep '<version>' | grep -viE 'alpha|beta|rc' | tail -2; curl -sS $g/$a/maven-metadata.xml | grep '<version>' | tail -1; done
-          curl -sS https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/maven-metadata.xml | grep '<version>' | grep -viE 'alpha|beta|rc|dev|M[0-9]' | tail -2
-          curl -sS https://repo1.maven.org/maven2/net/java/dev/jna/jna/maven-metadata.xml | tail -8
-          b=$(curl -sS $g/androidx/compose/compose-bom/maven-metadata.xml | sed -n 's:.*<release>\(.*\)</release>.*:\1:p'); echo "bom $b"; curl -sS $g/androidx/compose/compose-bom/$b/compose-bom-$b.pom | grep -A1 -E '>(material3|ui|foundation|material3-adaptive-navigation-suite|adaptive)<'
-          ls $ANDROID_HOME $ANDROID_HOME/platforms $ANDROID_HOME/build-tools $ANDROID_HOME/ndk; ls -la /dev/kvm; env | grep -iE 'android|java'; nproc; free -g
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --list 2>/dev/null | grep -E 'platforms;android-3[6-9]|system-images;android-3[4-9][^ ]*;(google_apis|default|aosp_atd|google_atd)[^ ]*;x86_64' | sort -u | head -40
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Fetch the emulator while the app builds
+        run: |
+          (yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" emulator platform-tools "$IMAGE" > "$RUNNER_TEMP/sdk.log" 2>&1; touch "$RUNNER_TEMP/sdk.done") &
+      - name: Build
+        working-directory: apps/android
+        run: |
+          export JAVA_HOME=$JAVA_HOME_21_X64
+          rustup target add aarch64-linux-android x86_64-linux-android
+          ./gradlew assembleDebug --console=plain
+          for so in app/build/core/jniLibs/*/libopentuner.so; do echo "$so $(readelf -lW "$so" | awk '$1 == "LOAD" { print $NF }' | sort -u | tr '\n' ' ')"; done
+      - name: Photograph
+        run: |
+          export JAVA_HOME=$JAVA_HOME_21_X64 PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          until [ -e "$RUNNER_TEMP/sdk.done" ]; do sleep 1; done
+          tail -3 "$RUNNER_TEMP/sdk.log"
+          for kind in phone:medium_phone tablet:pixel_tablet; do
+            name=${kind%:*}
+            echo no | avdmanager create avd --force -n "$name" -k "$IMAGE" -d "${kind#*:}" > /dev/null
+            emulator -avd "$name" -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 2560 -cores 2 > "$RUNNER_TEMP/emulator-$name.log" 2>&1 &
+            timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done; while ! pm path android > /dev/null 2>&1; do sleep 1; done'
+            adb install -g apps/android/app/build/outputs/apk/debug/app-debug.apk
+            apps/android/review/photograph.sh "$name" pictures
+            adb emu kill; wait
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures
+          path: |
+            pictures
+            ${{ runner.temp }}/emulator-*.log
+          retention-days: 14
+          if-no-files-found: ignore
