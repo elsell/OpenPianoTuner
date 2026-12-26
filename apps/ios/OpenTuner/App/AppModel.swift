@@ -65,7 +65,11 @@ import SwiftUI
         }
         for picture in tick.pictures { pictures.show(picture) }
         for effect in tick.effects { perform(effect) }
-        if !ready { ready = true }
+        guard !ready else { return }
+        ready = true
+        #if DEBUG
+        try? Data().write(to: .temporaryDirectory.appending(path: "ready")) // review.sh waits for this
+        #endif
     }
 
     private func perform(_ effect: Effect) {

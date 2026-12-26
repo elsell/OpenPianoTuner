@@ -67,7 +67,7 @@ struct ScreenView: View {
                         .environment(\.place, .bar)
                 }
             }
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         }
     }
 }
@@ -79,7 +79,10 @@ private struct Fitted: View {
     @Environment(\.window) private var window
     @Environment(\.dynamicTypeSize) private var typeSize
     /// What was left out, for each room it was worked out for. Trying them all costs too much to do with every new number.
-    @State private var known: [Room: Set<String>] = [:]
+    @State private var known: [Room: Aside] = [:]
+
+    /// The parts that leave, or nothing where all of them stay and the screen scrolls.
+    private typealias Aside = Set<String>?
 
     private struct Room: Hashable {
         let width, height: CGFloat
@@ -91,15 +94,22 @@ private struct Fitted: View {
         let showing = nodes.flatMap { $0.showing(live) }
         let room = Room(width: window.width, height: window.height, typeSize: typeSize, showing: showing.map(\.id))
         if let aside = known[room] {
-            parts(without: aside)
+            screen(aside)
         } else {
             ViewThatFits(in: .vertical) {
                 ForEach(asides(showing), id: \.self) { aside in
-                    parts(without: aside).onAppear { known[room] = aside }
+                    screen(aside).onAppear { known.updateValue(aside, forKey: room) }
                 }
-                // Only at the largest text sizes, or in a very small window, is there anything to scroll to.
-                ScrollView { parts(without: []) }.scrollBounceBehavior(.basedOnSize)
             }
+        }
+    }
+
+    @ViewBuilder private func screen(_ aside: Aside) -> some View {
+        if let aside {
+            parts(without: aside)
+        } else {
+            // Only at the largest text sizes, or in a very small window, is there anything to scroll to.
+            ScrollView { parts(without: []) }.scrollBounceBehavior(.basedOnSize)
         }
     }
 
@@ -112,11 +122,12 @@ private struct Fitted: View {
         .environment(\.aside, aside)
     }
 
-    /// What could be left out, the smallest loss first: the part that yields most, then that and the next one, and so on. Before
-    /// each of those, the newest part alone, since it may be big enough by itself.
-    private func asides(_ showing: [NodeBase]) -> [Set<String>] {
+    /// What could be left out, the smallest loss first, and scrolling last. This counts in twos, with the part that yields most as
+    /// the lowest digit: a part leaves only when all those that yield more aren't enough, and they come back if there is room.
+    private func asides(_ showing: [NodeBase]) -> [Aside] {
         let parts = showing.filter { $0.yields != nil }.sorted { ($0.yields ?? 0) > ($1.yields ?? 0) }.map(\.id)
-        return [[]] + parts.indices.flatMap { $0 == 0 ? [[parts[0]]] : [[parts[$0]], Set(parts[...$0])] }
+        let leaving: [Aside] = (0..<(1 << parts.count)).map { count in Set(parts.indices.filter { (count >> $0) & 1 == 1 }.map { parts[$0] }) }
+        return leaving + [nil]
     }
 }
 

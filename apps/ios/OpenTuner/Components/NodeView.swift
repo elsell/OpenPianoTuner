@@ -61,8 +61,12 @@ extension ScreenNode {
 
     @MainActor func grow(in place: Place, _ live: LiveState) -> Double {
         if let grow = base.grow { return grow }
-        if place == .bar, case .button(let button) = self, live[button.fill] { return 1 }
-        return 0
+        switch self {
+        case .button(let n) where place == .bar && live[n.fill]: return 1
+        // A long list takes the room there is, and scrolls in it.
+        case .choice(let n) where place == .panel && n.style == .list: return 1
+        default: return 0
+        }
     }
 
     /// This part and all the parts in it that show now.

@@ -35,7 +35,7 @@ struct ReadingView: View {
 
     var body: some View {
         let letter = live.text(n.letter), cents = live.text(n.cents)
-        let note: Text = letter.isEmpty ? TypeRole.note.nothing : Text(letter).font(TypeRole.note.font)
+        let note: Text = letter.isEmpty ? TypeRole.reading.nothing : Text(letter).font(TypeRole.note.font)
         let marks = Text(live.text(n.accidental) + live.text(n.octave)).font(TypeRole.reading.font)
         let off: Text = cents.isEmpty ? TypeRole.reading.nothing : Text(cents).font(TypeRole.reading.font).foregroundStyle(live.tone(n.centsTone).color)
         HStack(alignment: .firstTextBaseline, spacing: Space.l.points) {
