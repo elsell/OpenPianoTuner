@@ -28,16 +28,10 @@ import SwiftUI
     }
 }
 
-extension EnvironmentValues {
-    /// The view is only there to find out what fits.
-    @Entry var measuring = false
-}
-
 /// Draws the core's strokes, which core/crates/app/src/ink.rs describes.
 struct InkView: View {
     let name: DrawingName
     @Environment(Pictures.self) private var pictures
-    @Environment(\.measuring) private var measuring
     @State private var id = UUID()
     @State private var size = CGSize.zero
     /// A view can be measured without being shown, while the screen looks for what fits.
@@ -55,12 +49,12 @@ struct InkView: View {
             if shown { pictures.place(name, for: id, new) }
         }
         .onAppear {
-            shown = !measuring
-            if shown, size != .zero { pictures.place(name, for: id, size) }
+            shown = true
+            if size != .zero { pictures.place(name, for: id, size) }
         }
         .onDisappear {
-            if shown { pictures.place(name, for: id, nil) }
             shown = false
+            pictures.place(name, for: id, nil)
         }
     }
 
