@@ -52,14 +52,14 @@ jobs:
           for so in app/build/core/jniLibs/*/libopentuner.so; do echo "$so $(readelf -lW "$so" | awk '$1 == "LOAD" { print $NF }' | sort -u | tr '\n' ' ')"; done
       # Also after a build that failed, so the next one starts warm.
       - uses: actions/cache/save@v4
-        if: always()
+        if: ${{ !cancelled() }}
         with:
           path: |
             ~/.cargo/registry
             core/target
           key: android-core-${{ hashFiles('core/**/*.rs', 'core/Cargo.lock') }}
       - uses: actions/cache/save@v4
-        if: always()
+        if: ${{ !cancelled() }}
         with:
           path: |
             ~/.gradle/caches
@@ -82,13 +82,13 @@ jobs:
             avdmanager delete avd -n "$name"
           done
       - name: Post the pictures
-        if: always()
+        if: ${{ !cancelled() }}
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           command -v convert > /dev/null || { sudo apt-get update -q; sudo apt-get install -qy imagemagick; }
           tools/post-pictures.sh android pictures
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ !cancelled() }}
         with:
           name: pictures
           path: |

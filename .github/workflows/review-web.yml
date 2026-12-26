@@ -39,7 +39,7 @@ jobs:
       - run: npm run build
       - run: npm run look -- "$RUNNER_TEMP/pictures"
       - name: Post the pictures
-        if: always()
+        if: ${{ !cancelled() }}
         working-directory: .
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
