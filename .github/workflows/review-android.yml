@@ -19,14 +19,14 @@ jobs:
       ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cargo/registry
             core/target
           key: android-core-${{ hashFiles('core/**/*.rs', 'core/Cargo.lock') }}
           restore-keys: android-core-
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: |
             ~/.gradle/caches
@@ -48,6 +48,21 @@ jobs:
           rustup target add aarch64-linux-android x86_64-linux-android
           ./gradlew assembleDebug --console=plain
           for so in app/build/core/jniLibs/*/libopentuner.so; do echo "$so $(readelf -lW "$so" | awk '$1 == "LOAD" { print $NF }' | sort -u | tr '\n' ' ')"; done
+      # Also after a build that failed, so the next one starts warm.
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            ~/.cargo/registry
+            core/target
+          key: android-core-${{ hashFiles('core/**/*.rs', 'core/Cargo.lock') }}
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('apps/android/gradle/**', 'apps/android/**/*.kts') }}
       - name: Photograph
         run: |
           export JAVA_HOME=$JAVA_HOME_21_X64 PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
