@@ -1,0 +1,69 @@
+# The optional account side of OpenTuner. The apps work without it; it keeps a tuner's own devices in step.
+#
+# It holds a log. A device never edits what is there: it adds a change, which says what one of its saved records looks
+# like now, or that it is deleted. Every device reads the changes it hasn't seen, in the order they arrived, and the
+# app's core decides what they add up to: a deletion always wins, then the newest edit. README.md has the whole of it.
+kind: service
+name: opentuner
+archetype: rest-crud
+language: go
+base_path: /api/v1
+error_type_base: https://opentuner.example/errors/
+
+# One tenant for each tuner. The accounts program opens it when they first sign in.
+tenancy:
+  kind: pooled
+  key: tenant_id
+  claim: tenant
+  provisioning: { resource_type: service, provision: provision, retire: retire, admin: admin }
+authorization:
+  provider: spicedb
+  schema_path: authz/schema.zed
+  subject_from_identity: user
+# Who did what and when, without a copy of what was in it: with "change" each recording would be kept several times.
+audit:
+  level: metadata
+
+entities:
+  # A tuner has one library, named "main". Sharing with a colleague would be a grant on a library.
+  - name: Library
+    resource_type: library
+    permissions: { create: public, read: view, list: view, upsert: edit }
+    public_reasons: { create: a library is in the caller's own tenant and nothing exists to decide on before it }
+    fields:
+      - { name: name, type: string, min_length: 1, max_length: 40 }
+
+  - name: Change
+    resource_type: change
+    permissions: { read: view, list: view, upsert: add }
+    references:
+      library_id: { relation: library, permission: edit }
+    fields:
+      - { name: library_id, type: ref, to: Library }
+      # Made up by the device, so that sending a change again changes nothing.
+      - { name: change_id, type: string, min_length: 16, max_length: 64, writable: create }
+      # The key the app saves the record under: settings, piano/<id>, visit/<id>, strikes/<visit>/<n>, clip/<strike>.
+      - { name: record, type: string, min_length: 1, max_length: 120, writable: create }
+      - { name: deleted, type: bool, default: false, writable: create }
+      # When the person made the change, by the device's clock.
+      - { name: changed_at, type: timestamp, client_set: true, writable: create }
+      # The record as the app saves it, as JSON text. Many strikes go in one change.
+      - { name: body, type: string, optional: true, max_length: 900000, writable: create }
+      # When it got here, by the server's clock. Devices read the changes in this order.
+      - { name: received_at, type: timestamp }
+
+collections:
+  libraries:
+    entity: Library
+    operations: [upsert, read, list]
+    upsert_key: [name]
+  changes:
+    entity: Change
+    scope: { library_id: Library }
+    operations: [upsert, read, list]
+    upsert_key: [change_id]
+
+overrides:
+  postgres-adapter:
+    schema_generation: tables-v1
+    writer_lease: "off"

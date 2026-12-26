@@ -1,0 +1,90 @@
+// The window's side of the core: live values, pictures and touches. Only what reads a value is drawn again when it changes.
+import { ref, shallowReactive } from 'vue';
+import type { ActionCall, Bind, LiveState } from './generated/contract.ts';
+import * as device from './device.ts';
+import { show as showPicture } from './drawings.ts';
+import type { Effect, FromCore, ToCore, Trouble } from './messages.ts';
+import * as route from './route.ts';
+
+export const live = shallowReactive({}) as LiveState;
+/** The first values are in, so there is something to show. */
+export const ready = ref(false);
+export const trouble = ref<Trouble>();
+
+const isBind = (p: unknown): p is Bind => typeof p === 'object' && p !== null && 'state' in p;
+
+/** A property as it is now, whether the screen wrote it or bound it to live state. */
+export function read<T>(p: Bind | T): T {
+  if (!isBind(p)) return p;
+  const v = live[p.state];
+  return (p.not ? !v : v) as T;
+}
+export const visible = (node: { visible?: Bind }) => !node.visible || !!read<unknown>(node.visible);
+
+let worker: Worker | undefined;
+export const toCore = (message: ToCore, move: Transferable[] = []) => worker?.postMessage(message, move);
+
+export function act(action: ActionCall | undefined, more?: Record<string, unknown>) {
+  if (action) toCore({ do: 'act', action: JSON.stringify({ ...action, ...more }) });
+}
+
+function perform(e: Effect): void {
+  switch (e.do) {
+    case 'startMic': return void device.startMic();
+    case 'stopMic': return device.stopMic();
+    case 'play': return device.play(e.samples, e.rate);
+    case 'stopSound': return device.stopSound();
+    case 'knock': return device.knock();
+    case 'open': return route.coreOpens(e.screen);
+    case 'close': return route.coreCloses();
+    case 'showTab': return route.show(e.screen);
+    case 'share': return void device.share(e.name, e.kind, e.data);
+    case 'stayAwake': return void device.stayAwake(e.on);
+    default: return e satisfies never;
+  }
+}
+
+let waiting = false;
+let kept = false;
+function hear(m: FromCore) {
+  if (m.do === 'tick') {
+    waiting = false;
+    if (m.state) Object.assign(live, m.state);
+    ready.value = true;
+    for (const p of m.pictures) showPicture(p);
+    m.effects.forEach(perform);
+  } else if (m.do === 'saved') {
+    // Ask once for storage the browser won't clear on its own.
+    if (!kept) void navigator.storage?.persist?.();
+    kept = true;
+  } else trouble.value = m.what;
+}
+
+/** One tick for each frame shown, at most about 60 a second, and never a second one before the first is answered. */
+let last = 0;
+function frame(now: number) {
+  if (trouble.value !== 'broken' && trouble.value !== 'elsewhere') requestAnimationFrame(frame);
+  if (waiting || now - last < 14) return;
+  last = now;
+  waiting = true;
+  toCore({ do: 'frame' });
+}
+
+/** Two tabs can't both run the core. This one starts again as the one that does. */
+export function takeOver() {
+  sessionStorage.setItem('takeOver', 'yes');
+  location.reload();
+}
+
+export function startCore() {
+  const takeOver = sessionStorage.getItem('takeOver') !== null;
+  sessionStorage.removeItem('takeOver');
+  worker = new Worker(new URL('./core.worker.ts', import.meta.url), { type: 'module' });
+  worker.onmessage = (e: MessageEvent<FromCore>) => hear(e.data);
+  worker.onerror = e => { console.error(e.message); trouble.value = 'broken'; };
+  toCore({
+    do: 'start', app: `OpenTuner ${__VERSION__}`, minutesFromUtc: -new Date().getTimezoneOffset(),
+    clock24: Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle?.startsWith('h2') ?? false, takeOver,
+  });
+  requestAnimationFrame(frame);
+}

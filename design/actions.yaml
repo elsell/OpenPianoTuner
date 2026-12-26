@@ -19,6 +19,7 @@ piano.startVisit: {}
 piano.toggleMoveGroup: { id: text }
 piano.setMoveTo: { value: text }
 piano.move: {}
+piano.keepStrikes: {} # the warning is wrong: they do belong to this piano
 
 tune.step: { by: int }
 tune.toggleLock: {}

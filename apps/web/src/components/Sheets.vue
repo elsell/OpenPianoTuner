@@ -1,0 +1,51 @@
+<script setup lang="ts">
+import { nextTick, ref, watch } from 'vue';
+import { read } from '../live.ts';
+import { close, screens, sheets } from '../route.ts';
+import Icon from './Icon.vue';
+import ScreenView from './ScreenView.vue';
+
+/** One dialog holds every open sheet, the newest in front. Those behind keep their place. */
+const dialog = ref<HTMLDialogElement>();
+const cameFrom: (HTMLElement | null)[] = [];
+
+watch(sheets, async (now, before) => {
+  for (let i = before?.length ?? 0; i < now.length; i++) cameFrom[i] = document.activeElement as HTMLElement | null;
+  await nextTick();
+  const d = dialog.value;
+  if (!d) return;
+  if (now.length && !d.open) d.showModal();
+  else if (!now.length && d.open) d.close();
+  if (now.length > (before?.length ?? 0)) d.focus();
+  else cameFrom[now.length]?.focus();
+}, { immediate: true });
+
+const press = (e: MouseEvent) => { if (e.target === dialog.value) close(sheets.value.length); };
+</script>
+
+<template>
+  <dialog ref="dialog" class="sheet" tabindex="-1" :aria-label="sheets.length ? read(screens[sheets.at(-1)!].title) : undefined" @cancel.prevent="close()" @click="press">
+    <ScreenView v-for="(id, i) in sheets" v-show="i === sheets.length - 1" :key="id" :screen="screens[id]" heading="h1">
+      <template v-if="i" #start><button type="button" class="button quiet bare" aria-label="Back" title="Back" @click="close()"><Icon name="previous" /></button></template>
+      <template #end><button type="button" class="button quiet bare" aria-label="Close" title="Close" @click="close(sheets.length)"><Icon name="close" /></button></template>
+    </ScreenView>
+  </dialog>
+</template>
+
+<style>
+.sheet { position: fixed; inset: auto 0 0; width: 100%; max-width: none; height: calc(100dvh - var(--touch) - env(safe-area-inset-top)); max-height: none; margin: 0; padding: 0 0 env(safe-area-inset-bottom); overflow: hidden; border: 1px solid var(--line); border-width: 1px 0 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; background: var(--background); color: var(--text); outline: none; }
+.sheet::backdrop { background: color-mix(in srgb, light-dark(var(--text), var(--background)) 55%, transparent); }
+.sheet .head { border-bottom: 1px solid var(--line); }
+.sheet .body { padding-top: var(--space-l); }
+@media (min-width: 700px) {
+  .sheet { inset: 0; width: calc(13 * var(--touch)); height: min(calc(17 * var(--touch)), 100dvh - 2 * var(--space-xl)); margin: auto; padding: 0; border-width: 1px; border-radius: var(--radius-panel); }
+  .sheet .head { padding-block: var(--space-s); padding-inline-end: var(--space-s); }
+  .sheet .names:has(p) .title { font: var(--type-headline); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[open] { animation: rise .22s cubic-bezier(.2, .8, .2, 1); }
+  .sheet[open]::backdrop { animation: dim .22s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(var(--space-xl)); } }
+  @keyframes dim { from { opacity: 0; } }
+}
+</style>

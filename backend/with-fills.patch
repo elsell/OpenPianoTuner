@@ -1,0 +1,412 @@
+diff --git a/backend/fills/pull/fill.go b/backend/fills/pull/fill.go
+new file mode 100644
+index 0000000..8989a67
+--- /dev/null
++++ b/backend/fills/pull/fill.go
+@@ -0,0 +1,63 @@
++// Package pull is the fill of the command pull: the changes after a number, in order.
++package pull
++
++import (
++	"context"
++	"slices"
++	"time"
++
++	commands "github.com/elsell/opentuner/backend/out/commands"
++)
++
++const (
++	most      = 200     // changes in one answer
++	mostBytes = 4 << 20 // of their bodies, though always at least one change
++)
++
++// New gives the fill of the command pull.
++func New() commands.PullFill {
++	return func(ctx context.Context, req *commands.PullRequest, h *commands.PullHandle) (*commands.PullResponse, error) {
++		libraries, err := commands.LibraryRepository(h)
++		if err != nil {
++			return nil, err
++		}
++		library, err := libraries.Get(ctx, req.LibraryId)
++		if err != nil {
++			return nil, err
++		}
++		changes, err := commands.ChangeReader(h)
++		if err != nil {
++			return nil, err
++		}
++		found, err := changes.List(ctx, commands.PullSinceWith(library.ID(), req.After, req.After+most), most)
++		if err != nil {
++			return nil, err
++		}
++		rows := make([]commands.ChangeView, 0, len(found))
++		for _, change := range found {
++			rows = append(rows, change.Value())
++		}
++		return &commands.PullResponse{Changes: Page(rows, req.After), Newest: library.Value().Newest}, nil
++	}
++}
++
++// Page gives the changes that follow after without a gap. A new row is listed only once SpiceDB knows it, so a missing
++// number is a change that is still on its way: what comes after it waits for the next pull.
++func Page(rows []commands.ChangeView, after int64) []*commands.Item {
++	slices.SortFunc(rows, func(a, b commands.ChangeView) int { return int(a.Number - b.Number) })
++	var page []*commands.Item
++	bytes := 0
++	for _, row := range rows {
++		item := &commands.Item{Number: row.Number, ChangeId: row.ChangeID, Record: row.Record, Deleted: row.Deleted,
++			ChangedAt: row.ChangedAt.UTC().Format(time.RFC3339Nano)}
++		if row.Body != nil {
++			item.Body = *row.Body
++		}
++		if row.Number != after+1 || len(page) > 0 && bytes+len(item.Body) > mostBytes {
++			break
++		}
++		after, bytes = row.Number, bytes+len(item.Body)
++		page = append(page, item)
++	}
++	return page
++}
+diff --git a/backend/fills/pull/fill.yaml b/backend/fills/pull/fill.yaml
+new file mode 100644
+index 0000000..6c17a7d
+--- /dev/null
++++ b/backend/fills/pull/fill.yaml
+@@ -0,0 +1,19 @@
++kind: fill
++name: pull
++implements: command.command
++evidence:
++  fill_digest: ad9dff8a328225d3a13cf3871856d277064f24b24125f5f95260179b45a62250
++  contract_digest: dcced0a7675f673adcab442c8e5b7d6fe5ff0b53a017e76871a98c1dc290d274
++  passed_at: 2026-12-26T15:34:35Z
++  compiler:
++    go_version: go1.27.5
++    goos: linux
++    goarch: amd64
++    module_version: v0.0.0-20261223063537-e0f6bce74377
++    vcs: git
++    revision: e0f6bce74377ab2c59d49b697e1d5454b046f58d
++    source_state: clean
++  files:
++    fill.go: 8aa14c729fad7ec6bc65c5a44c135c806cf648bc68c35c8c3e7e3d0c8c3338da
++    fill.yaml: 6f6bb55281eae10e158adfcb99359f8f605af858ab725cb4a39e01a0a120d311
++    fill_test.go: 965db4138209bf2a621a0542583058a22345d8bbd6e8c4381502a8c71c4ef1ca
+diff --git a/backend/fills/pull/fill_test.go b/backend/fills/pull/fill_test.go
+new file mode 100644
+index 0000000..09de55b
+--- /dev/null
++++ b/backend/fills/pull/fill_test.go
+@@ -0,0 +1,42 @@
++package pull
++
++import (
++	"context"
++	"errors"
++	"strings"
++	"testing"
++
++	commands "github.com/elsell/opentuner/backend/out/commands"
++
++	"github.com/910-software-solutions/stego/registry/runtime/command"
++)
++
++func TestPage(t *testing.T) {
++	big := strings.Repeat("x", mostBytes)
++	row := func(n int64, body *string) commands.ChangeView { return commands.ChangeView{Number: n, Body: body} }
++	for name, c := range map[string]struct {
++		rows  []commands.ChangeView
++		after int64
++		last  int64
++	}{
++		"nothing":              {nil, 4, 4},
++		"in any order":         {[]commands.ChangeView{row(3, nil), row(1, nil), row(2, nil)}, 0, 3},
++		"stops at a gap":       {[]commands.ChangeView{row(5, nil), row(7, nil)}, 4, 5},
++		"starts with a gap":    {[]commands.ChangeView{row(6, nil)}, 4, 4},
++		"one too big for more": {[]commands.ChangeView{row(1, &big), row(2, &big)}, 0, 1},
++	} {
++		last := c.after
++		for _, item := range Page(c.rows, c.after) {
++			last = item.Number
++		}
++		if last != c.last {
++			t.Errorf("%s: ends at %d, want %d", name, last, c.last)
++		}
++	}
++}
++
++func TestNoHandle(t *testing.T) {
++	if _, err := New()(context.Background(), &commands.PullRequest{LibraryId: "l"}, nil); !errors.Is(err, command.ErrClosed) {
++		t.Fatalf("got %v", err)
++	}
++}
+diff --git a/backend/fills/push/fill.go b/backend/fills/push/fill.go
+new file mode 100644
+index 0000000..a6344c5
+--- /dev/null
++++ b/backend/fills/push/fill.go
+@@ -0,0 +1,78 @@
++// Package push is the fill of the command push: it numbers new changes and keeps a deleted record deleted.
++package push
++
++import (
++	"context"
++	"time"
++
++	commands "github.com/elsell/opentuner/backend/out/commands"
++)
++
++const most = 200 // changes in one push
++
++// New gives the fill of the command push.
++func New() commands.PushFill {
++	return func(ctx context.Context, req *commands.PushRequest, h *commands.PushHandle) (*commands.PushResponse, error) {
++		libraries, err := commands.LibraryRepository(h)
++		if err != nil {
++			return nil, err
++		}
++		changes, err := commands.ChangeRepository(h)
++		if err != nil {
++			return nil, err
++		}
++		if len(req.Changes) > most {
++			return nil, commands.PushNotAChange
++		}
++		// The lock makes the numbers follow the order of the commits, with no gaps.
++		library, err := libraries.GetForUpdate(ctx, req.LibraryId)
++		if err != nil {
++			return nil, err
++		}
++		value := library.Value()
++		for _, item := range req.Changes {
++			known, err := changes.List(ctx, commands.PushKnownWith(library.ID(), item.ChangeId), 1)
++			if err != nil {
++				return nil, err
++			}
++			deletions, err := changes.List(ctx, commands.PushDeletionWith(library.ID(), item.Record), 1)
++			if err != nil {
++				return nil, err
++			}
++			if !Wanted(len(known) > 0, len(deletions) > 0) {
++				continue
++			}
++			change, ok := Read(item)
++			if !ok {
++				return nil, commands.PushNotAChange
++			}
++			value.Newest++
++			change.LibraryID, change.Number = library.ID(), value.Newest
++			if _, err := changes.Create(ctx, change, library); err != nil {
++				return nil, err
++			}
++		}
++		if value.Newest != library.Value().Newest {
++			if _, err := libraries.Update(ctx, library, value); err != nil {
++				return nil, err
++			}
++		}
++		return &commands.PushResponse{Newest: value.Newest}, nil
++	}
++}
++
++// Wanted tells whether to keep a change: not twice, and nothing after its record was deleted.
++func Wanted(known, deleted bool) bool { return !known && !deleted }
++
++// Read makes a row of what a device sent.
++func Read(item *commands.Item) (commands.Change, bool) {
++	at, err := time.Parse(time.RFC3339Nano, item.GetChangedAt())
++	if err != nil || item.GetDeleted() == (item.GetBody() != "") {
++		return commands.Change{}, false
++	}
++	change := commands.Change{ChangeID: item.ChangeId, Record: item.Record, Deleted: item.Deleted, ChangedAt: at.UTC()}
++	if item.Body != "" {
++		change.Body = &item.Body
++	}
++	return change, true
++}
+diff --git a/backend/fills/push/fill.yaml b/backend/fills/push/fill.yaml
+new file mode 100644
+index 0000000..a462bba
+--- /dev/null
++++ b/backend/fills/push/fill.yaml
+@@ -0,0 +1,19 @@
++kind: fill
++name: push
++implements: command.command
++evidence:
++  fill_digest: 35d693ed47554ea78c2765d3a1dfedc0e317b7cc47c3f3b111005c6eb098bcde
++  contract_digest: fa6d96606123afc1043db68a914bc3351c5193a3066ec606638772835612771b
++  passed_at: 2026-12-26T15:34:39Z
++  compiler:
++    go_version: go1.27.5
++    goos: linux
++    goarch: amd64
++    module_version: v0.0.0-20261223063537-e0f6bce74377
++    vcs: git
++    revision: e0f6bce74377ab2c59d49b697e1d5454b046f58d
++    source_state: clean
++  files:
++    fill.go: 9818f925e86428dab81465e6ba4bf1c792afb6cb8cf52751ae45b6c7e339a8e9
++    fill.yaml: 4ab751540c4090df7b4edc107989fbb7cd2bfde6d866bbd7b4520203b0e66e63
++    fill_test.go: 4b9169be4a3b444c32173cab226560affacc855afe4cda0965132f6fbdc7a79e
+diff --git a/backend/fills/push/fill_test.go b/backend/fills/push/fill_test.go
+new file mode 100644
+index 0000000..eb6d492
+--- /dev/null
++++ b/backend/fills/push/fill_test.go
+@@ -0,0 +1,40 @@
++package push
++
++import (
++	"context"
++	"errors"
++	"testing"
++
++	commands "github.com/elsell/opentuner/backend/out/commands"
++
++	"github.com/910-software-solutions/stego/registry/runtime/command"
++)
++
++func TestWanted(t *testing.T) {
++	if !Wanted(false, false) || Wanted(true, false) || Wanted(false, true) || Wanted(true, true) {
++		t.Fatal("a change is kept once, and never after its record was deleted")
++	}
++}
++
++func TestRead(t *testing.T) {
++	for name, c := range map[string]struct {
++		item *commands.Item
++		ok   bool
++	}{
++		"an edit":    {&commands.Item{Record: "piano/1", ChangedAt: "2026-12-26T10:00:00.5Z", Body: "{}"}, true},
++		"a deletion": {&commands.Item{Record: "piano/1", ChangedAt: "2026-12-26T10:00:00Z", Deleted: true}, true},
++		"neither":    {&commands.Item{Record: "piano/1", ChangedAt: "2026-12-26T10:00:00Z"}, false},
++		"both":       {&commands.Item{Record: "piano/1", ChangedAt: "2026-12-26T10:00:00Z", Deleted: true, Body: "{}"}, false},
++		"no time":    {&commands.Item{Record: "piano/1", Body: "{}"}, false},
++	} {
++		if got, ok := Read(c.item); ok != c.ok || ok && (got.Deleted != c.item.Deleted || (got.Body != nil) == got.Deleted) {
++			t.Errorf("%s: %+v, %v", name, got, ok)
++		}
++	}
++}
++
++func TestNoHandle(t *testing.T) {
++	if _, err := New()(context.Background(), &commands.PushRequest{LibraryId: "l"}, nil); !errors.Is(err, command.ErrClosed) {
++		t.Fatalf("got %v", err)
++	}
++}
+diff --git a/backend/proto/sync.proto b/backend/proto/sync.proto
+new file mode 100644
+index 0000000..e8e39cf
+--- /dev/null
++++ b/backend/proto/sync.proto
+@@ -0,0 +1,31 @@
++syntax = "proto3";
++
++package opentuner.v1;
++
++message Item {
++  string change_id = 1;
++  string record = 2;
++  bool deleted = 3;
++  string changed_at = 4;
++  string body = 5;
++  int64 number = 6;
++}
++
++message PushRequest {
++  string library_id = 1;
++  repeated Item changes = 2;
++}
++
++message PushResponse {
++  int64 newest = 1;
++}
++
++message PullRequest {
++  string library_id = 1;
++  int64 after = 2;
++}
++
++message PullResponse {
++  repeated Item changes = 1;
++  int64 newest = 2;
++}
+diff --git a/backend/service.yaml b/backend/service.yaml
+index 955c01b..d2333cf 100644
+--- a/backend/service.yaml
++++ b/backend/service.yaml
+@@ -32,38 +32,56 @@ entities:
+     public_reasons: { create: a library is in the caller's own tenant and nothing exists to decide on before it }
+     fields:
+       - { name: name, type: string, min_length: 1, max_length: 40 }
++      # The number of its newest change.
++      - { name: newest, type: int64, default: 0, writable: never }
+ 
+   - name: Change
+     resource_type: change
+-    permissions: { read: view, list: view, upsert: add }
++    permissions: { read: view, list: view }
+     references:
+       library_id: { relation: library, permission: edit }
+     fields:
+       - { name: library_id, type: ref, to: Library }
+-      # Made up by the device, so that sending a change again changes nothing.
+-      - { name: change_id, type: string, min_length: 16, max_length: 64, writable: create }
+-      # The key the app saves the record under: settings, piano/<id>, visit/<id>, strikes/<visit>/<n>, clip/<strike>.
+-      - { name: record, type: string, min_length: 1, max_length: 120, writable: create }
+-      - { name: deleted, type: bool, default: false, writable: create }
+-      # When the person made the change, by the device's clock.
+-      - { name: changed_at, type: timestamp, client_set: true, writable: create }
+-      # The record as the app saves it, as JSON text. Many strikes go in one change.
+-      - { name: body, type: string, optional: true, max_length: 900000, writable: create }
+-      # When it got here, by the server's clock. Devices read the changes in this order.
+-      - { name: received_at, type: timestamp }
++      - { name: number, type: int64 }
++      - { name: change_id, type: string, unique: true, min_length: 16, max_length: 64 }
++      - { name: record, type: string, min_length: 1, max_length: 120 }
++      - { name: deleted, type: bool, default: false }
++      - { name: changed_at, type: timestamp, client_set: true }
++      - { name: body, type: string, optional: true, max_length: 900000 }
+ 
+ collections:
+   libraries:
+     entity: Library
+     operations: [upsert, read, list]
+     upsert_key: [name]
+-  changes:
+-    entity: Change
+-    scope: { library_id: Library }
+-    operations: [upsert, read, list]
+-    upsert_key: [change_id]
++
++commands:
++  - name: push
++    writes: [Library, Change]
++    resource_type: library
++    permission: edit
++    resource_member: library_id
++    fill: push
++    route: POST /libraries/{library_id}/changes:push
++    retry_on_conflict: 3
++    waits_for_own_writes: true
++    refusals: [ { name: not_a_change, code: push.not_a_change, status: 422 } ]
++    lists:
++      - { name: known, entity: Change, filter: [ { field: library_id, op: equals, param: library_id }, { field: change_id, op: equals, param: change_id } ] }
++      - { name: deletion, entity: Change, filter: [ { field: library_id, op: equals, param: library_id }, { field: record, op: equals, param: record }, { field: deleted, op: equals, value: true } ] }
++  - name: pull
++    writes: [Library]
++    reads: [Change]
++    resource_type: library
++    permission: view
++    resource_member: library_id
++    fill: pull
++    route: POST /libraries/{library_id}/changes:pull
++    lists:
++      - { name: since, entity: Change, filter: [ { field: library_id, op: equals, param: library_id }, { field: number, op: greater_than, param: after }, { field: number, op: less_than_or_equals, param: until } ] }
+ 
+ overrides:
++  command: { proto_files: [ { path: proto/sync.proto, import_path: sync.proto } ] }
+   postgres-adapter:
+     schema_generation: tables-v1
+     writer_lease: "off"

@@ -6,6 +6,7 @@ body:
       footer: $piano.moveIntro
       children:
         - list: { items: $piano.moveGroups, action: { do: piano.toggleMoveGroup }, empty: Nothing to move }
+        - button: { title: They belong to this piano, visible: $piano.hasWrongPiano, action: { do: piano.keepStrikes } }
   - section:
       title: Move them to
       children:

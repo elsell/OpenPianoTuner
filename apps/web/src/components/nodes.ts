@@ -1,0 +1,31 @@
+// One component for each thing in the catalogue. A missing or misspelt one doesn't compile.
+import type { NodeType, ScreenNode } from '../generated/contract.ts';
+import Badge from './Badge.vue';
+import Banner from './Banner.vue';
+import Button from './Button.vue';
+import Choice from './Choice.vue';
+import Drawing from './Drawing.vue';
+import Empty from './Empty.vue';
+import Link from './Link.vue';
+import List from './List.vue';
+import NumberField from './NumberField.vue';
+import Panel from './Panel.vue';
+import Reading from './Reading.vue';
+import Row from './Row.vue';
+import Section from './Section.vue';
+import Slider from './Slider.vue';
+import Split from './Split.vue';
+import Stat from './Stat.vue';
+import Status from './Status.vue';
+import Text from './Text.vue';
+import TextField from './TextField.vue';
+import Toggle from './Toggle.vue';
+
+type Draws<T extends NodeType> = new (...args: never[]) => { $props: { node: Extract<ScreenNode, { type: T }> } };
+
+export const nodes: { [T in NodeType]: Draws<T> } = {
+  row: Row, split: Split, panel: Panel, section: Section,
+  text: Text, stat: Stat, badge: Badge, banner: Banner, empty: Empty,
+  button: Button, choice: Choice, toggle: Toggle, slider: Slider, numberField: NumberField, textField: TextField, link: Link, list: List,
+  status: Status, reading: Reading, drawing: Drawing,
+};

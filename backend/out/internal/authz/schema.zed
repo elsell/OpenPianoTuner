@@ -1,0 +1,38 @@
+// Who may do what. Stego asks SpiceDB before every read and write.
+
+definition user {}
+
+// The service itself. The operator is the accounts program; an admin is a tuner in their own tenant.
+definition service {
+	relation operator: user
+	relation admin: user
+	permission provision = operator
+	permission retire = operator
+	permission list_tenants = operator
+}
+
+definition tenant {
+	relation service: service
+	permission member = service->admin
+}
+
+definition library {
+	relation tenant: tenant
+	permission view = tenant->member
+	permission edit = tenant->member
+}
+
+definition change {
+	relation library: library
+	permission view = library->view
+	permission add = library->edit
+}
+
+definition outbox_destination {
+	relation operator: user
+	permission resolve = operator
+}
+
+definition stego_floor {
+	relation marker: stego_floor
+}

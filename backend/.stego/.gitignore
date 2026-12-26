@@ -1,0 +1,3 @@
+# Local state of stego: the apply lock and the saved plan. Do not commit them.
+/apply.lock
+/plan.yaml

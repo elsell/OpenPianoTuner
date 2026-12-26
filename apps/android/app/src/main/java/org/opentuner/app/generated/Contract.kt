@@ -941,6 +941,7 @@ enum class ActionName(override val word: String) : Word {
     PianoToggleMoveGroup("piano.toggleMoveGroup"),
     PianoSetMoveTo("piano.setMoveTo"),
     PianoMove("piano.move"),
+    PianoKeepStrikes("piano.keepStrikes"),
     TuneStep("tune.step"),
     TuneToggleLock("tune.toggleLock"),
     TuneStopFollowing("tune.stopFollowing"),

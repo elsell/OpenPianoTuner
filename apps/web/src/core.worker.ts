@@ -1,0 +1,96 @@
+// The core, off the main thread. Sound comes straight from the audio thread, touches from the window.
+import load, { Core } from './wasm/core.js';
+import type { DrawingName } from './generated/contract.ts';
+import type { Effect, FromCore, Picture, ToCore } from './messages.ts';
+import * as records from './records.ts';
+
+type Tick = { state?: string; pictures: Picture[]; effects: (Effect | { do: 'save' } & records.Saved | { do: 'delete'; key: string })[] };
+
+let core: Core | undefined;
+let lastTick = 0;
+const early: ToCore[] = [];
+const sent = new Map<DrawingName, Picture>();
+
+const tell = (message: FromCore, move: Transferable[] = []) => postMessage(message, { transfer: move });
+
+/** Anything the core throws has left it in an unknown state, so it is not called again. */
+function guard<T>(work: () => T): T | undefined {
+  try {
+    return work();
+  } catch (e) {
+    console.error(e);
+    core = undefined;
+    tell({ do: 'trouble', what: 'broken' });
+  }
+}
+
+const same = (a: Picture | undefined, b: Picture) =>
+  a?.strokes.length === b.strokes.length && a.strokes.every((v, i) => v === b.strokes[i]) && a.words.length === b.words.length && a.words.every((w, i) => w === b.words[i]);
+
+function tick() {
+  if (!core) return;
+  lastTick = performance.now();
+  const t = guard(() => core!.tick(Date.now()) as Tick);
+  if (!t) return;
+  const effects: Effect[] = [];
+  const changes: records.Change[] = [];
+  for (const e of t.effects) {
+    if (e.do === 'save') changes.push({ key: e.key, text: e.text, blob: e.blob });
+    else if (e.do === 'delete') changes.push({ key: e.key });
+    else effects.push(e);
+  }
+  if (changes.length) records.write(changes).then(() => tell({ do: 'saved' }), e => { console.error(e); tell({ do: 'trouble', what: 'unsaved' }); });
+  const pictures = t.pictures.filter(p => !same(sent.get(p.drawing), p));
+  for (const p of pictures) sent.set(p.drawing, p);
+  tell({ do: 'tick', state: t.state === undefined ? undefined : JSON.parse(t.state), pictures, effects });
+}
+
+async function start(m: ToCore & { do: 'start' }) {
+  if (!(await holdPianos(m.takeOver))) return tell({ do: 'trouble', what: 'elsewhere' });
+  try {
+    const [saved] = await Promise.all([records.readAll(), load()]);
+    core = new Core(m.app, m.minutesFromUtc, m.clock24);
+    core.restore(saved);
+  } catch (e) {
+    console.error(e);
+    core = undefined;
+    return tell({ do: 'trouble', what: 'broken' });
+  }
+  for (const w of early.splice(0)) take(w);
+  tick();
+  // A hidden window sends no frames. The core still has to hear and save.
+  setInterval(() => { if (performance.now() - lastTick > 200) tick(); }, 250);
+}
+
+/** Two windows writing the same pianos would undo each other's work, so only one runs the core. */
+function holdPianos(steal: boolean): Promise<boolean> {
+  if (!navigator.locks) return Promise.resolve(true);
+  return new Promise(done => {
+    navigator.locks.request('opentuner', steal ? { steal } : { ifAvailable: true }, lock => {
+      done(!!lock);
+      return lock ? new Promise(() => {}) : undefined;
+    }).catch(() => {
+      core = undefined;
+      tell({ do: 'trouble', what: 'elsewhere' });
+    });
+  });
+}
+
+function take(m: ToCore) {
+  if (m.do === 'start') return void start(m);
+  if (!core) return m.do === 'frame' ? undefined : void early.push(m);
+  const c = core;
+  switch (m.do) {
+    case 'act': return void guard(() => c.act(m.action));
+    case 'place':
+      sent.delete(m.drawing);
+      return void guard(() => c.place(m.drawing, m.width, m.height));
+    case 'frame': return tick();
+    case 'mic': return void guard(() => c.mic(m.mic));
+    case 'soundEnded': return void guard(() => c.soundEnded());
+    case 'sound':
+      m.port.onmessage = (e: MessageEvent<Float32Array>) => { if (core) guard(() => core!.hear(e.data, m.rate)); };
+  }
+}
+
+addEventListener('message', (e: MessageEvent<ToCore>) => take(e.data));

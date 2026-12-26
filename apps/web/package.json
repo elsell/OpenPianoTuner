@@ -1,0 +1,31 @@
+{
+  "name": "@opentuner/web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "OpenTuner in the browser.",
+  "scripts": {
+    "core": "node scripts/core.mjs",
+    "dev": "npm run core && vite",
+    "check": "vue-tsc --noEmit",
+    "build": "npm run core && vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "look": "node scripts/look.mjs"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "dependencies": {
+    "vue": "3.5.48"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "lucide-static": "^1.96.0",
+    "playwright": "^1.66.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.6",
+    "vue-tsc": "^3.4.5"
+  }
+}

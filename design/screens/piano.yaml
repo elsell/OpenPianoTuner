@@ -8,10 +8,9 @@ body:
         - list: { items: $piano.list, action: { do: piano.open } }
   - section:
       title: New piano
-      footer: "The lowest plain string is where the bass strings change from copper-wound to bare wire. Leave it on Find it if you're not sure; you can set it later."
+      footer: "If you know its lowest plain string, where the bass changes from copper-wound to bare wire, set it in Settings once the piano is open."
       children:
         - textField: { title: Name, placeholder: "Client, room, model", value: $piano.newName, action: { do: piano.setNewName } }
-        - choice: { title: Lowest plain string, value: $piano.plainLow, options: $piano.plainLowOptions, action: { do: piano.setPlainLow } }
         - button: { title: Add piano, icon: add, enabled: $piano.canAdd, action: { do: piano.add } }
   - section:
       title: Visit

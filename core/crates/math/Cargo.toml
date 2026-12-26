@@ -1,0 +1,10 @@
+# The functions in src/ are proven in Lean 4. The proofs live in proofs/ at the top of this repository (to be added), and
+# they are about this exact code. Do not edit anything in src/ without mending the proofs with it.
+[package]
+name = "opentuner-math"
+version = "0.1.0"
+edition = "2021"
+description = "Piano tuning maths in whole numbers. The functions here are the ones proven in ../proofs."
+publish = false
+
+[lib]

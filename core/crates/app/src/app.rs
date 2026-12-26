@@ -1,0 +1,639 @@
+//! The whole app: takes in sound and touches, and gives back what changed.
+
+use crate::charts::Charts;
+use crate::check::Checking;
+use crate::client::Client;
+use crate::curves::Curves;
+use crate::ear::{Ear, Listening, Playing};
+use crate::generated::{Action, Drawing, Icon, Screen, State};
+use crate::json::{Args, Object};
+use crate::last_tuning::Last;
+use crate::methods::{Compared, Steps};
+use crate::octaves::Octaves;
+use crate::pianos::PianoForm;
+use crate::recording::Recording;
+use crate::self_check::SelfCheck;
+use crate::store::Store;
+use crate::sweep::Sweep;
+use crate::test_piano::TestPiano;
+use crate::timing::Timing;
+use crate::tune::Tune;
+use crate::which::Which;
+use crate::wording::Local;
+use crate::{Device, Effect, Mic, Record, Tick, charts};
+use opentuner_dsp::{Event, Stage, StrikeModel};
+use serde_json::Value;
+
+/// Milliseconds without a strike before slow work is done.
+const QUIET: f64 = 1500.0;
+
+pub struct Core {
+    pub(crate) device: Device,
+    /// Milliseconds since 1970, from the last tick.
+    pub(crate) now: f64,
+    pub(crate) store: Store,
+    pub(crate) curves: Curves,
+    pub(crate) ear: Ear,
+    pub(crate) tab: Screen,
+    /// A strike that began before this belongs to the screen it was struck on.
+    pub(crate) tab_since: f64,
+    pub(crate) notice: Option<String>,
+    pub(crate) tune: Tune,
+    pub(crate) sweep: Sweep,
+    pub(crate) check: Checking,
+    pub(crate) octaves: Octaves,
+    pub(crate) client: Client,
+    pub(crate) self_check: Option<SelfCheck>,
+    pub(crate) timing: Timing,
+    pub(crate) which: Which,
+    pub(crate) compared: Compared,
+    pub(crate) steps: Steps,
+    pub(crate) last: Last,
+    pub(crate) recording: Recording,
+    pub(crate) test: TestPiano,
+    pub(crate) piano_form: PianoForm,
+    pub(crate) news_seen: Option<String>,
+    pub(crate) charts: Charts,
+    pub(crate) effects: Vec<Effect>,
+    /// Something happened, so the whole state is worked out again. Otherwise only what moves with time is.
+    pub(crate) stale: bool,
+    /// The curve moved, so the engine has to hear of it.
+    retune: bool,
+    last_strike: f64,
+    was_moving: bool,
+    /// Touches that came before the clock did.
+    waiting: Vec<String>,
+    state: State,
+    shown: Option<State>,
+    events: Vec<Event>,
+}
+
+impl Core {
+    pub fn new(device: Device) -> Core {
+        Core {
+            device,
+            now: 0.0,
+            store: Store::default(),
+            curves: Curves::default(),
+            ear: Ear::default(),
+            tab: Screen::Tune,
+            tab_since: 0.0,
+            notice: None,
+            tune: Tune::default(),
+            sweep: Sweep::default(),
+            check: Checking::default(),
+            octaves: Octaves::default(),
+            client: Client::default(),
+            self_check: None,
+            timing: Timing::default(),
+            which: Which::default(),
+            compared: Compared::default(),
+            steps: Steps::default(),
+            last: Last::default(),
+            recording: Recording::default(),
+            test: TestPiano::default(),
+            piano_form: PianoForm::default(),
+            news_seen: None,
+            charts: Charts::default(),
+            effects: Vec::new(),
+            stale: true,
+            retune: true,
+            last_strike: 0.0,
+            was_moving: false,
+            waiting: Vec::new(),
+            state: State::default(),
+            shown: None,
+            events: Vec::new(),
+        }
+    }
+    /// Everything saved before, once, right after `new`.
+    pub fn restore(&mut self, mut records: Vec<Record>) {
+        records.iter_mut().for_each(|r| self.recording.restore(r));
+        self.store.restore(records);
+    }
+    pub(crate) fn local(&self) -> Local {
+        Local { minutes_from_utc: self.device.minutes_from_utc, clock_24_hours: self.device.clock_24_hours }
+    }
+    fn has_begun(&self) -> bool {
+        !self.store.pianos.is_empty() && self.now > 0.0
+    }
+
+    // ---- sound ----
+
+    /// Sound from the microphone, any number of samples at a time.
+    pub fn hear(&mut self, samples: &[f32], rate: f64) {
+        if self.has_begun() && self.ear.mic_counts() {
+            self.listen(samples, rate);
+        }
+    }
+    pub fn mic(&mut self, mic: Mic) {
+        let on = mic == Mic::On;
+        if self.ear.mic_on && !on {
+            self.judge_the_rest();
+        }
+        if self.ear.mic_on != on {
+            self.effects.push(Effect::StayAwake(on));
+        }
+        self.ear.mic_on = on;
+        if mic == Mic::Refused {
+            self.notice = Some("The microphone is off for this app. Turn it on in the device's settings.".into());
+        }
+        self.stale = true;
+    }
+    pub fn sound_ended(&mut self) {
+        if self.ear.ended(self.now) {
+            self.clip_ended();
+            self.stale = true;
+        }
+    }
+    fn listen(&mut self, samples: &[f32], rate: f64) {
+        self.prepare_ear();
+        if self.recording.is_running() {
+            self.record_sound(samples, rate);
+        }
+        let mut events = std::mem::take(&mut self.events);
+        self.ear.hear(samples, rate, &mut events);
+        self.take_events(&mut events);
+        self.events = events;
+    }
+    /// No more sound comes for now: judge what was still ringing.
+    pub(crate) fn judge_the_rest(&mut self) {
+        let mut events = std::mem::take(&mut self.events);
+        self.ear.flush(&mut events);
+        self.take_events(&mut events);
+        self.events = events;
+    }
+    /// Tells the engine what this screen wants to hear.
+    fn prepare_ear(&mut self) {
+        let checking = self.self_check.as_ref().and_then(|c| c.key());
+        let recording = self.recording.is_running();
+        let steady = matches!(self.tab, Screen::Sweep) || checking.is_some() || recording;
+        let tuning = matches!(self.tab, Screen::Tune | Screen::Octave | Screen::Client) && !steady;
+        // training recordings are always judged the usual way
+        let model = if self.store.settings.new_detector && !recording { StrikeModel::Net } else { StrikeModel::Trees };
+        let listening = Listening { lock: self.tune.lock.filter(|_| tuning), follow: self.tab == Screen::Tune && !steady, first_look: tuning, short: steady, model };
+        self.ear.listen_for(listening, self.curves.engine(), std::mem::take(&mut self.retune));
+        let expected = match self.tab {
+            _ if recording => self.recording.key(),
+            _ if checking.is_some() => checking,
+            Screen::Sweep => Some(self.sweep.key),
+            _ => Some(self.tune.expected()),
+        };
+        self.ear.detector.set_recent(expected.map(crate::curves::key));
+    }
+    fn take_events(&mut self, events: &mut Vec<Event>) {
+        for e in events.drain(..) {
+            match e {
+                Event::Frame { .. } | Event::Onset(_) => {}
+                Event::Sustained { .. } => {
+                    self.tune.measure(self.now);
+                    self.stale = true;
+                }
+                Event::Needle(f) => {
+                    if self.tab == Screen::Tune && !self.recording.is_running() {
+                        self.needle_frame(f);
+                    }
+                }
+                Event::Follow(f) => self.follow_event(f),
+                Event::Strike(s) => {
+                    self.strike(*s);
+                    self.last_strike = self.now;
+                    self.stale = true;
+                }
+            }
+        }
+    }
+    fn strike(&mut self, strike: opentuner_dsp::Strike) {
+        let info = strike.segment.info;
+        if self.recording.is_running() {
+            return self.recording_strike(strike);
+        }
+        // the end of a strike that was taken already goes with it, whatever is on screen by now
+        if info.stage == Stage::Final && self.tune.is_ringing(info.onset) {
+            return self.finish_strike(&strike.segment, strike.analysis.reading.as_ref());
+        }
+        if self.moment(info.onset) < self.tab_since - 50.0 {
+            return;
+        }
+        if self.self_check.as_ref().is_some_and(|c| c.key().is_some()) {
+            return self.self_check_strike(strike);
+        }
+        match self.tab {
+            Screen::Check if info.stage == Stage::Final => self.check_heard(&strike),
+            Screen::Sweep => self.sweep_strike(strike),
+            Screen::Tune | Screen::Octave => self.tune_strike(strike),
+            Screen::Client if !self.client.presenting => self.tune_strike(strike),
+            _ => {}
+        }
+    }
+
+    // ---- what follows from a change ----
+
+    /// A strike was taken, finished or moved.
+    pub(crate) fn strikes_changed(&mut self) {
+        self.curves.plan_raise(&self.store);
+        self.stale = true;
+    }
+    /// Anything the targets rest on changed.
+    pub(crate) fn targets_changed(&mut self) {
+        self.curves.update(&self.store);
+        self.curves.live(&self.store);
+        self.curves.plan_raise(&self.store);
+        self.plan_steps();
+        self.tell_wave();
+        self.check.result = None;
+        self.check.revision += 1;
+        self.retune = true;
+        self.stale = true;
+    }
+    /// Shows the beats of the partial the unison is judged on.
+    pub(crate) fn tell_wave(&mut self) {
+        let frequency = match self.tab {
+            Screen::Check => self.check.result.flatten().map(|r| r.frequency).or_else(|| self.current_check().map(|c| c.frequency)),
+            Screen::Octave => None,
+            _ => {
+                let t = &self.tune;
+                let n = t.shown.key.unwrap_or(t.key);
+                let on = t.shown.reading.as_ref().map(|r| if r.unison.partial > 0 { r.unison.partial } else { r.partial });
+                Some(self.curves.partial(crate::curves::key(n), on.unwrap_or(1) as u32))
+            }
+        };
+        if let Some(f) = frequency.filter(|f| (f / self.ear.wave.frequency() - 1.0).abs() > 0.003) {
+            self.ear.wave.set_frequency(f);
+        }
+    }
+    /// Goes to a tab by itself.
+    pub(crate) fn show_tab(&mut self, tab: Screen) {
+        self.effects.push(Effect::ShowTab(tab));
+        self.enter_tab(tab);
+    }
+    fn enter_tab(&mut self, tab: Screen) {
+        if self.tab == tab {
+            return;
+        }
+        if tab == Screen::Check {
+            self.check_key(self.tune.key);
+        }
+        self.tab = tab;
+        self.tab_since = self.now;
+        if tab != Screen::Tune {
+            self.stop_following();
+            self.save_times(true);
+        }
+        if tab != Screen::Client {
+            self.stop_clips();
+            self.self_check_stop(false);
+        }
+        self.tune.came_from_octave = false;
+        self.test_follows_screen();
+        self.tell_wave();
+    }
+
+    // ---- touches ----
+
+    /// The room a drawing has on screen, in points. No room means it isn't showing.
+    pub fn place(&mut self, drawing: Drawing, width: f32, height: f32) {
+        self.charts.place(drawing, width, height);
+        if width >= 1.0 {
+            match drawing {
+                Drawing::MethodCurves if self.has_begun() => self.compare_methods(),
+                Drawing::LastTuning if self.has_begun() => self.find_last_tuning(),
+                _ => {}
+            }
+        }
+    }
+    /// What a control asked for, as JSON.
+    pub fn act(&mut self, action: &str) {
+        if !self.has_begun() {
+            return self.waiting.push(action.to_owned());
+        }
+        if let Some(action) = Args::parse(action).and_then(|a| Action::read(&a)) {
+            self.stale = true;
+            self.do_action(action);
+        }
+    }
+    fn do_action(&mut self, action: Action) {
+        use crate::charts::{key_at, keyboard};
+        let on_keyboard = |x: f64, y: f64| keyboard::key_at(x, y);
+        match action {
+            Action::AppOpen { screen } => {
+                match screen {
+                    Screen::Methods => self.compare_methods(),
+                    Screen::LastTuning => self.find_last_tuning(),
+                    Screen::MoveStrikes => self.prepare_move(),
+                    Screen::News => self.read_news(),
+                    _ => {}
+                }
+                self.effects.push(Effect::Open(screen));
+            }
+            Action::AppClose => {
+                self.recording_pause();
+                self.self_check_stop(false);
+                self.piano_form.ask_new_visit = false;
+                self.effects.push(Effect::Close);
+            }
+            Action::AppTab { tab } => {
+                if let Some(tab) = Screen::from_word(&tab) {
+                    self.enter_tab(tab);
+                }
+            }
+            Action::AppToggleMic => self.effects.push(if self.ear.mic_on { Effect::StopMic } else { Effect::StartMic }),
+            Action::AppShowWrongPiano => {
+                self.prepare_move();
+                self.effects.push(Effect::Open(Screen::MoveStrikes));
+            }
+            Action::AppClearNotice => self.notice = None,
+
+            Action::PianoOpen { id } => {
+                self.open_piano(&id);
+                self.effects.push(Effect::Close);
+            }
+            Action::PianoSetNewName { value } => self.piano_form.new_name = value,
+            Action::PianoAdd => {
+                self.add_piano();
+                self.effects.push(Effect::Close);
+            }
+            Action::PianoSetName { value } => {
+                if !value.trim().is_empty() {
+                    self.store.change_this_piano(|p| p.name = value.trim().to_owned());
+                }
+            }
+            Action::PianoSetPlainLow { value } => self.set_plain_low(&value),
+            Action::PianoAskNewVisit => self.piano_form.ask_new_visit = true,
+            Action::PianoCancelNewVisit => self.piano_form.ask_new_visit = false,
+            Action::PianoStartVisit => {
+                self.start_visit();
+                self.effects.push(Effect::Close);
+            }
+            Action::PianoToggleMoveGroup { id } => self.tick_group(&id),
+            Action::PianoSetMoveTo { value } => self.set_move_to(value),
+            Action::PianoMove => self.move_strikes(),
+            Action::PianoKeepStrikes => self.keep_strikes_here(),
+
+            Action::TuneStep { by } => self.step_key(by),
+            Action::TuneToggleLock => {
+                let lock = if self.tune.lock.is_some() { None } else { Some(self.tune.shown.key.unwrap_or(self.tune.key)) };
+                self.lock_key(lock);
+            }
+            Action::TuneStopFollowing => self.stop_following(),
+            Action::TuneSetWave { value } => {
+                if matches!(value.as_str(), "trace" | "beat") {
+                    self.store.settings.wave = value;
+                    self.store.save_settings();
+                }
+            }
+            Action::TuneSetPanel { value } => {
+                if matches!(value.as_str(), "curve" | "key" | "time") {
+                    self.store.settings.panel = value;
+                    self.store.save_settings();
+                }
+            }
+            Action::TunePickKey { x, y } => self.pick_key(on_keyboard(x, y)),
+            Action::TunePickCurve { x, .. } => {
+                if let Some(n) = key_at(x, self.charts.width(Drawing::TuneCurve)) {
+                    self.pick_key(n);
+                }
+            }
+            Action::TunePlayStrike { id } => self.play_strike(&id),
+            Action::TuneBanner => self.banner_pressed(),
+            Action::TuneNextStep => self.step_by(1),
+            Action::TunePreviousStep => self.step_by(-1),
+            Action::TuneToggleGraphs => self.tune.graphs = !self.tune.graphs,
+
+            Action::SweepSetPass { value } => self.sweep_set_pass(value == "after"),
+            Action::SweepPickKey { x, y } => self.sweep_go_to(on_keyboard(x, y)),
+            Action::SweepRestart => self.sweep_restart(),
+            Action::SweepRedoWeak => self.sweep_redo_weak(),
+            Action::SweepSkip => self.sweep_skip(),
+            Action::SweepLockCurve => self.sweep_lock(),
+            Action::SweepUnlockCurve => self.sweep_unlock(),
+
+            Action::CheckStep { by } => self.check_key((i64::from(self.check.key) + by).clamp(1, 88) as u8),
+            Action::CheckPickKey { x, y } => self.check_key(on_keyboard(x, y)),
+            Action::CheckSetInterval { value } => self.check_interval(&value),
+            Action::CheckSetOffBy { value } => self.check.off_by = value.clamp(-6.0, 6.0),
+            Action::CheckStrike => {
+                // the button is on the test piano, which opens from any screen
+                if self.tab != Screen::Check {
+                    let n = self.check.key;
+                    self.show_tab(Screen::Check);
+                    self.check_key(n);
+                }
+                self.check_play();
+            }
+
+            Action::OctaveSetTestKey { value } => self.octaves.test_key = value.parse().map_or(self.octaves.test_key, |n: u8| n.clamp(1, crate::octaves::HIGHEST)),
+            Action::OctaveSetTestWidth { value } => self.octaves.test_width = value.clamp(-6.0, 6.0),
+            Action::OctaveStrike => {
+                if !matches!(self.tab, Screen::Tune | Screen::Octave) {
+                    self.show_tab(Screen::Octave);
+                }
+                self.octave_play();
+            }
+
+            Action::ClientSetVisit { value } => {
+                self.stop_clips();
+                self.client.visit = value;
+                self.client.heard = None;
+            }
+            Action::ClientSetView { value } => {
+                if matches!(value.as_str(), "before" | "after" | "both") {
+                    self.stop_clips();
+                    self.store.settings.client_view = value;
+                    self.store.save_settings();
+                }
+            }
+            Action::ClientPresent => self.client.presenting = true,
+            Action::ClientStopPresenting => self.client.presenting = false,
+            Action::ClientPickKey { x, y } => self.client_play_key(on_keyboard(x, y)),
+            Action::ClientPickPlot { x, y } => {
+                if let Some((id, n)) = self.charts.client_hit(x, y) {
+                    self.client.heard = Some(n);
+                    self.play_strike(&id);
+                }
+            }
+            Action::ClientPlayAll => self.client_play_all(),
+            Action::ClientStartSelfCheck => self.self_check_start(),
+            Action::ClientStopSelfCheck => self.self_check_stop(true),
+            Action::ClientSkipKey => self.self_check_skip(),
+
+            Action::MethodsSetCurve { value } => self.set_curve(&value),
+            Action::MethodsSetTemperament { value } => self.set_temperament(&value),
+            Action::MethodsSetRaise { value } => self.set_raise(&value),
+            Action::MethodsSetCap { value } => self.set_cap(&value),
+            Action::MethodsSetKind { value } => self.set_kind(&value),
+            Action::MethodsSetOrder { value } => self.set_order(&value),
+            Action::MethodsSetKeyboardFit { value } => self.set_keyboard_fit(&value),
+            Action::MethodsSetStringFit { value } => self.set_string_fit(&value),
+            Action::MethodsReset => self.reset_methods(),
+            Action::StepsGo { id } => {
+                if let Ok(at) = id.parse() {
+                    self.go_to_step(at);
+                    self.effects.push(Effect::Close);
+                }
+            }
+
+            Action::SettingsSetA4 { value } => {
+                if (400.0..=480.0).contains(&value) {
+                    self.store.settings.a4 = (value * 10.0).round() / 10.0;
+                    self.store.save_settings();
+                    self.stop_following();
+                    self.tune.clear();
+                    self.sweep.forget_fits();
+                    self.targets_changed();
+                }
+            }
+            Action::SettingsSetTargets { value } => {
+                if matches!(value.as_str(), "measured" | "none" | "light" | "medium") {
+                    self.store.settings.targets = value;
+                    self.store.save_settings();
+                    self.stop_following();
+                    self.tune.clear();
+                    self.targets_changed();
+                }
+            }
+            Action::SettingsSetTheme { value } => {
+                self.store.settings.theme = value;
+                self.store.save_settings();
+            }
+            Action::SettingsSetTestPiano { value } => {
+                self.store.settings.test_piano = value;
+                self.store.save_settings();
+            }
+            Action::SettingsSetNewDetector { value } => {
+                self.store.settings.new_detector = value;
+                self.store.save_settings();
+            }
+            Action::SettingsExport => self.export_piano(),
+            // there is no account to sign in to yet, and the buttons say so by being off
+            Action::SettingsSignIn | Action::SettingsSignOut | Action::SettingsSync => {}
+
+            Action::TestSetKey { value } => self.test.key = value.parse().map_or(self.test.key, |n: u8| n.clamp(1, 88)),
+            Action::TestSetStrings { value } => self.test.strings = value.parse().map_or(self.test.strings, |n: usize| n.clamp(1, 3)),
+            Action::TestSetOff { value } => self.test.off = value.clamp(-30.0, 30.0),
+            Action::TestSetSpread { value } => self.test.spread = value.clamp(0.0, 8.0),
+            Action::TestStrike => self.test_strike(),
+            Action::TestCloser => self.test_closer(),
+            Action::TestNext => self.test_next(),
+            Action::TestNoise { kind } => self.test_noise(&kind),
+            Action::TestStop => self.test_stop(),
+
+            Action::RecordingSetCondition { value } => self.recording_condition(value),
+            Action::RecordingNewSession => self.recording_new_session(),
+            Action::RecordingStart { id } => self.recording_start(&id),
+            Action::RecordingPause => self.recording_pause(),
+            Action::RecordingReady => self.recording_ready(),
+            Action::RecordingDone => self.recording_done(),
+            Action::RecordingSkip => self.recording_skip(),
+            Action::RecordingExport => self.recording_export(),
+        }
+        self.tell_wave();
+    }
+
+    // ---- time ----
+
+    /// `now` is milliseconds since 1970.
+    pub fn tick(&mut self, now: f64) -> Tick {
+        let first = !self.has_begun();
+        let dt = if first { 0.0 } else { ((now - self.now) / 1000.0).clamp(0.0, 0.1) };
+        self.now = now;
+        self.store.set_now(now);
+        if first {
+            self.begin();
+        }
+        self.pass_time(dt);
+
+        self.view();
+        let mut changes = Object::new();
+        self.state.changes(self.shown.as_ref(), &mut changes);
+        if !changes.is_empty() {
+            self.shown = Some(self.state.clone());
+        }
+        let pictures = charts::draw(self);
+        self.effects.append(&mut self.store.take_outbox());
+        Tick { state: (!changes.is_empty()).then(|| Value::Object(changes).to_string()), pictures, effects: std::mem::take(&mut self.effects) }
+    }
+    fn begin(&mut self) {
+        self.store.begin(self.now);
+        self.targets_changed();
+        self.sweep_resume();
+        self.sum_times();
+        self.check_which_piano();
+        self.test_follows_screen();
+        for action in std::mem::take(&mut self.waiting) {
+            self.act(&action);
+        }
+    }
+    fn pass_time(&mut self, dt: f64) {
+        let (sound, over) = self.ear.due(self.now);
+        if !sound.is_empty() {
+            let rate = self.ear.rate;
+            self.listen(&sound, rate);
+        }
+        match over {
+            Some(Playing::Made) if !self.ear.mic_on => self.judge_the_rest(),
+            Some(Playing::Clip) => self.clip_ended(),
+            _ => {}
+        }
+        self.stale |= over.is_some();
+        self.tune_tick(dt);
+        self.client_tick();
+        self.recording_tick();
+        self.store.settle_old();
+        self.save_times(false);
+        // slow work waits until nobody is playing
+        if self.now - self.last_strike > QUIET {
+            if !self.curves.live_is_current(&self.store) {
+                self.curves.live(&self.store);
+                self.stale = true;
+            }
+            self.check_which_piano();
+        }
+    }
+
+    // ---- what is shown ----
+
+    fn view(&mut self) {
+        if self.stale {
+            self.stale = false;
+            self.sum_times();
+            self.tell_wave();
+            let mut s = std::mem::take(&mut self.state);
+            s.app.mic_on = self.ear.mic_on;
+            s.app.mic_title = if s.app.mic_on { "Stop".into() } else { "Listen".into() };
+            s.app.mic_icon = if s.app.mic_on { Icon::MicOff } else { Icon::Mic };
+            s.app.notice = self.notice.clone().unwrap_or_default();
+            s.app.has_notice = self.notice.is_some();
+            s.app.test_piano = self.store.settings.test_piano;
+            self.view_piano(&mut s.piano);
+            self.view_tune(&mut s.tune);
+            self.view_sweep(&mut s.sweep);
+            self.view_check(&mut s.check);
+            self.view_octave(&mut s.octave);
+            self.view_client(&mut s.client);
+            self.view_methods(&mut s.methods);
+            self.view_steps(&mut s.steps);
+            self.view_last(&mut s.last);
+            self.view_settings(&mut s.settings);
+            self.view_test(&mut s.test);
+            self.view_recording(&mut s.recording);
+            self.view_news(&mut s.news);
+            self.state = s;
+        } else if self.tab == Screen::Tune && (self.tune.is_moving(self.now) || self.was_moving) {
+            // once more after it stops, for the words that say so
+            self.was_moving = self.tune.is_moving(self.now);
+            let mut s = std::mem::take(&mut self.state.tune);
+            self.view_tune_live(&mut s);
+            self.state.tune = s;
+        } else if self.tab == Screen::Sweep && self.sweep.running {
+            let mut s = std::mem::take(&mut self.state.sweep);
+            self.view_sweep_live(&mut s);
+            self.state.sweep = s;
+        }
+        if self.recording.is_running() {
+            let mut s = std::mem::take(&mut self.state.recording);
+            self.view_recording(&mut s);
+            self.state.recording = s;
+        }
+    }
+}

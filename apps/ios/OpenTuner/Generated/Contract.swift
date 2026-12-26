@@ -1440,6 +1440,7 @@ enum ActionName: String, Codable {
     case pianoToggleMoveGroup = "piano.toggleMoveGroup"
     case pianoSetMoveTo = "piano.setMoveTo"
     case pianoMove = "piano.move"
+    case pianoKeepStrikes = "piano.keepStrikes"
     case tuneStep = "tune.step"
     case tuneToggleLock = "tune.toggleLock"
     case tuneStopFollowing = "tune.stopFollowing"

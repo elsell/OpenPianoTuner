@@ -342,6 +342,8 @@ name = "opentuner-app"
 version = "0.1.0"
 dependencies = [
  "opentuner-dsp",
+ "opentuner-tuning",
+ "serde",
  "serde_json",
 ]
 
@@ -360,6 +362,14 @@ dependencies = [
 [[package]]
 name = "opentuner-math"
 version = "0.1.0"
+
+[[package]]
+name = "opentuner-tuning"
+version = "0.1.0"
+dependencies = [
+ "opentuner-dsp",
+ "opentuner-math",
+]
 
 [[package]]
 name = "opentuner-web"

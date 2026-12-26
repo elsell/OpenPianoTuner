@@ -1,0 +1,17 @@
+ok    Anna signs in on her phone and her laptop, Ben on his phone
+ok    The phone sends a piano, a visit, 500 strikes and the settings  (4 requests, 0.15 s)
+ok    The laptop reads exactly those  (0.3 s)
+ok    Sending all of it again changes nothing
+ok    A change that was sent can't be rewritten  (a collection write cannot change this field: leave it out or give its stored value)
+ok    The laptop learns that the piano was deleted  (0.2 s)
+ok    The laptop's late edit doesn't bring it back  (0.0 s)
+ok    A new device reads the same from the start
+ok    A sound clip of 250 KB arrives whole  (0.3 s)
+ok    Ben has nothing of Anna's
+ok    Ben can't list Anna's changes
+ok    Ben can't read one by its id
+ok    Ben can't add one
+ok    Ben's list of libraries holds only his own
+ok    Nobody gets in without signing in
+ok    The web app may call it from its own address
+ok    The OpenAPI document is open to everyone  (OpenAPI 3.0.3)

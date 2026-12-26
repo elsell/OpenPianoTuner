@@ -1,0 +1,1200 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Generated API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/libraries": {
+      "get": {
+        "summary": "List Library entities via libraries",
+        "operationId": "listLibraries",
+        "tags": [
+          "libraries"
+        ],
+        "parameters": [
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "The next value of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "orderBy",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of field_name or field_name asc|desc",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fields",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated field names for sparse fieldset selection",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Conditions field = value joined by and: a text value in single quotes, with two quotes for one, a number, or true or false",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Authz-Revocation-After",
+            "in": "header",
+            "required": false,
+            "description": "The identity of the caller's own revocation, or its Authz-Revocation-Location path: the request waits until the revocation is no longer pending, within Prefer: wait=N and the wait cap, and then shows the write",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Prefer",
+            "in": "header",
+            "required": false,
+            "description": "wait=N: wait at most N seconds for the revocation (RFC 7240)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "headers": {
+              "Authz-Revocation": {
+                "description": "The state of the revocation that Authz-Revocation-After names, or unknown when it is not one of the caller's own; absent with no Authz-Revocation-After",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "complete",
+                    "parked",
+                    "failed",
+                    "expired",
+                    "unknown"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/Library"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "href": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "next": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: the Authz-Revocation-After header is not the identity of a revocation, or the request is not valid"
+          },
+          "503": {
+            "description": "Service unavailable. With the problem code revocation_pending: the revocation that Authz-Revocation-After names was still pending, and the request did not wait for it because the service already waits for as many revocations as its waiter limits let it (by default 100 waits in all, 10 of one tenant and 4 of one caller; the requests of one caller for one revocation share one wait, at most 16 of them). The request did not run, so the answer is not final: send it again after Retry-After (1 second). Authz-Revocation is pending, or unknown for a revocation that the caller did not make. Without this code, the database or the authorization provider could not serve the request now; send it again after Retry-After.",
+            "headers": {
+              "Authz-Revocation": {
+                "description": "pending for revocation_pending, or unknown for a revocation that the caller did not make",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "unknown"
+                  ]
+                }
+              },
+              "Retry-After": {
+                "description": "The seconds after which to send the request again: 1 for revocation_pending",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Upsert Library via libraries",
+        "operationId": "upsertLibraries",
+        "tags": [
+          "libraries"
+        ],
+        "parameters": [
+          {
+            "name": "Authz-Revocation-After",
+            "in": "header",
+            "required": false,
+            "description": "The identity of the caller's own revocation, or its Authz-Revocation-Location path, such as of the create of the parent: the write waits until the revocation is no longer pending, within Prefer: wait=N and the wait cap, and then decides on its tuples",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Prefer",
+            "in": "header",
+            "required": false,
+            "description": "wait=N: wait at most N seconds for the revocation (RFC 7240)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "headers": {
+              "Authz-Revocation": {
+                "description": "pending when the write enqueued a relationship tuple; absent when it enqueued none",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "pending"
+                  ]
+                }
+              },
+              "Authz-Revocation-Location": {
+                "description": "The path of the status of the write's revocation under /authz/revocations/{id}; absent when the write enqueued no tuple",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Library"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "href": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "headers": {
+              "Authz-Revocation": {
+                "description": "pending when the write enqueued a relationship tuple; absent when it enqueued none",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "pending"
+                  ]
+                }
+              },
+              "Authz-Revocation-Location": {
+                "description": "The path of the status of the write's revocation under /authz/revocations/{id}; absent when the write enqueued no tuple",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Library"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "href": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: the Authz-Revocation-After header is not the identity of a revocation, or the request is not valid"
+          },
+          "409": {
+            "description": "Conflict — the row of the key changed during the request"
+          },
+          "503": {
+            "description": "Service unavailable. With the problem code revocation_pending: the revocation that Authz-Revocation-After names was still pending, and the request did not wait for it because the service already waits for as many revocations as its waiter limits let it (by default 100 waits in all, 10 of one tenant and 4 of one caller; the requests of one caller for one revocation share one wait, at most 16 of them). The request did not run, so the answer is not final: send it again after Retry-After (1 second). Authz-Revocation is pending, or unknown for a revocation that the caller did not make. Without this code, the database or the authorization provider could not serve the request now; send it again after Retry-After.",
+            "headers": {
+              "Authz-Revocation": {
+                "description": "pending for revocation_pending, or unknown for a revocation that the caller did not make",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "unknown"
+                  ]
+                }
+              },
+              "Retry-After": {
+                "description": "The seconds after which to send the request again: 1 for revocation_pending",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/libraries/{id}": {
+      "get": {
+        "summary": "Read Library via libraries",
+        "operationId": "readLibraries",
+        "tags": [
+          "libraries"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Authz-Revocation-After",
+            "in": "header",
+            "required": false,
+            "description": "The identity of the caller's own revocation, or its Authz-Revocation-Location path: the request waits until the revocation is no longer pending, within Prefer: wait=N and the wait cap, and then shows the write",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Prefer",
+            "in": "header",
+            "required": false,
+            "description": "wait=N: wait at most N seconds for the revocation (RFC 7240)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "headers": {
+              "Authz-Revocation": {
+                "description": "The state of the revocation that Authz-Revocation-After names, or unknown when it is not one of the caller's own; absent with no Authz-Revocation-After",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "complete",
+                    "parked",
+                    "failed",
+                    "expired",
+                    "unknown"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Library"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "href": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: the Authz-Revocation-After header is not the identity of a revocation, or the request is not valid"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "503": {
+            "description": "Service unavailable. With the problem code revocation_pending: the revocation that Authz-Revocation-After names was still pending, and the request did not wait for it because the service already waits for as many revocations as its waiter limits let it (by default 100 waits in all, 10 of one tenant and 4 of one caller; the requests of one caller for one revocation share one wait, at most 16 of them). The request did not run, so the answer is not final: send it again after Retry-After (1 second). Authz-Revocation is pending, or unknown for a revocation that the caller did not make. Without this code, the database or the authorization provider could not serve the request now; send it again after Retry-After.",
+            "headers": {
+              "Authz-Revocation": {
+                "description": "pending for revocation_pending, or unknown for a revocation that the caller did not make",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "unknown"
+                  ]
+                }
+              },
+              "Retry-After": {
+                "description": "The seconds after which to send the request again: 1 for revocation_pending",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/libraries/{library_id}/changes": {
+      "get": {
+        "summary": "List Change entities via changes",
+        "operationId": "listChanges",
+        "tags": [
+          "changes"
+        ],
+        "parameters": [
+          {
+            "name": "library_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "The next value of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "orderBy",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of field_name or field_name asc|desc",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fields",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated field names for sparse fieldset selection",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Conditions field = value joined by and: a text value in single quotes, with two quotes for one, a number, or true or false",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Authz-Revocation-After",
+            "in": "header",
+            "required": false,
+            "description": "The identity of the caller's own revocation, or its Authz-Revocation-Location path: the request waits until the revocation is no longer pending, within Prefer: wait=N and the wait cap, and then shows the write",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Prefer",
+            "in": "header",
+            "required": false,
+            "description": "wait=N: wait at most N seconds for the revocation (RFC 7240)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "headers": {
+              "Authz-Revocation": {
+                "description": "The state of the revocation that Authz-Revocation-After names, or unknown when it is not one of the caller's own; absent with no Authz-Revocation-After",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "complete",
+                    "parked",
+                    "failed",
+                    "expired",
+                    "unknown"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/Change"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "href": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "next": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: the Authz-Revocation-After header is not the identity of a revocation, or the request is not valid"
+          },
+          "503": {
+            "description": "Service unavailable. With the problem code revocation_pending: the revocation that Authz-Revocation-After names was still pending, and the request did not wait for it because the service already waits for as many revocations as its waiter limits let it (by default 100 waits in all, 10 of one tenant and 4 of one caller; the requests of one caller for one revocation share one wait, at most 16 of them). The request did not run, so the answer is not final: send it again after Retry-After (1 second). Authz-Revocation is pending, or unknown for a revocation that the caller did not make. Without this code, the database or the authorization provider could not serve the request now; send it again after Retry-After.",
+            "headers": {
+              "Authz-Revocation": {
+                "description": "pending for revocation_pending, or unknown for a revocation that the caller did not make",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "unknown"
+                  ]
+                }
+              },
+              "Retry-After": {
+                "description": "The seconds after which to send the request again: 1 for revocation_pending",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Upsert Change via changes",
+        "operationId": "upsertChanges",
+        "tags": [
+          "changes"
+        ],
+        "parameters": [
+          {
+            "name": "library_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Authz-Revocation-After",
+            "in": "header",
+            "required": false,
+            "description": "The identity of the caller's own revocation, or its Authz-Revocation-Location path, such as of the create of the parent: the write waits until the revocation is no longer pending, within Prefer: wait=N and the wait cap, and then decides on its tuples",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Prefer",
+            "in": "header",
+            "required": false,
+            "description": "wait=N: wait at most N seconds for the revocation (RFC 7240)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "headers": {
+              "Authz-Revocation": {
+                "description": "pending when the write enqueued a relationship tuple; absent when it enqueued none",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "pending"
+                  ]
+                }
+              },
+              "Authz-Revocation-Location": {
+                "description": "The path of the status of the write's revocation under /authz/revocations/{id}; absent when the write enqueued no tuple",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Change"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "href": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "headers": {
+              "Authz-Revocation": {
+                "description": "pending when the write enqueued a relationship tuple; absent when it enqueued none",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "pending"
+                  ]
+                }
+              },
+              "Authz-Revocation-Location": {
+                "description": "The path of the status of the write's revocation under /authz/revocations/{id}; absent when the write enqueued no tuple",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Change"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "href": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: the Authz-Revocation-After header is not the identity of a revocation, or the request is not valid"
+          },
+          "409": {
+            "description": "Conflict — the row of the key changed during the request"
+          },
+          "503": {
+            "description": "Service unavailable. With the problem code revocation_pending: the revocation that Authz-Revocation-After names was still pending, and the request did not wait for it because the service already waits for as many revocations as its waiter limits let it (by default 100 waits in all, 10 of one tenant and 4 of one caller; the requests of one caller for one revocation share one wait, at most 16 of them). The request did not run, so the answer is not final: send it again after Retry-After (1 second). Authz-Revocation is pending, or unknown for a revocation that the caller did not make. Without this code, the database or the authorization provider could not serve the request now; send it again after Retry-After.",
+            "headers": {
+              "Authz-Revocation": {
+                "description": "pending for revocation_pending, or unknown for a revocation that the caller did not make",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "unknown"
+                  ]
+                }
+              },
+              "Retry-After": {
+                "description": "The seconds after which to send the request again: 1 for revocation_pending",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/libraries/{library_id}/changes/{id}": {
+      "get": {
+        "summary": "Read Change via changes",
+        "operationId": "readChanges",
+        "tags": [
+          "changes"
+        ],
+        "parameters": [
+          {
+            "name": "library_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Authz-Revocation-After",
+            "in": "header",
+            "required": false,
+            "description": "The identity of the caller's own revocation, or its Authz-Revocation-Location path: the request waits until the revocation is no longer pending, within Prefer: wait=N and the wait cap, and then shows the write",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Prefer",
+            "in": "header",
+            "required": false,
+            "description": "wait=N: wait at most N seconds for the revocation (RFC 7240)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "headers": {
+              "Authz-Revocation": {
+                "description": "The state of the revocation that Authz-Revocation-After names, or unknown when it is not one of the caller's own; absent with no Authz-Revocation-After",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "complete",
+                    "parked",
+                    "failed",
+                    "expired",
+                    "unknown"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Change"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "href": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: the Authz-Revocation-After header is not the identity of a revocation, or the request is not valid"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "503": {
+            "description": "Service unavailable. With the problem code revocation_pending: the revocation that Authz-Revocation-After names was still pending, and the request did not wait for it because the service already waits for as many revocations as its waiter limits let it (by default 100 waits in all, 10 of one tenant and 4 of one caller; the requests of one caller for one revocation share one wait, at most 16 of them). The request did not run, so the answer is not final: send it again after Retry-After (1 second). Authz-Revocation is pending, or unknown for a revocation that the caller did not make. Without this code, the database or the authorization provider could not serve the request now; send it again after Retry-After.",
+            "headers": {
+              "Authz-Revocation": {
+                "description": "pending for revocation_pending, or unknown for a revocation that the caller did not make",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "unknown"
+                  ]
+                }
+              },
+              "Retry-After": {
+                "description": "The seconds after which to send the request again: 1 for revocation_pending",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/authz/revocations/{id}": {
+      "get": {
+        "summary": "Read the state of the caller's own revocation",
+        "operationId": "readRevocation",
+        "tags": [
+          "authz"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The identity of the revocation",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Prefer",
+            "in": "header",
+            "required": false,
+            "description": "wait=N: wait at most N seconds, and at most the wait cap, while the revocation is pending (RFC 7240)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The state of the revocation",
+            "headers": {
+              "Authz-Revocation": {
+                "description": "The state of the revocation",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "complete",
+                    "parked",
+                    "failed",
+                    "expired"
+                  ]
+                }
+              },
+              "Preference-Applied": {
+                "description": "wait=N with the seconds that the route allowed",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "complete",
+                        "parked",
+                        "failed",
+                        "expired"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "state"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not found: no revocation of the caller has the identity"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Change": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "description": "A create sets this field; after that only a command or a worker changes it, and a collection write cannot change it.",
+            "readOnly": true,
+            "maxLength": 900000
+          },
+          "change_id": {
+            "type": "string",
+            "description": "A create sets this field; after that only a command or a worker changes it, and a collection write cannot change it.",
+            "readOnly": true,
+            "minLength": 16,
+            "maxLength": 64
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "An RFC 3339 time that the client sets, such as 2026-11-14T09:30:00Z; it is stored and answered in UTC. A create sets this field; after that only a command or a worker changes it, and a collection write cannot change it.",
+            "readOnly": true
+          },
+          "deleted": {
+            "type": "boolean",
+            "description": "A create sets this field; after that only a command or a worker changes it, and a collection write cannot change it.",
+            "readOnly": true,
+            "default": false
+          },
+          "library_id": {
+            "type": "string"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "record": {
+            "type": "string",
+            "description": "A create sets this field; after that only a command or a worker changes it, and a collection write cannot change it.",
+            "readOnly": true,
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "change_id",
+          "record",
+          "deleted",
+          "changed_at",
+          "received_at"
+        ]
+      },
+      "ChangeCreateRequest": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 900000
+          },
+          "change_id": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 64
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "An RFC 3339 time that the client sets, such as 2026-11-14T09:30:00Z; it is stored and answered in UTC."
+          },
+          "deleted": {
+            "type": "boolean",
+            "default": false
+          },
+          "href": {
+            "description": "The server sets this member: a body may give it, as a read gives it, and the server ignores the value.",
+            "x-output-only": true,
+            "nullable": true
+          },
+          "id": {
+            "description": "The server sets this member: a body may give it, as a read gives it, and the server ignores the value.",
+            "x-output-only": true,
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "description": "The name of the entity; a body may leave it out.",
+            "enum": [
+              "Change"
+            ]
+          },
+          "library_id": {
+            "type": "string",
+            "description": "The path gives this field: the body may leave it out or give the value of the path.",
+            "x-kept": true
+          },
+          "received_at": {
+            "description": "The server sets this member: a body may give it, as a read gives it, and the server ignores the value.",
+            "x-output-only": true,
+            "nullable": true
+          },
+          "record": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "change_id",
+          "record",
+          "changed_at"
+        ],
+        "additionalProperties": false
+      },
+      "ChangeUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "description": "An update cannot change this field: the body may leave it out or give its stored value.",
+            "maxLength": 900000,
+            "x-kept": true
+          },
+          "change_id": {
+            "type": "string",
+            "description": "An update cannot change this field: the body may leave it out or give its stored value.",
+            "minLength": 16,
+            "maxLength": 64,
+            "x-kept": true
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "An RFC 3339 time that the client sets, such as 2026-11-14T09:30:00Z; it is stored and answered in UTC. An update cannot change this field: the body may leave it out or give its stored value.",
+            "x-kept": true
+          },
+          "deleted": {
+            "type": "boolean",
+            "description": "An update cannot change this field: the body may leave it out or give its stored value.",
+            "x-kept": true
+          },
+          "href": {
+            "description": "The server sets this member: a body may give it, as a read gives it, and the server ignores the value.",
+            "x-output-only": true,
+            "nullable": true
+          },
+          "id": {
+            "description": "The server sets this member: a body may give it, as a read gives it, and the server ignores the value.",
+            "x-output-only": true,
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "description": "The name of the entity; a body may leave it out.",
+            "enum": [
+              "Change"
+            ]
+          },
+          "library_id": {
+            "type": "string",
+            "description": "The path gives this field: the body may leave it out or give the value of the path.",
+            "x-kept": true
+          },
+          "received_at": {
+            "description": "The server sets this member: a body may give it, as a read gives it, and the server ignores the value.",
+            "x-output-only": true,
+            "nullable": true
+          },
+          "record": {
+            "type": "string",
+            "description": "An update cannot change this field: the body may leave it out or give its stored value.",
+            "minLength": 1,
+            "maxLength": 120,
+            "x-kept": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Library": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "LibraryCreateRequest": {
+        "type": "object",
+        "properties": {
+          "href": {
+            "description": "The server sets this member: a body may give it, as a read gives it, and the server ignores the value.",
+            "x-output-only": true,
+            "nullable": true
+          },
+          "id": {
+            "description": "The server sets this member: a body may give it, as a read gives it, and the server ignores the value.",
+            "x-output-only": true,
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "description": "The name of the entity; a body may leave it out.",
+            "enum": [
+              "Library"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

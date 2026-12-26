@@ -1,0 +1,653 @@
+//! Guided recordings to train and test the strike check with: continuous sound of real pianos, each take labelled with the key
+//! that was asked for.
+//!
+//! The app asks for a key, and a take counts only when it reads as that key better than as its neighbours. Refused takes are
+//! kept too, marked with the reason. Every sixth key is only for testing, in every part.
+
+use crate::export::{base64, file_name};
+use crate::generated::{RecordingState, Row, Tone};
+use crate::store::read_record;
+use crate::{Core, Effect, Record, wording};
+use opentuner_dsp::{Segment, Stage, StrikeReading};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+
+/// Recordings are kept at this rate, which holds the first three partials of C8.
+const RATE: f64 = 32_000.0;
+/// Samples in one saved piece: three seconds.
+const PIECE: usize = 96_000;
+/// Cents a take may read off and still be the key asked for.
+const REACH: f64 = 55.0;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Act {
+    Silence,
+    Talk,
+    Strike,
+    Pair,
+    Release,
+    Noise,
+    Pin,
+}
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Item {
+    act: Act,
+    keys: [u8; 2],
+    /// How hard, which strings, which sound or which interval.
+    how: &'static str,
+    seconds: f64,
+    waits_for_ready: bool,
+}
+impl Item {
+    const fn new(act: Act, keys: [u8; 2], how: &'static str) -> Item {
+        let seconds = match act {
+            Act::Silence => 20.0,
+            Act::Talk => 8.0,
+            Act::Strike => 2.4,
+            Act::Pair => 3.5,
+            Act::Release => 7.0,
+            Act::Noise => 6.5,
+            Act::Pin => 40.0,
+        };
+        Item { act, keys, how, seconds, waits_for_ready: false }
+    }
+    const fn after_ready(self) -> Item {
+        Item { waits_for_ready: true, ..self }
+    }
+    fn keys(&self) -> &[u8] {
+        match self.act {
+            Act::Silence | Act::Talk => &[],
+            Act::Pair => &self.keys,
+            _ => &self.keys[..1],
+        }
+    }
+    fn names(&self, between: &str) -> String {
+        self.keys().iter().map(|k| wording::name(*k)).collect::<Vec<_>>().join(between)
+    }
+}
+struct Part {
+    id: &'static str,
+    title: &'static str,
+    why: &'static str,
+    items: Vec<Item>,
+}
+
+fn parts() -> Vec<Part> {
+    let one = |act, n: u8, how| Item::new(act, [n, 0], how);
+    let ends = (1..=15).chain(76..=88);
+    let intervals = [(4, "major third"), (5, "fourth"), (7, "fifth"), (9, "major sixth"), (16, "major tenth"), (28, "major seventeenth")];
+    vec![
+        Part { id: "sweep", title: "Every key once", why: "The most useful part, best before a tuning.", items: (1..=88).map(|n| one(Act::Strike, n, "at a medium level")).collect() },
+        Part { id: "room", title: "The room", why: "What the room sounds like with nothing playing.", items: vec![one(Act::Silence, 0, "")] },
+        Part { id: "ends", title: "Bottom and top, soft and loud", why: "The keys that are hardest to hear.", items: ends.flat_map(|n| [one(Act::Strike, n, "softly"), one(Act::Strike, n, "loudly")]).collect() },
+        Part { id: "octaves", title: "Octaves together", why: "Two keys at once, up the keyboard.", items: (0..13).map(|i| Item::new(Act::Pair, [4 + 6 * i, 16 + 6 * i], "octave")).collect() },
+        Part { id: "release", title: "Hold, then let go", why: "What the dampers do to the reading.", items: [4, 16, 28, 40, 49, 52, 64, 76].map(|n| one(Act::Release, n, "")).into() },
+        Part {
+            id: "noise",
+            title: "Room sounds over a note",
+            why: "Talking, clapping and knocking while a key rings.",
+            items: vec![one(Act::Noise, 16, "talk in a normal voice"), one(Act::Noise, 37, "clap your hands twice"), one(Act::Noise, 52, "knock on the case"), one(Act::Noise, 64, "rustle paper or jingle keys"), one(Act::Talk, 0, "")],
+        },
+        Part { id: "checks", title: "Check intervals", why: "Real beats, to time against the expected ones.", items: [33, 38].iter().flat_map(|lo| intervals.map(|(up, name)| Item::new(Act::Pair, [*lo, lo + up], name))).collect() },
+        Part {
+            id: "unisons",
+            title: "One string, then all",
+            why: "Needs a mute strip.",
+            items: [28, 49, 52, 64].iter().flat_map(|n| [one(Act::Strike, *n, "one string").after_ready(), one(Act::Strike, *n, "all strings").after_ready()]).collect(),
+        },
+        Part { id: "pins", title: "Turning a pin", why: "While you tune, on four keys.", items: [28, 49, 64, 76].map(|n| one(Act::Pin, n, "").after_ready()).into() },
+    ]
+}
+
+/// One attempt at one item. Positions count samples from the start of the part's recording.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct Take {
+    item: usize,
+    keys: Vec<u8>,
+    how: String,
+    /// `ok`, `unsure`, `again` or `skipped`, and why.
+    status: String,
+    why: String,
+    from: usize,
+    onset: Option<i64>,
+    let_go: Option<usize>,
+    to: usize,
+    at: f64,
+    source: String,
+    /// `test` or `train`.
+    split: String,
+    /// What the engine read at the time.
+    read: Value,
+}
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct PartState {
+    next: usize,
+    samples: usize,
+    pieces: usize,
+    takes: Vec<Take>,
+}
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct Session {
+    id: String,
+    piano: String,
+    began: f64,
+    condition: String,
+    app: String,
+    a4: f64,
+    targets: String,
+    new_detector: bool,
+    parts: BTreeMap<String, PartState>,
+    changed: f64,
+}
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct Piece {
+    session: String,
+    part: String,
+    number: usize,
+    from: usize,
+    rate: f64,
+    changed: f64,
+    #[serde(skip)]
+    sound: Vec<u8>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Phase {
+    Ready,
+    Go,
+    Hold,
+    LetGo,
+    Noise,
+}
+struct Running {
+    part: Part,
+    at: usize,
+    phase: Phase,
+    /// When the current phase ends by itself.
+    until: Option<f64>,
+    tries: usize,
+    /// Where this item starts in the recording.
+    from: usize,
+    resampler: Resampler,
+    written: Vec<i16>,
+    /// Samples recorded in this part, and where the stream stood when it was at some position of the engine's.
+    recorded: usize,
+    aligned: Option<(usize, i64, f64)>,
+    /// The last three seconds, for the release check.
+    recent: Vec<i16>,
+    /// A strike that waits for the release or the room sound to finish.
+    open: Option<Take>,
+    let_go: Option<usize>,
+    last: Option<(Vec<u8>, f64)>,
+    message: (String, Tone),
+}
+
+#[derive(Default)]
+pub struct Recording {
+    sessions: Vec<Session>,
+    pieces: Vec<Piece>,
+    now: Option<Running>,
+}
+impl Recording {
+    pub fn is_running(&self) -> bool {
+        self.now.is_some()
+    }
+    /// The first key of the item asked for.
+    pub fn key(&self) -> Option<u8> {
+        let r = self.now.as_ref()?;
+        r.part.items.get(r.at)?.keys().first().copied()
+    }
+    pub fn bytes(&self) -> usize {
+        self.pieces.iter().map(|p| p.sound.len()).sum()
+    }
+    pub fn restore(&mut self, r: &mut Record) {
+        if r.key.starts_with("session/") {
+            self.sessions.extend(read_record::<Session>(&r.text));
+        } else if r.key.starts_with("piece/")
+            && let Some(p) = read_record::<Piece>(&r.text)
+        {
+            self.pieces.push(Piece { sound: std::mem::take(&mut r.blob), ..p });
+        }
+    }
+}
+
+fn loudness(sound: &[i16]) -> f64 {
+    let energy: f64 = sound.iter().map(|v| (f64::from(*v) / 32768.0).powi(2)).sum();
+    10.0 * (energy / sound.len().max(1) as f64 + 1e-12).log10()
+}
+
+impl Core {
+    fn session(&mut self) -> &mut Session {
+        let piano = self.store.piano().id.clone();
+        let at = self.recording.sessions.iter().rposition(|s| s.piano == piano).unwrap_or_else(|| {
+            self.recording_new_session();
+            self.recording.sessions.len() - 1
+        });
+        &mut self.recording.sessions[at]
+    }
+    fn known_session(&self) -> Option<&Session> {
+        let piano = &self.store.piano().id;
+        self.recording.sessions.iter().rfind(|s| s.piano == *piano)
+    }
+    pub(crate) fn recording_new_session(&mut self) {
+        let set = self.store.settings.clone();
+        let session = Session {
+            id: self.store.new_id(),
+            piano: set.piano,
+            began: self.now,
+            condition: "unknown".into(),
+            app: self.device.app.clone(),
+            a4: set.a4,
+            targets: set.targets,
+            new_detector: set.new_detector,
+            ..Session::default()
+        };
+        self.recording.sessions.push(session);
+        self.save_session();
+    }
+    fn save_session(&mut self) {
+        let now = self.now;
+        let session = self.session();
+        session.changed = now;
+        let session = session.clone();
+        self.store.save_record(format!("session/{}", session.id), &session, Vec::new());
+    }
+    pub(crate) fn recording_condition(&mut self, value: String) {
+        self.session().condition = value;
+        self.save_session();
+    }
+    pub(crate) fn recording_start(&mut self, id: &str) {
+        let Some(part) = parts().into_iter().find(|p| p.id == id) else { return };
+        self.recording_pause();
+        self.stop_following();
+        self.stop_clips();
+        let state = self.session().parts.entry(id.to_owned()).or_default().clone();
+        // a finished part starts again from the top; what it has stays
+        let at = if state.next >= part.items.len() { 0 } else { state.next };
+        self.recording.now = Some(Running {
+            part,
+            at,
+            phase: Phase::Go,
+            until: None,
+            tries: 0,
+            from: state.samples,
+            resampler: Resampler::new(self.ear.rate),
+            written: Vec::with_capacity(PIECE),
+            recorded: state.samples,
+            aligned: None,
+            recent: Vec::new(),
+            open: None,
+            let_go: None,
+            last: None,
+            message: (String::new(), Tone::Secondary),
+        });
+        self.recording_begin();
+    }
+    /// Stops for now; the part goes on from here later.
+    pub(crate) fn recording_pause(&mut self) {
+        if self.recording.now.is_none() {
+            return;
+        }
+        self.write_piece();
+        let Some(r) = self.recording.now.take() else { return };
+        self.session().parts.entry(r.part.id.to_owned()).or_default().next = r.at;
+        self.save_session();
+    }
+    fn write_piece(&mut self) {
+        let now = self.now;
+        let Some(r) = &mut self.recording.now else { return };
+        if r.written.is_empty() {
+            return;
+        }
+        let sound: Vec<u8> = r.written.drain(..).flat_map(i16::to_le_bytes).collect();
+        let (id, n) = (r.part.id.to_owned(), sound.len() / 2);
+        let session = self.session();
+        let state = session.parts.entry(id.clone()).or_default();
+        let piece = Piece { session: session.id.clone(), part: id, number: state.pieces, from: state.samples, rate: RATE, changed: now, sound };
+        state.pieces += 1;
+        state.samples += n;
+        self.store.save_record(format!("piece/{}/{}/{}", piece.session, piece.part, piece.number), &piece, piece.sound.clone());
+        self.recording.pieces.push(piece);
+        self.save_session();
+    }
+    /// Records sound, just before the engine hears it.
+    pub(crate) fn record_sound(&mut self, samples: &[f32], rate: f64) {
+        let position = self.ear.detector.ring().position();
+        let Some(r) = &mut self.recording.now else { return };
+        if (r.resampler.rate - rate).abs() > 0.5 {
+            r.resampler = Resampler::new(rate);
+            r.aligned = None;
+        }
+        r.aligned.get_or_insert((r.recorded, position, rate));
+        let first = r.written.len();
+        r.resampler.push(samples, &mut r.written);
+        r.recorded += r.written.len() - first;
+        r.recent.extend_from_slice(&r.written[first..]);
+        let extra = r.recent.len().saturating_sub(PIECE);
+        r.recent.drain(..extra);
+        if r.written.len() >= PIECE {
+            self.write_piece();
+        }
+    }
+
+    fn recording_begin(&mut self) {
+        let Some(r) = &mut self.recording.now else { return };
+        let Some(item) = r.part.items.get(r.at) else {
+            let title = r.part.title;
+            self.recording_pause();
+            self.notice = Some(format!("{title}: all recorded."));
+            return;
+        };
+        r.phase = if item.waits_for_ready { Phase::Ready } else { Phase::Go };
+        r.until = None;
+        if !item.waits_for_ready {
+            self.recording_go();
+        }
+        self.test_follows_screen();
+    }
+    fn recording_go(&mut self) {
+        let now = self.now;
+        let Some(r) = &mut self.recording.now else { return };
+        let item = r.part.items[r.at];
+        r.phase = Phase::Go;
+        if item.waits_for_ready || !matches!(item.act, Act::Strike | Act::Pair) {
+            r.from = r.recorded;
+        }
+        r.until = matches!(item.act, Act::Silence | Act::Talk | Act::Pin).then_some(now + 1000.0 * item.seconds);
+    }
+    pub(crate) fn recording_ready(&mut self) {
+        if self.recording.now.as_ref().is_some_and(|r| r.phase == Phase::Ready) {
+            self.recording_go();
+        }
+    }
+    pub(crate) fn recording_done(&mut self) {
+        let pinning = self.recording.now.as_ref().is_some_and(|r| r.phase == Phase::Go && r.part.items[r.at].act == Act::Pin);
+        if pinning {
+            self.finish_take(Take { status: "ok".into(), ..Take::default() });
+        }
+    }
+    pub(crate) fn recording_skip(&mut self) {
+        self.finish_take(Take { status: "skipped".into(), ..Take::default() });
+    }
+    /// Writes a take down, and asks for the next item or for the same one again.
+    fn finish_take(&mut self, take: Take) {
+        let (now, source) = (self.now, if self.ear.mic_on { "microphone" } else { "test piano" });
+        let Some(r) = &mut self.recording.now else { return };
+        let Some(item) = r.part.items.get(r.at) else { return };
+        let keys = item.keys().to_vec();
+        let split = if keys.is_empty() { "halves" } else if keys[0] % 6 == 3 { "test" } else { "train" };
+        let take = Take { item: r.at, how: item.how.into(), from: r.from, to: r.recorded, at: now, source: source.into(), split: split.into(), keys, ..take };
+        let again = take.status == "again";
+        if again {
+            r.tries += 1;
+            r.from = r.recorded;
+        } else {
+            r.at += 1;
+            r.tries = 0;
+            // the next strike may already have come while this one was read
+            let quick = take.onset.filter(|_| matches!(item.act, Act::Strike | Act::Pair));
+            r.from = quick.map_or(r.recorded, |on| (on.max(0) as usize + (0.25 * RATE) as usize).min(r.recorded));
+        }
+        let (id, next) = (r.part.id.to_owned(), r.at);
+        let state = self.session().parts.entry(id).or_default();
+        state.next = next;
+        state.takes.push(take);
+        self.save_session();
+        if again { self.recording_go() } else { self.recording_begin() }
+    }
+    pub(crate) fn recording_tick(&mut self) {
+        let now = self.now;
+        let Some(r) = &mut self.recording.now else { return };
+        if r.until.is_none_or(|t| now < t) {
+            return;
+        }
+        r.until = None;
+        self.stale = true;
+        match r.phase {
+            Phase::Hold => {
+                r.phase = Phase::LetGo;
+                r.let_go = Some(r.recorded);
+                r.until = Some(now + 1500.0);
+            }
+            Phase::LetGo => {
+                let let_go = r.let_go.unwrap_or(r.recorded);
+                let part = |from: f64, to: f64| {
+                    let at = |s: f64| {
+                        let sample = let_go as f64 + s * RATE;
+                        (r.recent.len() as f64 - (r.recorded as f64 - sample)).clamp(0.0, r.recent.len() as f64) as usize
+                    };
+                    loudness(&r.recent[at(from)..at(to)])
+                };
+                let drop = part(-0.45, -0.1) - part(0.6, 1.1);
+                let mut take = r.open.take().unwrap_or_default();
+                take.let_go = Some(let_go);
+                if drop < 6.0 {
+                    take.why = format!("the dampers were not heard, {drop:.1} dB");
+                    take.status = if r.tries < 1 { "again".into() } else { "unsure".into() };
+                    r.message = ("The dampers weren't heard. Hold the key until it says to let go.".into(), Tone::Near);
+                }
+                self.finish_take(take);
+            }
+            Phase::Noise => {
+                let take = r.open.take().unwrap_or_default();
+                self.finish_take(take);
+            }
+            Phase::Go | Phase::Ready => self.finish_take(Take { status: "ok".into(), ..Take::default() }),
+        }
+    }
+
+    /// Reads a take as a key; good only when the key fits better than both its neighbours.
+    fn read_take(&mut self, segment: &Segment, n: u8, alone: bool) -> (Option<StrikeReading>, bool) {
+        let mut read = |n: i32| u8::try_from(n).ok().filter(|n| (1..=88).contains(n)).and_then(|n| self.read_as(segment, n));
+        let r = read(i32::from(n));
+        let off = |r: &Option<StrikeReading>| r.as_ref().map_or(999.0, |r| r.cents.abs());
+        let own = off(&r);
+        let good = own < REACH && (!alone || (own < off(&read(i32::from(n) - 1)) && own < off(&read(i32::from(n) + 1))));
+        (r, good)
+    }
+    pub(crate) fn recording_strike(&mut self, strike: opentuner_dsp::Strike) {
+        let segment = &strike.segment;
+        let now = self.now;
+        let Some(r) = &self.recording.now else { return };
+        let Some(&item) = r.part.items.get(r.at) else { return };
+        if segment.info.stage == Stage::Early || r.phase != Phase::Go || matches!(item.act, Act::Silence | Act::Talk | Act::Pin) {
+            return;
+        }
+        let onset = r.aligned.map_or(r.recorded as i64, |(out, position, rate)| out as i64 + ((segment.info.onset - position) as f64 * RATE / rate).round() as i64);
+        if onset < r.from as i64 - (0.05 * RATE) as i64 {
+            return; // struck before this item was asked for
+        }
+        let (tries, last) = (r.tries, r.last.clone());
+        let peak = segment.audio.iter().fold(0f32, |p, v| p.max(v.abs()));
+        let judged = strike.analysis.judgement.as_ref().map(|j| (j.key.number() as u8, j.probability));
+        let sure = judged.map_or(0.0, |j| j.1);
+        if sure < 0.3 && peak < 0.01 {
+            return; // a bump, or the tail of a ring
+        }
+        let reads: Vec<(Option<StrikeReading>, bool)> = item.keys().iter().map(|n| self.read_take(segment, *n, item.act != Act::Pair)).collect();
+        let good = reads.iter().all(|r| r.1);
+        let near = reads.iter().all(|r| r.0.as_ref().is_some_and(|r| r.cents.abs() < REACH));
+        if !good && judged.zip(last).is_some_and(|((n, _), (keys, at))| keys.contains(&n) && now - at < 4000.0) {
+            return; // the key before, still ringing
+        }
+        let names = item.names(" and ");
+        let read: Vec<Value> = reads.iter().map(|(r, good)| r.as_ref().map_or(Value::Null, |r| json!({ "cents": r.cents, "sigma": r.sigma, "good": good }))).collect();
+        let read = json!({ "heard": judged.map(|j| j.0), "sure": sure, "as": read, "peak": peak });
+        let take = |status: &str, why: &str| Take { status: status.into(), why: why.into(), onset: Some(onset), read: read.clone(), ..Take::default() };
+        let heard = judged.filter(|j| strike.analysis.is_accepted() && !item.keys().contains(&j.0) && j.1 >= 0.9).map(|j| j.0);
+        // an octave or two up lands on the partials of the key asked for, so the reading alone can't tell them apart
+        let good = good && !(tries < 2 && item.act != Act::Pair && heard.is_some_and(|h| h > item.keys[0] && matches!(h - item.keys[0], 12 | 19 | 24 | 28 | 31 | 36)));
+        let heard = heard.map(wording::name);
+        let refused = if peak >= 0.98 {
+            Some(("clipped", "Too loud for the microphone. Play it softer, or move further away.".to_owned()))
+        } else if good && peak < 0.004 {
+            Some(("too quiet", "Too quiet to measure. Play it firmer, or move closer.".to_owned()))
+        } else if good {
+            None
+        } else if heard.is_none() && sure < 0.5 && !near {
+            return;
+        } else if tries >= 2 && near && heard.is_none() {
+            None
+        } else {
+            Some(("not the key asked for", heard.map_or_else(|| format!("{names} didn't read clearly. Play it again and let it ring."), |h| format!("That sounded like {h}. Play {names}."))))
+        };
+        if let Some((why, message)) = refused {
+            let take = take("again", why);
+            if let Some(r) = &mut self.recording.now {
+                r.message = (message, Tone::Near);
+            }
+            return self.finish_take(take);
+        }
+        let take = take(if good { "ok" } else { "unsure" }, "");
+        let Some(r) = &mut self.recording.now else { return };
+        r.last = Some((item.keys().to_vec(), now));
+        r.message = if good { (format!("Got {names}."), Tone::Good) } else { (format!("Got {names}, marked as not sure."), Tone::Near) };
+        match item.act {
+            Act::Release => (r.phase, r.until, r.open) = (Phase::Hold, Some(now + 4000.0 - 1000.0 * segment.audio.len() as f64 / self.ear.rate), Some(take)),
+            Act::Noise => (r.phase, r.until, r.open) = (Phase::Noise, Some(now + 4500.0), Some(take)),
+            _ => self.finish_take(take),
+        }
+    }
+
+    pub(crate) fn recording_export(&mut self) {
+        self.write_piece();
+        let Some(session) = self.known_session().cloned() else { return };
+        let sound: Vec<Value> = self
+            .recording
+            .pieces
+            .iter()
+            .filter(|p| p.session == session.id)
+            .map(|p| json!({ "part": p.part, "number": p.number, "from": p.from, "samples": base64(&p.sound) }))
+            .collect();
+        let protocol: Vec<Value> = parts().iter().map(|p| json!({ "id": p.id, "title": p.title, "items": p.items.iter().map(|i| json!({ "act": format!("{:?}", i.act), "keys": i.keys(), "how": i.how })).collect::<Vec<_>>() })).collect();
+        let file = json!({
+            "format": "opentuner-recordings", "version": 1, "app": self.device.app, "exported": self.now,
+            "sound": { "rate": RATE, "samples": "16-bit, low byte first, base64" },
+            "split": "Takes whose first key leaves 3 when divided by 6 are for testing; of the room, the second half is.",
+            "protocol": protocol, "session": session, "pieces": sound,
+        });
+        let name = file_name("recordings", &self.store.piano().name, &self.local().stamp(self.now));
+        self.effects.push(Effect::Share { name, kind: "application/json".into(), data: file.to_string().into_bytes() });
+    }
+
+    pub(crate) fn view_recording(&self, s: &mut RecordingState) {
+        let session = self.known_session();
+        let all = parts();
+        let done = |p: &Part| {
+            let takes = session.and_then(|s| s.parts.get(p.id)).map_or(&[][..], |p| &p.takes);
+            takes.iter().filter(|t| t.status == "ok" || t.status == "unsure").map(|t| t.item).collect::<std::collections::BTreeSet<_>>().len()
+        };
+        let finished = all.iter().filter(|p| done(p) >= p.items.len()).count();
+        s.session = session.map_or("No session yet".into(), |x| format!("Session {}, {finished} of {} parts done", self.local().day(x.began), all.len()));
+        s.condition = session.map_or("unknown".into(), |x| x.condition.clone());
+        s.parts = all
+            .iter()
+            .map(|p| {
+                let (n, of) = (done(p), p.items.len());
+                let seconds: f64 = p.items.iter().map(|i| i.seconds).sum();
+                let time = if seconds < 60.0 { format!("{seconds:.0} seconds") } else { wording::count((seconds / 60.0).ceil() as usize, "minute", "minutes") };
+                Row {
+                    id: p.id.into(),
+                    title: p.title.into(),
+                    detail: format!("{}. {}", wording::capital(&time), p.why),
+                    trailing: format!("{n} of {of}"),
+                    tone: if n >= of { Tone::Good } else { Tone::Plain },
+                    badge: if n >= of { "Done".into() } else { String::new() },
+                    selected: false,
+                }
+            })
+            .collect();
+        let takes = session.map_or(0, |x| x.parts.values().map(|p| p.takes.len()).sum());
+        let bytes = session.map_or(0, |x| self.recording.pieces.iter().filter(|p| p.session == x.id).map(|p| p.sound.len()).sum());
+        s.total = if takes == 0 { "Starting a part starts a session. Each part is saved as you go, so you can stop and come back.".into() } else { format!("{}, {}", wording::count(takes, "take", "takes"), crate::pianos::megabytes(bytes)) };
+        let r = self.recording.now.as_ref();
+        (s.running, s.idle) = (r.is_some(), r.is_none());
+        let Some((r, item)) = r.and_then(|r| Some((r, r.part.items.get(r.at)?))) else {
+            for words in [&mut s.big, &mut s.how, &mut s.progress, &mut s.message] {
+                words.clear();
+            }
+            (s.message_tone, s.needs_ready, s.needs_done) = (Tone::Secondary, false, false);
+            return;
+        };
+        let left: f64 = r.part.items[r.at..].iter().map(|i| i.seconds).sum();
+        s.progress = format!("{}, {} of {}, about {} left", r.part.title, r.at + 1, r.part.items.len(), if left < 60.0 { format!("{left:.0} s") } else { format!("{:.0} min", (left / 60.0).ceil()) });
+        let names = item.names(" and ");
+        s.big = match item.act {
+            Act::Silence => "Quiet".into(),
+            Act::Talk => "Talk".into(),
+            _ => names.clone(),
+        };
+        s.how = match (item.act, r.phase) {
+            (Act::Silence, _) => "Keep the room quiet and don't touch the piano.".into(),
+            (Act::Talk, _) => "Talk in a normal voice, without playing.".into(),
+            (Act::Strike, _) if item.how == "one string" => format!("Mute all strings of {names} but one, tap Ready, then play it once and let it ring."),
+            (Act::Strike, _) if item.how == "all strings" => format!("Take the mute out, tap Ready, then play {names} once and let it ring."),
+            (Act::Strike, _) => format!("Play it once, {}, and let it ring.", item.how),
+            (Act::Pair, _) => format!("Play both together, {} {}, and hold them for 2 seconds.", if item.how == "octave" { "an" } else { "a" }, item.how),
+            (Act::Release, Phase::Hold) => "Keep holding.".into(),
+            (Act::Release, Phase::LetGo) => "Let go now.".into(),
+            (Act::Release, _) => "Play it and keep the key down until it says to let go.".into(),
+            (Act::Noise, Phase::Noise) => format!("Now {} while it rings.", item.how),
+            (Act::Noise, _) => format!("Play it, and as soon as it sounds, {}.", item.how),
+            (Act::Pin, Phase::Ready) => format!("Put the lever on a pin of {names} and tap Ready. Then strike and turn as you normally tune."),
+            (Act::Pin, _) => "Strike and turn as you normally do. Tap Done when it's in tune.".into(),
+        };
+        (s.message, s.message_tone) = r.message.clone();
+        if !self.ear.is_open() {
+            (s.message, s.message_tone) = ("Tap Listen first.".into(), Tone::Accent);
+        } else if let (Some(until), Act::Silence | Act::Talk | Act::Pin) = (r.until, item.act) {
+            (s.message, s.message_tone) = (format!("{:.0} s", ((until - self.now) / 1000.0).ceil().max(0.0)), Tone::Secondary);
+        }
+        s.needs_ready = r.phase == Phase::Ready;
+        s.needs_done = item.act == Act::Pin && r.phase == Phase::Go;
+    }
+}
+
+/// Changes the sample rate with a windowed sinc over 32 samples.
+struct Resampler {
+    rate: f64,
+    table: Vec<f32>,
+    held: Vec<f32>,
+    /// Where the next output sample falls in `held`.
+    at: f64,
+}
+impl Resampler {
+    const REACH: usize = 16;
+    const PHASES: usize = 256;
+
+    fn new(rate: f64) -> Resampler {
+        let cut = (RATE / rate).min(1.0) * 0.9;
+        let width = 2 * Resampler::REACH;
+        let table = (0..Resampler::PHASES * width)
+            .map(|i| {
+                let (phase, k) = (i / width, i % width);
+                let d = k as f64 - Resampler::REACH as f64 + 1.0 - phase as f64 / Resampler::PHASES as f64;
+                let x = std::f64::consts::PI * d;
+                let window = 0.5 + 0.5 * (x / Resampler::REACH as f64).cos();
+                let sinc = if d.abs() < 1e-9 { 1.0 } else { (cut * x).sin() / (cut * x) };
+                if d.abs() >= Resampler::REACH as f64 { 0.0 } else { (cut * sinc * window) as f32 }
+            })
+            .collect();
+        Resampler { rate, table, held: vec![0.0; width], at: width as f64 }
+    }
+    fn push(&mut self, x: &[f32], out: &mut Vec<i16>) {
+        self.held.extend_from_slice(x);
+        let width = 2 * Resampler::REACH;
+        while self.at as usize + Resampler::REACH < self.held.len() {
+            let i = self.at as usize;
+            let phase = (((self.at - i as f64) * Resampler::PHASES as f64).round() as usize).min(Resampler::PHASES - 1);
+            let from = i + 1 - Resampler::REACH;
+            let v: f32 = self.held[from..from + width].iter().zip(&self.table[phase * width..]).map(|(a, b)| a * b).sum();
+            out.push((v.clamp(-1.0, 1.0) * 32767.0) as i16);
+            self.at += self.rate / RATE;
+        }
+        let gone = self.held.len() - width;
+        self.held.drain(..gone);
+        self.at -= gone as f64;
+    }
+}

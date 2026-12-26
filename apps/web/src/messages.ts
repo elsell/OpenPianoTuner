@@ -1,0 +1,34 @@
+import type { DrawingName, LiveState, ScreenId } from './generated/contract.ts';
+
+/** What the window tells the worker that runs the core. */
+export type ToCore =
+  | { do: 'start'; app: string; minutesFromUtc: number; clock24: boolean; takeOver: boolean }
+  | { do: 'act'; action: string }
+  | { do: 'place'; drawing: DrawingName; width: number; height: number }
+  | { do: 'frame' }
+  | { do: 'mic'; mic: 'on' | 'off' | 'refused' }
+  | { do: 'sound'; port: MessagePort; rate: number }
+  | { do: 'soundEnded' };
+
+export type Picture = { drawing: DrawingName; strokes: Float32Array; words: string[] };
+
+/** What only the window can do for the core. Records are the worker's own business. */
+export type Effect =
+  | { do: 'startMic' }
+  | { do: 'stopMic' }
+  | { do: 'play'; samples: Float32Array<ArrayBuffer>; rate: number }
+  | { do: 'stopSound' }
+  | { do: 'knock' }
+  | { do: 'open'; screen: ScreenId }
+  | { do: 'close' }
+  | { do: 'showTab'; screen: ScreenId }
+  | { do: 'share'; name: string; kind: string; data: Uint8Array<ArrayBuffer> }
+  | { do: 'stayAwake'; on: boolean };
+
+export type FromCore =
+  | { do: 'tick'; state?: Partial<LiveState>; pictures: Picture[]; effects: Effect[] }
+  | { do: 'saved' }
+  | { do: 'trouble'; what: Trouble };
+
+/** `elsewhere`: another tab holds the pianos. `broken`: the core stopped. `unsaved`: the browser would not store a record. */
+export type Trouble = 'elsewhere' | 'broken' | 'unsaved';

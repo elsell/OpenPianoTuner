@@ -7,11 +7,33 @@
 pub mod generated;
 pub mod ink;
 pub mod json;
-mod preview;
 
+mod app;
+mod charts;
+mod check;
+mod client;
+mod curves;
+mod ear;
+mod export;
+mod last_tuning;
+mod methods;
+mod news;
+mod octaves;
+mod pianos;
+mod recording;
+mod self_check;
+mod session;
+mod store;
+mod sweep;
+mod test_piano;
+mod timing;
+mod tune;
+mod which;
+mod wording;
+
+pub use app::Core;
 pub use generated::{Drawing, Screen};
 pub use ink::Picture;
-pub use preview::Core;
 
 /// What the core needs to know about where it runs.
 #[derive(Clone, Debug, PartialEq)]
