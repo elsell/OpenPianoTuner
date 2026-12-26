@@ -71,7 +71,7 @@ struct GraphsView: View {
             .mask {
                 HStack(spacing: 0) {
                     LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing).frame(width: Space.m.points)
-                    Color.black
+                    Rectangle()
                     LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: Space.xl.points)
                 }
             }

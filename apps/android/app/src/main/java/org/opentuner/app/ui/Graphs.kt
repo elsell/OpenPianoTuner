@@ -38,11 +38,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.semantics.Role
@@ -127,11 +124,11 @@ private fun Names(graphs: List<ScreenNode.Graph>, shows: (Int) -> Boolean, first
     LaunchedEffect(first) { row.animateScrollToItem((first - 1).coerceAtLeast(0)) }
     LazyRow(
         // They fade out where there are more of them.
-        modifier.fillMaxWidth().graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
+        modifier.fillMaxWidth().drawWithContent {
             drawContent()
             val edge = 32.dp.toPx()
-            if (row.canScrollForward) drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - edge, size.width), Offset(size.width - edge, 0f), blendMode = BlendMode.DstIn)
-            if (row.canScrollBackward) drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), 0f, edge / 2), size = size.copy(width = edge / 2), blendMode = BlendMode.DstIn)
+            if (row.canScrollForward) drawRect(Brush.horizontalGradient(listOf(p.surface.copy(alpha = 0f), p.surface), size.width - edge, size.width), Offset(size.width - edge, 0f))
+            if (row.canScrollBackward) drawRect(Brush.horizontalGradient(listOf(p.surface, p.surface.copy(alpha = 0f)), 0f, edge / 2), size = Size(edge / 2, size.height))
         },
         row, PaddingValues(end = 32.dp),
     ) {
