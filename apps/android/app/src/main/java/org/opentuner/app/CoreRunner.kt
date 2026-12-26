@@ -67,11 +67,13 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
 
     private var ticking = false // on the core's thread
     private var next = 0L
+    /** Milliseconds between two ticks. Only a review on a slow emulator ever changes it. */
+    @Volatile var pace = 16L
     private val beat = object : Runnable {
         override fun run() {
             if (!ticking) return
             tick()
-            next = maxOf(next + 16, SystemClock.uptimeMillis())
+            next = maxOf(next + pace, SystemClock.uptimeMillis())
             work.postAtTime(this, next)
         }
     }

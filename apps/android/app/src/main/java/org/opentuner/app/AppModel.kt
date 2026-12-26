@@ -89,7 +89,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun review(screen: String?, theme: String?) {
+    fun review(screen: String?, theme: String?, pace: Long) {
+        runner.pace = pace
         theme?.let { act(ActionCall(ActionName.SettingsSetTheme).with("value", it)) }
         ScreenId.entries.firstOrNull { it.word == screen }?.let {
             sheets.clear()

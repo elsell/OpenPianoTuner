@@ -48,9 +48,9 @@ class MainActivity : ComponentActivity() {
         is Ask.Share -> startActivity(ask.intent)
     }
 
-    /** Debug builds open straight on a screen, for looking at it: `--es screen settings --es theme dark`. */
+    /** Debug builds open straight on a screen, for looking at it: `--es screen settings --es theme dark`. `--el pace 400` slows drawings. */
     private fun review(intent: Intent) {
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
-        model.review(intent.getStringExtra("screen"), intent.getStringExtra("theme"))
+        model.review(intent.getStringExtra("screen"), intent.getStringExtra("theme"), intent.getLongExtra("pace", 16))
     }
 }
