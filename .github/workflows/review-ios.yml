@@ -14,17 +14,18 @@ jobs:
   review:
     strategy:
       fail-fast: false
-      matrix: { device: [iphone, ipad], part: [pictures, touches], include: [{ device: iphone, part: graphs }] }
-    runs-on: macos-26
+      matrix: { include: [{ device: iphone, part: graphs }, { device: ipad, part: pictures }] }
+    runs-on: xcode-27
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
+      - run: xcodebuild -version; xcrun simctl list devices available | grep -E '^--|iPhone|iPad'
       # The built core, for as long as nothing in it changes.
       - uses: actions/cache/restore@v4
         id: core
         with:
           path: apps/ios/build/core
-          key: ios-core-${{ hashFiles('core/**', 'apps/ios/build-core.sh') }}
+          key: ios27-core-${{ hashFiles('core/**', 'apps/ios/build-core.sh') }}
       - uses: actions/cache/restore@v4
         if: steps.core.outputs.cache-hit != 'true'
         with:
@@ -56,7 +57,7 @@ jobs:
       - name: Post the pictures
         if: ${{ !cancelled() && hashFiles('apps/ios/build/review/*.png') != '' }}
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: tools/post-pictures.sh ${{ matrix.device }}-${{ matrix.part }} apps/ios/build/review
+        run: tools/post-pictures.sh x27-${{ matrix.device }}-${{ matrix.part }} apps/ios/build/review
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
