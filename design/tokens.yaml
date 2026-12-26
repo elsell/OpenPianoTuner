@@ -1,0 +1,67 @@
+# Every colour, type role, space and radius in OpenTuner. Swift, Kotlin and CSS are generated from this file.
+# App code can't name a colour or a size any other way (tools/check-design.mjs fails the build if it tries).
+
+colors: # role: [light, dark]
+  background: ["#F4F4F1", "#0B0C0D"]
+  surface: ["#FFFFFF", "#17191B"]
+  surfaceSunken: ["#EAEAE6", "#101213"]
+  line: ["#D9D9D4", "#2C3034"]
+  text: ["#141516", "#F1F1EE"]
+  textSecondary: ["#53575B", "#A9ADB1"]
+  textMuted: ["#74787C", "#82878C"]
+  accent: ["#1B5FBF", "#6FA8FF"]
+  onAccent: ["#FFFFFF", "#08111F"]
+  good: ["#14763A", "#46C262"]
+  near: ["#9C5400", "#E6A63C"]
+  off: ["#C1231B", "#FF6257"]
+  inverse: ["#141516", "#F1F1EE"]
+  onInverse: ["#FFFFFF", "#0B0C0D"]
+
+# A tone is what a value means. It is the only way a screen can ask for a colour.
+tones: { plain: text, secondary: textSecondary, muted: textMuted, accent: accent, good: good, near: near, off: off }
+
+space: { none: 0, xs: 4, s: 8, m: 12, l: 16, xl: 24 }
+radius: { control: 10, panel: 16 }
+touch: 44 # smallest thing a finger has to hit
+
+# Each role maps to the platform's own text style, so the reader's text size setting works everywhere.
+# `size` is what the web and the drawn instruments use, in points. `digits: true` keeps numbers from jittering.
+type:
+  note: { size: 96, weight: 700, ios: largeTitle, android: displayLarge, fits: true }
+  reading: { size: 64, weight: 600, ios: largeTitle, android: displayMedium, digits: true, fits: true }
+  title: { size: 22, weight: 700, ios: title2, android: titleLarge }
+  headline: { size: 17, weight: 600, ios: headline, android: titleMedium }
+  value: { size: 17, weight: 600, ios: headline, android: titleMedium, digits: true }
+  body: { size: 16, weight: 400, ios: body, android: bodyLarge }
+  detail: { size: 14, weight: 400, ios: subheadline, android: bodyMedium }
+  label: { size: 12, weight: 600, ios: caption, android: labelMedium }
+  chart: { size: 11, weight: 500, ios: caption2, android: labelSmall, digits: true }
+
+icons: # name: [SF Symbol, Material Symbol, web icon (lucide)]
+  sweep: [pianokeys, piano, piano]
+  tune: [tuningfork, graphic_eq, audio-lines]
+  check: [checkmark.circle, rule, circle-check-big]
+  octave: [arrow.up.and.down, height, move-vertical]
+  client: [person.text.rectangle, assignment_ind, contact]
+  settings: [gearshape, settings, settings]
+  piano: [pianokeys, piano, piano]
+  previous: [chevron.left, chevron_left, chevron-left]
+  next: [chevron.right, chevron_right, chevron-right]
+  mic: [mic, mic, mic]
+  micOff: [mic.slash, mic_off, mic-off]
+  lock: [lock, lock, lock]
+  unlock: [lock.open, lock_open, lock-open]
+  play: [play.fill, play_arrow, play]
+  stop: [stop.fill, stop, square]
+  add: [plus, add, plus]
+  share: [square.and.arrow.up, share, share]
+  more: [ellipsis, more_horiz, ellipsis]
+  restart: [arrow.counterclockwise, restart_alt, rotate-ccw]
+  check_mark: [checkmark, check, check]
+  warning: [exclamationmark.triangle, warning, triangle-alert]
+  info: [info.circle, info, info]
+  methods: [slider.horizontal.3, tune, sliders-horizontal]
+  history: [clock.arrow.circlepath, history, history]
+  test: [waveform, play_circle, circle-play]
+  graphs: [waveform.path.ecg, monitoring, chart-line]
+  account: [person.crop.circle, account_circle, circle-user]

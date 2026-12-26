@@ -1,0 +1,1009 @@
+// Generated from design/. Change it there, then run `npm run generate`.
+#![cfg_attr(rustfmt, rustfmt_skip)]
+//! The live state every screen can show, and every action a control can ask for.
+
+use crate::json::{Args, Object, write_value};
+
+/// What a value means, which is the only way to give it a colour.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Tone {
+    #[default]
+    Plain,
+    Secondary,
+    Muted,
+    Accent,
+    Good,
+    Near,
+    Off,
+}
+impl Tone {
+    pub const ALL: [Tone; 7] = [Tone::Plain, Tone::Secondary, Tone::Muted, Tone::Accent, Tone::Good, Tone::Near, Tone::Off];
+    pub fn word(self) -> &'static str {
+        match self {
+            Tone::Plain => "plain",
+            Tone::Secondary => "secondary",
+            Tone::Muted => "muted",
+            Tone::Accent => "accent",
+            Tone::Good => "good",
+            Tone::Near => "near",
+            Tone::Off => "off",
+        }
+    }
+    pub fn from_word(word: &str) -> Option<Tone> {
+        Tone::ALL.into_iter().find(|v| v.word() == word)
+    }
+}
+/// The icons a control can carry.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Icon {
+    #[default]
+    Sweep,
+    Tune,
+    Check,
+    Octave,
+    Client,
+    Settings,
+    Piano,
+    Previous,
+    Next,
+    Mic,
+    MicOff,
+    Lock,
+    Unlock,
+    Play,
+    Stop,
+    Add,
+    Share,
+    More,
+    Restart,
+    CheckMark,
+    Warning,
+    Info,
+    Methods,
+    History,
+    Test,
+    Graphs,
+    Account,
+}
+impl Icon {
+    pub const ALL: [Icon; 27] = [Icon::Sweep, Icon::Tune, Icon::Check, Icon::Octave, Icon::Client, Icon::Settings, Icon::Piano, Icon::Previous, Icon::Next, Icon::Mic, Icon::MicOff, Icon::Lock, Icon::Unlock, Icon::Play, Icon::Stop, Icon::Add, Icon::Share, Icon::More, Icon::Restart, Icon::CheckMark, Icon::Warning, Icon::Info, Icon::Methods, Icon::History, Icon::Test, Icon::Graphs, Icon::Account];
+    pub fn word(self) -> &'static str {
+        match self {
+            Icon::Sweep => "sweep",
+            Icon::Tune => "tune",
+            Icon::Check => "check",
+            Icon::Octave => "octave",
+            Icon::Client => "client",
+            Icon::Settings => "settings",
+            Icon::Piano => "piano",
+            Icon::Previous => "previous",
+            Icon::Next => "next",
+            Icon::Mic => "mic",
+            Icon::MicOff => "micOff",
+            Icon::Lock => "lock",
+            Icon::Unlock => "unlock",
+            Icon::Play => "play",
+            Icon::Stop => "stop",
+            Icon::Add => "add",
+            Icon::Share => "share",
+            Icon::More => "more",
+            Icon::Restart => "restart",
+            Icon::CheckMark => "check_mark",
+            Icon::Warning => "warning",
+            Icon::Info => "info",
+            Icon::Methods => "methods",
+            Icon::History => "history",
+            Icon::Test => "test",
+            Icon::Graphs => "graphs",
+            Icon::Account => "account",
+        }
+    }
+    pub fn from_word(word: &str) -> Option<Icon> {
+        Icon::ALL.into_iter().find(|v| v.word() == word)
+    }
+}
+/// Every screen.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Screen {
+    #[default]
+    Check,
+    Client,
+    LastTuning,
+    Methods,
+    MoveStrikes,
+    News,
+    Octave,
+    Piano,
+    Recording,
+    SelfCheck,
+    Settings,
+    Steps,
+    Sweep,
+    TestPiano,
+    Tune,
+}
+impl Screen {
+    pub const ALL: [Screen; 15] = [Screen::Check, Screen::Client, Screen::LastTuning, Screen::Methods, Screen::MoveStrikes, Screen::News, Screen::Octave, Screen::Piano, Screen::Recording, Screen::SelfCheck, Screen::Settings, Screen::Steps, Screen::Sweep, Screen::TestPiano, Screen::Tune];
+    pub fn word(self) -> &'static str {
+        match self {
+            Screen::Check => "check",
+            Screen::Client => "client",
+            Screen::LastTuning => "lastTuning",
+            Screen::Methods => "methods",
+            Screen::MoveStrikes => "moveStrikes",
+            Screen::News => "news",
+            Screen::Octave => "octave",
+            Screen::Piano => "piano",
+            Screen::Recording => "recording",
+            Screen::SelfCheck => "selfCheck",
+            Screen::Settings => "settings",
+            Screen::Steps => "steps",
+            Screen::Sweep => "sweep",
+            Screen::TestPiano => "testPiano",
+            Screen::Tune => "tune",
+        }
+    }
+    pub fn from_word(word: &str) -> Option<Screen> {
+        Screen::ALL.into_iter().find(|v| v.word() == word)
+    }
+}
+/// Every picture the core draws.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Drawing {
+    #[default]
+    Meter,
+    Trace,
+    BeatWave,
+    Keyboard,
+    TuneCurve,
+    TimeChart,
+    SweepKeyboard,
+    Inharmonicity,
+    SweepCurve,
+    CheckWave,
+    CheckGauge,
+    CheckChart,
+    OctaveScale,
+    OctaveWave,
+    ClientPlot,
+    ClientKeyboard,
+    MethodCurves,
+    LastTuning,
+    Level,
+    Waveform,
+    Filtered,
+    Spectrum,
+    Spectrogram,
+    Partials,
+    Onsets,
+    SelfCheckKeyboard,
+}
+impl Drawing {
+    pub const ALL: [Drawing; 26] = [Drawing::Meter, Drawing::Trace, Drawing::BeatWave, Drawing::Keyboard, Drawing::TuneCurve, Drawing::TimeChart, Drawing::SweepKeyboard, Drawing::Inharmonicity, Drawing::SweepCurve, Drawing::CheckWave, Drawing::CheckGauge, Drawing::CheckChart, Drawing::OctaveScale, Drawing::OctaveWave, Drawing::ClientPlot, Drawing::ClientKeyboard, Drawing::MethodCurves, Drawing::LastTuning, Drawing::Level, Drawing::Waveform, Drawing::Filtered, Drawing::Spectrum, Drawing::Spectrogram, Drawing::Partials, Drawing::Onsets, Drawing::SelfCheckKeyboard];
+    pub fn word(self) -> &'static str {
+        match self {
+            Drawing::Meter => "meter",
+            Drawing::Trace => "trace",
+            Drawing::BeatWave => "beatWave",
+            Drawing::Keyboard => "keyboard",
+            Drawing::TuneCurve => "tuneCurve",
+            Drawing::TimeChart => "timeChart",
+            Drawing::SweepKeyboard => "sweepKeyboard",
+            Drawing::Inharmonicity => "inharmonicity",
+            Drawing::SweepCurve => "sweepCurve",
+            Drawing::CheckWave => "checkWave",
+            Drawing::CheckGauge => "checkGauge",
+            Drawing::CheckChart => "checkChart",
+            Drawing::OctaveScale => "octaveScale",
+            Drawing::OctaveWave => "octaveWave",
+            Drawing::ClientPlot => "clientPlot",
+            Drawing::ClientKeyboard => "clientKeyboard",
+            Drawing::MethodCurves => "methodCurves",
+            Drawing::LastTuning => "lastTuning",
+            Drawing::Level => "level",
+            Drawing::Waveform => "waveform",
+            Drawing::Filtered => "filtered",
+            Drawing::Spectrum => "spectrum",
+            Drawing::Spectrogram => "spectrogram",
+            Drawing::Partials => "partials",
+            Drawing::Onsets => "onsets",
+            Drawing::SelfCheckKeyboard => "selfCheckKeyboard",
+        }
+    }
+    pub fn from_word(word: &str) -> Option<Drawing> {
+        Drawing::ALL.into_iter().find(|v| v.word() == word)
+    }
+}
+/// The colours a drawing can use, in the order the apps know them by.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Ink {
+    #[default]
+    Background,
+    Surface,
+    SurfaceSunken,
+    Line,
+    Text,
+    TextSecondary,
+    TextMuted,
+    Accent,
+    OnAccent,
+    Good,
+    Near,
+    Off,
+    Inverse,
+    OnInverse,
+}
+impl Ink {
+    pub const ALL: [Ink; 14] = [Ink::Background, Ink::Surface, Ink::SurfaceSunken, Ink::Line, Ink::Text, Ink::TextSecondary, Ink::TextMuted, Ink::Accent, Ink::OnAccent, Ink::Good, Ink::Near, Ink::Off, Ink::Inverse, Ink::OnInverse];
+    pub fn word(self) -> &'static str {
+        match self {
+            Ink::Background => "background",
+            Ink::Surface => "surface",
+            Ink::SurfaceSunken => "surfaceSunken",
+            Ink::Line => "line",
+            Ink::Text => "text",
+            Ink::TextSecondary => "textSecondary",
+            Ink::TextMuted => "textMuted",
+            Ink::Accent => "accent",
+            Ink::OnAccent => "onAccent",
+            Ink::Good => "good",
+            Ink::Near => "near",
+            Ink::Off => "off",
+            Ink::Inverse => "inverse",
+            Ink::OnInverse => "onInverse",
+        }
+    }
+    pub fn from_word(word: &str) -> Option<Ink> {
+        Ink::ALL.into_iter().find(|v| v.word() == word)
+    }
+}
+/// The text roles a drawing can use, in the order the apps know them by.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum TypeRole {
+    #[default]
+    Note,
+    Reading,
+    Title,
+    Headline,
+    Value,
+    Body,
+    Detail,
+    Label,
+    Chart,
+}
+impl TypeRole {
+    pub const ALL: [TypeRole; 9] = [TypeRole::Note, TypeRole::Reading, TypeRole::Title, TypeRole::Headline, TypeRole::Value, TypeRole::Body, TypeRole::Detail, TypeRole::Label, TypeRole::Chart];
+    pub fn word(self) -> &'static str {
+        match self {
+            TypeRole::Note => "note",
+            TypeRole::Reading => "reading",
+            TypeRole::Title => "title",
+            TypeRole::Headline => "headline",
+            TypeRole::Value => "value",
+            TypeRole::Body => "body",
+            TypeRole::Detail => "detail",
+            TypeRole::Label => "label",
+            TypeRole::Chart => "chart",
+        }
+    }
+    pub fn from_word(word: &str) -> Option<TypeRole> {
+        TypeRole::ALL.into_iter().find(|v| v.word() == word)
+    }
+}
+impl TypeRole {
+    /// The size the role is drawn at, in points.
+    pub fn points(self) -> f32 {
+        match self {
+            TypeRole::Note => 96.0,
+            TypeRole::Reading => 64.0,
+            TypeRole::Title => 22.0,
+            TypeRole::Headline => 17.0,
+            TypeRole::Value => 17.0,
+            TypeRole::Body => 16.0,
+            TypeRole::Detail => 14.0,
+            TypeRole::Label => 12.0,
+            TypeRole::Chart => 11.0,
+        }
+    }
+}
+
+/// A row of a list. `id` comes back with the action when the row is tapped.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Row {
+    pub id: String,
+    pub title: String,
+    pub detail: String,
+    pub trailing: String,
+    pub tone: Tone,
+    pub badge: String,
+    pub selected: bool,
+}
+/// One option of a choice.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Choice {
+    pub id: String,
+    pub title: String,
+    pub detail: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AppState {
+    pub mic_on: bool,
+    pub mic_title: String,
+    pub mic_icon: Icon,
+    pub notice: String,
+    pub has_notice: bool,
+    pub test_piano: bool,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PianoState {
+    pub name: String,
+    pub visit: String,
+    pub list: Vec<Row>,
+    pub new_name: String,
+    pub can_add: bool,
+    pub rename: String,
+    pub plain_low: String,
+    pub plain_low_options: Vec<Choice>,
+    pub visit_info: String,
+    pub ask_new_visit: bool,
+    pub wrong_piano: String,
+    pub has_wrong_piano: bool,
+    pub move_intro: String,
+    pub move_groups: Vec<Row>,
+    pub move_to: String,
+    pub move_to_options: Vec<Choice>,
+    pub can_move: bool,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TuneState {
+    pub word: String,
+    pub why: String,
+    pub tone: Tone,
+    pub strong: bool,
+    pub progress: f64,
+    pub letter: String,
+    pub accidental: String,
+    pub octave: String,
+    pub note_tone: Tone,
+    pub cents: String,
+    pub cents_tone: Tone,
+    pub cents_detail: String,
+    pub following: bool,
+    pub follow_title: String,
+    pub unison: String,
+    pub unison_tone: Tone,
+    pub sure: String,
+    pub partial: String,
+    pub target: String,
+    pub ring: String,
+    pub wave: String,
+    pub wave_title: String,
+    pub wave_detail: String,
+    pub is_trace: bool,
+    pub is_beats: bool,
+    pub locked: bool,
+    pub lock_title: String,
+    pub lock_icon: Icon,
+    pub keys_summary: String,
+    pub panel: String,
+    pub panel_detail: String,
+    pub show_curve: bool,
+    pub show_key: bool,
+    pub show_time: bool,
+    pub history: Vec<Row>,
+    pub banner: String,
+    pub banner_button: String,
+    pub banner_tone: Tone,
+    pub has_banner: bool,
+    pub step: String,
+    pub has_step: bool,
+    pub graphs: bool,
+    pub graphs_off: bool,
+    pub sample_rate: String,
+    pub decisions: Vec<Row>,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SweepState {
+    pub pass: String,
+    pub count: String,
+    pub time: String,
+    pub per_key: String,
+    pub key: String,
+    pub key_state: String,
+    pub key_tone: Tone,
+    pub partials: String,
+    pub stiffness: String,
+    pub fit: String,
+    pub tries: String,
+    pub message: String,
+    pub message_tone: Tone,
+    pub stiffness_title: String,
+    pub curve_title: String,
+    pub curve_state: String,
+    pub curve_tone: Tone,
+    pub locked: bool,
+    pub unlocked: bool,
+    pub can_lock: bool,
+    pub has_weak: bool,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct CheckState {
+    pub key: String,
+    pub key_detail: String,
+    pub intervals: Vec<Choice>,
+    pub interval: String,
+    pub title: String,
+    pub expected: String,
+    pub heard: String,
+    pub heard_tone: Tone,
+    pub sure: String,
+    pub verdict: String,
+    pub verdict_tone: Tone,
+    pub off_by: f64,
+    pub off_by_shown: String,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct OctaveState {
+    pub name: String,
+    pub width: String,
+    pub width_tone: Tone,
+    pub width_detail: String,
+    pub stage: String,
+    pub stage_tone: Tone,
+    pub verdict: String,
+    pub pairs: Vec<Row>,
+    pub has: bool,
+    pub none: bool,
+    pub log: Vec<Row>,
+    pub test_key: String,
+    pub test_width: f64,
+    pub test_width_shown: String,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ClientState {
+    pub title: String,
+    pub subtitle: String,
+    pub visit: String,
+    pub visits: Vec<Choice>,
+    pub view: String,
+    pub presenting: bool,
+    pub working: bool,
+    pub average_title: String,
+    pub average: String,
+    pub average_detail: String,
+    pub within: String,
+    pub within_detail: String,
+    pub clean: String,
+    pub clean_detail: String,
+    pub has: bool,
+    pub none: bool,
+    pub playing: String,
+    pub play_title: String,
+    pub play_icon: Icon,
+    pub self_title: String,
+    pub self_progress: String,
+    pub self_key: String,
+    pub self_where: String,
+    pub self_message: String,
+    pub self_tone: Tone,
+    pub self_running: bool,
+    pub self_done: bool,
+    pub self_results: Vec<Row>,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct MethodsState {
+    pub curve: String,
+    pub curve_options: Vec<Choice>,
+    pub curve_text: String,
+    pub temperament: String,
+    pub temperament_options: Vec<Choice>,
+    pub temperament_text: String,
+    pub raise: String,
+    pub raise_options: Vec<Choice>,
+    pub raise_text: String,
+    pub raise_on: bool,
+    pub cap: String,
+    pub kind: String,
+    pub raise_warning: String,
+    pub has_raise_warning: bool,
+    pub order: String,
+    pub order_options: Vec<Choice>,
+    pub order_text: String,
+    pub keyboard_fit: String,
+    pub keyboard_fit_options: Vec<Choice>,
+    pub keyboard_fit_text: String,
+    pub string_fit: String,
+    pub string_fit_options: Vec<Choice>,
+    pub string_fit_text: String,
+    pub summary: String,
+    pub changed: bool,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct StepsState {
+    pub title: String,
+    pub list: Vec<Row>,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct LastState {
+    pub headline: String,
+    pub summary: String,
+    pub has: bool,
+    pub none: bool,
+    pub methods: Vec<Row>,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SettingsState {
+    pub a4: f64,
+    pub targets: String,
+    pub target_options: Vec<Choice>,
+    pub theme: String,
+    pub new_detector: bool,
+    pub storage: String,
+    pub curve: String,
+    pub version: String,
+    pub screens: String,
+    pub account_title: String,
+    pub account_text: String,
+    pub signed_in: bool,
+    pub signed_out: bool,
+    pub can_sync: bool,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TestState {
+    pub key: String,
+    pub key_options: Vec<Choice>,
+    pub strings: String,
+    pub off: f64,
+    pub off_shown: String,
+    pub spread: f64,
+    pub spread_shown: String,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct RecordingState {
+    pub session: String,
+    pub condition: String,
+    pub parts: Vec<Row>,
+    pub total: String,
+    pub running: bool,
+    pub idle: bool,
+    pub big: String,
+    pub how: String,
+    pub progress: String,
+    pub message: String,
+    pub message_tone: Tone,
+    pub needs_ready: bool,
+    pub needs_done: bool,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct NewsState {
+    pub list: Vec<Row>,
+}
+
+/// Everything the apps can show.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct State {
+    pub app: AppState,
+    pub piano: PianoState,
+    pub tune: TuneState,
+    pub sweep: SweepState,
+    pub check: CheckState,
+    pub octave: OctaveState,
+    pub client: ClientState,
+    pub methods: MethodsState,
+    pub steps: StepsState,
+    pub last: LastState,
+    pub settings: SettingsState,
+    pub test: TestState,
+    pub recording: RecordingState,
+    pub news: NewsState,
+}
+impl State {
+    /// Writes the values that differ from `shown`, all of them when there is nothing shown yet.
+    pub fn changes(&self, shown: Option<&State>, out: &mut Object) {
+        if shown.is_none_or(|s| s.app.mic_on != self.app.mic_on) { write_value(out, "app.micOn", &self.app.mic_on); }
+        if shown.is_none_or(|s| s.app.mic_title != self.app.mic_title) { write_value(out, "app.micTitle", &self.app.mic_title); }
+        if shown.is_none_or(|s| s.app.mic_icon != self.app.mic_icon) { write_value(out, "app.micIcon", &self.app.mic_icon); }
+        if shown.is_none_or(|s| s.app.notice != self.app.notice) { write_value(out, "app.notice", &self.app.notice); }
+        if shown.is_none_or(|s| s.app.has_notice != self.app.has_notice) { write_value(out, "app.hasNotice", &self.app.has_notice); }
+        if shown.is_none_or(|s| s.app.test_piano != self.app.test_piano) { write_value(out, "app.testPiano", &self.app.test_piano); }
+        if shown.is_none_or(|s| s.piano.name != self.piano.name) { write_value(out, "piano.name", &self.piano.name); }
+        if shown.is_none_or(|s| s.piano.visit != self.piano.visit) { write_value(out, "piano.visit", &self.piano.visit); }
+        if shown.is_none_or(|s| s.piano.list != self.piano.list) { write_value(out, "piano.list", &self.piano.list); }
+        if shown.is_none_or(|s| s.piano.new_name != self.piano.new_name) { write_value(out, "piano.newName", &self.piano.new_name); }
+        if shown.is_none_or(|s| s.piano.can_add != self.piano.can_add) { write_value(out, "piano.canAdd", &self.piano.can_add); }
+        if shown.is_none_or(|s| s.piano.rename != self.piano.rename) { write_value(out, "piano.rename", &self.piano.rename); }
+        if shown.is_none_or(|s| s.piano.plain_low != self.piano.plain_low) { write_value(out, "piano.plainLow", &self.piano.plain_low); }
+        if shown.is_none_or(|s| s.piano.plain_low_options != self.piano.plain_low_options) { write_value(out, "piano.plainLowOptions", &self.piano.plain_low_options); }
+        if shown.is_none_or(|s| s.piano.visit_info != self.piano.visit_info) { write_value(out, "piano.visitInfo", &self.piano.visit_info); }
+        if shown.is_none_or(|s| s.piano.ask_new_visit != self.piano.ask_new_visit) { write_value(out, "piano.askNewVisit", &self.piano.ask_new_visit); }
+        if shown.is_none_or(|s| s.piano.wrong_piano != self.piano.wrong_piano) { write_value(out, "piano.wrongPiano", &self.piano.wrong_piano); }
+        if shown.is_none_or(|s| s.piano.has_wrong_piano != self.piano.has_wrong_piano) { write_value(out, "piano.hasWrongPiano", &self.piano.has_wrong_piano); }
+        if shown.is_none_or(|s| s.piano.move_intro != self.piano.move_intro) { write_value(out, "piano.moveIntro", &self.piano.move_intro); }
+        if shown.is_none_or(|s| s.piano.move_groups != self.piano.move_groups) { write_value(out, "piano.moveGroups", &self.piano.move_groups); }
+        if shown.is_none_or(|s| s.piano.move_to != self.piano.move_to) { write_value(out, "piano.moveTo", &self.piano.move_to); }
+        if shown.is_none_or(|s| s.piano.move_to_options != self.piano.move_to_options) { write_value(out, "piano.moveToOptions", &self.piano.move_to_options); }
+        if shown.is_none_or(|s| s.piano.can_move != self.piano.can_move) { write_value(out, "piano.canMove", &self.piano.can_move); }
+        if shown.is_none_or(|s| s.tune.word != self.tune.word) { write_value(out, "tune.word", &self.tune.word); }
+        if shown.is_none_or(|s| s.tune.why != self.tune.why) { write_value(out, "tune.why", &self.tune.why); }
+        if shown.is_none_or(|s| s.tune.tone != self.tune.tone) { write_value(out, "tune.tone", &self.tune.tone); }
+        if shown.is_none_or(|s| s.tune.strong != self.tune.strong) { write_value(out, "tune.strong", &self.tune.strong); }
+        if shown.is_none_or(|s| s.tune.progress != self.tune.progress) { write_value(out, "tune.progress", &self.tune.progress); }
+        if shown.is_none_or(|s| s.tune.letter != self.tune.letter) { write_value(out, "tune.letter", &self.tune.letter); }
+        if shown.is_none_or(|s| s.tune.accidental != self.tune.accidental) { write_value(out, "tune.accidental", &self.tune.accidental); }
+        if shown.is_none_or(|s| s.tune.octave != self.tune.octave) { write_value(out, "tune.octave", &self.tune.octave); }
+        if shown.is_none_or(|s| s.tune.note_tone != self.tune.note_tone) { write_value(out, "tune.noteTone", &self.tune.note_tone); }
+        if shown.is_none_or(|s| s.tune.cents != self.tune.cents) { write_value(out, "tune.cents", &self.tune.cents); }
+        if shown.is_none_or(|s| s.tune.cents_tone != self.tune.cents_tone) { write_value(out, "tune.centsTone", &self.tune.cents_tone); }
+        if shown.is_none_or(|s| s.tune.cents_detail != self.tune.cents_detail) { write_value(out, "tune.centsDetail", &self.tune.cents_detail); }
+        if shown.is_none_or(|s| s.tune.following != self.tune.following) { write_value(out, "tune.following", &self.tune.following); }
+        if shown.is_none_or(|s| s.tune.follow_title != self.tune.follow_title) { write_value(out, "tune.followTitle", &self.tune.follow_title); }
+        if shown.is_none_or(|s| s.tune.unison != self.tune.unison) { write_value(out, "tune.unison", &self.tune.unison); }
+        if shown.is_none_or(|s| s.tune.unison_tone != self.tune.unison_tone) { write_value(out, "tune.unisonTone", &self.tune.unison_tone); }
+        if shown.is_none_or(|s| s.tune.sure != self.tune.sure) { write_value(out, "tune.sure", &self.tune.sure); }
+        if shown.is_none_or(|s| s.tune.partial != self.tune.partial) { write_value(out, "tune.partial", &self.tune.partial); }
+        if shown.is_none_or(|s| s.tune.target != self.tune.target) { write_value(out, "tune.target", &self.tune.target); }
+        if shown.is_none_or(|s| s.tune.ring != self.tune.ring) { write_value(out, "tune.ring", &self.tune.ring); }
+        if shown.is_none_or(|s| s.tune.wave != self.tune.wave) { write_value(out, "tune.wave", &self.tune.wave); }
+        if shown.is_none_or(|s| s.tune.wave_title != self.tune.wave_title) { write_value(out, "tune.waveTitle", &self.tune.wave_title); }
+        if shown.is_none_or(|s| s.tune.wave_detail != self.tune.wave_detail) { write_value(out, "tune.waveDetail", &self.tune.wave_detail); }
+        if shown.is_none_or(|s| s.tune.is_trace != self.tune.is_trace) { write_value(out, "tune.isTrace", &self.tune.is_trace); }
+        if shown.is_none_or(|s| s.tune.is_beats != self.tune.is_beats) { write_value(out, "tune.isBeats", &self.tune.is_beats); }
+        if shown.is_none_or(|s| s.tune.locked != self.tune.locked) { write_value(out, "tune.locked", &self.tune.locked); }
+        if shown.is_none_or(|s| s.tune.lock_title != self.tune.lock_title) { write_value(out, "tune.lockTitle", &self.tune.lock_title); }
+        if shown.is_none_or(|s| s.tune.lock_icon != self.tune.lock_icon) { write_value(out, "tune.lockIcon", &self.tune.lock_icon); }
+        if shown.is_none_or(|s| s.tune.keys_summary != self.tune.keys_summary) { write_value(out, "tune.keysSummary", &self.tune.keys_summary); }
+        if shown.is_none_or(|s| s.tune.panel != self.tune.panel) { write_value(out, "tune.panel", &self.tune.panel); }
+        if shown.is_none_or(|s| s.tune.panel_detail != self.tune.panel_detail) { write_value(out, "tune.panelDetail", &self.tune.panel_detail); }
+        if shown.is_none_or(|s| s.tune.show_curve != self.tune.show_curve) { write_value(out, "tune.showCurve", &self.tune.show_curve); }
+        if shown.is_none_or(|s| s.tune.show_key != self.tune.show_key) { write_value(out, "tune.showKey", &self.tune.show_key); }
+        if shown.is_none_or(|s| s.tune.show_time != self.tune.show_time) { write_value(out, "tune.showTime", &self.tune.show_time); }
+        if shown.is_none_or(|s| s.tune.history != self.tune.history) { write_value(out, "tune.history", &self.tune.history); }
+        if shown.is_none_or(|s| s.tune.banner != self.tune.banner) { write_value(out, "tune.banner", &self.tune.banner); }
+        if shown.is_none_or(|s| s.tune.banner_button != self.tune.banner_button) { write_value(out, "tune.bannerButton", &self.tune.banner_button); }
+        if shown.is_none_or(|s| s.tune.banner_tone != self.tune.banner_tone) { write_value(out, "tune.bannerTone", &self.tune.banner_tone); }
+        if shown.is_none_or(|s| s.tune.has_banner != self.tune.has_banner) { write_value(out, "tune.hasBanner", &self.tune.has_banner); }
+        if shown.is_none_or(|s| s.tune.step != self.tune.step) { write_value(out, "tune.step", &self.tune.step); }
+        if shown.is_none_or(|s| s.tune.has_step != self.tune.has_step) { write_value(out, "tune.hasStep", &self.tune.has_step); }
+        if shown.is_none_or(|s| s.tune.graphs != self.tune.graphs) { write_value(out, "tune.graphs", &self.tune.graphs); }
+        if shown.is_none_or(|s| s.tune.graphs_off != self.tune.graphs_off) { write_value(out, "tune.graphsOff", &self.tune.graphs_off); }
+        if shown.is_none_or(|s| s.tune.sample_rate != self.tune.sample_rate) { write_value(out, "tune.sampleRate", &self.tune.sample_rate); }
+        if shown.is_none_or(|s| s.tune.decisions != self.tune.decisions) { write_value(out, "tune.decisions", &self.tune.decisions); }
+        if shown.is_none_or(|s| s.sweep.pass != self.sweep.pass) { write_value(out, "sweep.pass", &self.sweep.pass); }
+        if shown.is_none_or(|s| s.sweep.count != self.sweep.count) { write_value(out, "sweep.count", &self.sweep.count); }
+        if shown.is_none_or(|s| s.sweep.time != self.sweep.time) { write_value(out, "sweep.time", &self.sweep.time); }
+        if shown.is_none_or(|s| s.sweep.per_key != self.sweep.per_key) { write_value(out, "sweep.perKey", &self.sweep.per_key); }
+        if shown.is_none_or(|s| s.sweep.key != self.sweep.key) { write_value(out, "sweep.key", &self.sweep.key); }
+        if shown.is_none_or(|s| s.sweep.key_state != self.sweep.key_state) { write_value(out, "sweep.keyState", &self.sweep.key_state); }
+        if shown.is_none_or(|s| s.sweep.key_tone != self.sweep.key_tone) { write_value(out, "sweep.keyTone", &self.sweep.key_tone); }
+        if shown.is_none_or(|s| s.sweep.partials != self.sweep.partials) { write_value(out, "sweep.partials", &self.sweep.partials); }
+        if shown.is_none_or(|s| s.sweep.stiffness != self.sweep.stiffness) { write_value(out, "sweep.stiffness", &self.sweep.stiffness); }
+        if shown.is_none_or(|s| s.sweep.fit != self.sweep.fit) { write_value(out, "sweep.fit", &self.sweep.fit); }
+        if shown.is_none_or(|s| s.sweep.tries != self.sweep.tries) { write_value(out, "sweep.tries", &self.sweep.tries); }
+        if shown.is_none_or(|s| s.sweep.message != self.sweep.message) { write_value(out, "sweep.message", &self.sweep.message); }
+        if shown.is_none_or(|s| s.sweep.message_tone != self.sweep.message_tone) { write_value(out, "sweep.messageTone", &self.sweep.message_tone); }
+        if shown.is_none_or(|s| s.sweep.stiffness_title != self.sweep.stiffness_title) { write_value(out, "sweep.stiffnessTitle", &self.sweep.stiffness_title); }
+        if shown.is_none_or(|s| s.sweep.curve_title != self.sweep.curve_title) { write_value(out, "sweep.curveTitle", &self.sweep.curve_title); }
+        if shown.is_none_or(|s| s.sweep.curve_state != self.sweep.curve_state) { write_value(out, "sweep.curveState", &self.sweep.curve_state); }
+        if shown.is_none_or(|s| s.sweep.curve_tone != self.sweep.curve_tone) { write_value(out, "sweep.curveTone", &self.sweep.curve_tone); }
+        if shown.is_none_or(|s| s.sweep.locked != self.sweep.locked) { write_value(out, "sweep.locked", &self.sweep.locked); }
+        if shown.is_none_or(|s| s.sweep.unlocked != self.sweep.unlocked) { write_value(out, "sweep.unlocked", &self.sweep.unlocked); }
+        if shown.is_none_or(|s| s.sweep.can_lock != self.sweep.can_lock) { write_value(out, "sweep.canLock", &self.sweep.can_lock); }
+        if shown.is_none_or(|s| s.sweep.has_weak != self.sweep.has_weak) { write_value(out, "sweep.hasWeak", &self.sweep.has_weak); }
+        if shown.is_none_or(|s| s.check.key != self.check.key) { write_value(out, "check.key", &self.check.key); }
+        if shown.is_none_or(|s| s.check.key_detail != self.check.key_detail) { write_value(out, "check.keyDetail", &self.check.key_detail); }
+        if shown.is_none_or(|s| s.check.intervals != self.check.intervals) { write_value(out, "check.intervals", &self.check.intervals); }
+        if shown.is_none_or(|s| s.check.interval != self.check.interval) { write_value(out, "check.interval", &self.check.interval); }
+        if shown.is_none_or(|s| s.check.title != self.check.title) { write_value(out, "check.title", &self.check.title); }
+        if shown.is_none_or(|s| s.check.expected != self.check.expected) { write_value(out, "check.expected", &self.check.expected); }
+        if shown.is_none_or(|s| s.check.heard != self.check.heard) { write_value(out, "check.heard", &self.check.heard); }
+        if shown.is_none_or(|s| s.check.heard_tone != self.check.heard_tone) { write_value(out, "check.heardTone", &self.check.heard_tone); }
+        if shown.is_none_or(|s| s.check.sure != self.check.sure) { write_value(out, "check.sure", &self.check.sure); }
+        if shown.is_none_or(|s| s.check.verdict != self.check.verdict) { write_value(out, "check.verdict", &self.check.verdict); }
+        if shown.is_none_or(|s| s.check.verdict_tone != self.check.verdict_tone) { write_value(out, "check.verdictTone", &self.check.verdict_tone); }
+        if shown.is_none_or(|s| s.check.off_by != self.check.off_by) { write_value(out, "check.offBy", &self.check.off_by); }
+        if shown.is_none_or(|s| s.check.off_by_shown != self.check.off_by_shown) { write_value(out, "check.offByShown", &self.check.off_by_shown); }
+        if shown.is_none_or(|s| s.octave.name != self.octave.name) { write_value(out, "octave.name", &self.octave.name); }
+        if shown.is_none_or(|s| s.octave.width != self.octave.width) { write_value(out, "octave.width", &self.octave.width); }
+        if shown.is_none_or(|s| s.octave.width_tone != self.octave.width_tone) { write_value(out, "octave.widthTone", &self.octave.width_tone); }
+        if shown.is_none_or(|s| s.octave.width_detail != self.octave.width_detail) { write_value(out, "octave.widthDetail", &self.octave.width_detail); }
+        if shown.is_none_or(|s| s.octave.stage != self.octave.stage) { write_value(out, "octave.stage", &self.octave.stage); }
+        if shown.is_none_or(|s| s.octave.stage_tone != self.octave.stage_tone) { write_value(out, "octave.stageTone", &self.octave.stage_tone); }
+        if shown.is_none_or(|s| s.octave.verdict != self.octave.verdict) { write_value(out, "octave.verdict", &self.octave.verdict); }
+        if shown.is_none_or(|s| s.octave.pairs != self.octave.pairs) { write_value(out, "octave.pairs", &self.octave.pairs); }
+        if shown.is_none_or(|s| s.octave.has != self.octave.has) { write_value(out, "octave.has", &self.octave.has); }
+        if shown.is_none_or(|s| s.octave.none != self.octave.none) { write_value(out, "octave.none", &self.octave.none); }
+        if shown.is_none_or(|s| s.octave.log != self.octave.log) { write_value(out, "octave.log", &self.octave.log); }
+        if shown.is_none_or(|s| s.octave.test_key != self.octave.test_key) { write_value(out, "octave.testKey", &self.octave.test_key); }
+        if shown.is_none_or(|s| s.octave.test_width != self.octave.test_width) { write_value(out, "octave.testWidth", &self.octave.test_width); }
+        if shown.is_none_or(|s| s.octave.test_width_shown != self.octave.test_width_shown) { write_value(out, "octave.testWidthShown", &self.octave.test_width_shown); }
+        if shown.is_none_or(|s| s.client.title != self.client.title) { write_value(out, "client.title", &self.client.title); }
+        if shown.is_none_or(|s| s.client.subtitle != self.client.subtitle) { write_value(out, "client.subtitle", &self.client.subtitle); }
+        if shown.is_none_or(|s| s.client.visit != self.client.visit) { write_value(out, "client.visit", &self.client.visit); }
+        if shown.is_none_or(|s| s.client.visits != self.client.visits) { write_value(out, "client.visits", &self.client.visits); }
+        if shown.is_none_or(|s| s.client.view != self.client.view) { write_value(out, "client.view", &self.client.view); }
+        if shown.is_none_or(|s| s.client.presenting != self.client.presenting) { write_value(out, "client.presenting", &self.client.presenting); }
+        if shown.is_none_or(|s| s.client.working != self.client.working) { write_value(out, "client.working", &self.client.working); }
+        if shown.is_none_or(|s| s.client.average_title != self.client.average_title) { write_value(out, "client.averageTitle", &self.client.average_title); }
+        if shown.is_none_or(|s| s.client.average != self.client.average) { write_value(out, "client.average", &self.client.average); }
+        if shown.is_none_or(|s| s.client.average_detail != self.client.average_detail) { write_value(out, "client.averageDetail", &self.client.average_detail); }
+        if shown.is_none_or(|s| s.client.within != self.client.within) { write_value(out, "client.within", &self.client.within); }
+        if shown.is_none_or(|s| s.client.within_detail != self.client.within_detail) { write_value(out, "client.withinDetail", &self.client.within_detail); }
+        if shown.is_none_or(|s| s.client.clean != self.client.clean) { write_value(out, "client.clean", &self.client.clean); }
+        if shown.is_none_or(|s| s.client.clean_detail != self.client.clean_detail) { write_value(out, "client.cleanDetail", &self.client.clean_detail); }
+        if shown.is_none_or(|s| s.client.has != self.client.has) { write_value(out, "client.has", &self.client.has); }
+        if shown.is_none_or(|s| s.client.none != self.client.none) { write_value(out, "client.none", &self.client.none); }
+        if shown.is_none_or(|s| s.client.playing != self.client.playing) { write_value(out, "client.playing", &self.client.playing); }
+        if shown.is_none_or(|s| s.client.play_title != self.client.play_title) { write_value(out, "client.playTitle", &self.client.play_title); }
+        if shown.is_none_or(|s| s.client.play_icon != self.client.play_icon) { write_value(out, "client.playIcon", &self.client.play_icon); }
+        if shown.is_none_or(|s| s.client.self_title != self.client.self_title) { write_value(out, "client.selfTitle", &self.client.self_title); }
+        if shown.is_none_or(|s| s.client.self_progress != self.client.self_progress) { write_value(out, "client.selfProgress", &self.client.self_progress); }
+        if shown.is_none_or(|s| s.client.self_key != self.client.self_key) { write_value(out, "client.selfKey", &self.client.self_key); }
+        if shown.is_none_or(|s| s.client.self_where != self.client.self_where) { write_value(out, "client.selfWhere", &self.client.self_where); }
+        if shown.is_none_or(|s| s.client.self_message != self.client.self_message) { write_value(out, "client.selfMessage", &self.client.self_message); }
+        if shown.is_none_or(|s| s.client.self_tone != self.client.self_tone) { write_value(out, "client.selfTone", &self.client.self_tone); }
+        if shown.is_none_or(|s| s.client.self_running != self.client.self_running) { write_value(out, "client.selfRunning", &self.client.self_running); }
+        if shown.is_none_or(|s| s.client.self_done != self.client.self_done) { write_value(out, "client.selfDone", &self.client.self_done); }
+        if shown.is_none_or(|s| s.client.self_results != self.client.self_results) { write_value(out, "client.selfResults", &self.client.self_results); }
+        if shown.is_none_or(|s| s.methods.curve != self.methods.curve) { write_value(out, "methods.curve", &self.methods.curve); }
+        if shown.is_none_or(|s| s.methods.curve_options != self.methods.curve_options) { write_value(out, "methods.curveOptions", &self.methods.curve_options); }
+        if shown.is_none_or(|s| s.methods.curve_text != self.methods.curve_text) { write_value(out, "methods.curveText", &self.methods.curve_text); }
+        if shown.is_none_or(|s| s.methods.temperament != self.methods.temperament) { write_value(out, "methods.temperament", &self.methods.temperament); }
+        if shown.is_none_or(|s| s.methods.temperament_options != self.methods.temperament_options) { write_value(out, "methods.temperamentOptions", &self.methods.temperament_options); }
+        if shown.is_none_or(|s| s.methods.temperament_text != self.methods.temperament_text) { write_value(out, "methods.temperamentText", &self.methods.temperament_text); }
+        if shown.is_none_or(|s| s.methods.raise != self.methods.raise) { write_value(out, "methods.raise", &self.methods.raise); }
+        if shown.is_none_or(|s| s.methods.raise_options != self.methods.raise_options) { write_value(out, "methods.raiseOptions", &self.methods.raise_options); }
+        if shown.is_none_or(|s| s.methods.raise_text != self.methods.raise_text) { write_value(out, "methods.raiseText", &self.methods.raise_text); }
+        if shown.is_none_or(|s| s.methods.raise_on != self.methods.raise_on) { write_value(out, "methods.raiseOn", &self.methods.raise_on); }
+        if shown.is_none_or(|s| s.methods.cap != self.methods.cap) { write_value(out, "methods.cap", &self.methods.cap); }
+        if shown.is_none_or(|s| s.methods.kind != self.methods.kind) { write_value(out, "methods.kind", &self.methods.kind); }
+        if shown.is_none_or(|s| s.methods.raise_warning != self.methods.raise_warning) { write_value(out, "methods.raiseWarning", &self.methods.raise_warning); }
+        if shown.is_none_or(|s| s.methods.has_raise_warning != self.methods.has_raise_warning) { write_value(out, "methods.hasRaiseWarning", &self.methods.has_raise_warning); }
+        if shown.is_none_or(|s| s.methods.order != self.methods.order) { write_value(out, "methods.order", &self.methods.order); }
+        if shown.is_none_or(|s| s.methods.order_options != self.methods.order_options) { write_value(out, "methods.orderOptions", &self.methods.order_options); }
+        if shown.is_none_or(|s| s.methods.order_text != self.methods.order_text) { write_value(out, "methods.orderText", &self.methods.order_text); }
+        if shown.is_none_or(|s| s.methods.keyboard_fit != self.methods.keyboard_fit) { write_value(out, "methods.keyboardFit", &self.methods.keyboard_fit); }
+        if shown.is_none_or(|s| s.methods.keyboard_fit_options != self.methods.keyboard_fit_options) { write_value(out, "methods.keyboardFitOptions", &self.methods.keyboard_fit_options); }
+        if shown.is_none_or(|s| s.methods.keyboard_fit_text != self.methods.keyboard_fit_text) { write_value(out, "methods.keyboardFitText", &self.methods.keyboard_fit_text); }
+        if shown.is_none_or(|s| s.methods.string_fit != self.methods.string_fit) { write_value(out, "methods.stringFit", &self.methods.string_fit); }
+        if shown.is_none_or(|s| s.methods.string_fit_options != self.methods.string_fit_options) { write_value(out, "methods.stringFitOptions", &self.methods.string_fit_options); }
+        if shown.is_none_or(|s| s.methods.string_fit_text != self.methods.string_fit_text) { write_value(out, "methods.stringFitText", &self.methods.string_fit_text); }
+        if shown.is_none_or(|s| s.methods.summary != self.methods.summary) { write_value(out, "methods.summary", &self.methods.summary); }
+        if shown.is_none_or(|s| s.methods.changed != self.methods.changed) { write_value(out, "methods.changed", &self.methods.changed); }
+        if shown.is_none_or(|s| s.steps.title != self.steps.title) { write_value(out, "steps.title", &self.steps.title); }
+        if shown.is_none_or(|s| s.steps.list != self.steps.list) { write_value(out, "steps.list", &self.steps.list); }
+        if shown.is_none_or(|s| s.last.headline != self.last.headline) { write_value(out, "last.headline", &self.last.headline); }
+        if shown.is_none_or(|s| s.last.summary != self.last.summary) { write_value(out, "last.summary", &self.last.summary); }
+        if shown.is_none_or(|s| s.last.has != self.last.has) { write_value(out, "last.has", &self.last.has); }
+        if shown.is_none_or(|s| s.last.none != self.last.none) { write_value(out, "last.none", &self.last.none); }
+        if shown.is_none_or(|s| s.last.methods != self.last.methods) { write_value(out, "last.methods", &self.last.methods); }
+        if shown.is_none_or(|s| s.settings.a4 != self.settings.a4) { write_value(out, "settings.a4", &self.settings.a4); }
+        if shown.is_none_or(|s| s.settings.targets != self.settings.targets) { write_value(out, "settings.targets", &self.settings.targets); }
+        if shown.is_none_or(|s| s.settings.target_options != self.settings.target_options) { write_value(out, "settings.targetOptions", &self.settings.target_options); }
+        if shown.is_none_or(|s| s.settings.theme != self.settings.theme) { write_value(out, "settings.theme", &self.settings.theme); }
+        if shown.is_none_or(|s| s.settings.new_detector != self.settings.new_detector) { write_value(out, "settings.newDetector", &self.settings.new_detector); }
+        if shown.is_none_or(|s| s.settings.storage != self.settings.storage) { write_value(out, "settings.storage", &self.settings.storage); }
+        if shown.is_none_or(|s| s.settings.curve != self.settings.curve) { write_value(out, "settings.curve", &self.settings.curve); }
+        if shown.is_none_or(|s| s.settings.version != self.settings.version) { write_value(out, "settings.version", &self.settings.version); }
+        if shown.is_none_or(|s| s.settings.screens != self.settings.screens) { write_value(out, "settings.screens", &self.settings.screens); }
+        if shown.is_none_or(|s| s.settings.account_title != self.settings.account_title) { write_value(out, "settings.accountTitle", &self.settings.account_title); }
+        if shown.is_none_or(|s| s.settings.account_text != self.settings.account_text) { write_value(out, "settings.accountText", &self.settings.account_text); }
+        if shown.is_none_or(|s| s.settings.signed_in != self.settings.signed_in) { write_value(out, "settings.signedIn", &self.settings.signed_in); }
+        if shown.is_none_or(|s| s.settings.signed_out != self.settings.signed_out) { write_value(out, "settings.signedOut", &self.settings.signed_out); }
+        if shown.is_none_or(|s| s.settings.can_sync != self.settings.can_sync) { write_value(out, "settings.canSync", &self.settings.can_sync); }
+        if shown.is_none_or(|s| s.test.key != self.test.key) { write_value(out, "test.key", &self.test.key); }
+        if shown.is_none_or(|s| s.test.key_options != self.test.key_options) { write_value(out, "test.keyOptions", &self.test.key_options); }
+        if shown.is_none_or(|s| s.test.strings != self.test.strings) { write_value(out, "test.strings", &self.test.strings); }
+        if shown.is_none_or(|s| s.test.off != self.test.off) { write_value(out, "test.off", &self.test.off); }
+        if shown.is_none_or(|s| s.test.off_shown != self.test.off_shown) { write_value(out, "test.offShown", &self.test.off_shown); }
+        if shown.is_none_or(|s| s.test.spread != self.test.spread) { write_value(out, "test.spread", &self.test.spread); }
+        if shown.is_none_or(|s| s.test.spread_shown != self.test.spread_shown) { write_value(out, "test.spreadShown", &self.test.spread_shown); }
+        if shown.is_none_or(|s| s.recording.session != self.recording.session) { write_value(out, "recording.session", &self.recording.session); }
+        if shown.is_none_or(|s| s.recording.condition != self.recording.condition) { write_value(out, "recording.condition", &self.recording.condition); }
+        if shown.is_none_or(|s| s.recording.parts != self.recording.parts) { write_value(out, "recording.parts", &self.recording.parts); }
+        if shown.is_none_or(|s| s.recording.total != self.recording.total) { write_value(out, "recording.total", &self.recording.total); }
+        if shown.is_none_or(|s| s.recording.running != self.recording.running) { write_value(out, "recording.running", &self.recording.running); }
+        if shown.is_none_or(|s| s.recording.idle != self.recording.idle) { write_value(out, "recording.idle", &self.recording.idle); }
+        if shown.is_none_or(|s| s.recording.big != self.recording.big) { write_value(out, "recording.big", &self.recording.big); }
+        if shown.is_none_or(|s| s.recording.how != self.recording.how) { write_value(out, "recording.how", &self.recording.how); }
+        if shown.is_none_or(|s| s.recording.progress != self.recording.progress) { write_value(out, "recording.progress", &self.recording.progress); }
+        if shown.is_none_or(|s| s.recording.message != self.recording.message) { write_value(out, "recording.message", &self.recording.message); }
+        if shown.is_none_or(|s| s.recording.message_tone != self.recording.message_tone) { write_value(out, "recording.messageTone", &self.recording.message_tone); }
+        if shown.is_none_or(|s| s.recording.needs_ready != self.recording.needs_ready) { write_value(out, "recording.needsReady", &self.recording.needs_ready); }
+        if shown.is_none_or(|s| s.recording.needs_done != self.recording.needs_done) { write_value(out, "recording.needsDone", &self.recording.needs_done); }
+        if shown.is_none_or(|s| s.news.list != self.news.list) { write_value(out, "news.list", &self.news.list); }
+    }
+}
+
+/// Everything a control can ask for.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Action {
+    AppOpen { screen: Screen },
+    AppClose,
+    AppTab { tab: String },
+    AppToggleMic,
+    AppShowWrongPiano,
+    AppClearNotice,
+    PianoOpen { id: String },
+    PianoSetNewName { value: String },
+    PianoAdd,
+    PianoSetName { value: String },
+    PianoSetPlainLow { value: String },
+    PianoAskNewVisit,
+    PianoCancelNewVisit,
+    PianoStartVisit,
+    PianoToggleMoveGroup { id: String },
+    PianoSetMoveTo { value: String },
+    PianoMove,
+    TuneStep { by: i64 },
+    TuneToggleLock,
+    TuneStopFollowing,
+    TuneSetWave { value: String },
+    TuneSetPanel { value: String },
+    TunePickKey { x: f64, y: f64 },
+    TunePickCurve { x: f64, y: f64 },
+    TunePlayStrike { id: String },
+    TuneBanner,
+    TuneNextStep,
+    TunePreviousStep,
+    TuneToggleGraphs,
+    SweepSetPass { value: String },
+    SweepPickKey { x: f64, y: f64 },
+    SweepRestart,
+    SweepRedoWeak,
+    SweepSkip,
+    SweepLockCurve,
+    SweepUnlockCurve,
+    CheckStep { by: i64 },
+    CheckPickKey { x: f64, y: f64 },
+    CheckSetInterval { value: String },
+    CheckSetOffBy { value: f64 },
+    CheckStrike,
+    OctaveSetTestKey { value: String },
+    OctaveSetTestWidth { value: f64 },
+    OctaveStrike,
+    ClientSetVisit { value: String },
+    ClientSetView { value: String },
+    ClientPresent,
+    ClientStopPresenting,
+    ClientPickKey { x: f64, y: f64 },
+    ClientPickPlot { x: f64, y: f64 },
+    ClientPlayAll,
+    ClientStartSelfCheck,
+    ClientStopSelfCheck,
+    ClientSkipKey,
+    MethodsSetCurve { value: String },
+    MethodsSetTemperament { value: String },
+    MethodsSetRaise { value: String },
+    MethodsSetCap { value: String },
+    MethodsSetKind { value: String },
+    MethodsSetOrder { value: String },
+    MethodsSetKeyboardFit { value: String },
+    MethodsSetStringFit { value: String },
+    MethodsReset,
+    StepsGo { id: String },
+    SettingsSetA4 { value: f64 },
+    SettingsSetTargets { value: String },
+    SettingsSetTheme { value: String },
+    SettingsSetTestPiano { value: bool },
+    SettingsSetNewDetector { value: bool },
+    SettingsExport,
+    SettingsSignIn,
+    SettingsSignOut,
+    SettingsSync,
+    TestSetKey { value: String },
+    TestSetStrings { value: String },
+    TestSetOff { value: f64 },
+    TestSetSpread { value: f64 },
+    TestStrike,
+    TestCloser,
+    TestNext,
+    TestNoise { kind: String },
+    TestStop,
+    RecordingSetCondition { value: String },
+    RecordingNewSession,
+    RecordingStart { id: String },
+    RecordingPause,
+    RecordingReady,
+    RecordingDone,
+    RecordingSkip,
+    RecordingExport,
+}
+impl Action {
+    /// Reads `{"do": "tune.step", "by": 1}`.
+    pub fn read(args: &Args) -> Option<Action> {
+        Some(match args.name() {
+            "app.open" => Action::AppOpen { screen: args.screen("screen")? },
+            "app.close" => Action::AppClose,
+            "app.tab" => Action::AppTab { tab: args.text("tab")? },
+            "app.toggleMic" => Action::AppToggleMic,
+            "app.showWrongPiano" => Action::AppShowWrongPiano,
+            "app.clearNotice" => Action::AppClearNotice,
+            "piano.open" => Action::PianoOpen { id: args.text("id")? },
+            "piano.setNewName" => Action::PianoSetNewName { value: args.text("value")? },
+            "piano.add" => Action::PianoAdd,
+            "piano.setName" => Action::PianoSetName { value: args.text("value")? },
+            "piano.setPlainLow" => Action::PianoSetPlainLow { value: args.text("value")? },
+            "piano.askNewVisit" => Action::PianoAskNewVisit,
+            "piano.cancelNewVisit" => Action::PianoCancelNewVisit,
+            "piano.startVisit" => Action::PianoStartVisit,
+            "piano.toggleMoveGroup" => Action::PianoToggleMoveGroup { id: args.text("id")? },
+            "piano.setMoveTo" => Action::PianoSetMoveTo { value: args.text("value")? },
+            "piano.move" => Action::PianoMove,
+            "tune.step" => Action::TuneStep { by: args.int("by")? },
+            "tune.toggleLock" => Action::TuneToggleLock,
+            "tune.stopFollowing" => Action::TuneStopFollowing,
+            "tune.setWave" => Action::TuneSetWave { value: args.text("value")? },
+            "tune.setPanel" => Action::TuneSetPanel { value: args.text("value")? },
+            "tune.pickKey" => Action::TunePickKey { x: args.number("x")?, y: args.number("y")? },
+            "tune.pickCurve" => Action::TunePickCurve { x: args.number("x")?, y: args.number("y")? },
+            "tune.playStrike" => Action::TunePlayStrike { id: args.text("id")? },
+            "tune.banner" => Action::TuneBanner,
+            "tune.nextStep" => Action::TuneNextStep,
+            "tune.previousStep" => Action::TunePreviousStep,
+            "tune.toggleGraphs" => Action::TuneToggleGraphs,
+            "sweep.setPass" => Action::SweepSetPass { value: args.text("value")? },
+            "sweep.pickKey" => Action::SweepPickKey { x: args.number("x")?, y: args.number("y")? },
+            "sweep.restart" => Action::SweepRestart,
+            "sweep.redoWeak" => Action::SweepRedoWeak,
+            "sweep.skip" => Action::SweepSkip,
+            "sweep.lockCurve" => Action::SweepLockCurve,
+            "sweep.unlockCurve" => Action::SweepUnlockCurve,
+            "check.step" => Action::CheckStep { by: args.int("by")? },
+            "check.pickKey" => Action::CheckPickKey { x: args.number("x")?, y: args.number("y")? },
+            "check.setInterval" => Action::CheckSetInterval { value: args.text("value")? },
+            "check.setOffBy" => Action::CheckSetOffBy { value: args.number("value")? },
+            "check.strike" => Action::CheckStrike,
+            "octave.setTestKey" => Action::OctaveSetTestKey { value: args.text("value")? },
+            "octave.setTestWidth" => Action::OctaveSetTestWidth { value: args.number("value")? },
+            "octave.strike" => Action::OctaveStrike,
+            "client.setVisit" => Action::ClientSetVisit { value: args.text("value")? },
+            "client.setView" => Action::ClientSetView { value: args.text("value")? },
+            "client.present" => Action::ClientPresent,
+            "client.stopPresenting" => Action::ClientStopPresenting,
+            "client.pickKey" => Action::ClientPickKey { x: args.number("x")?, y: args.number("y")? },
+            "client.pickPlot" => Action::ClientPickPlot { x: args.number("x")?, y: args.number("y")? },
+            "client.playAll" => Action::ClientPlayAll,
+            "client.startSelfCheck" => Action::ClientStartSelfCheck,
+            "client.stopSelfCheck" => Action::ClientStopSelfCheck,
+            "client.skipKey" => Action::ClientSkipKey,
+            "methods.setCurve" => Action::MethodsSetCurve { value: args.text("value")? },
+            "methods.setTemperament" => Action::MethodsSetTemperament { value: args.text("value")? },
+            "methods.setRaise" => Action::MethodsSetRaise { value: args.text("value")? },
+            "methods.setCap" => Action::MethodsSetCap { value: args.text("value")? },
+            "methods.setKind" => Action::MethodsSetKind { value: args.text("value")? },
+            "methods.setOrder" => Action::MethodsSetOrder { value: args.text("value")? },
+            "methods.setKeyboardFit" => Action::MethodsSetKeyboardFit { value: args.text("value")? },
+            "methods.setStringFit" => Action::MethodsSetStringFit { value: args.text("value")? },
+            "methods.reset" => Action::MethodsReset,
+            "steps.go" => Action::StepsGo { id: args.text("id")? },
+            "settings.setA4" => Action::SettingsSetA4 { value: args.number("value")? },
+            "settings.setTargets" => Action::SettingsSetTargets { value: args.text("value")? },
+            "settings.setTheme" => Action::SettingsSetTheme { value: args.text("value")? },
+            "settings.setTestPiano" => Action::SettingsSetTestPiano { value: args.boolean("value")? },
+            "settings.setNewDetector" => Action::SettingsSetNewDetector { value: args.boolean("value")? },
+            "settings.export" => Action::SettingsExport,
+            "settings.signIn" => Action::SettingsSignIn,
+            "settings.signOut" => Action::SettingsSignOut,
+            "settings.sync" => Action::SettingsSync,
+            "test.setKey" => Action::TestSetKey { value: args.text("value")? },
+            "test.setStrings" => Action::TestSetStrings { value: args.text("value")? },
+            "test.setOff" => Action::TestSetOff { value: args.number("value")? },
+            "test.setSpread" => Action::TestSetSpread { value: args.number("value")? },
+            "test.strike" => Action::TestStrike,
+            "test.closer" => Action::TestCloser,
+            "test.next" => Action::TestNext,
+            "test.noise" => Action::TestNoise { kind: args.text("kind")? },
+            "test.stop" => Action::TestStop,
+            "recording.setCondition" => Action::RecordingSetCondition { value: args.text("value")? },
+            "recording.newSession" => Action::RecordingNewSession,
+            "recording.start" => Action::RecordingStart { id: args.text("id")? },
+            "recording.pause" => Action::RecordingPause,
+            "recording.ready" => Action::RecordingReady,
+            "recording.done" => Action::RecordingDone,
+            "recording.skip" => Action::RecordingSkip,
+            "recording.export" => Action::RecordingExport,
+            _ => return None,
+        })
+    }
+}

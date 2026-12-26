@@ -1,0 +1,104 @@
+# Everything a control can ask for. All of it happens on the device, in the core. `value` is what the control now holds and
+# `id` is the tapped row; a screen can also write a fixed value: { do: tune.setWave, value: beat }.
+
+app.open: { screen: screen } # sheets and pages; tabs switch themselves
+app.close: {}
+app.tab: { tab: text }
+app.toggleMic: {}
+app.showWrongPiano: {}
+app.clearNotice: {}
+
+piano.open: { id: text }
+piano.setNewName: { value: text }
+piano.add: {}
+piano.setName: { value: text }
+piano.setPlainLow: { value: text }
+piano.askNewVisit: {}
+piano.cancelNewVisit: {}
+piano.startVisit: {}
+piano.toggleMoveGroup: { id: text }
+piano.setMoveTo: { value: text }
+piano.move: {}
+
+tune.step: { by: int }
+tune.toggleLock: {}
+tune.stopFollowing: {}
+tune.setWave: { value: text }
+tune.setPanel: { value: text }
+tune.pickKey: { x: number, y: number } # from a drawing: where it was tapped, 0 to 1
+tune.pickCurve: { x: number, y: number }
+tune.playStrike: { id: text }
+tune.banner: {}
+tune.nextStep: {}
+tune.previousStep: {}
+tune.toggleGraphs: {}
+
+sweep.setPass: { value: text }
+sweep.pickKey: { x: number, y: number }
+sweep.restart: {}
+sweep.redoWeak: {}
+sweep.skip: {}
+sweep.lockCurve: {}
+sweep.unlockCurve: {}
+
+check.step: { by: int }
+check.pickKey: { x: number, y: number }
+check.setInterval: { value: text }
+check.setOffBy: { value: number }
+check.strike: {}
+
+octave.setTestKey: { value: text }
+octave.setTestWidth: { value: number }
+octave.strike: {}
+
+client.setVisit: { value: text }
+client.setView: { value: text }
+client.present: {}
+client.stopPresenting: {}
+client.pickKey: { x: number, y: number }
+client.pickPlot: { x: number, y: number }
+client.playAll: {}
+client.startSelfCheck: {}
+client.stopSelfCheck: {}
+client.skipKey: {}
+
+methods.setCurve: { value: text }
+methods.setTemperament: { value: text }
+methods.setRaise: { value: text }
+methods.setCap: { value: text }
+methods.setKind: { value: text }
+methods.setOrder: { value: text }
+methods.setKeyboardFit: { value: text }
+methods.setStringFit: { value: text }
+methods.reset: {}
+
+steps.go: { id: text }
+
+settings.setA4: { value: number }
+settings.setTargets: { value: text }
+settings.setTheme: { value: text }
+settings.setTestPiano: { value: bool }
+settings.setNewDetector: { value: bool }
+settings.export: {}
+settings.signIn: {}
+settings.signOut: {}
+settings.sync: {}
+
+test.setKey: { value: text }
+test.setStrings: { value: text }
+test.setOff: { value: number }
+test.setSpread: { value: number }
+test.strike: {}
+test.closer: {}
+test.next: {}
+test.noise: { kind: text }
+test.stop: {}
+
+recording.setCondition: { value: text }
+recording.newSession: {}
+recording.start: { id: text }
+recording.pause: {}
+recording.ready: {}
+recording.done: {}
+recording.skip: {}
+recording.export: {}

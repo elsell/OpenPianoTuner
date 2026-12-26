@@ -1,0 +1,14 @@
+[package]
+name = "opentuner-web"
+version = "0.1.0"
+edition = "2024"
+description = "The core as the web app's worker sees it."
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+opentuner-app = { path = "../app" }
+js-sys = "0.3"
+wasm-bindgen = "0.2"

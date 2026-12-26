@@ -1,0 +1,89 @@
+/* Generated from design/. Change it there, then run `npm run generate`. */
+:root {
+  color-scheme: light;
+  --background: #F4F4F1;
+  --surface: #FFFFFF;
+  --surface-sunken: #EAEAE6;
+  --line: #D9D9D4;
+  --text: #141516;
+  --text-secondary: #53575B;
+  --text-muted: #74787C;
+  --accent: #1B5FBF;
+  --on-accent: #FFFFFF;
+  --good: #14763A;
+  --near: #9C5400;
+  --off: #C1231B;
+  --inverse: #141516;
+  --on-inverse: #FFFFFF;
+  --space-none: 0px;
+  --space-xs: 4px;
+  --space-s: 8px;
+  --space-m: 12px;
+  --space-l: 16px;
+  --space-xl: 24px;
+  --radius-control: 10px;
+  --radius-panel: 16px;
+  --touch: 44px;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --type-note: 700 6rem/1 var(--font);
+  --type-reading: 600 4rem/1 var(--font);
+  --type-title: 700 1.375rem/1.35 var(--font);
+  --type-headline: 600 1.0625rem/1.35 var(--font);
+  --type-value: 600 1.0625rem/1.35 var(--font);
+  --type-body: 400 1rem/1.35 var(--font);
+  --type-detail: 400 0.875rem/1.35 var(--font);
+  --type-label: 600 0.75rem/1.35 var(--font);
+  --type-chart: 500 0.6875rem/1.35 var(--font);
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --background: #0B0C0D;
+  --surface: #17191B;
+  --surface-sunken: #101213;
+  --line: #2C3034;
+  --text: #F1F1EE;
+  --text-secondary: #A9ADB1;
+  --text-muted: #82878C;
+  --accent: #6FA8FF;
+  --on-accent: #08111F;
+  --good: #46C262;
+  --near: #E6A63C;
+  --off: #FF6257;
+  --inverse: #F1F1EE;
+  --on-inverse: #0B0C0D;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --background: #0B0C0D;
+    --surface: #17191B;
+    --surface-sunken: #101213;
+    --line: #2C3034;
+    --text: #F1F1EE;
+    --text-secondary: #A9ADB1;
+    --text-muted: #82878C;
+    --accent: #6FA8FF;
+    --on-accent: #08111F;
+    --good: #46C262;
+    --near: #E6A63C;
+    --off: #FF6257;
+    --inverse: #F1F1EE;
+    --on-inverse: #0B0C0D;
+  }
+}
+.type-note { font: var(--type-note); }
+.type-reading { font: var(--type-reading); font-variant-numeric: tabular-nums; }
+.type-title { font: var(--type-title); }
+.type-headline { font: var(--type-headline); }
+.type-value { font: var(--type-value); font-variant-numeric: tabular-nums; }
+.type-body { font: var(--type-body); }
+.type-detail { font: var(--type-detail); }
+.type-label { font: var(--type-label); }
+.type-chart { font: var(--type-chart); font-variant-numeric: tabular-nums; }
+.tone-plain { --tone: var(--text); }
+.tone-secondary { --tone: var(--text-secondary); }
+.tone-muted { --tone: var(--text-muted); }
+.tone-accent { --tone: var(--accent); }
+.tone-good { --tone: var(--good); }
+.tone-near { --tone: var(--near); }
+.tone-off { --tone: var(--off); }

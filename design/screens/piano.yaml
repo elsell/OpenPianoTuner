@@ -1,0 +1,24 @@
+title: Pianos
+layout: form
+opensAs: sheet
+body:
+  - section:
+      title: Pianos
+      children:
+        - list: { items: $piano.list, action: { do: piano.open } }
+  - section:
+      title: New piano
+      footer: "The lowest plain string is where the bass strings change from copper-wound to bare wire. Leave it on Find it if you're not sure; you can set it later."
+      children:
+        - textField: { title: Name, placeholder: "Client, room, model", value: $piano.newName, action: { do: piano.setNewName } }
+        - choice: { title: Lowest plain string, value: $piano.plainLow, options: $piano.plainLowOptions, action: { do: piano.setPlainLow } }
+        - button: { title: Add piano, icon: add, enabled: $piano.canAdd, action: { do: piano.add } }
+  - section:
+      title: Visit
+      footer: $piano.visitInfo
+      children:
+        - button: { title: Start a new visit, visible: "!$piano.askNewVisit", action: { do: piano.askNewVisit } }
+        - text: { text: "Before and after begin again. The tuning curve carries over.", style: detail, visible: $piano.askNewVisit }
+        - button: { title: Start the visit, role: primary, visible: $piano.askNewVisit, action: { do: piano.startVisit } }
+        - button: { title: Keep this visit, visible: $piano.askNewVisit, action: { do: piano.cancelNewVisit } }
+        - link: { title: Move strikes to another piano, opens: moveStrikes }

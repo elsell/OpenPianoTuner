@@ -1,0 +1,41 @@
+title: Tuning methods
+layout: form
+opensAs: sheet
+toolbar:
+  - { title: Usual settings, icon: restart, action: { do: methods.reset }, visible: $methods.changed }
+body:
+  - section:
+      title: Tuning curve
+      footer: "All of these read the same saved strikes. Switching changes no measurement and needs no new sweep."
+      children:
+        - drawing: { name: methodCurves, height: medium, label: "Every tuning curve for this piano, the chosen one heavy" }
+        - text: { text: $methods.curveText, style: detail, tone: secondary }
+        - choice: { value: $methods.curve, style: list, options: $methods.curveOptions, action: { do: methods.setCurve } }
+  - section:
+      title: Temperament
+      footer: $methods.temperamentText
+      children:
+        - choice: { title: Temperament, value: $methods.temperament, options: $methods.temperamentOptions, action: { do: methods.setTemperament } }
+  - section:
+      title: Pitch raise
+      footer: $methods.raiseText
+      children:
+        - choice: { title: Pitch raise, value: $methods.raise, options: $methods.raiseOptions, action: { do: methods.setRaise } }
+        - choice: { title: Largest pull past the target, value: $methods.cap, visible: $methods.raiseOn, options: [{ id: usual, title: "20 cents wound, 35 plain" }, { id: gentle, title: "10 cents wound, 20 plain" }], action: { do: methods.setCap } }
+        - choice: { title: Kind of piano, value: $methods.kind, visible: $methods.raiseOn, options: [{ id: grand, title: Grand }, { id: upright, title: Upright }], action: { do: methods.setKind } }
+        - banner: { text: $methods.raiseWarning, tone: near, visible: $methods.hasRaiseWarning }
+  - section:
+      title: Tuning order
+      footer: $methods.orderText
+      children:
+        - choice: { title: Order, value: $methods.order, options: $methods.orderOptions, action: { do: methods.setOrder } }
+  - section:
+      title: Stiffness over the keyboard
+      footer: $methods.keyboardFitText
+      children:
+        - choice: { title: Fit, value: $methods.keyboardFit, options: $methods.keyboardFitOptions, action: { do: methods.setKeyboardFit } }
+  - section:
+      title: Stiffness of one string
+      footer: $methods.stringFitText
+      children:
+        - choice: { title: Fit, value: $methods.stringFit, options: $methods.stringFitOptions, action: { do: methods.setStringFit } }

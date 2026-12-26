@@ -1,0 +1,33 @@
+title: Training recordings
+layout: form
+live: true
+opensAs: sheet
+body:
+  - section:
+      title: $recording.session
+      footer: $recording.total
+      visible: $recording.idle
+      children:
+        - choice: { title: Piano right now, value: $recording.condition, options: [{ id: unknown, title: Not sure }, { id: untuned, title: Before tuning }, { id: tuned, title: Just tuned }], action: { do: recording.setCondition } }
+        - button: { title: New session, action: { do: recording.newSession } }
+        - button: { title: Export recordings, icon: share, action: { do: recording.export } }
+  - section:
+      title: Parts
+      visible: $recording.idle
+      children:
+        - list: { items: $recording.parts, action: { do: recording.start } }
+  - section:
+      title: $recording.progress
+      visible: $recording.running
+      children:
+        - text: { text: $recording.big, style: title, align: center }
+        - text: { text: $recording.how, align: center }
+        - drawing: { name: level, height: strip, label: How loud the microphone hears the piano }
+        - text: { text: $recording.message, tone: $recording.messageTone, align: center }
+        - button: { title: $app.micTitle, icon: $app.micIcon, active: $app.micOn, role: primary, fill: true, action: { do: app.toggleMic } }
+        - button: { title: Ready, role: primary, fill: true, visible: $recording.needsReady, action: { do: recording.ready } }
+        - button: { title: Done, role: primary, fill: true, visible: $recording.needsDone, action: { do: recording.done } }
+        - row:
+            children:
+              - button: { title: Skip, fill: true, grow: 1, action: { do: recording.skip } }
+              - button: { title: Pause, fill: true, grow: 1, action: { do: recording.pause } }

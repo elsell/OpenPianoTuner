@@ -1,0 +1,42 @@
+title: $piano.name
+subtitle: $piano.visit
+titleOpens: piano
+layout: fixed
+live: true
+toolbar:
+  - { title: Test piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
+  - { title: Settings, icon: settings, action: { do: app.open, screen: settings } }
+bar:
+  - button: { title: $app.micTitle, icon: $app.micIcon, active: $app.micOn, role: primary, action: { do: app.toggleMic }, fill: true }
+body:
+  - banner: { text: $app.notice, tone: near, button: OK, action: { do: app.clearNotice }, visible: $app.hasNotice }
+  - empty: { icon: octave, title: Strike two keys an octave apart, text: "The app hears which octave it is and shows how wide it is. It works on Tune too.", visible: $octave.none, grow: 1 }
+  - split:
+      grow: 1
+      visible: $octave.has
+      first:
+        - panel:
+            children:
+              - row:
+                  children:
+                    - text: { text: $octave.name, style: title, grow: 1 }
+                    - badge: { text: $octave.stage, tone: $octave.stageTone }
+              - stat: { label: Width, value: $octave.width, detail: $octave.widthDetail, tone: $octave.widthTone }
+              - drawing: { name: octaveScale, height: short, label: Where this octave sits between the pure octave types }
+              - text: { text: $octave.verdict, style: detail, tone: secondary }
+        - panel:
+            title: Matching partials
+            grow: 1
+            children:
+              - list: { items: $octave.pairs, grow: 1 }
+      second:
+        - panel:
+            title: Beats
+            grow: 1
+            children:
+              - drawing: { name: octaveWave, height: fill, grow: 1, label: The octave beating }
+        - panel:
+            title: Octaves this session
+            grow: 1
+            children:
+              - list: { items: $octave.log, grow: 1, empty: None yet }

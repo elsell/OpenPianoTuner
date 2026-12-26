@@ -1,0 +1,65 @@
+title: $piano.name
+subtitle: $piano.visit
+titleOpens: piano
+layout: fixed
+live: true
+toolbar:
+  - { title: Methods, icon: methods, action: { do: app.open, screen: methods } }
+  - { title: Last tuning, icon: history, action: { do: app.open, screen: lastTuning } }
+  - { title: Test piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
+  - { title: Settings, icon: settings, action: { do: app.open, screen: settings } }
+bar:
+  - button: { title: Restart, icon: restart, action: { do: sweep.restart } }
+  - button: { title: Skip key, icon: next, action: { do: sweep.skip }, fill: true }
+  - button: { title: $app.micTitle, icon: $app.micIcon, active: $app.micOn, role: primary, action: { do: app.toggleMic }, fill: true }
+body:
+  - banner: { text: $app.notice, tone: near, button: OK, action: { do: app.clearNotice }, visible: $app.hasNotice }
+  - banner: { text: $piano.wrongPiano, tone: near, button: Check, action: { do: app.showWrongPiano }, visible: $piano.hasWrongPiano }
+  - split:
+      grow: 1
+      share: 0.45
+      first:
+        - choice: { value: $sweep.pass, style: segmented, action: { do: sweep.setPass }, options: [{ id: before, title: Before tuning }, { id: after, title: After tuning }] }
+        - panel:
+            title: Strike this key
+            detail: $sweep.keyState
+            children:
+              - row:
+                  children:
+                    - text: { text: $sweep.key, style: title, tone: $sweep.keyTone, grow: 1 }
+                    - stat: { label: Tries, value: $sweep.tries, grow: 1 }
+                    - stat: { label: Partials, value: $sweep.partials, grow: 1 }
+              - row:
+                  children:
+                    - stat: { label: Stiffness, value: $sweep.stiffness, grow: 1 }
+                    - stat: { label: Last key, value: $sweep.fit, grow: 1 }
+              - text: { text: $sweep.message, tone: $sweep.messageTone, style: detail }
+              - drawing: { name: level, height: strip, label: How loud the microphone hears the room }
+        - panel:
+            title: Keys
+            detail: $sweep.count
+            children:
+              - drawing: { name: sweepKeyboard, height: strip, label: Keys read in this pass. Tap a key to go to it, action: { do: sweep.pickKey } }
+              - row:
+                  children:
+                    - stat: { label: Time, value: $sweep.time, grow: 1 }
+                    - stat: { label: Strikes per key, value: $sweep.perKey, grow: 1 }
+                    - button: { title: Redo weak keys, visible: $sweep.hasWeak, action: { do: sweep.redoWeak } }
+      second:
+        - panel:
+            title: Stiffness of each string
+            detail: $sweep.stiffnessTitle
+            grow: 1
+            children:
+              - drawing: { name: inharmonicity, height: fill, grow: 1, label: Measured stiffness of each string and the line through them }
+        - panel:
+            title: Tuning curve
+            detail: $sweep.curveTitle
+            grow: 1
+            children:
+              - drawing: { name: sweepCurve, height: fill, grow: 1, label: The tuning curve worked out from this piano so far }
+              - row:
+                  children:
+                    - badge: { text: $sweep.curveState, tone: $sweep.curveTone, grow: 1 }
+                    - button: { title: Lock curve, icon: lock, role: primary, visible: $sweep.unlocked, enabled: $sweep.canLock, action: { do: sweep.lockCurve } }
+                    - button: { title: Unlock, icon: unlock, visible: $sweep.locked, action: { do: sweep.unlockCurve } }

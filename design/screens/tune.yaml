@@ -1,0 +1,93 @@
+title: $piano.name
+subtitle: $piano.visit
+titleOpens: piano
+layout: fixed # fits the window, never scrolls
+live: true # sealed into the app; never in a downloaded pack
+toolbar:
+  - { title: Test piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
+  - { title: Signal graphs, icon: graphs, action: { do: tune.toggleGraphs }, active: $tune.graphs }
+  - { title: Settings, icon: settings, action: { do: app.open, screen: settings } }
+bar:
+  - button: { title: Key down, icon: previous, action: { do: tune.step, by: -1 } }
+  - button: { title: $tune.lockTitle, icon: $tune.lockIcon, active: $tune.locked, action: { do: tune.toggleLock }, fill: true }
+  - button: { title: $app.micTitle, icon: $app.micIcon, active: $app.micOn, role: primary, action: { do: app.toggleMic }, fill: true }
+  - button: { title: Key up, icon: next, action: { do: tune.step, by: 1 } }
+body:
+  - banner: { text: $app.notice, tone: near, button: OK, action: { do: app.clearNotice }, visible: $app.hasNotice }
+  - banner: { text: $piano.wrongPiano, tone: near, button: Check, action: { do: app.showWrongPiano }, visible: $piano.hasWrongPiano }
+  - banner: { text: $tune.banner, tone: $tune.bannerTone, button: $tune.bannerButton, action: { do: tune.banner }, visible: $tune.hasBanner }
+  - row:
+      visible: $tune.hasStep
+      children:
+        - button: { title: Previous step, icon: previous, role: quiet, action: { do: tune.previousStep } }
+        - button: { title: $tune.step, role: quiet, fill: true, grow: 1, action: { do: app.open, screen: steps } }
+        - button: { title: Next step, icon: next, role: quiet, action: { do: tune.nextStep } }
+  - split:
+      grow: 1
+      share: 0.55
+      first:
+        - panel:
+            grow: 1
+            padded: false
+            children:
+              - status: { word: $tune.word, detail: $tune.why, tone: $tune.tone, progress: $tune.progress, strong: $tune.strong }
+              - reading: { letter: $tune.letter, accidental: $tune.accidental, octave: $tune.octave, noteTone: $tune.noteTone, cents: $tune.cents, centsTone: $tune.centsTone, detail: $tune.centsDetail }
+              - button: { title: $tune.followTitle, role: quiet, icon: stop, visible: $tune.following, action: { do: tune.stopFollowing } }
+              - drawing: { name: meter, height: strip, label: "How far off the note is, from flat on the left to sharp on the right" }
+              - row:
+                  children:
+                    - choice: { value: $tune.wave, style: segmented, action: { do: tune.setWave }, options: [{ id: trace, title: Trace }, { id: beat, title: Beats }] }
+                    - text: { text: $tune.waveTitle, style: label, tone: muted, grow: 1 }
+                    - text: { text: $tune.waveDetail, style: label, tone: secondary }
+              - drawing: { name: trace, height: fill, grow: 1, visible: $tune.isTrace, label: Cents of this key over the last six seconds }
+              - drawing: { name: beatWave, height: fill, grow: 1, visible: $tune.isBeats, label: The strings of this key beating against each other }
+              - row:
+                  align: top
+                  children:
+                    - stat: { label: Unison, value: $tune.unison, tone: $tune.unisonTone, grow: 1 }
+                    - stat: { label: Target, value: $tune.target, grow: 1 }
+                    - stat: { label: Ring, value: $tune.ring, grow: 1 }
+      second:
+        - panel:
+            title: This visit
+            detail: $tune.keysSummary
+            children:
+              - drawing: { name: keyboard, height: strip, label: "The keyboard, each key coloured by how close it is. Tap a key to pick it", action: { do: tune.pickKey } }
+        - panel:
+            grow: 1
+            visible: $tune.graphsOff
+            children:
+              - row:
+                  children:
+                    - choice: { value: $tune.panel, style: segmented, action: { do: tune.setPanel }, options: [{ id: curve, title: Curve }, { id: key, title: Key }, { id: time, title: Time }] }
+                    - text: { text: $tune.panelDetail, style: label, tone: secondary, grow: 1 }
+              - drawing: { name: tuneCurve, height: fill, grow: 1, visible: $tune.showCurve, label: "Each key's latest reading against this piano's curve. Tap a dot to pick its key", action: { do: tune.pickCurve } }
+              - list: { items: $tune.history, grow: 1, visible: $tune.showKey, action: { do: tune.playStrike }, empty: No strikes of this key yet }
+              - drawing: { name: timeChart, height: fill, grow: 1, visible: $tune.showTime, label: How long each key took }
+        - panel:
+            title: Signal
+            detail: $tune.sampleRate
+            grow: 1
+            visible: $tune.graphs
+            children:
+              - row:
+                  align: top
+                  children:
+                    - stat: { label: Sure it was a strike, value: $tune.sure, grow: 1 }
+                    - stat: { label: Partial read, value: $tune.partial, grow: 1 }
+              - row:
+                  grow: 1
+                  children:
+                    - drawing: { name: waveform, height: fill, grow: 1, label: Sound now }
+                    - drawing: { name: filtered, height: fill, grow: 1, label: Sound around the partial being read }
+              - row:
+                  grow: 1
+                  children:
+                    - drawing: { name: spectrum, height: fill, grow: 1, label: Spectrum }
+                    - drawing: { name: spectrogram, height: fill, grow: 1, label: Spectrogram }
+              - row:
+                  grow: 1
+                  children:
+                    - drawing: { name: partials, height: fill, grow: 1, label: Partials of the last strike }
+                    - drawing: { name: onsets, height: fill, grow: 1, label: Rises in the sound and the level that counts as a strike }
+              - list: { items: $tune.decisions, grow: 1, empty: Nothing decided yet }

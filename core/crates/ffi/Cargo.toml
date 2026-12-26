@@ -1,0 +1,18 @@
+[package]
+name = "opentuner-ffi"
+version = "0.1.0"
+edition = "2024"
+description = "The core as Swift and Kotlin see it."
+publish = false
+
+[lib]
+name = "opentuner"
+crate-type = ["staticlib", "cdylib", "lib"]
+
+[dependencies]
+opentuner-app = { path = "../app" }
+uniffi = { version = "0.31", features = ["cli"] }
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bindgen.rs"

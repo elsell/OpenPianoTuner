@@ -1,0 +1,48 @@
+title: $piano.name
+subtitle: $piano.visit
+titleOpens: piano
+layout: fixed
+live: true
+toolbar:
+  - { title: Test piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
+  - { title: Settings, icon: settings, action: { do: app.open, screen: settings } }
+bar:
+  - button: { title: Key down, icon: previous, action: { do: check.step, by: -1 } }
+  - button: { title: $app.micTitle, icon: $app.micIcon, active: $app.micOn, role: primary, action: { do: app.toggleMic }, fill: true }
+  - button: { title: Key up, icon: next, action: { do: check.step, by: 1 } }
+body:
+  - banner: { text: $app.notice, tone: near, button: OK, action: { do: app.clearNotice }, visible: $app.hasNotice }
+  - split:
+      grow: 1
+      share: 0.45
+      first:
+        - panel:
+            title: Upper key
+            detail: $check.keyDetail
+            children:
+              - text: { text: $check.key, style: title, align: center }
+              - drawing: { name: keyboard, height: strip, label: The two keys of this check. Tap a key to make it the upper one, action: { do: check.pickKey } }
+        - panel:
+            title: Interval
+            children:
+              - choice: { value: $check.interval, style: list, options: $check.intervals, action: { do: check.setInterval } }
+      second:
+        - panel:
+            title: $check.title
+            detail: Strike both keys together
+            grow: 1
+            children:
+              - row:
+                  align: top
+                  children:
+                    - stat: { label: Expected, value: $check.expected, grow: 1 }
+                    - stat: { label: Heard, value: $check.heard, tone: $check.heardTone, grow: 1 }
+                    - stat: { label: Sure, value: $check.sure, grow: 1 }
+              - drawing: { name: checkWave, height: fill, grow: 1, label: The shared partial of the two keys beating }
+              - drawing: { name: checkGauge, height: strip, label: Heard beats against expected beats }
+              - text: { text: $check.verdict, tone: $check.verdictTone, style: detail }
+        - panel:
+            title: Checks this visit
+            detail: Heard against expected
+            children:
+              - drawing: { name: checkChart, height: short, label: Every check of this visit }

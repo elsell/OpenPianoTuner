@@ -1,0 +1,7 @@
+title: $steps.title
+layout: form
+opensAs: sheet
+body:
+  - section:
+      children:
+        - list: { items: $steps.list, action: { do: steps.go }, empty: Pick a tuning order in Tuning methods }

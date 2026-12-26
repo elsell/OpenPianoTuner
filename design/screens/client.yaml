@@ -1,0 +1,37 @@
+title: $client.title
+subtitle: $client.subtitle
+titleOpens: piano
+layout: fixed
+live: true
+toolbar:
+  - { title: Self-check, icon: check, action: { do: client.startSelfCheck }, visible: $client.working }
+  - { title: Show the client, icon: client, action: { do: client.present }, visible: $client.working }
+  - { title: Done, icon: check_mark, action: { do: client.stopPresenting }, visible: $client.presenting }
+  - { title: Settings, icon: settings, action: { do: app.open, screen: settings }, visible: $client.working }
+body:
+  - empty: { icon: client, title: Nothing to show yet, text: Sweep the piano before and after tuning to see the difference here., visible: $client.none, grow: 1 }
+  - split:
+      grow: 1
+      share: 0.68
+      visible: $client.has
+      first:
+        - row:
+            children:
+              - choice: { value: $client.view, style: segmented, action: { do: client.setView }, options: [{ id: before, title: Before }, { id: after, title: After }, { id: both, title: Both }], grow: 1 }
+              - choice: { value: $client.visit, style: menu, options: $client.visits, action: { do: client.setVisit }, visible: $client.working }
+        - panel:
+            title: Each key against this piano's own curve
+            grow: 1
+            children:
+              - drawing: { name: clientPlot, height: fill, grow: 1, label: How far each key was from the curve before and after tuning, action: { do: client.pickPlot } }
+        - panel:
+            title: $client.playing
+            children:
+              - drawing: { name: clientKeyboard, height: strip, label: Tap a key to hear it before and after, action: { do: client.pickKey } }
+              - button: { title: $client.playTitle, icon: $client.playIcon, role: primary, fill: true, action: { do: client.playAll } }
+      second:
+        - panel:
+            children:
+              - stat: { label: $client.averageTitle, value: $client.average, detail: $client.averageDetail, tone: good }
+              - stat: { label: In tune, value: $client.within, detail: $client.withinDetail }
+              - stat: { label: Clean unisons, value: $client.clean, detail: $client.cleanDetail }

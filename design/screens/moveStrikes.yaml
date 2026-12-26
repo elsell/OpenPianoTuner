@@ -1,0 +1,13 @@
+title: Move strikes
+layout: form
+opensAs: sheet
+body:
+  - section:
+      footer: $piano.moveIntro
+      children:
+        - list: { items: $piano.moveGroups, action: { do: piano.toggleMoveGroup }, empty: Nothing to move }
+  - section:
+      title: Move them to
+      children:
+        - choice: { title: Piano, value: $piano.moveTo, options: $piano.moveToOptions, action: { do: piano.setMoveTo } }
+        - button: { title: Move strikes, role: primary, enabled: $piano.canMove, action: { do: piano.move } }

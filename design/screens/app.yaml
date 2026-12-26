@@ -1,0 +1,8 @@
+# How the app is put together. Navigation belongs to each platform; this only says what there is.
+start: tune
+tabs:
+  - { screen: sweep, title: Sweep, icon: sweep }
+  - { screen: tune, title: Tune, icon: tune }
+  - { screen: check, title: Check, icon: check }
+  - { screen: octave, title: Octave, icon: octave }
+  - { screen: client, title: Client, icon: client }

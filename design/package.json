@@ -1,0 +1,9 @@
+{
+  "name": "@opentuner/design",
+  "private": true,
+  "type": "module",
+  "description": "The design system and every screen, written once. Generates the Swift, Kotlin, TypeScript and Rust the apps are built from.",
+  "scripts": { "generate": "node src/generate.ts", "check": "node src/generate.ts --check && node src/check-apps.ts" },
+  "dependencies": { "yaml": "^2.8.0" },
+  "engines": { "node": ">=22.18" }
+}

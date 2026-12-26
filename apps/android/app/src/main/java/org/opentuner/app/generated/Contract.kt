@@ -1,0 +1,1434 @@
+// Generated from design/. Change it there, then run `npm run generate`.
+
+@file:Suppress("EnumEntryName", "unused")
+package org.opentuner.app.generated
+
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/** The newest component this app can draw. */
+const val CATALOGUE_LEVEL = 1
+
+interface Word { val word: String }
+enum class Tone(override val word: String) : Word { Plain("plain"), Secondary("secondary"), Muted("muted"), Accent("accent"), Good("good"), Near("near"), Off("off") }
+enum class Space(override val word: String) : Word { None("none"), Xs("xs"), S("s"), M("m"), L("l"), Xl("xl") }
+enum class IconName(override val word: String) : Word { Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Mic("mic"), MicOff("micOff"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), History("history"), Test("test"), Graphs("graphs"), Account("account") }
+enum class ScreenId(override val word: String) : Word { Check("check"), Client("client"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), News("news"), Octave("octave"), Piano("piano"), Recording("recording"), SelfCheck("selfCheck"), Settings("settings"), Steps("steps"), Sweep("sweep"), TestPiano("testPiano"), Tune("tune") }
+enum class DrawingName(override val word: String) : Word { Meter("meter"), Trace("trace"), BeatWave("beatWave"), Keyboard("keyboard"), TuneCurve("tuneCurve"), TimeChart("timeChart"), SweepKeyboard("sweepKeyboard"), Inharmonicity("inharmonicity"), SweepCurve("sweepCurve"), CheckWave("checkWave"), CheckGauge("checkGauge"), CheckChart("checkChart"), OctaveScale("octaveScale"), OctaveWave("octaveWave"), ClientPlot("clientPlot"), ClientKeyboard("clientKeyboard"), MethodCurves("methodCurves"), LastTuning("lastTuning"), Level("level"), Waveform("waveform"), Filtered("filtered"), Spectrum("spectrum"), Spectrogram("spectrogram"), Partials("partials"), Onsets("onsets"), SelfCheckKeyboard("selfCheckKeyboard") }
+enum class RowAlign(override val word: String) : Word { Center("center"), Top("top"), Baseline("baseline") }
+enum class TextStyle(override val word: String) : Word { Title("title"), Headline("headline"), Body("body"), Detail("detail"), Label("label") }
+enum class TextAlign(override val word: String) : Word { Start("start"), Center("center") }
+enum class ButtonRole(override val word: String) : Word { Primary("primary"), Secondary("secondary"), Quiet("quiet"), Destructive("destructive") }
+enum class ChoiceStyle(override val word: String) : Word { Segmented("segmented"), Menu("menu"), List("list") }
+enum class DrawingHeight(override val word: String) : Word { Strip("strip"), Short("short"), Medium("medium"), Fill("fill") }
+enum class ScreenLayout(override val word: String) : Word { Fixed("fixed"), Scroll("scroll"), Form("form") }
+enum class ScreenOpening(override val word: String) : Word { Tab("tab"), Sheet("sheet") }
+
+data class Row(val id: String, val title: String, val detail: String, val trailing: String, val tone: Tone, val badge: String, val selected: Boolean)
+data class Option(val id: String, val title: String, val detail: String?)
+
+enum class StateKey(override val word: String) : Word {
+    AppMicOn("app.micOn"),
+    AppMicTitle("app.micTitle"),
+    AppMicIcon("app.micIcon"),
+    AppNotice("app.notice"),
+    AppHasNotice("app.hasNotice"),
+    AppTestPiano("app.testPiano"),
+    PianoName("piano.name"),
+    PianoVisit("piano.visit"),
+    PianoList("piano.list"),
+    PianoNewName("piano.newName"),
+    PianoCanAdd("piano.canAdd"),
+    PianoRename("piano.rename"),
+    PianoPlainLow("piano.plainLow"),
+    PianoPlainLowOptions("piano.plainLowOptions"),
+    PianoVisitInfo("piano.visitInfo"),
+    PianoAskNewVisit("piano.askNewVisit"),
+    PianoWrongPiano("piano.wrongPiano"),
+    PianoHasWrongPiano("piano.hasWrongPiano"),
+    PianoMoveIntro("piano.moveIntro"),
+    PianoMoveGroups("piano.moveGroups"),
+    PianoMoveTo("piano.moveTo"),
+    PianoMoveToOptions("piano.moveToOptions"),
+    PianoCanMove("piano.canMove"),
+    TuneWord("tune.word"),
+    TuneWhy("tune.why"),
+    TuneTone("tune.tone"),
+    TuneStrong("tune.strong"),
+    TuneProgress("tune.progress"),
+    TuneLetter("tune.letter"),
+    TuneAccidental("tune.accidental"),
+    TuneOctave("tune.octave"),
+    TuneNoteTone("tune.noteTone"),
+    TuneCents("tune.cents"),
+    TuneCentsTone("tune.centsTone"),
+    TuneCentsDetail("tune.centsDetail"),
+    TuneFollowing("tune.following"),
+    TuneFollowTitle("tune.followTitle"),
+    TuneUnison("tune.unison"),
+    TuneUnisonTone("tune.unisonTone"),
+    TuneSure("tune.sure"),
+    TunePartial("tune.partial"),
+    TuneTarget("tune.target"),
+    TuneRing("tune.ring"),
+    TuneWave("tune.wave"),
+    TuneWaveTitle("tune.waveTitle"),
+    TuneWaveDetail("tune.waveDetail"),
+    TuneIsTrace("tune.isTrace"),
+    TuneIsBeats("tune.isBeats"),
+    TuneLocked("tune.locked"),
+    TuneLockTitle("tune.lockTitle"),
+    TuneLockIcon("tune.lockIcon"),
+    TuneKeysSummary("tune.keysSummary"),
+    TunePanel("tune.panel"),
+    TunePanelDetail("tune.panelDetail"),
+    TuneShowCurve("tune.showCurve"),
+    TuneShowKey("tune.showKey"),
+    TuneShowTime("tune.showTime"),
+    TuneHistory("tune.history"),
+    TuneBanner("tune.banner"),
+    TuneBannerButton("tune.bannerButton"),
+    TuneBannerTone("tune.bannerTone"),
+    TuneHasBanner("tune.hasBanner"),
+    TuneStep("tune.step"),
+    TuneHasStep("tune.hasStep"),
+    TuneGraphs("tune.graphs"),
+    TuneGraphsOff("tune.graphsOff"),
+    TuneSampleRate("tune.sampleRate"),
+    TuneDecisions("tune.decisions"),
+    SweepPass("sweep.pass"),
+    SweepCount("sweep.count"),
+    SweepTime("sweep.time"),
+    SweepPerKey("sweep.perKey"),
+    SweepKey("sweep.key"),
+    SweepKeyState("sweep.keyState"),
+    SweepKeyTone("sweep.keyTone"),
+    SweepPartials("sweep.partials"),
+    SweepStiffness("sweep.stiffness"),
+    SweepFit("sweep.fit"),
+    SweepTries("sweep.tries"),
+    SweepMessage("sweep.message"),
+    SweepMessageTone("sweep.messageTone"),
+    SweepStiffnessTitle("sweep.stiffnessTitle"),
+    SweepCurveTitle("sweep.curveTitle"),
+    SweepCurveState("sweep.curveState"),
+    SweepCurveTone("sweep.curveTone"),
+    SweepLocked("sweep.locked"),
+    SweepUnlocked("sweep.unlocked"),
+    SweepCanLock("sweep.canLock"),
+    SweepHasWeak("sweep.hasWeak"),
+    CheckKey("check.key"),
+    CheckKeyDetail("check.keyDetail"),
+    CheckIntervals("check.intervals"),
+    CheckInterval("check.interval"),
+    CheckTitle("check.title"),
+    CheckExpected("check.expected"),
+    CheckHeard("check.heard"),
+    CheckHeardTone("check.heardTone"),
+    CheckSure("check.sure"),
+    CheckVerdict("check.verdict"),
+    CheckVerdictTone("check.verdictTone"),
+    CheckOffBy("check.offBy"),
+    CheckOffByShown("check.offByShown"),
+    OctaveName("octave.name"),
+    OctaveWidth("octave.width"),
+    OctaveWidthTone("octave.widthTone"),
+    OctaveWidthDetail("octave.widthDetail"),
+    OctaveStage("octave.stage"),
+    OctaveStageTone("octave.stageTone"),
+    OctaveVerdict("octave.verdict"),
+    OctavePairs("octave.pairs"),
+    OctaveHas("octave.has"),
+    OctaveNone("octave.none"),
+    OctaveLog("octave.log"),
+    OctaveTestKey("octave.testKey"),
+    OctaveTestWidth("octave.testWidth"),
+    OctaveTestWidthShown("octave.testWidthShown"),
+    ClientTitle("client.title"),
+    ClientSubtitle("client.subtitle"),
+    ClientVisit("client.visit"),
+    ClientVisits("client.visits"),
+    ClientView("client.view"),
+    ClientPresenting("client.presenting"),
+    ClientWorking("client.working"),
+    ClientAverageTitle("client.averageTitle"),
+    ClientAverage("client.average"),
+    ClientAverageDetail("client.averageDetail"),
+    ClientWithin("client.within"),
+    ClientWithinDetail("client.withinDetail"),
+    ClientClean("client.clean"),
+    ClientCleanDetail("client.cleanDetail"),
+    ClientHas("client.has"),
+    ClientNone("client.none"),
+    ClientPlaying("client.playing"),
+    ClientPlayTitle("client.playTitle"),
+    ClientPlayIcon("client.playIcon"),
+    ClientSelfTitle("client.selfTitle"),
+    ClientSelfProgress("client.selfProgress"),
+    ClientSelfKey("client.selfKey"),
+    ClientSelfWhere("client.selfWhere"),
+    ClientSelfMessage("client.selfMessage"),
+    ClientSelfTone("client.selfTone"),
+    ClientSelfRunning("client.selfRunning"),
+    ClientSelfDone("client.selfDone"),
+    ClientSelfResults("client.selfResults"),
+    MethodsCurve("methods.curve"),
+    MethodsCurveOptions("methods.curveOptions"),
+    MethodsCurveText("methods.curveText"),
+    MethodsTemperament("methods.temperament"),
+    MethodsTemperamentOptions("methods.temperamentOptions"),
+    MethodsTemperamentText("methods.temperamentText"),
+    MethodsRaise("methods.raise"),
+    MethodsRaiseOptions("methods.raiseOptions"),
+    MethodsRaiseText("methods.raiseText"),
+    MethodsRaiseOn("methods.raiseOn"),
+    MethodsCap("methods.cap"),
+    MethodsKind("methods.kind"),
+    MethodsRaiseWarning("methods.raiseWarning"),
+    MethodsHasRaiseWarning("methods.hasRaiseWarning"),
+    MethodsOrder("methods.order"),
+    MethodsOrderOptions("methods.orderOptions"),
+    MethodsOrderText("methods.orderText"),
+    MethodsKeyboardFit("methods.keyboardFit"),
+    MethodsKeyboardFitOptions("methods.keyboardFitOptions"),
+    MethodsKeyboardFitText("methods.keyboardFitText"),
+    MethodsStringFit("methods.stringFit"),
+    MethodsStringFitOptions("methods.stringFitOptions"),
+    MethodsStringFitText("methods.stringFitText"),
+    MethodsSummary("methods.summary"),
+    MethodsChanged("methods.changed"),
+    StepsTitle("steps.title"),
+    StepsList("steps.list"),
+    LastHeadline("last.headline"),
+    LastSummary("last.summary"),
+    LastHas("last.has"),
+    LastNone("last.none"),
+    LastMethods("last.methods"),
+    SettingsA4("settings.a4"),
+    SettingsTargets("settings.targets"),
+    SettingsTargetOptions("settings.targetOptions"),
+    SettingsTheme("settings.theme"),
+    SettingsNewDetector("settings.newDetector"),
+    SettingsStorage("settings.storage"),
+    SettingsCurve("settings.curve"),
+    SettingsVersion("settings.version"),
+    SettingsScreens("settings.screens"),
+    SettingsAccountTitle("settings.accountTitle"),
+    SettingsAccountText("settings.accountText"),
+    SettingsSignedIn("settings.signedIn"),
+    SettingsSignedOut("settings.signedOut"),
+    SettingsCanSync("settings.canSync"),
+    TestKey("test.key"),
+    TestKeyOptions("test.keyOptions"),
+    TestStrings("test.strings"),
+    TestOff("test.off"),
+    TestOffShown("test.offShown"),
+    TestSpread("test.spread"),
+    TestSpreadShown("test.spreadShown"),
+    RecordingSession("recording.session"),
+    RecordingCondition("recording.condition"),
+    RecordingParts("recording.parts"),
+    RecordingTotal("recording.total"),
+    RecordingRunning("recording.running"),
+    RecordingIdle("recording.idle"),
+    RecordingBig("recording.big"),
+    RecordingHow("recording.how"),
+    RecordingProgress("recording.progress"),
+    RecordingMessage("recording.message"),
+    RecordingMessageTone("recording.messageTone"),
+    RecordingNeedsReady("recording.needsReady"),
+    RecordingNeedsDone("recording.needsDone"),
+    NewsList("news.list"),
+}
+
+/** Everything the core can show. One observable for each value, so only what reads it is drawn again. */
+@Stable
+class LiveState {
+    var appMicOn: Boolean by mutableStateOf(false)
+    var appMicTitle: String by mutableStateOf("")
+    var appMicIcon: IconName by mutableStateOf(IconName.Info)
+    var appNotice: String by mutableStateOf("")
+    var appHasNotice: Boolean by mutableStateOf(false)
+    var appTestPiano: Boolean by mutableStateOf(false)
+    var pianoName: String by mutableStateOf("")
+    var pianoVisit: String by mutableStateOf("")
+    var pianoList: List<Row> by mutableStateOf(emptyList<Row>())
+    var pianoNewName: String by mutableStateOf("")
+    var pianoCanAdd: Boolean by mutableStateOf(false)
+    var pianoRename: String by mutableStateOf("")
+    var pianoPlainLow: String by mutableStateOf("")
+    var pianoPlainLowOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var pianoVisitInfo: String by mutableStateOf("")
+    var pianoAskNewVisit: Boolean by mutableStateOf(false)
+    var pianoWrongPiano: String by mutableStateOf("")
+    var pianoHasWrongPiano: Boolean by mutableStateOf(false)
+    var pianoMoveIntro: String by mutableStateOf("")
+    var pianoMoveGroups: List<Row> by mutableStateOf(emptyList<Row>())
+    var pianoMoveTo: String by mutableStateOf("")
+    var pianoMoveToOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var pianoCanMove: Boolean by mutableStateOf(false)
+    var tuneWord: String by mutableStateOf("")
+    var tuneWhy: String by mutableStateOf("")
+    var tuneTone: Tone by mutableStateOf(Tone.Plain)
+    var tuneStrong: Boolean by mutableStateOf(false)
+    var tuneProgress: Double by mutableStateOf(0.0)
+    var tuneLetter: String by mutableStateOf("")
+    var tuneAccidental: String by mutableStateOf("")
+    var tuneOctave: String by mutableStateOf("")
+    var tuneNoteTone: Tone by mutableStateOf(Tone.Plain)
+    var tuneCents: String by mutableStateOf("")
+    var tuneCentsTone: Tone by mutableStateOf(Tone.Plain)
+    var tuneCentsDetail: String by mutableStateOf("")
+    var tuneFollowing: Boolean by mutableStateOf(false)
+    var tuneFollowTitle: String by mutableStateOf("")
+    var tuneUnison: String by mutableStateOf("")
+    var tuneUnisonTone: Tone by mutableStateOf(Tone.Plain)
+    var tuneSure: String by mutableStateOf("")
+    var tunePartial: String by mutableStateOf("")
+    var tuneTarget: String by mutableStateOf("")
+    var tuneRing: String by mutableStateOf("")
+    var tuneWave: String by mutableStateOf("")
+    var tuneWaveTitle: String by mutableStateOf("")
+    var tuneWaveDetail: String by mutableStateOf("")
+    var tuneIsTrace: Boolean by mutableStateOf(false)
+    var tuneIsBeats: Boolean by mutableStateOf(false)
+    var tuneLocked: Boolean by mutableStateOf(false)
+    var tuneLockTitle: String by mutableStateOf("")
+    var tuneLockIcon: IconName by mutableStateOf(IconName.Info)
+    var tuneKeysSummary: String by mutableStateOf("")
+    var tunePanel: String by mutableStateOf("")
+    var tunePanelDetail: String by mutableStateOf("")
+    var tuneShowCurve: Boolean by mutableStateOf(false)
+    var tuneShowKey: Boolean by mutableStateOf(false)
+    var tuneShowTime: Boolean by mutableStateOf(false)
+    var tuneHistory: List<Row> by mutableStateOf(emptyList<Row>())
+    var tuneBanner: String by mutableStateOf("")
+    var tuneBannerButton: String by mutableStateOf("")
+    var tuneBannerTone: Tone by mutableStateOf(Tone.Plain)
+    var tuneHasBanner: Boolean by mutableStateOf(false)
+    var tuneStep: String by mutableStateOf("")
+    var tuneHasStep: Boolean by mutableStateOf(false)
+    var tuneGraphs: Boolean by mutableStateOf(false)
+    var tuneGraphsOff: Boolean by mutableStateOf(false)
+    var tuneSampleRate: String by mutableStateOf("")
+    var tuneDecisions: List<Row> by mutableStateOf(emptyList<Row>())
+    var sweepPass: String by mutableStateOf("")
+    var sweepCount: String by mutableStateOf("")
+    var sweepTime: String by mutableStateOf("")
+    var sweepPerKey: String by mutableStateOf("")
+    var sweepKey: String by mutableStateOf("")
+    var sweepKeyState: String by mutableStateOf("")
+    var sweepKeyTone: Tone by mutableStateOf(Tone.Plain)
+    var sweepPartials: String by mutableStateOf("")
+    var sweepStiffness: String by mutableStateOf("")
+    var sweepFit: String by mutableStateOf("")
+    var sweepTries: String by mutableStateOf("")
+    var sweepMessage: String by mutableStateOf("")
+    var sweepMessageTone: Tone by mutableStateOf(Tone.Plain)
+    var sweepStiffnessTitle: String by mutableStateOf("")
+    var sweepCurveTitle: String by mutableStateOf("")
+    var sweepCurveState: String by mutableStateOf("")
+    var sweepCurveTone: Tone by mutableStateOf(Tone.Plain)
+    var sweepLocked: Boolean by mutableStateOf(false)
+    var sweepUnlocked: Boolean by mutableStateOf(false)
+    var sweepCanLock: Boolean by mutableStateOf(false)
+    var sweepHasWeak: Boolean by mutableStateOf(false)
+    var checkKey: String by mutableStateOf("")
+    var checkKeyDetail: String by mutableStateOf("")
+    var checkIntervals: List<Option> by mutableStateOf(emptyList<Option>())
+    var checkInterval: String by mutableStateOf("")
+    var checkTitle: String by mutableStateOf("")
+    var checkExpected: String by mutableStateOf("")
+    var checkHeard: String by mutableStateOf("")
+    var checkHeardTone: Tone by mutableStateOf(Tone.Plain)
+    var checkSure: String by mutableStateOf("")
+    var checkVerdict: String by mutableStateOf("")
+    var checkVerdictTone: Tone by mutableStateOf(Tone.Plain)
+    var checkOffBy: Double by mutableStateOf(0.0)
+    var checkOffByShown: String by mutableStateOf("")
+    var octaveName: String by mutableStateOf("")
+    var octaveWidth: String by mutableStateOf("")
+    var octaveWidthTone: Tone by mutableStateOf(Tone.Plain)
+    var octaveWidthDetail: String by mutableStateOf("")
+    var octaveStage: String by mutableStateOf("")
+    var octaveStageTone: Tone by mutableStateOf(Tone.Plain)
+    var octaveVerdict: String by mutableStateOf("")
+    var octavePairs: List<Row> by mutableStateOf(emptyList<Row>())
+    var octaveHas: Boolean by mutableStateOf(false)
+    var octaveNone: Boolean by mutableStateOf(false)
+    var octaveLog: List<Row> by mutableStateOf(emptyList<Row>())
+    var octaveTestKey: String by mutableStateOf("")
+    var octaveTestWidth: Double by mutableStateOf(0.0)
+    var octaveTestWidthShown: String by mutableStateOf("")
+    var clientTitle: String by mutableStateOf("")
+    var clientSubtitle: String by mutableStateOf("")
+    var clientVisit: String by mutableStateOf("")
+    var clientVisits: List<Option> by mutableStateOf(emptyList<Option>())
+    var clientView: String by mutableStateOf("")
+    var clientPresenting: Boolean by mutableStateOf(false)
+    var clientWorking: Boolean by mutableStateOf(false)
+    var clientAverageTitle: String by mutableStateOf("")
+    var clientAverage: String by mutableStateOf("")
+    var clientAverageDetail: String by mutableStateOf("")
+    var clientWithin: String by mutableStateOf("")
+    var clientWithinDetail: String by mutableStateOf("")
+    var clientClean: String by mutableStateOf("")
+    var clientCleanDetail: String by mutableStateOf("")
+    var clientHas: Boolean by mutableStateOf(false)
+    var clientNone: Boolean by mutableStateOf(false)
+    var clientPlaying: String by mutableStateOf("")
+    var clientPlayTitle: String by mutableStateOf("")
+    var clientPlayIcon: IconName by mutableStateOf(IconName.Info)
+    var clientSelfTitle: String by mutableStateOf("")
+    var clientSelfProgress: String by mutableStateOf("")
+    var clientSelfKey: String by mutableStateOf("")
+    var clientSelfWhere: String by mutableStateOf("")
+    var clientSelfMessage: String by mutableStateOf("")
+    var clientSelfTone: Tone by mutableStateOf(Tone.Plain)
+    var clientSelfRunning: Boolean by mutableStateOf(false)
+    var clientSelfDone: Boolean by mutableStateOf(false)
+    var clientSelfResults: List<Row> by mutableStateOf(emptyList<Row>())
+    var methodsCurve: String by mutableStateOf("")
+    var methodsCurveOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var methodsCurveText: String by mutableStateOf("")
+    var methodsTemperament: String by mutableStateOf("")
+    var methodsTemperamentOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var methodsTemperamentText: String by mutableStateOf("")
+    var methodsRaise: String by mutableStateOf("")
+    var methodsRaiseOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var methodsRaiseText: String by mutableStateOf("")
+    var methodsRaiseOn: Boolean by mutableStateOf(false)
+    var methodsCap: String by mutableStateOf("")
+    var methodsKind: String by mutableStateOf("")
+    var methodsRaiseWarning: String by mutableStateOf("")
+    var methodsHasRaiseWarning: Boolean by mutableStateOf(false)
+    var methodsOrder: String by mutableStateOf("")
+    var methodsOrderOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var methodsOrderText: String by mutableStateOf("")
+    var methodsKeyboardFit: String by mutableStateOf("")
+    var methodsKeyboardFitOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var methodsKeyboardFitText: String by mutableStateOf("")
+    var methodsStringFit: String by mutableStateOf("")
+    var methodsStringFitOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var methodsStringFitText: String by mutableStateOf("")
+    var methodsSummary: String by mutableStateOf("")
+    var methodsChanged: Boolean by mutableStateOf(false)
+    var stepsTitle: String by mutableStateOf("")
+    var stepsList: List<Row> by mutableStateOf(emptyList<Row>())
+    var lastHeadline: String by mutableStateOf("")
+    var lastSummary: String by mutableStateOf("")
+    var lastHas: Boolean by mutableStateOf(false)
+    var lastNone: Boolean by mutableStateOf(false)
+    var lastMethods: List<Row> by mutableStateOf(emptyList<Row>())
+    var settingsA4: Double by mutableStateOf(0.0)
+    var settingsTargets: String by mutableStateOf("")
+    var settingsTargetOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var settingsTheme: String by mutableStateOf("")
+    var settingsNewDetector: Boolean by mutableStateOf(false)
+    var settingsStorage: String by mutableStateOf("")
+    var settingsCurve: String by mutableStateOf("")
+    var settingsVersion: String by mutableStateOf("")
+    var settingsScreens: String by mutableStateOf("")
+    var settingsAccountTitle: String by mutableStateOf("")
+    var settingsAccountText: String by mutableStateOf("")
+    var settingsSignedIn: Boolean by mutableStateOf(false)
+    var settingsSignedOut: Boolean by mutableStateOf(false)
+    var settingsCanSync: Boolean by mutableStateOf(false)
+    var testKey: String by mutableStateOf("")
+    var testKeyOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var testStrings: String by mutableStateOf("")
+    var testOff: Double by mutableStateOf(0.0)
+    var testOffShown: String by mutableStateOf("")
+    var testSpread: Double by mutableStateOf(0.0)
+    var testSpreadShown: String by mutableStateOf("")
+    var recordingSession: String by mutableStateOf("")
+    var recordingCondition: String by mutableStateOf("")
+    var recordingParts: List<Row> by mutableStateOf(emptyList<Row>())
+    var recordingTotal: String by mutableStateOf("")
+    var recordingRunning: Boolean by mutableStateOf(false)
+    var recordingIdle: Boolean by mutableStateOf(false)
+    var recordingBig: String by mutableStateOf("")
+    var recordingHow: String by mutableStateOf("")
+    var recordingProgress: String by mutableStateOf("")
+    var recordingMessage: String by mutableStateOf("")
+    var recordingMessageTone: Tone by mutableStateOf(Tone.Plain)
+    var recordingNeedsReady: Boolean by mutableStateOf(false)
+    var recordingNeedsDone: Boolean by mutableStateOf(false)
+    var newsList: List<Row> by mutableStateOf(emptyList<Row>())
+
+    /** Takes the core's changes: a JSON object holding only the values that differ. */
+    fun apply(json: String) {
+        for ((k, v) in Json.parseToJsonElement(json).jsonObject) set(k, v)
+    }
+    private fun set(key: String, v: JsonElement) {
+        when (key) {
+            "app.micOn" -> appMicOn = v.bool()
+            "app.micTitle" -> appMicTitle = v.text()
+            "app.micIcon" -> appMicIcon = v.word(IconName.entries)
+            "app.notice" -> appNotice = v.text()
+            "app.hasNotice" -> appHasNotice = v.bool()
+            "app.testPiano" -> appTestPiano = v.bool()
+            "piano.name" -> pianoName = v.text()
+            "piano.visit" -> pianoVisit = v.text()
+            "piano.list" -> pianoList = v.jsonArray.map { it.row() }
+            "piano.newName" -> pianoNewName = v.text()
+            "piano.canAdd" -> pianoCanAdd = v.bool()
+            "piano.rename" -> pianoRename = v.text()
+            "piano.plainLow" -> pianoPlainLow = v.text()
+            "piano.plainLowOptions" -> pianoPlainLowOptions = v.jsonArray.map { it.option() }
+            "piano.visitInfo" -> pianoVisitInfo = v.text()
+            "piano.askNewVisit" -> pianoAskNewVisit = v.bool()
+            "piano.wrongPiano" -> pianoWrongPiano = v.text()
+            "piano.hasWrongPiano" -> pianoHasWrongPiano = v.bool()
+            "piano.moveIntro" -> pianoMoveIntro = v.text()
+            "piano.moveGroups" -> pianoMoveGroups = v.jsonArray.map { it.row() }
+            "piano.moveTo" -> pianoMoveTo = v.text()
+            "piano.moveToOptions" -> pianoMoveToOptions = v.jsonArray.map { it.option() }
+            "piano.canMove" -> pianoCanMove = v.bool()
+            "tune.word" -> tuneWord = v.text()
+            "tune.why" -> tuneWhy = v.text()
+            "tune.tone" -> tuneTone = v.word(Tone.entries)
+            "tune.strong" -> tuneStrong = v.bool()
+            "tune.progress" -> tuneProgress = v.number()
+            "tune.letter" -> tuneLetter = v.text()
+            "tune.accidental" -> tuneAccidental = v.text()
+            "tune.octave" -> tuneOctave = v.text()
+            "tune.noteTone" -> tuneNoteTone = v.word(Tone.entries)
+            "tune.cents" -> tuneCents = v.text()
+            "tune.centsTone" -> tuneCentsTone = v.word(Tone.entries)
+            "tune.centsDetail" -> tuneCentsDetail = v.text()
+            "tune.following" -> tuneFollowing = v.bool()
+            "tune.followTitle" -> tuneFollowTitle = v.text()
+            "tune.unison" -> tuneUnison = v.text()
+            "tune.unisonTone" -> tuneUnisonTone = v.word(Tone.entries)
+            "tune.sure" -> tuneSure = v.text()
+            "tune.partial" -> tunePartial = v.text()
+            "tune.target" -> tuneTarget = v.text()
+            "tune.ring" -> tuneRing = v.text()
+            "tune.wave" -> tuneWave = v.text()
+            "tune.waveTitle" -> tuneWaveTitle = v.text()
+            "tune.waveDetail" -> tuneWaveDetail = v.text()
+            "tune.isTrace" -> tuneIsTrace = v.bool()
+            "tune.isBeats" -> tuneIsBeats = v.bool()
+            "tune.locked" -> tuneLocked = v.bool()
+            "tune.lockTitle" -> tuneLockTitle = v.text()
+            "tune.lockIcon" -> tuneLockIcon = v.word(IconName.entries)
+            "tune.keysSummary" -> tuneKeysSummary = v.text()
+            "tune.panel" -> tunePanel = v.text()
+            "tune.panelDetail" -> tunePanelDetail = v.text()
+            "tune.showCurve" -> tuneShowCurve = v.bool()
+            "tune.showKey" -> tuneShowKey = v.bool()
+            "tune.showTime" -> tuneShowTime = v.bool()
+            "tune.history" -> tuneHistory = v.jsonArray.map { it.row() }
+            "tune.banner" -> tuneBanner = v.text()
+            "tune.bannerButton" -> tuneBannerButton = v.text()
+            "tune.bannerTone" -> tuneBannerTone = v.word(Tone.entries)
+            "tune.hasBanner" -> tuneHasBanner = v.bool()
+            "tune.step" -> tuneStep = v.text()
+            "tune.hasStep" -> tuneHasStep = v.bool()
+            "tune.graphs" -> tuneGraphs = v.bool()
+            "tune.graphsOff" -> tuneGraphsOff = v.bool()
+            "tune.sampleRate" -> tuneSampleRate = v.text()
+            "tune.decisions" -> tuneDecisions = v.jsonArray.map { it.row() }
+            "sweep.pass" -> sweepPass = v.text()
+            "sweep.count" -> sweepCount = v.text()
+            "sweep.time" -> sweepTime = v.text()
+            "sweep.perKey" -> sweepPerKey = v.text()
+            "sweep.key" -> sweepKey = v.text()
+            "sweep.keyState" -> sweepKeyState = v.text()
+            "sweep.keyTone" -> sweepKeyTone = v.word(Tone.entries)
+            "sweep.partials" -> sweepPartials = v.text()
+            "sweep.stiffness" -> sweepStiffness = v.text()
+            "sweep.fit" -> sweepFit = v.text()
+            "sweep.tries" -> sweepTries = v.text()
+            "sweep.message" -> sweepMessage = v.text()
+            "sweep.messageTone" -> sweepMessageTone = v.word(Tone.entries)
+            "sweep.stiffnessTitle" -> sweepStiffnessTitle = v.text()
+            "sweep.curveTitle" -> sweepCurveTitle = v.text()
+            "sweep.curveState" -> sweepCurveState = v.text()
+            "sweep.curveTone" -> sweepCurveTone = v.word(Tone.entries)
+            "sweep.locked" -> sweepLocked = v.bool()
+            "sweep.unlocked" -> sweepUnlocked = v.bool()
+            "sweep.canLock" -> sweepCanLock = v.bool()
+            "sweep.hasWeak" -> sweepHasWeak = v.bool()
+            "check.key" -> checkKey = v.text()
+            "check.keyDetail" -> checkKeyDetail = v.text()
+            "check.intervals" -> checkIntervals = v.jsonArray.map { it.option() }
+            "check.interval" -> checkInterval = v.text()
+            "check.title" -> checkTitle = v.text()
+            "check.expected" -> checkExpected = v.text()
+            "check.heard" -> checkHeard = v.text()
+            "check.heardTone" -> checkHeardTone = v.word(Tone.entries)
+            "check.sure" -> checkSure = v.text()
+            "check.verdict" -> checkVerdict = v.text()
+            "check.verdictTone" -> checkVerdictTone = v.word(Tone.entries)
+            "check.offBy" -> checkOffBy = v.number()
+            "check.offByShown" -> checkOffByShown = v.text()
+            "octave.name" -> octaveName = v.text()
+            "octave.width" -> octaveWidth = v.text()
+            "octave.widthTone" -> octaveWidthTone = v.word(Tone.entries)
+            "octave.widthDetail" -> octaveWidthDetail = v.text()
+            "octave.stage" -> octaveStage = v.text()
+            "octave.stageTone" -> octaveStageTone = v.word(Tone.entries)
+            "octave.verdict" -> octaveVerdict = v.text()
+            "octave.pairs" -> octavePairs = v.jsonArray.map { it.row() }
+            "octave.has" -> octaveHas = v.bool()
+            "octave.none" -> octaveNone = v.bool()
+            "octave.log" -> octaveLog = v.jsonArray.map { it.row() }
+            "octave.testKey" -> octaveTestKey = v.text()
+            "octave.testWidth" -> octaveTestWidth = v.number()
+            "octave.testWidthShown" -> octaveTestWidthShown = v.text()
+            "client.title" -> clientTitle = v.text()
+            "client.subtitle" -> clientSubtitle = v.text()
+            "client.visit" -> clientVisit = v.text()
+            "client.visits" -> clientVisits = v.jsonArray.map { it.option() }
+            "client.view" -> clientView = v.text()
+            "client.presenting" -> clientPresenting = v.bool()
+            "client.working" -> clientWorking = v.bool()
+            "client.averageTitle" -> clientAverageTitle = v.text()
+            "client.average" -> clientAverage = v.text()
+            "client.averageDetail" -> clientAverageDetail = v.text()
+            "client.within" -> clientWithin = v.text()
+            "client.withinDetail" -> clientWithinDetail = v.text()
+            "client.clean" -> clientClean = v.text()
+            "client.cleanDetail" -> clientCleanDetail = v.text()
+            "client.has" -> clientHas = v.bool()
+            "client.none" -> clientNone = v.bool()
+            "client.playing" -> clientPlaying = v.text()
+            "client.playTitle" -> clientPlayTitle = v.text()
+            "client.playIcon" -> clientPlayIcon = v.word(IconName.entries)
+            "client.selfTitle" -> clientSelfTitle = v.text()
+            "client.selfProgress" -> clientSelfProgress = v.text()
+            "client.selfKey" -> clientSelfKey = v.text()
+            "client.selfWhere" -> clientSelfWhere = v.text()
+            "client.selfMessage" -> clientSelfMessage = v.text()
+            "client.selfTone" -> clientSelfTone = v.word(Tone.entries)
+            "client.selfRunning" -> clientSelfRunning = v.bool()
+            "client.selfDone" -> clientSelfDone = v.bool()
+            "client.selfResults" -> clientSelfResults = v.jsonArray.map { it.row() }
+            "methods.curve" -> methodsCurve = v.text()
+            "methods.curveOptions" -> methodsCurveOptions = v.jsonArray.map { it.option() }
+            "methods.curveText" -> methodsCurveText = v.text()
+            "methods.temperament" -> methodsTemperament = v.text()
+            "methods.temperamentOptions" -> methodsTemperamentOptions = v.jsonArray.map { it.option() }
+            "methods.temperamentText" -> methodsTemperamentText = v.text()
+            "methods.raise" -> methodsRaise = v.text()
+            "methods.raiseOptions" -> methodsRaiseOptions = v.jsonArray.map { it.option() }
+            "methods.raiseText" -> methodsRaiseText = v.text()
+            "methods.raiseOn" -> methodsRaiseOn = v.bool()
+            "methods.cap" -> methodsCap = v.text()
+            "methods.kind" -> methodsKind = v.text()
+            "methods.raiseWarning" -> methodsRaiseWarning = v.text()
+            "methods.hasRaiseWarning" -> methodsHasRaiseWarning = v.bool()
+            "methods.order" -> methodsOrder = v.text()
+            "methods.orderOptions" -> methodsOrderOptions = v.jsonArray.map { it.option() }
+            "methods.orderText" -> methodsOrderText = v.text()
+            "methods.keyboardFit" -> methodsKeyboardFit = v.text()
+            "methods.keyboardFitOptions" -> methodsKeyboardFitOptions = v.jsonArray.map { it.option() }
+            "methods.keyboardFitText" -> methodsKeyboardFitText = v.text()
+            "methods.stringFit" -> methodsStringFit = v.text()
+            "methods.stringFitOptions" -> methodsStringFitOptions = v.jsonArray.map { it.option() }
+            "methods.stringFitText" -> methodsStringFitText = v.text()
+            "methods.summary" -> methodsSummary = v.text()
+            "methods.changed" -> methodsChanged = v.bool()
+            "steps.title" -> stepsTitle = v.text()
+            "steps.list" -> stepsList = v.jsonArray.map { it.row() }
+            "last.headline" -> lastHeadline = v.text()
+            "last.summary" -> lastSummary = v.text()
+            "last.has" -> lastHas = v.bool()
+            "last.none" -> lastNone = v.bool()
+            "last.methods" -> lastMethods = v.jsonArray.map { it.row() }
+            "settings.a4" -> settingsA4 = v.number()
+            "settings.targets" -> settingsTargets = v.text()
+            "settings.targetOptions" -> settingsTargetOptions = v.jsonArray.map { it.option() }
+            "settings.theme" -> settingsTheme = v.text()
+            "settings.newDetector" -> settingsNewDetector = v.bool()
+            "settings.storage" -> settingsStorage = v.text()
+            "settings.curve" -> settingsCurve = v.text()
+            "settings.version" -> settingsVersion = v.text()
+            "settings.screens" -> settingsScreens = v.text()
+            "settings.accountTitle" -> settingsAccountTitle = v.text()
+            "settings.accountText" -> settingsAccountText = v.text()
+            "settings.signedIn" -> settingsSignedIn = v.bool()
+            "settings.signedOut" -> settingsSignedOut = v.bool()
+            "settings.canSync" -> settingsCanSync = v.bool()
+            "test.key" -> testKey = v.text()
+            "test.keyOptions" -> testKeyOptions = v.jsonArray.map { it.option() }
+            "test.strings" -> testStrings = v.text()
+            "test.off" -> testOff = v.number()
+            "test.offShown" -> testOffShown = v.text()
+            "test.spread" -> testSpread = v.number()
+            "test.spreadShown" -> testSpreadShown = v.text()
+            "recording.session" -> recordingSession = v.text()
+            "recording.condition" -> recordingCondition = v.text()
+            "recording.parts" -> recordingParts = v.jsonArray.map { it.row() }
+            "recording.total" -> recordingTotal = v.text()
+            "recording.running" -> recordingRunning = v.bool()
+            "recording.idle" -> recordingIdle = v.bool()
+            "recording.big" -> recordingBig = v.text()
+            "recording.how" -> recordingHow = v.text()
+            "recording.progress" -> recordingProgress = v.text()
+            "recording.message" -> recordingMessage = v.text()
+            "recording.messageTone" -> recordingMessageTone = v.word(Tone.entries)
+            "recording.needsReady" -> recordingNeedsReady = v.bool()
+            "recording.needsDone" -> recordingNeedsDone = v.bool()
+            "news.list" -> newsList = v.jsonArray.map { it.row() }
+            else -> error("no live state called $key")
+        }
+    }
+    fun text(key: StateKey): String = when (key) {
+        StateKey.AppMicTitle -> appMicTitle
+        StateKey.AppNotice -> appNotice
+        StateKey.PianoName -> pianoName
+        StateKey.PianoVisit -> pianoVisit
+        StateKey.PianoNewName -> pianoNewName
+        StateKey.PianoRename -> pianoRename
+        StateKey.PianoPlainLow -> pianoPlainLow
+        StateKey.PianoVisitInfo -> pianoVisitInfo
+        StateKey.PianoWrongPiano -> pianoWrongPiano
+        StateKey.PianoMoveIntro -> pianoMoveIntro
+        StateKey.PianoMoveTo -> pianoMoveTo
+        StateKey.TuneWord -> tuneWord
+        StateKey.TuneWhy -> tuneWhy
+        StateKey.TuneLetter -> tuneLetter
+        StateKey.TuneAccidental -> tuneAccidental
+        StateKey.TuneOctave -> tuneOctave
+        StateKey.TuneCents -> tuneCents
+        StateKey.TuneCentsDetail -> tuneCentsDetail
+        StateKey.TuneFollowTitle -> tuneFollowTitle
+        StateKey.TuneUnison -> tuneUnison
+        StateKey.TuneSure -> tuneSure
+        StateKey.TunePartial -> tunePartial
+        StateKey.TuneTarget -> tuneTarget
+        StateKey.TuneRing -> tuneRing
+        StateKey.TuneWave -> tuneWave
+        StateKey.TuneWaveTitle -> tuneWaveTitle
+        StateKey.TuneWaveDetail -> tuneWaveDetail
+        StateKey.TuneLockTitle -> tuneLockTitle
+        StateKey.TuneKeysSummary -> tuneKeysSummary
+        StateKey.TunePanel -> tunePanel
+        StateKey.TunePanelDetail -> tunePanelDetail
+        StateKey.TuneBanner -> tuneBanner
+        StateKey.TuneBannerButton -> tuneBannerButton
+        StateKey.TuneStep -> tuneStep
+        StateKey.TuneSampleRate -> tuneSampleRate
+        StateKey.SweepPass -> sweepPass
+        StateKey.SweepCount -> sweepCount
+        StateKey.SweepTime -> sweepTime
+        StateKey.SweepPerKey -> sweepPerKey
+        StateKey.SweepKey -> sweepKey
+        StateKey.SweepKeyState -> sweepKeyState
+        StateKey.SweepPartials -> sweepPartials
+        StateKey.SweepStiffness -> sweepStiffness
+        StateKey.SweepFit -> sweepFit
+        StateKey.SweepTries -> sweepTries
+        StateKey.SweepMessage -> sweepMessage
+        StateKey.SweepStiffnessTitle -> sweepStiffnessTitle
+        StateKey.SweepCurveTitle -> sweepCurveTitle
+        StateKey.SweepCurveState -> sweepCurveState
+        StateKey.CheckKey -> checkKey
+        StateKey.CheckKeyDetail -> checkKeyDetail
+        StateKey.CheckInterval -> checkInterval
+        StateKey.CheckTitle -> checkTitle
+        StateKey.CheckExpected -> checkExpected
+        StateKey.CheckHeard -> checkHeard
+        StateKey.CheckSure -> checkSure
+        StateKey.CheckVerdict -> checkVerdict
+        StateKey.CheckOffByShown -> checkOffByShown
+        StateKey.OctaveName -> octaveName
+        StateKey.OctaveWidth -> octaveWidth
+        StateKey.OctaveWidthDetail -> octaveWidthDetail
+        StateKey.OctaveStage -> octaveStage
+        StateKey.OctaveVerdict -> octaveVerdict
+        StateKey.OctaveTestKey -> octaveTestKey
+        StateKey.OctaveTestWidthShown -> octaveTestWidthShown
+        StateKey.ClientTitle -> clientTitle
+        StateKey.ClientSubtitle -> clientSubtitle
+        StateKey.ClientVisit -> clientVisit
+        StateKey.ClientView -> clientView
+        StateKey.ClientAverageTitle -> clientAverageTitle
+        StateKey.ClientAverage -> clientAverage
+        StateKey.ClientAverageDetail -> clientAverageDetail
+        StateKey.ClientWithin -> clientWithin
+        StateKey.ClientWithinDetail -> clientWithinDetail
+        StateKey.ClientClean -> clientClean
+        StateKey.ClientCleanDetail -> clientCleanDetail
+        StateKey.ClientPlaying -> clientPlaying
+        StateKey.ClientPlayTitle -> clientPlayTitle
+        StateKey.ClientSelfTitle -> clientSelfTitle
+        StateKey.ClientSelfProgress -> clientSelfProgress
+        StateKey.ClientSelfKey -> clientSelfKey
+        StateKey.ClientSelfWhere -> clientSelfWhere
+        StateKey.ClientSelfMessage -> clientSelfMessage
+        StateKey.MethodsCurve -> methodsCurve
+        StateKey.MethodsCurveText -> methodsCurveText
+        StateKey.MethodsTemperament -> methodsTemperament
+        StateKey.MethodsTemperamentText -> methodsTemperamentText
+        StateKey.MethodsRaise -> methodsRaise
+        StateKey.MethodsRaiseText -> methodsRaiseText
+        StateKey.MethodsCap -> methodsCap
+        StateKey.MethodsKind -> methodsKind
+        StateKey.MethodsRaiseWarning -> methodsRaiseWarning
+        StateKey.MethodsOrder -> methodsOrder
+        StateKey.MethodsOrderText -> methodsOrderText
+        StateKey.MethodsKeyboardFit -> methodsKeyboardFit
+        StateKey.MethodsKeyboardFitText -> methodsKeyboardFitText
+        StateKey.MethodsStringFit -> methodsStringFit
+        StateKey.MethodsStringFitText -> methodsStringFitText
+        StateKey.MethodsSummary -> methodsSummary
+        StateKey.StepsTitle -> stepsTitle
+        StateKey.LastHeadline -> lastHeadline
+        StateKey.LastSummary -> lastSummary
+        StateKey.SettingsTargets -> settingsTargets
+        StateKey.SettingsTheme -> settingsTheme
+        StateKey.SettingsStorage -> settingsStorage
+        StateKey.SettingsCurve -> settingsCurve
+        StateKey.SettingsVersion -> settingsVersion
+        StateKey.SettingsScreens -> settingsScreens
+        StateKey.SettingsAccountTitle -> settingsAccountTitle
+        StateKey.SettingsAccountText -> settingsAccountText
+        StateKey.TestKey -> testKey
+        StateKey.TestStrings -> testStrings
+        StateKey.TestOffShown -> testOffShown
+        StateKey.TestSpreadShown -> testSpreadShown
+        StateKey.RecordingSession -> recordingSession
+        StateKey.RecordingCondition -> recordingCondition
+        StateKey.RecordingTotal -> recordingTotal
+        StateKey.RecordingBig -> recordingBig
+        StateKey.RecordingHow -> recordingHow
+        StateKey.RecordingProgress -> recordingProgress
+        StateKey.RecordingMessage -> recordingMessage
+        else -> error("${key.word} isn't text")
+    }
+    fun bool(key: StateKey): Boolean = when (key) {
+        StateKey.AppMicOn -> appMicOn
+        StateKey.AppHasNotice -> appHasNotice
+        StateKey.AppTestPiano -> appTestPiano
+        StateKey.PianoCanAdd -> pianoCanAdd
+        StateKey.PianoAskNewVisit -> pianoAskNewVisit
+        StateKey.PianoHasWrongPiano -> pianoHasWrongPiano
+        StateKey.PianoCanMove -> pianoCanMove
+        StateKey.TuneStrong -> tuneStrong
+        StateKey.TuneFollowing -> tuneFollowing
+        StateKey.TuneIsTrace -> tuneIsTrace
+        StateKey.TuneIsBeats -> tuneIsBeats
+        StateKey.TuneLocked -> tuneLocked
+        StateKey.TuneShowCurve -> tuneShowCurve
+        StateKey.TuneShowKey -> tuneShowKey
+        StateKey.TuneShowTime -> tuneShowTime
+        StateKey.TuneHasBanner -> tuneHasBanner
+        StateKey.TuneHasStep -> tuneHasStep
+        StateKey.TuneGraphs -> tuneGraphs
+        StateKey.TuneGraphsOff -> tuneGraphsOff
+        StateKey.SweepLocked -> sweepLocked
+        StateKey.SweepUnlocked -> sweepUnlocked
+        StateKey.SweepCanLock -> sweepCanLock
+        StateKey.SweepHasWeak -> sweepHasWeak
+        StateKey.OctaveHas -> octaveHas
+        StateKey.OctaveNone -> octaveNone
+        StateKey.ClientPresenting -> clientPresenting
+        StateKey.ClientWorking -> clientWorking
+        StateKey.ClientHas -> clientHas
+        StateKey.ClientNone -> clientNone
+        StateKey.ClientSelfRunning -> clientSelfRunning
+        StateKey.ClientSelfDone -> clientSelfDone
+        StateKey.MethodsRaiseOn -> methodsRaiseOn
+        StateKey.MethodsHasRaiseWarning -> methodsHasRaiseWarning
+        StateKey.MethodsChanged -> methodsChanged
+        StateKey.LastHas -> lastHas
+        StateKey.LastNone -> lastNone
+        StateKey.SettingsNewDetector -> settingsNewDetector
+        StateKey.SettingsSignedIn -> settingsSignedIn
+        StateKey.SettingsSignedOut -> settingsSignedOut
+        StateKey.SettingsCanSync -> settingsCanSync
+        StateKey.RecordingRunning -> recordingRunning
+        StateKey.RecordingIdle -> recordingIdle
+        StateKey.RecordingNeedsReady -> recordingNeedsReady
+        StateKey.RecordingNeedsDone -> recordingNeedsDone
+        else -> error("${key.word} isn't bool")
+    }
+    fun number(key: StateKey): Double = when (key) {
+        StateKey.TuneProgress -> tuneProgress
+        StateKey.CheckOffBy -> checkOffBy
+        StateKey.OctaveTestWidth -> octaveTestWidth
+        StateKey.SettingsA4 -> settingsA4
+        StateKey.TestOff -> testOff
+        StateKey.TestSpread -> testSpread
+        else -> error("${key.word} isn't number")
+    }
+    fun tone(key: StateKey): Tone = when (key) {
+        StateKey.TuneTone -> tuneTone
+        StateKey.TuneNoteTone -> tuneNoteTone
+        StateKey.TuneCentsTone -> tuneCentsTone
+        StateKey.TuneUnisonTone -> tuneUnisonTone
+        StateKey.TuneBannerTone -> tuneBannerTone
+        StateKey.SweepKeyTone -> sweepKeyTone
+        StateKey.SweepMessageTone -> sweepMessageTone
+        StateKey.SweepCurveTone -> sweepCurveTone
+        StateKey.CheckHeardTone -> checkHeardTone
+        StateKey.CheckVerdictTone -> checkVerdictTone
+        StateKey.OctaveWidthTone -> octaveWidthTone
+        StateKey.OctaveStageTone -> octaveStageTone
+        StateKey.ClientSelfTone -> clientSelfTone
+        StateKey.RecordingMessageTone -> recordingMessageTone
+        else -> error("${key.word} isn't tone")
+    }
+    fun icon(key: StateKey): IconName = when (key) {
+        StateKey.AppMicIcon -> appMicIcon
+        StateKey.TuneLockIcon -> tuneLockIcon
+        StateKey.ClientPlayIcon -> clientPlayIcon
+        else -> error("${key.word} isn't icon")
+    }
+    fun rows(key: StateKey): List<Row> = when (key) {
+        StateKey.PianoList -> pianoList
+        StateKey.PianoMoveGroups -> pianoMoveGroups
+        StateKey.TuneHistory -> tuneHistory
+        StateKey.TuneDecisions -> tuneDecisions
+        StateKey.OctavePairs -> octavePairs
+        StateKey.OctaveLog -> octaveLog
+        StateKey.ClientSelfResults -> clientSelfResults
+        StateKey.StepsList -> stepsList
+        StateKey.LastMethods -> lastMethods
+        StateKey.RecordingParts -> recordingParts
+        StateKey.NewsList -> newsList
+        else -> error("${key.word} isn't rows")
+    }
+    fun options(key: StateKey): List<Option> = when (key) {
+        StateKey.PianoPlainLowOptions -> pianoPlainLowOptions
+        StateKey.PianoMoveToOptions -> pianoMoveToOptions
+        StateKey.CheckIntervals -> checkIntervals
+        StateKey.ClientVisits -> clientVisits
+        StateKey.MethodsCurveOptions -> methodsCurveOptions
+        StateKey.MethodsTemperamentOptions -> methodsTemperamentOptions
+        StateKey.MethodsRaiseOptions -> methodsRaiseOptions
+        StateKey.MethodsOrderOptions -> methodsOrderOptions
+        StateKey.MethodsKeyboardFitOptions -> methodsKeyboardFitOptions
+        StateKey.MethodsStringFitOptions -> methodsStringFitOptions
+        StateKey.SettingsTargetOptions -> settingsTargetOptions
+        StateKey.TestKeyOptions -> testKeyOptions
+        else -> error("${key.word} isn't options")
+    }
+}
+
+enum class ActionName(override val word: String) : Word {
+    AppOpen("app.open"),
+    AppClose("app.close"),
+    AppTab("app.tab"),
+    AppToggleMic("app.toggleMic"),
+    AppShowWrongPiano("app.showWrongPiano"),
+    AppClearNotice("app.clearNotice"),
+    PianoOpen("piano.open"),
+    PianoSetNewName("piano.setNewName"),
+    PianoAdd("piano.add"),
+    PianoSetName("piano.setName"),
+    PianoSetPlainLow("piano.setPlainLow"),
+    PianoAskNewVisit("piano.askNewVisit"),
+    PianoCancelNewVisit("piano.cancelNewVisit"),
+    PianoStartVisit("piano.startVisit"),
+    PianoToggleMoveGroup("piano.toggleMoveGroup"),
+    PianoSetMoveTo("piano.setMoveTo"),
+    PianoMove("piano.move"),
+    TuneStep("tune.step"),
+    TuneToggleLock("tune.toggleLock"),
+    TuneStopFollowing("tune.stopFollowing"),
+    TuneSetWave("tune.setWave"),
+    TuneSetPanel("tune.setPanel"),
+    TunePickKey("tune.pickKey"),
+    TunePickCurve("tune.pickCurve"),
+    TunePlayStrike("tune.playStrike"),
+    TuneBanner("tune.banner"),
+    TuneNextStep("tune.nextStep"),
+    TunePreviousStep("tune.previousStep"),
+    TuneToggleGraphs("tune.toggleGraphs"),
+    SweepSetPass("sweep.setPass"),
+    SweepPickKey("sweep.pickKey"),
+    SweepRestart("sweep.restart"),
+    SweepRedoWeak("sweep.redoWeak"),
+    SweepSkip("sweep.skip"),
+    SweepLockCurve("sweep.lockCurve"),
+    SweepUnlockCurve("sweep.unlockCurve"),
+    CheckStep("check.step"),
+    CheckPickKey("check.pickKey"),
+    CheckSetInterval("check.setInterval"),
+    CheckSetOffBy("check.setOffBy"),
+    CheckStrike("check.strike"),
+    OctaveSetTestKey("octave.setTestKey"),
+    OctaveSetTestWidth("octave.setTestWidth"),
+    OctaveStrike("octave.strike"),
+    ClientSetVisit("client.setVisit"),
+    ClientSetView("client.setView"),
+    ClientPresent("client.present"),
+    ClientStopPresenting("client.stopPresenting"),
+    ClientPickKey("client.pickKey"),
+    ClientPickPlot("client.pickPlot"),
+    ClientPlayAll("client.playAll"),
+    ClientStartSelfCheck("client.startSelfCheck"),
+    ClientStopSelfCheck("client.stopSelfCheck"),
+    ClientSkipKey("client.skipKey"),
+    MethodsSetCurve("methods.setCurve"),
+    MethodsSetTemperament("methods.setTemperament"),
+    MethodsSetRaise("methods.setRaise"),
+    MethodsSetCap("methods.setCap"),
+    MethodsSetKind("methods.setKind"),
+    MethodsSetOrder("methods.setOrder"),
+    MethodsSetKeyboardFit("methods.setKeyboardFit"),
+    MethodsSetStringFit("methods.setStringFit"),
+    MethodsReset("methods.reset"),
+    StepsGo("steps.go"),
+    SettingsSetA4("settings.setA4"),
+    SettingsSetTargets("settings.setTargets"),
+    SettingsSetTheme("settings.setTheme"),
+    SettingsSetTestPiano("settings.setTestPiano"),
+    SettingsSetNewDetector("settings.setNewDetector"),
+    SettingsExport("settings.export"),
+    SettingsSignIn("settings.signIn"),
+    SettingsSignOut("settings.signOut"),
+    SettingsSync("settings.sync"),
+    TestSetKey("test.setKey"),
+    TestSetStrings("test.setStrings"),
+    TestSetOff("test.setOff"),
+    TestSetSpread("test.setSpread"),
+    TestStrike("test.strike"),
+    TestCloser("test.closer"),
+    TestNext("test.next"),
+    TestNoise("test.noise"),
+    TestStop("test.stop"),
+    RecordingSetCondition("recording.setCondition"),
+    RecordingNewSession("recording.newSession"),
+    RecordingStart("recording.start"),
+    RecordingPause("recording.pause"),
+    RecordingReady("recording.ready"),
+    RecordingDone("recording.done"),
+    RecordingSkip("recording.skip"),
+    RecordingExport("recording.export"),
+}
+/** What a control asks for, with the values the screen wrote down for it. */
+data class ActionCall(val name: ActionName, val arguments: Map<String, JsonPrimitive> = emptyMap()) {
+    fun with(name: String, value: String) = add(name, JsonPrimitive(value))
+    fun with(name: String, value: Double) = add(name, JsonPrimitive(value))
+    fun with(name: String, value: Boolean) = add(name, JsonPrimitive(value))
+    private fun add(name: String, value: JsonPrimitive) = if (name in arguments) this else copy(arguments = arguments + (name to value))
+    /** How the core takes it. */
+    val json: String get() = JsonObject(arguments + ("do" to JsonPrimitive(name.word))).toString()
+    companion object {
+        fun from(e: JsonElement) = ActionCall(e.jsonObject.need("do").word(ActionName.entries), e.jsonObject.filterKeys { it != "do" }.mapValues { it.value.jsonPrimitive })
+    }
+}
+
+/** A value written in the screen, or one read from live state. */
+sealed interface Bind<out T> {
+    data class Value<T>(val value: T) : Bind<T>
+    data class State(val key: StateKey) : Bind<Nothing>
+}
+data class Condition(val key: StateKey, val not: Boolean) { fun holds(live: LiveState) = live.bool(key) != not }
+sealed interface Options {
+    data class Fixed(val list: List<Option>) : Options
+    data class State(val key: StateKey) : Options
+    companion object { fun from(e: JsonElement): Options = if (e is JsonArray) Fixed(e.map { it.option() }) else State(e.key()) }
+}
+
+/** Anything a screen can hold. Draw it with a `when` that has no `else`, so a new component stops the build until it is drawn. */
+sealed interface ScreenNode {
+    val id: String
+    val visible: Condition?
+    val grow: Double?
+
+    /** Children side by side. */
+    data class Row(
+        override val id: String, override val visible: Condition?, override val grow: Double?,
+        val gap: Space,
+        val align: RowAlign,
+        val wrap: Bind<Boolean>,
+        val children: List<ScreenNode>,
+    ) : ScreenNode
+
+    /** Two parts: side by side where the window is wide or short, one above the other where it is narrow. */
+    data class Split(
+        override val id: String, override val visible: Condition?, override val grow: Double?,
+        val share: Bind<Double>,
+        val first: List<ScreenNode>,
+        val second: List<ScreenNode>,
+    ) : ScreenNode
+
+    /** A surface with an optional heading. */
+    data class Panel(
+        override val id: String, override val visible: Condition?, override val grow: Double?,
+        val title: Bind<String>?,
+        val detail: Bind<String>?,
+        val padded: Bind<Boolean>,
+        val children: List<ScreenNode>,
+    ) : ScreenNode
+
+    /** A group in a form or settings page, drawn as the platform's own grouped list. */
+    data class Section(
+        override val id: String, override val visible: Condition?, override val grow: Double?,
+        val title: Bind<String>?,
+        val footer: Bind<String>?,
+        val children: List<ScreenNode>,
+    ) : ScreenNode
+
+    /** Words. */
+    data class Text(
+        override val id: String, override val visible: Condition?, override val grow: Double?,
+        val text: Bind<String>,
+        val style: TextStyle,
+        val tone: Bind<Tone>,
+        val align: TextAlign,
+    ) : ScreenNode
+
+    /** A small label over a value. */
+    data class Stat(
+        override val id: String, override val visible: Condition?, override val grow: Double?,
+        val label: Bind<String>,
+        val value: Bind<String>,
+        val detail: Bind<String>?,
+        val tone: Bind<Tone>,
+    ) : ScreenNode
+
+    /** A short word that marks a state. */
+    data class Badge(
+        override val id: String, override val visible: Condition?, override val grow: Double?,
+        val text: Bind<String>,
+        val tone: Bind<Tone>,
+    ) : ScreenNode
+
+    /** Something to know now, with at most one thing to do about it. */
+    data class Banner(
+        override val id: String, override val visible: Condition?, override val grow: Double?,
+        val text: Bind<String>,
+        val tone: Bind<Tone>,
+        val button: Bind<String>?,
+        val action: ActionCall?,
+    ) : ScreenNode
+
+    /** What a place says when there is nothing in it yet. */
+    data class Empty(
+        override val id: String, override val visible: Condition?, override val grow: Double?,
+        val icon: Bind<IconName>,
+        val title: Bind<String>,
+        val text: Bind<String>?,
+    ) : ScreenNode
+
+    /** Does one thing. */
+    data class Button(
+        override val id: String, override val visible: Condition?, override val grow: Double?,
+        val title: Bind<String>,
+        val icon: Bind<IconName>?,
+        val role: ButtonRole,
+        val action: ActionCall,
+        val enabled: Bind<Boolean>,
+        val active: Bind<Boolean>,
+        val fill: Bind<Boolean>,
+    ) : ScreenNode
+
+    /** Pick one. `segmented` for two to five short words, `menu` for more, `list` where each option needs explaining. */
+    data class Choice(
+        override val id: String, override val visible: Condition?, override val grow: Double?,
+        val title: Bind<String>?,
+        val value: StateKey,
+        val options: Options,
+        val style: ChoiceStyle,
+        val action: ActionCall,
+    ) : ScreenNode
+
+    /** On or off. */
+    data class Toggle(
+        override val id: String, override val visible: Condition?, override val grow: Double?,
+        val title: Bind<String>,
+        val detail: Bind<String>?,
+        val value: StateKey,
+        val action: ActionCall,
+    ) : ScreenNode
+
+    /** A number by feel. */
+    data class Slider(
+        override val id: String, override val visible: Condition?, override val grow: Double?,
+        val title: Bind<String>,
+        val value: StateKey,
+        val shown: Bind<String>,
+        val min: Bind<Double>,
+        val max: Bind<Double>,
+        val step: Bind<Double>,
+        val action: ActionCall,
+    ) : ScreenNode
+
+    /** A number by typing. */
+    data class NumberField(
+        override val id: String, override val visible: Condition?, override val grow: Double?,
+        val title: Bind<String>,
+        val value: StateKey,
+        val unit: Bind<String>?,
+        val min: Bind<Double>,
+        val max: Bind<Double>,
+        val step: Bind<Double>,
+        val action: ActionCall,
+    ) : ScreenNode
+
+    /** A line of words. */
+    data class TextField(
+        override val id: String, override val visible: Condition?, override val grow: Double?,
+        val title: Bind<String>,
+        val placeholder: Bind<String>?,
+        val value: StateKey,
+        val action: ActionCall,
+    ) : ScreenNode
+
+    /** A row that opens another screen. */
+    data class Link(
+        override val id: String, override val visible: Condition?, override val grow: Double?,
+        val title: Bind<String>,
+        val detail: Bind<String>?,
+        val icon: Bind<IconName>?,
+        val opens: ScreenId,
+    ) : ScreenNode
+
+    /** Rows from live state. Tapping a row does `action` with that row. */
+    data class List(
+        override val id: String, override val visible: Condition?, override val grow: Double?,
+        val items: StateKey,
+        val action: ActionCall?,
+        val empty: Bind<String>?,
+    ) : ScreenNode
+
+    /** What the tuner is doing now, with a ring that fills while it measures. */
+    data class Status(
+        override val id: String, override val visible: Condition?, override val grow: Double?,
+        val word: StateKey,
+        val detail: StateKey,
+        val tone: StateKey,
+        val progress: StateKey,
+        val strong: StateKey,
+    ) : ScreenNode
+
+    /** The big note and how many cents it is off. */
+    data class Reading(
+        override val id: String, override val visible: Condition?, override val grow: Double?,
+        val letter: StateKey,
+        val accidental: StateKey,
+        val octave: StateKey,
+        val noteTone: StateKey,
+        val cents: StateKey,
+        val centsTone: StateKey,
+        val detail: StateKey,
+    ) : ScreenNode
+
+    /** A picture the core draws, line by line, so it is the same picture in every app. */
+    data class Drawing(
+        override val id: String, override val visible: Condition?, override val grow: Double?,
+        val name: DrawingName,
+        val label: Bind<String>,
+        val height: DrawingHeight,
+        val action: ActionCall?,
+    ) : ScreenNode
+
+    companion object {
+        fun from(e: JsonElement): ScreenNode {
+            val o = e.jsonObject
+            val id = o.need("id").text()
+            val visible = o["visible"]?.let { Condition(it.key(), it.jsonObject["not"]?.bool() ?: false) }
+            val grow = o["grow"]?.number()
+            return when (val type = o.need("type").text()) {
+                "row" -> Row(
+                    id, visible, grow,
+                    gap = o["gap"]?.let { it.word(Space.entries) } ?: Space.S,
+                    align = o["align"]?.let { it.word(RowAlign.entries) } ?: RowAlign.Center,
+                    wrap = o["wrap"]?.let { it.bind { v -> v.bool() } } ?: Bind.Value(false),
+                    children = o.need("children").jsonArray.map(::from),
+                )
+                "split" -> Split(
+                    id, visible, grow,
+                    share = o["share"]?.let { it.bind { v -> v.number() } } ?: Bind.Value(0.500),
+                    first = o.need("first").jsonArray.map(::from),
+                    second = o.need("second").jsonArray.map(::from),
+                )
+                "panel" -> Panel(
+                    id, visible, grow,
+                    title = o["title"]?.let { it.bind { v -> v.text() } },
+                    detail = o["detail"]?.let { it.bind { v -> v.text() } },
+                    padded = o["padded"]?.let { it.bind { v -> v.bool() } } ?: Bind.Value(true),
+                    children = o.need("children").jsonArray.map(::from),
+                )
+                "section" -> Section(
+                    id, visible, grow,
+                    title = o["title"]?.let { it.bind { v -> v.text() } },
+                    footer = o["footer"]?.let { it.bind { v -> v.text() } },
+                    children = o.need("children").jsonArray.map(::from),
+                )
+                "text" -> Text(
+                    id, visible, grow,
+                    text = o.need("text").let { it.bind { v -> v.text() } },
+                    style = o["style"]?.let { it.word(TextStyle.entries) } ?: TextStyle.Body,
+                    tone = o["tone"]?.let { it.bind { v -> v.word(Tone.entries) } } ?: Bind.Value(Tone.Plain),
+                    align = o["align"]?.let { it.word(TextAlign.entries) } ?: TextAlign.Start,
+                )
+                "stat" -> Stat(
+                    id, visible, grow,
+                    label = o.need("label").let { it.bind { v -> v.text() } },
+                    value = o.need("value").let { it.bind { v -> v.text() } },
+                    detail = o["detail"]?.let { it.bind { v -> v.text() } },
+                    tone = o["tone"]?.let { it.bind { v -> v.word(Tone.entries) } } ?: Bind.Value(Tone.Plain),
+                )
+                "badge" -> Badge(
+                    id, visible, grow,
+                    text = o.need("text").let { it.bind { v -> v.text() } },
+                    tone = o["tone"]?.let { it.bind { v -> v.word(Tone.entries) } } ?: Bind.Value(Tone.Plain),
+                )
+                "banner" -> Banner(
+                    id, visible, grow,
+                    text = o.need("text").let { it.bind { v -> v.text() } },
+                    tone = o["tone"]?.let { it.bind { v -> v.word(Tone.entries) } } ?: Bind.Value(Tone.Accent),
+                    button = o["button"]?.let { it.bind { v -> v.text() } },
+                    action = o["action"]?.let { ActionCall.from(it) },
+                )
+                "empty" -> Empty(
+                    id, visible, grow,
+                    icon = o.need("icon").let { it.bind { v -> v.word(IconName.entries) } },
+                    title = o.need("title").let { it.bind { v -> v.text() } },
+                    text = o["text"]?.let { it.bind { v -> v.text() } },
+                )
+                "button" -> Button(
+                    id, visible, grow,
+                    title = o.need("title").let { it.bind { v -> v.text() } },
+                    icon = o["icon"]?.let { it.bind { v -> v.word(IconName.entries) } },
+                    role = o["role"]?.let { it.word(ButtonRole.entries) } ?: ButtonRole.Secondary,
+                    action = o.need("action").let { ActionCall.from(it) },
+                    enabled = o["enabled"]?.let { it.bind { v -> v.bool() } } ?: Bind.Value(true),
+                    active = o["active"]?.let { it.bind { v -> v.bool() } } ?: Bind.Value(false),
+                    fill = o["fill"]?.let { it.bind { v -> v.bool() } } ?: Bind.Value(false),
+                )
+                "choice" -> Choice(
+                    id, visible, grow,
+                    title = o["title"]?.let { it.bind { v -> v.text() } },
+                    value = o.need("value").let { it.key() },
+                    options = o.need("options").let { Options.from(it) },
+                    style = o["style"]?.let { it.word(ChoiceStyle.entries) } ?: ChoiceStyle.Menu,
+                    action = o.need("action").let { ActionCall.from(it) },
+                )
+                "toggle" -> Toggle(
+                    id, visible, grow,
+                    title = o.need("title").let { it.bind { v -> v.text() } },
+                    detail = o["detail"]?.let { it.bind { v -> v.text() } },
+                    value = o.need("value").let { it.key() },
+                    action = o.need("action").let { ActionCall.from(it) },
+                )
+                "slider" -> Slider(
+                    id, visible, grow,
+                    title = o.need("title").let { it.bind { v -> v.text() } },
+                    value = o.need("value").let { it.key() },
+                    shown = o.need("shown").let { it.bind { v -> v.text() } },
+                    min = o.need("min").let { it.bind { v -> v.number() } },
+                    max = o.need("max").let { it.bind { v -> v.number() } },
+                    step = o.need("step").let { it.bind { v -> v.number() } },
+                    action = o.need("action").let { ActionCall.from(it) },
+                )
+                "numberField" -> NumberField(
+                    id, visible, grow,
+                    title = o.need("title").let { it.bind { v -> v.text() } },
+                    value = o.need("value").let { it.key() },
+                    unit = o["unit"]?.let { it.bind { v -> v.text() } },
+                    min = o.need("min").let { it.bind { v -> v.number() } },
+                    max = o.need("max").let { it.bind { v -> v.number() } },
+                    step = o.need("step").let { it.bind { v -> v.number() } },
+                    action = o.need("action").let { ActionCall.from(it) },
+                )
+                "textField" -> TextField(
+                    id, visible, grow,
+                    title = o.need("title").let { it.bind { v -> v.text() } },
+                    placeholder = o["placeholder"]?.let { it.bind { v -> v.text() } },
+                    value = o.need("value").let { it.key() },
+                    action = o.need("action").let { ActionCall.from(it) },
+                )
+                "link" -> Link(
+                    id, visible, grow,
+                    title = o.need("title").let { it.bind { v -> v.text() } },
+                    detail = o["detail"]?.let { it.bind { v -> v.text() } },
+                    icon = o["icon"]?.let { it.bind { v -> v.word(IconName.entries) } },
+                    opens = o.need("opens").let { it.word(ScreenId.entries) },
+                )
+                "list" -> List(
+                    id, visible, grow,
+                    items = o.need("items").let { it.key() },
+                    action = o["action"]?.let { ActionCall.from(it) },
+                    empty = o["empty"]?.let { it.bind { v -> v.text() } },
+                )
+                "status" -> Status(
+                    id, visible, grow,
+                    word = o.need("word").let { it.key() },
+                    detail = o.need("detail").let { it.key() },
+                    tone = o.need("tone").let { it.key() },
+                    progress = o.need("progress").let { it.key() },
+                    strong = o.need("strong").let { it.key() },
+                )
+                "reading" -> Reading(
+                    id, visible, grow,
+                    letter = o.need("letter").let { it.key() },
+                    accidental = o.need("accidental").let { it.key() },
+                    octave = o.need("octave").let { it.key() },
+                    noteTone = o.need("noteTone").let { it.key() },
+                    cents = o.need("cents").let { it.key() },
+                    centsTone = o.need("centsTone").let { it.key() },
+                    detail = o.need("detail").let { it.key() },
+                )
+                "drawing" -> Drawing(
+                    id, visible, grow,
+                    name = o.need("name").let { it.word(DrawingName.entries) },
+                    label = o.need("label").let { it.bind { v -> v.text() } },
+                    height = o["height"]?.let { it.word(DrawingHeight.entries) } ?: DrawingHeight.Medium,
+                    action = o["action"]?.let { ActionCall.from(it) },
+                )
+                else -> error("no component $type")
+            }
+        }
+    }
+}
+
+data class Screen(
+    val id: ScreenId, val title: Bind<String>, val subtitle: Bind<String>?, val titleOpens: ScreenId?, val layout: ScreenLayout, val live: Boolean,
+    val opensAs: ScreenOpening, val toolbar: List<ScreenNode.Button>, val bar: List<ScreenNode>, val body: List<ScreenNode>,
+)
+data class AppTab(val screen: ScreenId, val title: String, val icon: IconName)
+data class Pack(val format: Int, val level: Int, val number: Int, val hash: String, val start: ScreenId, val tabs: List<AppTab>, val screens: List<Screen>) {
+    fun screen(id: ScreenId) = screens.first { it.id == id }
+    companion object {
+        /** Strict: anything it doesn't know is an error, and the whole pack is refused. */
+        fun from(json: String): Pack {
+            val o = Json.parseToJsonElement(json).jsonObject
+            val app = o.need("app").jsonObject
+            return Pack(
+                o.need("format").int(), o.need("level").int(), o.need("number").int(), o.need("hash").text(), app.need("start").word(ScreenId.entries),
+                app.need("tabs").jsonArray.map { it.jsonObject }.map { AppTab(it.need("screen").word(ScreenId.entries), it.need("title").text(), it.need("icon").word(IconName.entries)) },
+                o.need("screens").jsonArray.map { it.jsonObject }.map { s ->
+                    Screen(
+                        s.need("id").word(ScreenId.entries), s.need("title").bind { it.text() }, s["subtitle"]?.bind { it.text() }, s["titleOpens"]?.word(ScreenId.entries),
+                        s.need("layout").word(ScreenLayout.entries), s.need("live").bool(), s.need("opensAs").word(ScreenOpening.entries),
+                        s.need("toolbar").jsonArray.map { ScreenNode.from(it) as ScreenNode.Button }, s.need("bar").jsonArray.map(ScreenNode::from), s.need("body").jsonArray.map(ScreenNode::from),
+                    )
+                },
+            )
+        }
+    }
+}
+
+private fun JsonObject.need(name: String): JsonElement = this[name] ?: error("missing $name")
+private fun JsonElement.text() = jsonPrimitive.also { require(it.isString) }.content
+private fun JsonElement.bool() = jsonPrimitive.boolean
+private fun JsonElement.int() = jsonPrimitive.int
+private fun JsonElement.number() = jsonPrimitive.double
+private fun <T : Word> JsonElement.word(all: List<T>): T = text().let { w -> all.firstOrNull { it.word == w } ?: error("no word $w") }
+private fun JsonElement.key(): StateKey = jsonObject.need("state").word(StateKey.entries)
+private fun <T> JsonElement.bind(value: (JsonElement) -> T): Bind<T> = if (this is JsonObject) Bind.State(key()) else Bind.Value(value(this))
+private fun JsonElement.option() = jsonObject.let { Option(it.need("id").text(), it.need("title").text(), it["detail"]?.text()) }
+private fun JsonElement.row() = jsonObject.let { Row(it.need("id").text(), it.need("title").text(), it.need("detail").text(), it.need("trailing").text(), it.need("tone").word(Tone.entries), it.need("badge").text(), it.need("selected").bool()) }

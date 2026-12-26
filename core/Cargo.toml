@@ -1,0 +1,7 @@
+[workspace]
+members = ["crates/*"]
+resolver = "3"
+
+# the audio engine is far too slow to test unoptimised
+[profile.dev.package.opentuner-dsp]
+opt-level = 3

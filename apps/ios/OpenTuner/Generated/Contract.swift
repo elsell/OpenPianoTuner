@@ -1,0 +1,2009 @@
+// Generated from design/. Change it there, then run `npm run generate`.
+
+import Foundation
+import Observation
+
+/// The newest component this app can draw.
+let catalogueLevel = 1
+
+enum Tone: String, Decodable { case plain; case secondary; case muted; case accent; case good; case near; case off }
+enum Space: String, Decodable { case `none`; case xs; case s; case m; case l; case xl }
+enum IconName: String, Decodable {
+    case sweep = "sweep"
+    case tune = "tune"
+    case check = "check"
+    case octave = "octave"
+    case client = "client"
+    case settings = "settings"
+    case piano = "piano"
+    case previous = "previous"
+    case next = "next"
+    case mic = "mic"
+    case micOff = "micOff"
+    case lock = "lock"
+    case unlock = "unlock"
+    case play = "play"
+    case stop = "stop"
+    case add = "add"
+    case share = "share"
+    case more = "more"
+    case restart = "restart"
+    case checkMark = "check_mark"
+    case warning = "warning"
+    case info = "info"
+    case methods = "methods"
+    case history = "history"
+    case test = "test"
+    case graphs = "graphs"
+    case account = "account"
+}
+enum ScreenId: String, Decodable, Identifiable {
+    case check = "check"
+    case client = "client"
+    case lastTuning = "lastTuning"
+    case methods = "methods"
+    case moveStrikes = "moveStrikes"
+    case news = "news"
+    case octave = "octave"
+    case piano = "piano"
+    case recording = "recording"
+    case selfCheck = "selfCheck"
+    case settings = "settings"
+    case steps = "steps"
+    case sweep = "sweep"
+    case testPiano = "testPiano"
+    case tune = "tune"
+    var id: String { rawValue }
+}
+enum DrawingName: String, Decodable, CaseIterable {
+    case meter = "meter"
+    case trace = "trace"
+    case beatWave = "beatWave"
+    case keyboard = "keyboard"
+    case tuneCurve = "tuneCurve"
+    case timeChart = "timeChart"
+    case sweepKeyboard = "sweepKeyboard"
+    case inharmonicity = "inharmonicity"
+    case sweepCurve = "sweepCurve"
+    case checkWave = "checkWave"
+    case checkGauge = "checkGauge"
+    case checkChart = "checkChart"
+    case octaveScale = "octaveScale"
+    case octaveWave = "octaveWave"
+    case clientPlot = "clientPlot"
+    case clientKeyboard = "clientKeyboard"
+    case methodCurves = "methodCurves"
+    case lastTuning = "lastTuning"
+    case level = "level"
+    case waveform = "waveform"
+    case filtered = "filtered"
+    case spectrum = "spectrum"
+    case spectrogram = "spectrogram"
+    case partials = "partials"
+    case onsets = "onsets"
+    case selfCheckKeyboard = "selfCheckKeyboard"
+}
+enum RowAlign: String, Decodable { case center; case top; case baseline }
+enum TextStyle: String, Decodable { case title; case headline; case body; case detail; case label }
+enum TextAlign: String, Decodable { case start; case center }
+enum ButtonRole: String, Decodable { case primary; case secondary; case quiet; case destructive }
+enum ChoiceStyle: String, Decodable { case segmented; case menu; case list }
+enum DrawingHeight: String, Decodable { case strip; case short; case medium; case fill }
+
+struct Row: Decodable, Identifiable, Equatable {
+    let id: String
+    let title: String
+    let detail: String
+    let trailing: String
+    let tone: Tone
+    let badge: String
+    let selected: Bool
+}
+struct Option: Decodable, Identifiable, Equatable {
+    let id: String
+    let title: String
+    let detail: String?
+}
+
+enum StateKey: String, Decodable {
+    case appMicOn = "app.micOn"
+    case appMicTitle = "app.micTitle"
+    case appMicIcon = "app.micIcon"
+    case appNotice = "app.notice"
+    case appHasNotice = "app.hasNotice"
+    case appTestPiano = "app.testPiano"
+    case pianoName = "piano.name"
+    case pianoVisit = "piano.visit"
+    case pianoList = "piano.list"
+    case pianoNewName = "piano.newName"
+    case pianoCanAdd = "piano.canAdd"
+    case pianoRename = "piano.rename"
+    case pianoPlainLow = "piano.plainLow"
+    case pianoPlainLowOptions = "piano.plainLowOptions"
+    case pianoVisitInfo = "piano.visitInfo"
+    case pianoAskNewVisit = "piano.askNewVisit"
+    case pianoWrongPiano = "piano.wrongPiano"
+    case pianoHasWrongPiano = "piano.hasWrongPiano"
+    case pianoMoveIntro = "piano.moveIntro"
+    case pianoMoveGroups = "piano.moveGroups"
+    case pianoMoveTo = "piano.moveTo"
+    case pianoMoveToOptions = "piano.moveToOptions"
+    case pianoCanMove = "piano.canMove"
+    case tuneWord = "tune.word"
+    case tuneWhy = "tune.why"
+    case tuneTone = "tune.tone"
+    case tuneStrong = "tune.strong"
+    case tuneProgress = "tune.progress"
+    case tuneLetter = "tune.letter"
+    case tuneAccidental = "tune.accidental"
+    case tuneOctave = "tune.octave"
+    case tuneNoteTone = "tune.noteTone"
+    case tuneCents = "tune.cents"
+    case tuneCentsTone = "tune.centsTone"
+    case tuneCentsDetail = "tune.centsDetail"
+    case tuneFollowing = "tune.following"
+    case tuneFollowTitle = "tune.followTitle"
+    case tuneUnison = "tune.unison"
+    case tuneUnisonTone = "tune.unisonTone"
+    case tuneSure = "tune.sure"
+    case tunePartial = "tune.partial"
+    case tuneTarget = "tune.target"
+    case tuneRing = "tune.ring"
+    case tuneWave = "tune.wave"
+    case tuneWaveTitle = "tune.waveTitle"
+    case tuneWaveDetail = "tune.waveDetail"
+    case tuneIsTrace = "tune.isTrace"
+    case tuneIsBeats = "tune.isBeats"
+    case tuneLocked = "tune.locked"
+    case tuneLockTitle = "tune.lockTitle"
+    case tuneLockIcon = "tune.lockIcon"
+    case tuneKeysSummary = "tune.keysSummary"
+    case tunePanel = "tune.panel"
+    case tunePanelDetail = "tune.panelDetail"
+    case tuneShowCurve = "tune.showCurve"
+    case tuneShowKey = "tune.showKey"
+    case tuneShowTime = "tune.showTime"
+    case tuneHistory = "tune.history"
+    case tuneBanner = "tune.banner"
+    case tuneBannerButton = "tune.bannerButton"
+    case tuneBannerTone = "tune.bannerTone"
+    case tuneHasBanner = "tune.hasBanner"
+    case tuneStep = "tune.step"
+    case tuneHasStep = "tune.hasStep"
+    case tuneGraphs = "tune.graphs"
+    case tuneGraphsOff = "tune.graphsOff"
+    case tuneSampleRate = "tune.sampleRate"
+    case tuneDecisions = "tune.decisions"
+    case sweepPass = "sweep.pass"
+    case sweepCount = "sweep.count"
+    case sweepTime = "sweep.time"
+    case sweepPerKey = "sweep.perKey"
+    case sweepKey = "sweep.key"
+    case sweepKeyState = "sweep.keyState"
+    case sweepKeyTone = "sweep.keyTone"
+    case sweepPartials = "sweep.partials"
+    case sweepStiffness = "sweep.stiffness"
+    case sweepFit = "sweep.fit"
+    case sweepTries = "sweep.tries"
+    case sweepMessage = "sweep.message"
+    case sweepMessageTone = "sweep.messageTone"
+    case sweepStiffnessTitle = "sweep.stiffnessTitle"
+    case sweepCurveTitle = "sweep.curveTitle"
+    case sweepCurveState = "sweep.curveState"
+    case sweepCurveTone = "sweep.curveTone"
+    case sweepLocked = "sweep.locked"
+    case sweepUnlocked = "sweep.unlocked"
+    case sweepCanLock = "sweep.canLock"
+    case sweepHasWeak = "sweep.hasWeak"
+    case checkKey = "check.key"
+    case checkKeyDetail = "check.keyDetail"
+    case checkIntervals = "check.intervals"
+    case checkInterval = "check.interval"
+    case checkTitle = "check.title"
+    case checkExpected = "check.expected"
+    case checkHeard = "check.heard"
+    case checkHeardTone = "check.heardTone"
+    case checkSure = "check.sure"
+    case checkVerdict = "check.verdict"
+    case checkVerdictTone = "check.verdictTone"
+    case checkOffBy = "check.offBy"
+    case checkOffByShown = "check.offByShown"
+    case octaveName = "octave.name"
+    case octaveWidth = "octave.width"
+    case octaveWidthTone = "octave.widthTone"
+    case octaveWidthDetail = "octave.widthDetail"
+    case octaveStage = "octave.stage"
+    case octaveStageTone = "octave.stageTone"
+    case octaveVerdict = "octave.verdict"
+    case octavePairs = "octave.pairs"
+    case octaveHas = "octave.has"
+    case octaveNone = "octave.none"
+    case octaveLog = "octave.log"
+    case octaveTestKey = "octave.testKey"
+    case octaveTestWidth = "octave.testWidth"
+    case octaveTestWidthShown = "octave.testWidthShown"
+    case clientTitle = "client.title"
+    case clientSubtitle = "client.subtitle"
+    case clientVisit = "client.visit"
+    case clientVisits = "client.visits"
+    case clientView = "client.view"
+    case clientPresenting = "client.presenting"
+    case clientWorking = "client.working"
+    case clientAverageTitle = "client.averageTitle"
+    case clientAverage = "client.average"
+    case clientAverageDetail = "client.averageDetail"
+    case clientWithin = "client.within"
+    case clientWithinDetail = "client.withinDetail"
+    case clientClean = "client.clean"
+    case clientCleanDetail = "client.cleanDetail"
+    case clientHas = "client.has"
+    case clientNone = "client.none"
+    case clientPlaying = "client.playing"
+    case clientPlayTitle = "client.playTitle"
+    case clientPlayIcon = "client.playIcon"
+    case clientSelfTitle = "client.selfTitle"
+    case clientSelfProgress = "client.selfProgress"
+    case clientSelfKey = "client.selfKey"
+    case clientSelfWhere = "client.selfWhere"
+    case clientSelfMessage = "client.selfMessage"
+    case clientSelfTone = "client.selfTone"
+    case clientSelfRunning = "client.selfRunning"
+    case clientSelfDone = "client.selfDone"
+    case clientSelfResults = "client.selfResults"
+    case methodsCurve = "methods.curve"
+    case methodsCurveOptions = "methods.curveOptions"
+    case methodsCurveText = "methods.curveText"
+    case methodsTemperament = "methods.temperament"
+    case methodsTemperamentOptions = "methods.temperamentOptions"
+    case methodsTemperamentText = "methods.temperamentText"
+    case methodsRaise = "methods.raise"
+    case methodsRaiseOptions = "methods.raiseOptions"
+    case methodsRaiseText = "methods.raiseText"
+    case methodsRaiseOn = "methods.raiseOn"
+    case methodsCap = "methods.cap"
+    case methodsKind = "methods.kind"
+    case methodsRaiseWarning = "methods.raiseWarning"
+    case methodsHasRaiseWarning = "methods.hasRaiseWarning"
+    case methodsOrder = "methods.order"
+    case methodsOrderOptions = "methods.orderOptions"
+    case methodsOrderText = "methods.orderText"
+    case methodsKeyboardFit = "methods.keyboardFit"
+    case methodsKeyboardFitOptions = "methods.keyboardFitOptions"
+    case methodsKeyboardFitText = "methods.keyboardFitText"
+    case methodsStringFit = "methods.stringFit"
+    case methodsStringFitOptions = "methods.stringFitOptions"
+    case methodsStringFitText = "methods.stringFitText"
+    case methodsSummary = "methods.summary"
+    case methodsChanged = "methods.changed"
+    case stepsTitle = "steps.title"
+    case stepsList = "steps.list"
+    case lastHeadline = "last.headline"
+    case lastSummary = "last.summary"
+    case lastHas = "last.has"
+    case lastNone = "last.none"
+    case lastMethods = "last.methods"
+    case settingsA4 = "settings.a4"
+    case settingsTargets = "settings.targets"
+    case settingsTargetOptions = "settings.targetOptions"
+    case settingsTheme = "settings.theme"
+    case settingsNewDetector = "settings.newDetector"
+    case settingsStorage = "settings.storage"
+    case settingsCurve = "settings.curve"
+    case settingsVersion = "settings.version"
+    case settingsScreens = "settings.screens"
+    case settingsAccountTitle = "settings.accountTitle"
+    case settingsAccountText = "settings.accountText"
+    case settingsSignedIn = "settings.signedIn"
+    case settingsSignedOut = "settings.signedOut"
+    case settingsCanSync = "settings.canSync"
+    case testKey = "test.key"
+    case testKeyOptions = "test.keyOptions"
+    case testStrings = "test.strings"
+    case testOff = "test.off"
+    case testOffShown = "test.offShown"
+    case testSpread = "test.spread"
+    case testSpreadShown = "test.spreadShown"
+    case recordingSession = "recording.session"
+    case recordingCondition = "recording.condition"
+    case recordingParts = "recording.parts"
+    case recordingTotal = "recording.total"
+    case recordingRunning = "recording.running"
+    case recordingIdle = "recording.idle"
+    case recordingBig = "recording.big"
+    case recordingHow = "recording.how"
+    case recordingProgress = "recording.progress"
+    case recordingMessage = "recording.message"
+    case recordingMessageTone = "recording.messageTone"
+    case recordingNeedsReady = "recording.needsReady"
+    case recordingNeedsDone = "recording.needsDone"
+    case newsList = "news.list"
+}
+
+/// Everything the core can show. One property for each value, so a view redraws only for what it reads.
+@MainActor @Observable final class LiveState {
+    var appMicOn: Bool = false
+    var appMicTitle: String = ""
+    var appMicIcon: IconName = .info
+    var appNotice: String = ""
+    var appHasNotice: Bool = false
+    var appTestPiano: Bool = false
+    var pianoName: String = ""
+    var pianoVisit: String = ""
+    var pianoList: [Row] = []
+    var pianoNewName: String = ""
+    var pianoCanAdd: Bool = false
+    var pianoRename: String = ""
+    var pianoPlainLow: String = ""
+    var pianoPlainLowOptions: [Option] = []
+    var pianoVisitInfo: String = ""
+    var pianoAskNewVisit: Bool = false
+    var pianoWrongPiano: String = ""
+    var pianoHasWrongPiano: Bool = false
+    var pianoMoveIntro: String = ""
+    var pianoMoveGroups: [Row] = []
+    var pianoMoveTo: String = ""
+    var pianoMoveToOptions: [Option] = []
+    var pianoCanMove: Bool = false
+    var tuneWord: String = ""
+    var tuneWhy: String = ""
+    var tuneTone: Tone = .plain
+    var tuneStrong: Bool = false
+    var tuneProgress: Double = 0
+    var tuneLetter: String = ""
+    var tuneAccidental: String = ""
+    var tuneOctave: String = ""
+    var tuneNoteTone: Tone = .plain
+    var tuneCents: String = ""
+    var tuneCentsTone: Tone = .plain
+    var tuneCentsDetail: String = ""
+    var tuneFollowing: Bool = false
+    var tuneFollowTitle: String = ""
+    var tuneUnison: String = ""
+    var tuneUnisonTone: Tone = .plain
+    var tuneSure: String = ""
+    var tunePartial: String = ""
+    var tuneTarget: String = ""
+    var tuneRing: String = ""
+    var tuneWave: String = ""
+    var tuneWaveTitle: String = ""
+    var tuneWaveDetail: String = ""
+    var tuneIsTrace: Bool = false
+    var tuneIsBeats: Bool = false
+    var tuneLocked: Bool = false
+    var tuneLockTitle: String = ""
+    var tuneLockIcon: IconName = .info
+    var tuneKeysSummary: String = ""
+    var tunePanel: String = ""
+    var tunePanelDetail: String = ""
+    var tuneShowCurve: Bool = false
+    var tuneShowKey: Bool = false
+    var tuneShowTime: Bool = false
+    var tuneHistory: [Row] = []
+    var tuneBanner: String = ""
+    var tuneBannerButton: String = ""
+    var tuneBannerTone: Tone = .plain
+    var tuneHasBanner: Bool = false
+    var tuneStep: String = ""
+    var tuneHasStep: Bool = false
+    var tuneGraphs: Bool = false
+    var tuneGraphsOff: Bool = false
+    var tuneSampleRate: String = ""
+    var tuneDecisions: [Row] = []
+    var sweepPass: String = ""
+    var sweepCount: String = ""
+    var sweepTime: String = ""
+    var sweepPerKey: String = ""
+    var sweepKey: String = ""
+    var sweepKeyState: String = ""
+    var sweepKeyTone: Tone = .plain
+    var sweepPartials: String = ""
+    var sweepStiffness: String = ""
+    var sweepFit: String = ""
+    var sweepTries: String = ""
+    var sweepMessage: String = ""
+    var sweepMessageTone: Tone = .plain
+    var sweepStiffnessTitle: String = ""
+    var sweepCurveTitle: String = ""
+    var sweepCurveState: String = ""
+    var sweepCurveTone: Tone = .plain
+    var sweepLocked: Bool = false
+    var sweepUnlocked: Bool = false
+    var sweepCanLock: Bool = false
+    var sweepHasWeak: Bool = false
+    var checkKey: String = ""
+    var checkKeyDetail: String = ""
+    var checkIntervals: [Option] = []
+    var checkInterval: String = ""
+    var checkTitle: String = ""
+    var checkExpected: String = ""
+    var checkHeard: String = ""
+    var checkHeardTone: Tone = .plain
+    var checkSure: String = ""
+    var checkVerdict: String = ""
+    var checkVerdictTone: Tone = .plain
+    var checkOffBy: Double = 0
+    var checkOffByShown: String = ""
+    var octaveName: String = ""
+    var octaveWidth: String = ""
+    var octaveWidthTone: Tone = .plain
+    var octaveWidthDetail: String = ""
+    var octaveStage: String = ""
+    var octaveStageTone: Tone = .plain
+    var octaveVerdict: String = ""
+    var octavePairs: [Row] = []
+    var octaveHas: Bool = false
+    var octaveNone: Bool = false
+    var octaveLog: [Row] = []
+    var octaveTestKey: String = ""
+    var octaveTestWidth: Double = 0
+    var octaveTestWidthShown: String = ""
+    var clientTitle: String = ""
+    var clientSubtitle: String = ""
+    var clientVisit: String = ""
+    var clientVisits: [Option] = []
+    var clientView: String = ""
+    var clientPresenting: Bool = false
+    var clientWorking: Bool = false
+    var clientAverageTitle: String = ""
+    var clientAverage: String = ""
+    var clientAverageDetail: String = ""
+    var clientWithin: String = ""
+    var clientWithinDetail: String = ""
+    var clientClean: String = ""
+    var clientCleanDetail: String = ""
+    var clientHas: Bool = false
+    var clientNone: Bool = false
+    var clientPlaying: String = ""
+    var clientPlayTitle: String = ""
+    var clientPlayIcon: IconName = .info
+    var clientSelfTitle: String = ""
+    var clientSelfProgress: String = ""
+    var clientSelfKey: String = ""
+    var clientSelfWhere: String = ""
+    var clientSelfMessage: String = ""
+    var clientSelfTone: Tone = .plain
+    var clientSelfRunning: Bool = false
+    var clientSelfDone: Bool = false
+    var clientSelfResults: [Row] = []
+    var methodsCurve: String = ""
+    var methodsCurveOptions: [Option] = []
+    var methodsCurveText: String = ""
+    var methodsTemperament: String = ""
+    var methodsTemperamentOptions: [Option] = []
+    var methodsTemperamentText: String = ""
+    var methodsRaise: String = ""
+    var methodsRaiseOptions: [Option] = []
+    var methodsRaiseText: String = ""
+    var methodsRaiseOn: Bool = false
+    var methodsCap: String = ""
+    var methodsKind: String = ""
+    var methodsRaiseWarning: String = ""
+    var methodsHasRaiseWarning: Bool = false
+    var methodsOrder: String = ""
+    var methodsOrderOptions: [Option] = []
+    var methodsOrderText: String = ""
+    var methodsKeyboardFit: String = ""
+    var methodsKeyboardFitOptions: [Option] = []
+    var methodsKeyboardFitText: String = ""
+    var methodsStringFit: String = ""
+    var methodsStringFitOptions: [Option] = []
+    var methodsStringFitText: String = ""
+    var methodsSummary: String = ""
+    var methodsChanged: Bool = false
+    var stepsTitle: String = ""
+    var stepsList: [Row] = []
+    var lastHeadline: String = ""
+    var lastSummary: String = ""
+    var lastHas: Bool = false
+    var lastNone: Bool = false
+    var lastMethods: [Row] = []
+    var settingsA4: Double = 0
+    var settingsTargets: String = ""
+    var settingsTargetOptions: [Option] = []
+    var settingsTheme: String = ""
+    var settingsNewDetector: Bool = false
+    var settingsStorage: String = ""
+    var settingsCurve: String = ""
+    var settingsVersion: String = ""
+    var settingsScreens: String = ""
+    var settingsAccountTitle: String = ""
+    var settingsAccountText: String = ""
+    var settingsSignedIn: Bool = false
+    var settingsSignedOut: Bool = false
+    var settingsCanSync: Bool = false
+    var testKey: String = ""
+    var testKeyOptions: [Option] = []
+    var testStrings: String = ""
+    var testOff: Double = 0
+    var testOffShown: String = ""
+    var testSpread: Double = 0
+    var testSpreadShown: String = ""
+    var recordingSession: String = ""
+    var recordingCondition: String = ""
+    var recordingParts: [Row] = []
+    var recordingTotal: String = ""
+    var recordingRunning: Bool = false
+    var recordingIdle: Bool = false
+    var recordingBig: String = ""
+    var recordingHow: String = ""
+    var recordingProgress: String = ""
+    var recordingMessage: String = ""
+    var recordingMessageTone: Tone = .plain
+    var recordingNeedsReady: Bool = false
+    var recordingNeedsDone: Bool = false
+    var newsList: [Row] = []
+
+    /// Takes the core's changes: a JSON object holding only the values that differ.
+    func apply(_ json: Data) throws {
+        let c = try JSONDecoder().decode(StateChanges.self, from: json)
+        if let v = c.appMicOn { appMicOn = v }
+        if let v = c.appMicTitle { appMicTitle = v }
+        if let v = c.appMicIcon { appMicIcon = v }
+        if let v = c.appNotice { appNotice = v }
+        if let v = c.appHasNotice { appHasNotice = v }
+        if let v = c.appTestPiano { appTestPiano = v }
+        if let v = c.pianoName { pianoName = v }
+        if let v = c.pianoVisit { pianoVisit = v }
+        if let v = c.pianoList { pianoList = v }
+        if let v = c.pianoNewName { pianoNewName = v }
+        if let v = c.pianoCanAdd { pianoCanAdd = v }
+        if let v = c.pianoRename { pianoRename = v }
+        if let v = c.pianoPlainLow { pianoPlainLow = v }
+        if let v = c.pianoPlainLowOptions { pianoPlainLowOptions = v }
+        if let v = c.pianoVisitInfo { pianoVisitInfo = v }
+        if let v = c.pianoAskNewVisit { pianoAskNewVisit = v }
+        if let v = c.pianoWrongPiano { pianoWrongPiano = v }
+        if let v = c.pianoHasWrongPiano { pianoHasWrongPiano = v }
+        if let v = c.pianoMoveIntro { pianoMoveIntro = v }
+        if let v = c.pianoMoveGroups { pianoMoveGroups = v }
+        if let v = c.pianoMoveTo { pianoMoveTo = v }
+        if let v = c.pianoMoveToOptions { pianoMoveToOptions = v }
+        if let v = c.pianoCanMove { pianoCanMove = v }
+        if let v = c.tuneWord { tuneWord = v }
+        if let v = c.tuneWhy { tuneWhy = v }
+        if let v = c.tuneTone { tuneTone = v }
+        if let v = c.tuneStrong { tuneStrong = v }
+        if let v = c.tuneProgress { tuneProgress = v }
+        if let v = c.tuneLetter { tuneLetter = v }
+        if let v = c.tuneAccidental { tuneAccidental = v }
+        if let v = c.tuneOctave { tuneOctave = v }
+        if let v = c.tuneNoteTone { tuneNoteTone = v }
+        if let v = c.tuneCents { tuneCents = v }
+        if let v = c.tuneCentsTone { tuneCentsTone = v }
+        if let v = c.tuneCentsDetail { tuneCentsDetail = v }
+        if let v = c.tuneFollowing { tuneFollowing = v }
+        if let v = c.tuneFollowTitle { tuneFollowTitle = v }
+        if let v = c.tuneUnison { tuneUnison = v }
+        if let v = c.tuneUnisonTone { tuneUnisonTone = v }
+        if let v = c.tuneSure { tuneSure = v }
+        if let v = c.tunePartial { tunePartial = v }
+        if let v = c.tuneTarget { tuneTarget = v }
+        if let v = c.tuneRing { tuneRing = v }
+        if let v = c.tuneWave { tuneWave = v }
+        if let v = c.tuneWaveTitle { tuneWaveTitle = v }
+        if let v = c.tuneWaveDetail { tuneWaveDetail = v }
+        if let v = c.tuneIsTrace { tuneIsTrace = v }
+        if let v = c.tuneIsBeats { tuneIsBeats = v }
+        if let v = c.tuneLocked { tuneLocked = v }
+        if let v = c.tuneLockTitle { tuneLockTitle = v }
+        if let v = c.tuneLockIcon { tuneLockIcon = v }
+        if let v = c.tuneKeysSummary { tuneKeysSummary = v }
+        if let v = c.tunePanel { tunePanel = v }
+        if let v = c.tunePanelDetail { tunePanelDetail = v }
+        if let v = c.tuneShowCurve { tuneShowCurve = v }
+        if let v = c.tuneShowKey { tuneShowKey = v }
+        if let v = c.tuneShowTime { tuneShowTime = v }
+        if let v = c.tuneHistory { tuneHistory = v }
+        if let v = c.tuneBanner { tuneBanner = v }
+        if let v = c.tuneBannerButton { tuneBannerButton = v }
+        if let v = c.tuneBannerTone { tuneBannerTone = v }
+        if let v = c.tuneHasBanner { tuneHasBanner = v }
+        if let v = c.tuneStep { tuneStep = v }
+        if let v = c.tuneHasStep { tuneHasStep = v }
+        if let v = c.tuneGraphs { tuneGraphs = v }
+        if let v = c.tuneGraphsOff { tuneGraphsOff = v }
+        if let v = c.tuneSampleRate { tuneSampleRate = v }
+        if let v = c.tuneDecisions { tuneDecisions = v }
+        if let v = c.sweepPass { sweepPass = v }
+        if let v = c.sweepCount { sweepCount = v }
+        if let v = c.sweepTime { sweepTime = v }
+        if let v = c.sweepPerKey { sweepPerKey = v }
+        if let v = c.sweepKey { sweepKey = v }
+        if let v = c.sweepKeyState { sweepKeyState = v }
+        if let v = c.sweepKeyTone { sweepKeyTone = v }
+        if let v = c.sweepPartials { sweepPartials = v }
+        if let v = c.sweepStiffness { sweepStiffness = v }
+        if let v = c.sweepFit { sweepFit = v }
+        if let v = c.sweepTries { sweepTries = v }
+        if let v = c.sweepMessage { sweepMessage = v }
+        if let v = c.sweepMessageTone { sweepMessageTone = v }
+        if let v = c.sweepStiffnessTitle { sweepStiffnessTitle = v }
+        if let v = c.sweepCurveTitle { sweepCurveTitle = v }
+        if let v = c.sweepCurveState { sweepCurveState = v }
+        if let v = c.sweepCurveTone { sweepCurveTone = v }
+        if let v = c.sweepLocked { sweepLocked = v }
+        if let v = c.sweepUnlocked { sweepUnlocked = v }
+        if let v = c.sweepCanLock { sweepCanLock = v }
+        if let v = c.sweepHasWeak { sweepHasWeak = v }
+        if let v = c.checkKey { checkKey = v }
+        if let v = c.checkKeyDetail { checkKeyDetail = v }
+        if let v = c.checkIntervals { checkIntervals = v }
+        if let v = c.checkInterval { checkInterval = v }
+        if let v = c.checkTitle { checkTitle = v }
+        if let v = c.checkExpected { checkExpected = v }
+        if let v = c.checkHeard { checkHeard = v }
+        if let v = c.checkHeardTone { checkHeardTone = v }
+        if let v = c.checkSure { checkSure = v }
+        if let v = c.checkVerdict { checkVerdict = v }
+        if let v = c.checkVerdictTone { checkVerdictTone = v }
+        if let v = c.checkOffBy { checkOffBy = v }
+        if let v = c.checkOffByShown { checkOffByShown = v }
+        if let v = c.octaveName { octaveName = v }
+        if let v = c.octaveWidth { octaveWidth = v }
+        if let v = c.octaveWidthTone { octaveWidthTone = v }
+        if let v = c.octaveWidthDetail { octaveWidthDetail = v }
+        if let v = c.octaveStage { octaveStage = v }
+        if let v = c.octaveStageTone { octaveStageTone = v }
+        if let v = c.octaveVerdict { octaveVerdict = v }
+        if let v = c.octavePairs { octavePairs = v }
+        if let v = c.octaveHas { octaveHas = v }
+        if let v = c.octaveNone { octaveNone = v }
+        if let v = c.octaveLog { octaveLog = v }
+        if let v = c.octaveTestKey { octaveTestKey = v }
+        if let v = c.octaveTestWidth { octaveTestWidth = v }
+        if let v = c.octaveTestWidthShown { octaveTestWidthShown = v }
+        if let v = c.clientTitle { clientTitle = v }
+        if let v = c.clientSubtitle { clientSubtitle = v }
+        if let v = c.clientVisit { clientVisit = v }
+        if let v = c.clientVisits { clientVisits = v }
+        if let v = c.clientView { clientView = v }
+        if let v = c.clientPresenting { clientPresenting = v }
+        if let v = c.clientWorking { clientWorking = v }
+        if let v = c.clientAverageTitle { clientAverageTitle = v }
+        if let v = c.clientAverage { clientAverage = v }
+        if let v = c.clientAverageDetail { clientAverageDetail = v }
+        if let v = c.clientWithin { clientWithin = v }
+        if let v = c.clientWithinDetail { clientWithinDetail = v }
+        if let v = c.clientClean { clientClean = v }
+        if let v = c.clientCleanDetail { clientCleanDetail = v }
+        if let v = c.clientHas { clientHas = v }
+        if let v = c.clientNone { clientNone = v }
+        if let v = c.clientPlaying { clientPlaying = v }
+        if let v = c.clientPlayTitle { clientPlayTitle = v }
+        if let v = c.clientPlayIcon { clientPlayIcon = v }
+        if let v = c.clientSelfTitle { clientSelfTitle = v }
+        if let v = c.clientSelfProgress { clientSelfProgress = v }
+        if let v = c.clientSelfKey { clientSelfKey = v }
+        if let v = c.clientSelfWhere { clientSelfWhere = v }
+        if let v = c.clientSelfMessage { clientSelfMessage = v }
+        if let v = c.clientSelfTone { clientSelfTone = v }
+        if let v = c.clientSelfRunning { clientSelfRunning = v }
+        if let v = c.clientSelfDone { clientSelfDone = v }
+        if let v = c.clientSelfResults { clientSelfResults = v }
+        if let v = c.methodsCurve { methodsCurve = v }
+        if let v = c.methodsCurveOptions { methodsCurveOptions = v }
+        if let v = c.methodsCurveText { methodsCurveText = v }
+        if let v = c.methodsTemperament { methodsTemperament = v }
+        if let v = c.methodsTemperamentOptions { methodsTemperamentOptions = v }
+        if let v = c.methodsTemperamentText { methodsTemperamentText = v }
+        if let v = c.methodsRaise { methodsRaise = v }
+        if let v = c.methodsRaiseOptions { methodsRaiseOptions = v }
+        if let v = c.methodsRaiseText { methodsRaiseText = v }
+        if let v = c.methodsRaiseOn { methodsRaiseOn = v }
+        if let v = c.methodsCap { methodsCap = v }
+        if let v = c.methodsKind { methodsKind = v }
+        if let v = c.methodsRaiseWarning { methodsRaiseWarning = v }
+        if let v = c.methodsHasRaiseWarning { methodsHasRaiseWarning = v }
+        if let v = c.methodsOrder { methodsOrder = v }
+        if let v = c.methodsOrderOptions { methodsOrderOptions = v }
+        if let v = c.methodsOrderText { methodsOrderText = v }
+        if let v = c.methodsKeyboardFit { methodsKeyboardFit = v }
+        if let v = c.methodsKeyboardFitOptions { methodsKeyboardFitOptions = v }
+        if let v = c.methodsKeyboardFitText { methodsKeyboardFitText = v }
+        if let v = c.methodsStringFit { methodsStringFit = v }
+        if let v = c.methodsStringFitOptions { methodsStringFitOptions = v }
+        if let v = c.methodsStringFitText { methodsStringFitText = v }
+        if let v = c.methodsSummary { methodsSummary = v }
+        if let v = c.methodsChanged { methodsChanged = v }
+        if let v = c.stepsTitle { stepsTitle = v }
+        if let v = c.stepsList { stepsList = v }
+        if let v = c.lastHeadline { lastHeadline = v }
+        if let v = c.lastSummary { lastSummary = v }
+        if let v = c.lastHas { lastHas = v }
+        if let v = c.lastNone { lastNone = v }
+        if let v = c.lastMethods { lastMethods = v }
+        if let v = c.settingsA4 { settingsA4 = v }
+        if let v = c.settingsTargets { settingsTargets = v }
+        if let v = c.settingsTargetOptions { settingsTargetOptions = v }
+        if let v = c.settingsTheme { settingsTheme = v }
+        if let v = c.settingsNewDetector { settingsNewDetector = v }
+        if let v = c.settingsStorage { settingsStorage = v }
+        if let v = c.settingsCurve { settingsCurve = v }
+        if let v = c.settingsVersion { settingsVersion = v }
+        if let v = c.settingsScreens { settingsScreens = v }
+        if let v = c.settingsAccountTitle { settingsAccountTitle = v }
+        if let v = c.settingsAccountText { settingsAccountText = v }
+        if let v = c.settingsSignedIn { settingsSignedIn = v }
+        if let v = c.settingsSignedOut { settingsSignedOut = v }
+        if let v = c.settingsCanSync { settingsCanSync = v }
+        if let v = c.testKey { testKey = v }
+        if let v = c.testKeyOptions { testKeyOptions = v }
+        if let v = c.testStrings { testStrings = v }
+        if let v = c.testOff { testOff = v }
+        if let v = c.testOffShown { testOffShown = v }
+        if let v = c.testSpread { testSpread = v }
+        if let v = c.testSpreadShown { testSpreadShown = v }
+        if let v = c.recordingSession { recordingSession = v }
+        if let v = c.recordingCondition { recordingCondition = v }
+        if let v = c.recordingParts { recordingParts = v }
+        if let v = c.recordingTotal { recordingTotal = v }
+        if let v = c.recordingRunning { recordingRunning = v }
+        if let v = c.recordingIdle { recordingIdle = v }
+        if let v = c.recordingBig { recordingBig = v }
+        if let v = c.recordingHow { recordingHow = v }
+        if let v = c.recordingProgress { recordingProgress = v }
+        if let v = c.recordingMessage { recordingMessage = v }
+        if let v = c.recordingMessageTone { recordingMessageTone = v }
+        if let v = c.recordingNeedsReady { recordingNeedsReady = v }
+        if let v = c.recordingNeedsDone { recordingNeedsDone = v }
+        if let v = c.newsList { newsList = v }
+    }
+    func text(_ key: StateKey) -> String {
+        switch key {
+        case .appMicTitle: appMicTitle
+        case .appNotice: appNotice
+        case .pianoName: pianoName
+        case .pianoVisit: pianoVisit
+        case .pianoNewName: pianoNewName
+        case .pianoRename: pianoRename
+        case .pianoPlainLow: pianoPlainLow
+        case .pianoVisitInfo: pianoVisitInfo
+        case .pianoWrongPiano: pianoWrongPiano
+        case .pianoMoveIntro: pianoMoveIntro
+        case .pianoMoveTo: pianoMoveTo
+        case .tuneWord: tuneWord
+        case .tuneWhy: tuneWhy
+        case .tuneLetter: tuneLetter
+        case .tuneAccidental: tuneAccidental
+        case .tuneOctave: tuneOctave
+        case .tuneCents: tuneCents
+        case .tuneCentsDetail: tuneCentsDetail
+        case .tuneFollowTitle: tuneFollowTitle
+        case .tuneUnison: tuneUnison
+        case .tuneSure: tuneSure
+        case .tunePartial: tunePartial
+        case .tuneTarget: tuneTarget
+        case .tuneRing: tuneRing
+        case .tuneWave: tuneWave
+        case .tuneWaveTitle: tuneWaveTitle
+        case .tuneWaveDetail: tuneWaveDetail
+        case .tuneLockTitle: tuneLockTitle
+        case .tuneKeysSummary: tuneKeysSummary
+        case .tunePanel: tunePanel
+        case .tunePanelDetail: tunePanelDetail
+        case .tuneBanner: tuneBanner
+        case .tuneBannerButton: tuneBannerButton
+        case .tuneStep: tuneStep
+        case .tuneSampleRate: tuneSampleRate
+        case .sweepPass: sweepPass
+        case .sweepCount: sweepCount
+        case .sweepTime: sweepTime
+        case .sweepPerKey: sweepPerKey
+        case .sweepKey: sweepKey
+        case .sweepKeyState: sweepKeyState
+        case .sweepPartials: sweepPartials
+        case .sweepStiffness: sweepStiffness
+        case .sweepFit: sweepFit
+        case .sweepTries: sweepTries
+        case .sweepMessage: sweepMessage
+        case .sweepStiffnessTitle: sweepStiffnessTitle
+        case .sweepCurveTitle: sweepCurveTitle
+        case .sweepCurveState: sweepCurveState
+        case .checkKey: checkKey
+        case .checkKeyDetail: checkKeyDetail
+        case .checkInterval: checkInterval
+        case .checkTitle: checkTitle
+        case .checkExpected: checkExpected
+        case .checkHeard: checkHeard
+        case .checkSure: checkSure
+        case .checkVerdict: checkVerdict
+        case .checkOffByShown: checkOffByShown
+        case .octaveName: octaveName
+        case .octaveWidth: octaveWidth
+        case .octaveWidthDetail: octaveWidthDetail
+        case .octaveStage: octaveStage
+        case .octaveVerdict: octaveVerdict
+        case .octaveTestKey: octaveTestKey
+        case .octaveTestWidthShown: octaveTestWidthShown
+        case .clientTitle: clientTitle
+        case .clientSubtitle: clientSubtitle
+        case .clientVisit: clientVisit
+        case .clientView: clientView
+        case .clientAverageTitle: clientAverageTitle
+        case .clientAverage: clientAverage
+        case .clientAverageDetail: clientAverageDetail
+        case .clientWithin: clientWithin
+        case .clientWithinDetail: clientWithinDetail
+        case .clientClean: clientClean
+        case .clientCleanDetail: clientCleanDetail
+        case .clientPlaying: clientPlaying
+        case .clientPlayTitle: clientPlayTitle
+        case .clientSelfTitle: clientSelfTitle
+        case .clientSelfProgress: clientSelfProgress
+        case .clientSelfKey: clientSelfKey
+        case .clientSelfWhere: clientSelfWhere
+        case .clientSelfMessage: clientSelfMessage
+        case .methodsCurve: methodsCurve
+        case .methodsCurveText: methodsCurveText
+        case .methodsTemperament: methodsTemperament
+        case .methodsTemperamentText: methodsTemperamentText
+        case .methodsRaise: methodsRaise
+        case .methodsRaiseText: methodsRaiseText
+        case .methodsCap: methodsCap
+        case .methodsKind: methodsKind
+        case .methodsRaiseWarning: methodsRaiseWarning
+        case .methodsOrder: methodsOrder
+        case .methodsOrderText: methodsOrderText
+        case .methodsKeyboardFit: methodsKeyboardFit
+        case .methodsKeyboardFitText: methodsKeyboardFitText
+        case .methodsStringFit: methodsStringFit
+        case .methodsStringFitText: methodsStringFitText
+        case .methodsSummary: methodsSummary
+        case .stepsTitle: stepsTitle
+        case .lastHeadline: lastHeadline
+        case .lastSummary: lastSummary
+        case .settingsTargets: settingsTargets
+        case .settingsTheme: settingsTheme
+        case .settingsStorage: settingsStorage
+        case .settingsCurve: settingsCurve
+        case .settingsVersion: settingsVersion
+        case .settingsScreens: settingsScreens
+        case .settingsAccountTitle: settingsAccountTitle
+        case .settingsAccountText: settingsAccountText
+        case .testKey: testKey
+        case .testStrings: testStrings
+        case .testOffShown: testOffShown
+        case .testSpreadShown: testSpreadShown
+        case .recordingSession: recordingSession
+        case .recordingCondition: recordingCondition
+        case .recordingTotal: recordingTotal
+        case .recordingBig: recordingBig
+        case .recordingHow: recordingHow
+        case .recordingProgress: recordingProgress
+        case .recordingMessage: recordingMessage
+        default: preconditionFailure("\(key.rawValue) isn't text")
+        }
+    }
+    func bool(_ key: StateKey) -> Bool {
+        switch key {
+        case .appMicOn: appMicOn
+        case .appHasNotice: appHasNotice
+        case .appTestPiano: appTestPiano
+        case .pianoCanAdd: pianoCanAdd
+        case .pianoAskNewVisit: pianoAskNewVisit
+        case .pianoHasWrongPiano: pianoHasWrongPiano
+        case .pianoCanMove: pianoCanMove
+        case .tuneStrong: tuneStrong
+        case .tuneFollowing: tuneFollowing
+        case .tuneIsTrace: tuneIsTrace
+        case .tuneIsBeats: tuneIsBeats
+        case .tuneLocked: tuneLocked
+        case .tuneShowCurve: tuneShowCurve
+        case .tuneShowKey: tuneShowKey
+        case .tuneShowTime: tuneShowTime
+        case .tuneHasBanner: tuneHasBanner
+        case .tuneHasStep: tuneHasStep
+        case .tuneGraphs: tuneGraphs
+        case .tuneGraphsOff: tuneGraphsOff
+        case .sweepLocked: sweepLocked
+        case .sweepUnlocked: sweepUnlocked
+        case .sweepCanLock: sweepCanLock
+        case .sweepHasWeak: sweepHasWeak
+        case .octaveHas: octaveHas
+        case .octaveNone: octaveNone
+        case .clientPresenting: clientPresenting
+        case .clientWorking: clientWorking
+        case .clientHas: clientHas
+        case .clientNone: clientNone
+        case .clientSelfRunning: clientSelfRunning
+        case .clientSelfDone: clientSelfDone
+        case .methodsRaiseOn: methodsRaiseOn
+        case .methodsHasRaiseWarning: methodsHasRaiseWarning
+        case .methodsChanged: methodsChanged
+        case .lastHas: lastHas
+        case .lastNone: lastNone
+        case .settingsNewDetector: settingsNewDetector
+        case .settingsSignedIn: settingsSignedIn
+        case .settingsSignedOut: settingsSignedOut
+        case .settingsCanSync: settingsCanSync
+        case .recordingRunning: recordingRunning
+        case .recordingIdle: recordingIdle
+        case .recordingNeedsReady: recordingNeedsReady
+        case .recordingNeedsDone: recordingNeedsDone
+        default: preconditionFailure("\(key.rawValue) isn't bool")
+        }
+    }
+    func number(_ key: StateKey) -> Double {
+        switch key {
+        case .tuneProgress: tuneProgress
+        case .checkOffBy: checkOffBy
+        case .octaveTestWidth: octaveTestWidth
+        case .settingsA4: settingsA4
+        case .testOff: testOff
+        case .testSpread: testSpread
+        default: preconditionFailure("\(key.rawValue) isn't number")
+        }
+    }
+    func tone(_ key: StateKey) -> Tone {
+        switch key {
+        case .tuneTone: tuneTone
+        case .tuneNoteTone: tuneNoteTone
+        case .tuneCentsTone: tuneCentsTone
+        case .tuneUnisonTone: tuneUnisonTone
+        case .tuneBannerTone: tuneBannerTone
+        case .sweepKeyTone: sweepKeyTone
+        case .sweepMessageTone: sweepMessageTone
+        case .sweepCurveTone: sweepCurveTone
+        case .checkHeardTone: checkHeardTone
+        case .checkVerdictTone: checkVerdictTone
+        case .octaveWidthTone: octaveWidthTone
+        case .octaveStageTone: octaveStageTone
+        case .clientSelfTone: clientSelfTone
+        case .recordingMessageTone: recordingMessageTone
+        default: preconditionFailure("\(key.rawValue) isn't tone")
+        }
+    }
+    func icon(_ key: StateKey) -> IconName {
+        switch key {
+        case .appMicIcon: appMicIcon
+        case .tuneLockIcon: tuneLockIcon
+        case .clientPlayIcon: clientPlayIcon
+        default: preconditionFailure("\(key.rawValue) isn't icon")
+        }
+    }
+    func rows(_ key: StateKey) -> [Row] {
+        switch key {
+        case .pianoList: pianoList
+        case .pianoMoveGroups: pianoMoveGroups
+        case .tuneHistory: tuneHistory
+        case .tuneDecisions: tuneDecisions
+        case .octavePairs: octavePairs
+        case .octaveLog: octaveLog
+        case .clientSelfResults: clientSelfResults
+        case .stepsList: stepsList
+        case .lastMethods: lastMethods
+        case .recordingParts: recordingParts
+        case .newsList: newsList
+        default: preconditionFailure("\(key.rawValue) isn't rows")
+        }
+    }
+    func options(_ key: StateKey) -> [Option] {
+        switch key {
+        case .pianoPlainLowOptions: pianoPlainLowOptions
+        case .pianoMoveToOptions: pianoMoveToOptions
+        case .checkIntervals: checkIntervals
+        case .clientVisits: clientVisits
+        case .methodsCurveOptions: methodsCurveOptions
+        case .methodsTemperamentOptions: methodsTemperamentOptions
+        case .methodsRaiseOptions: methodsRaiseOptions
+        case .methodsOrderOptions: methodsOrderOptions
+        case .methodsKeyboardFitOptions: methodsKeyboardFitOptions
+        case .methodsStringFitOptions: methodsStringFitOptions
+        case .settingsTargetOptions: settingsTargetOptions
+        case .testKeyOptions: testKeyOptions
+        default: preconditionFailure("\(key.rawValue) isn't options")
+        }
+    }
+}
+private struct StateChanges: Decodable {
+    let appMicOn: Bool?
+    let appMicTitle: String?
+    let appMicIcon: IconName?
+    let appNotice: String?
+    let appHasNotice: Bool?
+    let appTestPiano: Bool?
+    let pianoName: String?
+    let pianoVisit: String?
+    let pianoList: [Row]?
+    let pianoNewName: String?
+    let pianoCanAdd: Bool?
+    let pianoRename: String?
+    let pianoPlainLow: String?
+    let pianoPlainLowOptions: [Option]?
+    let pianoVisitInfo: String?
+    let pianoAskNewVisit: Bool?
+    let pianoWrongPiano: String?
+    let pianoHasWrongPiano: Bool?
+    let pianoMoveIntro: String?
+    let pianoMoveGroups: [Row]?
+    let pianoMoveTo: String?
+    let pianoMoveToOptions: [Option]?
+    let pianoCanMove: Bool?
+    let tuneWord: String?
+    let tuneWhy: String?
+    let tuneTone: Tone?
+    let tuneStrong: Bool?
+    let tuneProgress: Double?
+    let tuneLetter: String?
+    let tuneAccidental: String?
+    let tuneOctave: String?
+    let tuneNoteTone: Tone?
+    let tuneCents: String?
+    let tuneCentsTone: Tone?
+    let tuneCentsDetail: String?
+    let tuneFollowing: Bool?
+    let tuneFollowTitle: String?
+    let tuneUnison: String?
+    let tuneUnisonTone: Tone?
+    let tuneSure: String?
+    let tunePartial: String?
+    let tuneTarget: String?
+    let tuneRing: String?
+    let tuneWave: String?
+    let tuneWaveTitle: String?
+    let tuneWaveDetail: String?
+    let tuneIsTrace: Bool?
+    let tuneIsBeats: Bool?
+    let tuneLocked: Bool?
+    let tuneLockTitle: String?
+    let tuneLockIcon: IconName?
+    let tuneKeysSummary: String?
+    let tunePanel: String?
+    let tunePanelDetail: String?
+    let tuneShowCurve: Bool?
+    let tuneShowKey: Bool?
+    let tuneShowTime: Bool?
+    let tuneHistory: [Row]?
+    let tuneBanner: String?
+    let tuneBannerButton: String?
+    let tuneBannerTone: Tone?
+    let tuneHasBanner: Bool?
+    let tuneStep: String?
+    let tuneHasStep: Bool?
+    let tuneGraphs: Bool?
+    let tuneGraphsOff: Bool?
+    let tuneSampleRate: String?
+    let tuneDecisions: [Row]?
+    let sweepPass: String?
+    let sweepCount: String?
+    let sweepTime: String?
+    let sweepPerKey: String?
+    let sweepKey: String?
+    let sweepKeyState: String?
+    let sweepKeyTone: Tone?
+    let sweepPartials: String?
+    let sweepStiffness: String?
+    let sweepFit: String?
+    let sweepTries: String?
+    let sweepMessage: String?
+    let sweepMessageTone: Tone?
+    let sweepStiffnessTitle: String?
+    let sweepCurveTitle: String?
+    let sweepCurveState: String?
+    let sweepCurveTone: Tone?
+    let sweepLocked: Bool?
+    let sweepUnlocked: Bool?
+    let sweepCanLock: Bool?
+    let sweepHasWeak: Bool?
+    let checkKey: String?
+    let checkKeyDetail: String?
+    let checkIntervals: [Option]?
+    let checkInterval: String?
+    let checkTitle: String?
+    let checkExpected: String?
+    let checkHeard: String?
+    let checkHeardTone: Tone?
+    let checkSure: String?
+    let checkVerdict: String?
+    let checkVerdictTone: Tone?
+    let checkOffBy: Double?
+    let checkOffByShown: String?
+    let octaveName: String?
+    let octaveWidth: String?
+    let octaveWidthTone: Tone?
+    let octaveWidthDetail: String?
+    let octaveStage: String?
+    let octaveStageTone: Tone?
+    let octaveVerdict: String?
+    let octavePairs: [Row]?
+    let octaveHas: Bool?
+    let octaveNone: Bool?
+    let octaveLog: [Row]?
+    let octaveTestKey: String?
+    let octaveTestWidth: Double?
+    let octaveTestWidthShown: String?
+    let clientTitle: String?
+    let clientSubtitle: String?
+    let clientVisit: String?
+    let clientVisits: [Option]?
+    let clientView: String?
+    let clientPresenting: Bool?
+    let clientWorking: Bool?
+    let clientAverageTitle: String?
+    let clientAverage: String?
+    let clientAverageDetail: String?
+    let clientWithin: String?
+    let clientWithinDetail: String?
+    let clientClean: String?
+    let clientCleanDetail: String?
+    let clientHas: Bool?
+    let clientNone: Bool?
+    let clientPlaying: String?
+    let clientPlayTitle: String?
+    let clientPlayIcon: IconName?
+    let clientSelfTitle: String?
+    let clientSelfProgress: String?
+    let clientSelfKey: String?
+    let clientSelfWhere: String?
+    let clientSelfMessage: String?
+    let clientSelfTone: Tone?
+    let clientSelfRunning: Bool?
+    let clientSelfDone: Bool?
+    let clientSelfResults: [Row]?
+    let methodsCurve: String?
+    let methodsCurveOptions: [Option]?
+    let methodsCurveText: String?
+    let methodsTemperament: String?
+    let methodsTemperamentOptions: [Option]?
+    let methodsTemperamentText: String?
+    let methodsRaise: String?
+    let methodsRaiseOptions: [Option]?
+    let methodsRaiseText: String?
+    let methodsRaiseOn: Bool?
+    let methodsCap: String?
+    let methodsKind: String?
+    let methodsRaiseWarning: String?
+    let methodsHasRaiseWarning: Bool?
+    let methodsOrder: String?
+    let methodsOrderOptions: [Option]?
+    let methodsOrderText: String?
+    let methodsKeyboardFit: String?
+    let methodsKeyboardFitOptions: [Option]?
+    let methodsKeyboardFitText: String?
+    let methodsStringFit: String?
+    let methodsStringFitOptions: [Option]?
+    let methodsStringFitText: String?
+    let methodsSummary: String?
+    let methodsChanged: Bool?
+    let stepsTitle: String?
+    let stepsList: [Row]?
+    let lastHeadline: String?
+    let lastSummary: String?
+    let lastHas: Bool?
+    let lastNone: Bool?
+    let lastMethods: [Row]?
+    let settingsA4: Double?
+    let settingsTargets: String?
+    let settingsTargetOptions: [Option]?
+    let settingsTheme: String?
+    let settingsNewDetector: Bool?
+    let settingsStorage: String?
+    let settingsCurve: String?
+    let settingsVersion: String?
+    let settingsScreens: String?
+    let settingsAccountTitle: String?
+    let settingsAccountText: String?
+    let settingsSignedIn: Bool?
+    let settingsSignedOut: Bool?
+    let settingsCanSync: Bool?
+    let testKey: String?
+    let testKeyOptions: [Option]?
+    let testStrings: String?
+    let testOff: Double?
+    let testOffShown: String?
+    let testSpread: Double?
+    let testSpreadShown: String?
+    let recordingSession: String?
+    let recordingCondition: String?
+    let recordingParts: [Row]?
+    let recordingTotal: String?
+    let recordingRunning: Bool?
+    let recordingIdle: Bool?
+    let recordingBig: String?
+    let recordingHow: String?
+    let recordingProgress: String?
+    let recordingMessage: String?
+    let recordingMessageTone: Tone?
+    let recordingNeedsReady: Bool?
+    let recordingNeedsDone: Bool?
+    let newsList: [Row]?
+    enum CodingKeys: String, CodingKey {
+        case appMicOn = "app.micOn"
+        case appMicTitle = "app.micTitle"
+        case appMicIcon = "app.micIcon"
+        case appNotice = "app.notice"
+        case appHasNotice = "app.hasNotice"
+        case appTestPiano = "app.testPiano"
+        case pianoName = "piano.name"
+        case pianoVisit = "piano.visit"
+        case pianoList = "piano.list"
+        case pianoNewName = "piano.newName"
+        case pianoCanAdd = "piano.canAdd"
+        case pianoRename = "piano.rename"
+        case pianoPlainLow = "piano.plainLow"
+        case pianoPlainLowOptions = "piano.plainLowOptions"
+        case pianoVisitInfo = "piano.visitInfo"
+        case pianoAskNewVisit = "piano.askNewVisit"
+        case pianoWrongPiano = "piano.wrongPiano"
+        case pianoHasWrongPiano = "piano.hasWrongPiano"
+        case pianoMoveIntro = "piano.moveIntro"
+        case pianoMoveGroups = "piano.moveGroups"
+        case pianoMoveTo = "piano.moveTo"
+        case pianoMoveToOptions = "piano.moveToOptions"
+        case pianoCanMove = "piano.canMove"
+        case tuneWord = "tune.word"
+        case tuneWhy = "tune.why"
+        case tuneTone = "tune.tone"
+        case tuneStrong = "tune.strong"
+        case tuneProgress = "tune.progress"
+        case tuneLetter = "tune.letter"
+        case tuneAccidental = "tune.accidental"
+        case tuneOctave = "tune.octave"
+        case tuneNoteTone = "tune.noteTone"
+        case tuneCents = "tune.cents"
+        case tuneCentsTone = "tune.centsTone"
+        case tuneCentsDetail = "tune.centsDetail"
+        case tuneFollowing = "tune.following"
+        case tuneFollowTitle = "tune.followTitle"
+        case tuneUnison = "tune.unison"
+        case tuneUnisonTone = "tune.unisonTone"
+        case tuneSure = "tune.sure"
+        case tunePartial = "tune.partial"
+        case tuneTarget = "tune.target"
+        case tuneRing = "tune.ring"
+        case tuneWave = "tune.wave"
+        case tuneWaveTitle = "tune.waveTitle"
+        case tuneWaveDetail = "tune.waveDetail"
+        case tuneIsTrace = "tune.isTrace"
+        case tuneIsBeats = "tune.isBeats"
+        case tuneLocked = "tune.locked"
+        case tuneLockTitle = "tune.lockTitle"
+        case tuneLockIcon = "tune.lockIcon"
+        case tuneKeysSummary = "tune.keysSummary"
+        case tunePanel = "tune.panel"
+        case tunePanelDetail = "tune.panelDetail"
+        case tuneShowCurve = "tune.showCurve"
+        case tuneShowKey = "tune.showKey"
+        case tuneShowTime = "tune.showTime"
+        case tuneHistory = "tune.history"
+        case tuneBanner = "tune.banner"
+        case tuneBannerButton = "tune.bannerButton"
+        case tuneBannerTone = "tune.bannerTone"
+        case tuneHasBanner = "tune.hasBanner"
+        case tuneStep = "tune.step"
+        case tuneHasStep = "tune.hasStep"
+        case tuneGraphs = "tune.graphs"
+        case tuneGraphsOff = "tune.graphsOff"
+        case tuneSampleRate = "tune.sampleRate"
+        case tuneDecisions = "tune.decisions"
+        case sweepPass = "sweep.pass"
+        case sweepCount = "sweep.count"
+        case sweepTime = "sweep.time"
+        case sweepPerKey = "sweep.perKey"
+        case sweepKey = "sweep.key"
+        case sweepKeyState = "sweep.keyState"
+        case sweepKeyTone = "sweep.keyTone"
+        case sweepPartials = "sweep.partials"
+        case sweepStiffness = "sweep.stiffness"
+        case sweepFit = "sweep.fit"
+        case sweepTries = "sweep.tries"
+        case sweepMessage = "sweep.message"
+        case sweepMessageTone = "sweep.messageTone"
+        case sweepStiffnessTitle = "sweep.stiffnessTitle"
+        case sweepCurveTitle = "sweep.curveTitle"
+        case sweepCurveState = "sweep.curveState"
+        case sweepCurveTone = "sweep.curveTone"
+        case sweepLocked = "sweep.locked"
+        case sweepUnlocked = "sweep.unlocked"
+        case sweepCanLock = "sweep.canLock"
+        case sweepHasWeak = "sweep.hasWeak"
+        case checkKey = "check.key"
+        case checkKeyDetail = "check.keyDetail"
+        case checkIntervals = "check.intervals"
+        case checkInterval = "check.interval"
+        case checkTitle = "check.title"
+        case checkExpected = "check.expected"
+        case checkHeard = "check.heard"
+        case checkHeardTone = "check.heardTone"
+        case checkSure = "check.sure"
+        case checkVerdict = "check.verdict"
+        case checkVerdictTone = "check.verdictTone"
+        case checkOffBy = "check.offBy"
+        case checkOffByShown = "check.offByShown"
+        case octaveName = "octave.name"
+        case octaveWidth = "octave.width"
+        case octaveWidthTone = "octave.widthTone"
+        case octaveWidthDetail = "octave.widthDetail"
+        case octaveStage = "octave.stage"
+        case octaveStageTone = "octave.stageTone"
+        case octaveVerdict = "octave.verdict"
+        case octavePairs = "octave.pairs"
+        case octaveHas = "octave.has"
+        case octaveNone = "octave.none"
+        case octaveLog = "octave.log"
+        case octaveTestKey = "octave.testKey"
+        case octaveTestWidth = "octave.testWidth"
+        case octaveTestWidthShown = "octave.testWidthShown"
+        case clientTitle = "client.title"
+        case clientSubtitle = "client.subtitle"
+        case clientVisit = "client.visit"
+        case clientVisits = "client.visits"
+        case clientView = "client.view"
+        case clientPresenting = "client.presenting"
+        case clientWorking = "client.working"
+        case clientAverageTitle = "client.averageTitle"
+        case clientAverage = "client.average"
+        case clientAverageDetail = "client.averageDetail"
+        case clientWithin = "client.within"
+        case clientWithinDetail = "client.withinDetail"
+        case clientClean = "client.clean"
+        case clientCleanDetail = "client.cleanDetail"
+        case clientHas = "client.has"
+        case clientNone = "client.none"
+        case clientPlaying = "client.playing"
+        case clientPlayTitle = "client.playTitle"
+        case clientPlayIcon = "client.playIcon"
+        case clientSelfTitle = "client.selfTitle"
+        case clientSelfProgress = "client.selfProgress"
+        case clientSelfKey = "client.selfKey"
+        case clientSelfWhere = "client.selfWhere"
+        case clientSelfMessage = "client.selfMessage"
+        case clientSelfTone = "client.selfTone"
+        case clientSelfRunning = "client.selfRunning"
+        case clientSelfDone = "client.selfDone"
+        case clientSelfResults = "client.selfResults"
+        case methodsCurve = "methods.curve"
+        case methodsCurveOptions = "methods.curveOptions"
+        case methodsCurveText = "methods.curveText"
+        case methodsTemperament = "methods.temperament"
+        case methodsTemperamentOptions = "methods.temperamentOptions"
+        case methodsTemperamentText = "methods.temperamentText"
+        case methodsRaise = "methods.raise"
+        case methodsRaiseOptions = "methods.raiseOptions"
+        case methodsRaiseText = "methods.raiseText"
+        case methodsRaiseOn = "methods.raiseOn"
+        case methodsCap = "methods.cap"
+        case methodsKind = "methods.kind"
+        case methodsRaiseWarning = "methods.raiseWarning"
+        case methodsHasRaiseWarning = "methods.hasRaiseWarning"
+        case methodsOrder = "methods.order"
+        case methodsOrderOptions = "methods.orderOptions"
+        case methodsOrderText = "methods.orderText"
+        case methodsKeyboardFit = "methods.keyboardFit"
+        case methodsKeyboardFitOptions = "methods.keyboardFitOptions"
+        case methodsKeyboardFitText = "methods.keyboardFitText"
+        case methodsStringFit = "methods.stringFit"
+        case methodsStringFitOptions = "methods.stringFitOptions"
+        case methodsStringFitText = "methods.stringFitText"
+        case methodsSummary = "methods.summary"
+        case methodsChanged = "methods.changed"
+        case stepsTitle = "steps.title"
+        case stepsList = "steps.list"
+        case lastHeadline = "last.headline"
+        case lastSummary = "last.summary"
+        case lastHas = "last.has"
+        case lastNone = "last.none"
+        case lastMethods = "last.methods"
+        case settingsA4 = "settings.a4"
+        case settingsTargets = "settings.targets"
+        case settingsTargetOptions = "settings.targetOptions"
+        case settingsTheme = "settings.theme"
+        case settingsNewDetector = "settings.newDetector"
+        case settingsStorage = "settings.storage"
+        case settingsCurve = "settings.curve"
+        case settingsVersion = "settings.version"
+        case settingsScreens = "settings.screens"
+        case settingsAccountTitle = "settings.accountTitle"
+        case settingsAccountText = "settings.accountText"
+        case settingsSignedIn = "settings.signedIn"
+        case settingsSignedOut = "settings.signedOut"
+        case settingsCanSync = "settings.canSync"
+        case testKey = "test.key"
+        case testKeyOptions = "test.keyOptions"
+        case testStrings = "test.strings"
+        case testOff = "test.off"
+        case testOffShown = "test.offShown"
+        case testSpread = "test.spread"
+        case testSpreadShown = "test.spreadShown"
+        case recordingSession = "recording.session"
+        case recordingCondition = "recording.condition"
+        case recordingParts = "recording.parts"
+        case recordingTotal = "recording.total"
+        case recordingRunning = "recording.running"
+        case recordingIdle = "recording.idle"
+        case recordingBig = "recording.big"
+        case recordingHow = "recording.how"
+        case recordingProgress = "recording.progress"
+        case recordingMessage = "recording.message"
+        case recordingMessageTone = "recording.messageTone"
+        case recordingNeedsReady = "recording.needsReady"
+        case recordingNeedsDone = "recording.needsDone"
+        case newsList = "news.list"
+    }
+}
+
+enum ActionName: String, Codable {
+    case appOpen = "app.open"
+    case appClose = "app.close"
+    case appTab = "app.tab"
+    case appToggleMic = "app.toggleMic"
+    case appShowWrongPiano = "app.showWrongPiano"
+    case appClearNotice = "app.clearNotice"
+    case pianoOpen = "piano.open"
+    case pianoSetNewName = "piano.setNewName"
+    case pianoAdd = "piano.add"
+    case pianoSetName = "piano.setName"
+    case pianoSetPlainLow = "piano.setPlainLow"
+    case pianoAskNewVisit = "piano.askNewVisit"
+    case pianoCancelNewVisit = "piano.cancelNewVisit"
+    case pianoStartVisit = "piano.startVisit"
+    case pianoToggleMoveGroup = "piano.toggleMoveGroup"
+    case pianoSetMoveTo = "piano.setMoveTo"
+    case pianoMove = "piano.move"
+    case tuneStep = "tune.step"
+    case tuneToggleLock = "tune.toggleLock"
+    case tuneStopFollowing = "tune.stopFollowing"
+    case tuneSetWave = "tune.setWave"
+    case tuneSetPanel = "tune.setPanel"
+    case tunePickKey = "tune.pickKey"
+    case tunePickCurve = "tune.pickCurve"
+    case tunePlayStrike = "tune.playStrike"
+    case tuneBanner = "tune.banner"
+    case tuneNextStep = "tune.nextStep"
+    case tunePreviousStep = "tune.previousStep"
+    case tuneToggleGraphs = "tune.toggleGraphs"
+    case sweepSetPass = "sweep.setPass"
+    case sweepPickKey = "sweep.pickKey"
+    case sweepRestart = "sweep.restart"
+    case sweepRedoWeak = "sweep.redoWeak"
+    case sweepSkip = "sweep.skip"
+    case sweepLockCurve = "sweep.lockCurve"
+    case sweepUnlockCurve = "sweep.unlockCurve"
+    case checkStep = "check.step"
+    case checkPickKey = "check.pickKey"
+    case checkSetInterval = "check.setInterval"
+    case checkSetOffBy = "check.setOffBy"
+    case checkStrike = "check.strike"
+    case octaveSetTestKey = "octave.setTestKey"
+    case octaveSetTestWidth = "octave.setTestWidth"
+    case octaveStrike = "octave.strike"
+    case clientSetVisit = "client.setVisit"
+    case clientSetView = "client.setView"
+    case clientPresent = "client.present"
+    case clientStopPresenting = "client.stopPresenting"
+    case clientPickKey = "client.pickKey"
+    case clientPickPlot = "client.pickPlot"
+    case clientPlayAll = "client.playAll"
+    case clientStartSelfCheck = "client.startSelfCheck"
+    case clientStopSelfCheck = "client.stopSelfCheck"
+    case clientSkipKey = "client.skipKey"
+    case methodsSetCurve = "methods.setCurve"
+    case methodsSetTemperament = "methods.setTemperament"
+    case methodsSetRaise = "methods.setRaise"
+    case methodsSetCap = "methods.setCap"
+    case methodsSetKind = "methods.setKind"
+    case methodsSetOrder = "methods.setOrder"
+    case methodsSetKeyboardFit = "methods.setKeyboardFit"
+    case methodsSetStringFit = "methods.setStringFit"
+    case methodsReset = "methods.reset"
+    case stepsGo = "steps.go"
+    case settingsSetA4 = "settings.setA4"
+    case settingsSetTargets = "settings.setTargets"
+    case settingsSetTheme = "settings.setTheme"
+    case settingsSetTestPiano = "settings.setTestPiano"
+    case settingsSetNewDetector = "settings.setNewDetector"
+    case settingsExport = "settings.export"
+    case settingsSignIn = "settings.signIn"
+    case settingsSignOut = "settings.signOut"
+    case settingsSync = "settings.sync"
+    case testSetKey = "test.setKey"
+    case testSetStrings = "test.setStrings"
+    case testSetOff = "test.setOff"
+    case testSetSpread = "test.setSpread"
+    case testStrike = "test.strike"
+    case testCloser = "test.closer"
+    case testNext = "test.next"
+    case testNoise = "test.noise"
+    case testStop = "test.stop"
+    case recordingSetCondition = "recording.setCondition"
+    case recordingNewSession = "recording.newSession"
+    case recordingStart = "recording.start"
+    case recordingPause = "recording.pause"
+    case recordingReady = "recording.ready"
+    case recordingDone = "recording.done"
+    case recordingSkip = "recording.skip"
+    case recordingExport = "recording.export"
+}
+enum Argument: Codable, Equatable {
+    case text(String), number(Double), bool(Bool)
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if let v = try? c.decode(Bool.self) { self = .bool(v) } else if let v = try? c.decode(Double.self) { self = .number(v) } else { self = .text(try c.decode(String.self)) }
+    }
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        switch self { case .text(let v): try c.encode(v); case .number(let v): try c.encode(v); case .bool(let v): try c.encode(v) }
+    }
+}
+/// What a control asks for, with the values the screen wrote down for it.
+struct ActionCall: Decodable, Equatable {
+    let name: ActionName
+    var arguments: [String: Argument]
+    init(_ name: ActionName, _ arguments: [String: Argument] = [:]) { self.name = name; self.arguments = arguments }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        name = try c.decode(ActionName.self, forKey: .init("do"))
+        arguments = try Dictionary(uniqueKeysWithValues: c.allKeys.filter { $0.stringValue != "do" }.map { ($0.stringValue, try c.decode(Argument.self, forKey: $0)) })
+    }
+    func with(_ name: String, _ value: Argument) -> ActionCall { var a = self; if a.arguments[name] == nil { a.arguments[name] = value }; return a }
+    /// How the core takes it.
+    var json: String {
+        var all = arguments; all["do"] = .text(name.rawValue)
+        return String(decoding: try! JSONEncoder().encode(all), as: UTF8.self)
+    }
+}
+
+/// A value written in the screen, or one read from live state.
+enum Bind<Value: Decodable>: Decodable {
+    case value(Value), state(StateKey)
+    init(from decoder: Decoder) throws {
+        if let c = try? decoder.container(keyedBy: AnyKey.self), c.contains(.init("state")) { self = .state(try c.decode(StateKey.self, forKey: .init("state"))) }
+        else { self = .value(try decoder.singleValueContainer().decode(Value.self)) }
+    }
+}
+struct Condition: Decodable { let state: StateKey; let not: Bool?
+    @MainActor func holds(_ live: LiveState) -> Bool { live.bool(state) != (not ?? false) }
+}
+enum Options: Decodable {
+    case fixed([Option]), state(StateKey)
+    init(from decoder: Decoder) throws {
+        if let c = try? decoder.container(keyedBy: AnyKey.self) { self = .state(try c.decode(StateKey.self, forKey: .init("state"))) }
+        else { self = .fixed(try decoder.singleValueContainer().decode([Option].self)) }
+    }
+}
+struct AnyKey: CodingKey {
+    let stringValue: String; var intValue: Int? { nil }
+    init(_ s: String) { stringValue = s }
+    init?(stringValue: String) { self.stringValue = stringValue }
+    init?(intValue: Int) { nil }
+}
+private extension KeyedDecodingContainer where Key == AnyKey {
+    func state(_ name: String) throws -> StateKey { try nestedContainer(keyedBy: AnyKey.self, forKey: .init(name)).decode(StateKey.self, forKey: .init("state")) }
+    func stateIfPresent(_ name: String) throws -> StateKey? { contains(.init(name)) ? try state(name) : nil }
+}
+
+/// What every component has.
+struct NodeBase: Decodable { let id: String; let visible: Condition?; let grow: Double? }
+
+/// Children side by side.
+struct RowNode: Decodable {
+    let base: NodeBase
+    let gap: Space
+    let align: RowAlign
+    let wrap: Bind<Bool>
+    let children: [ScreenNode]
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        gap = try c.decodeIfPresent(Space.self, forKey: .init("gap")) ?? .s
+        align = try c.decodeIfPresent(RowAlign.self, forKey: .init("align")) ?? .center
+        wrap = try c.decodeIfPresent(Bind<Bool>.self, forKey: .init("wrap")) ?? .value(false)
+        children = try c.decode([ScreenNode].self, forKey: .init("children"))
+    }
+}
+/// Two parts: side by side where the window is wide or short, one above the other where it is narrow.
+struct SplitNode: Decodable {
+    let base: NodeBase
+    let share: Bind<Double>
+    let first: [ScreenNode]
+    let second: [ScreenNode]
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        share = try c.decodeIfPresent(Bind<Double>.self, forKey: .init("share")) ?? .value(0.5)
+        first = try c.decode([ScreenNode].self, forKey: .init("first"))
+        second = try c.decode([ScreenNode].self, forKey: .init("second"))
+    }
+}
+/// A surface with an optional heading.
+struct PanelNode: Decodable {
+    let base: NodeBase
+    let title: Bind<String>?
+    let detail: Bind<String>?
+    let padded: Bind<Bool>
+    let children: [ScreenNode]
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        title = try c.decodeIfPresent(Bind<String>.self, forKey: .init("title"))
+        detail = try c.decodeIfPresent(Bind<String>.self, forKey: .init("detail"))
+        padded = try c.decodeIfPresent(Bind<Bool>.self, forKey: .init("padded")) ?? .value(true)
+        children = try c.decode([ScreenNode].self, forKey: .init("children"))
+    }
+}
+/// A group in a form or settings page, drawn as the platform's own grouped list.
+struct SectionNode: Decodable {
+    let base: NodeBase
+    let title: Bind<String>?
+    let footer: Bind<String>?
+    let children: [ScreenNode]
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        title = try c.decodeIfPresent(Bind<String>.self, forKey: .init("title"))
+        footer = try c.decodeIfPresent(Bind<String>.self, forKey: .init("footer"))
+        children = try c.decode([ScreenNode].self, forKey: .init("children"))
+    }
+}
+/// Words.
+struct TextNode: Decodable {
+    let base: NodeBase
+    let text: Bind<String>
+    let style: TextStyle
+    let tone: Bind<Tone>
+    let align: TextAlign
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        text = try c.decode(Bind<String>.self, forKey: .init("text"))
+        style = try c.decodeIfPresent(TextStyle.self, forKey: .init("style")) ?? .body
+        tone = try c.decodeIfPresent(Bind<Tone>.self, forKey: .init("tone")) ?? .value(.plain)
+        align = try c.decodeIfPresent(TextAlign.self, forKey: .init("align")) ?? .start
+    }
+}
+/// A small label over a value.
+struct StatNode: Decodable {
+    let base: NodeBase
+    let label: Bind<String>
+    let value: Bind<String>
+    let detail: Bind<String>?
+    let tone: Bind<Tone>
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        label = try c.decode(Bind<String>.self, forKey: .init("label"))
+        value = try c.decode(Bind<String>.self, forKey: .init("value"))
+        detail = try c.decodeIfPresent(Bind<String>.self, forKey: .init("detail"))
+        tone = try c.decodeIfPresent(Bind<Tone>.self, forKey: .init("tone")) ?? .value(.plain)
+    }
+}
+/// A short word that marks a state.
+struct BadgeNode: Decodable {
+    let base: NodeBase
+    let text: Bind<String>
+    let tone: Bind<Tone>
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        text = try c.decode(Bind<String>.self, forKey: .init("text"))
+        tone = try c.decodeIfPresent(Bind<Tone>.self, forKey: .init("tone")) ?? .value(.plain)
+    }
+}
+/// Something to know now, with at most one thing to do about it.
+struct BannerNode: Decodable {
+    let base: NodeBase
+    let text: Bind<String>
+    let tone: Bind<Tone>
+    let button: Bind<String>?
+    let action: ActionCall?
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        text = try c.decode(Bind<String>.self, forKey: .init("text"))
+        tone = try c.decodeIfPresent(Bind<Tone>.self, forKey: .init("tone")) ?? .value(.accent)
+        button = try c.decodeIfPresent(Bind<String>.self, forKey: .init("button"))
+        action = try c.decodeIfPresent(ActionCall.self, forKey: .init("action"))
+    }
+}
+/// What a place says when there is nothing in it yet.
+struct EmptyNode: Decodable {
+    let base: NodeBase
+    let icon: Bind<IconName>
+    let title: Bind<String>
+    let text: Bind<String>?
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        icon = try c.decode(Bind<IconName>.self, forKey: .init("icon"))
+        title = try c.decode(Bind<String>.self, forKey: .init("title"))
+        text = try c.decodeIfPresent(Bind<String>.self, forKey: .init("text"))
+    }
+}
+/// Does one thing.
+struct ButtonNode: Decodable {
+    let base: NodeBase
+    let title: Bind<String>
+    let icon: Bind<IconName>?
+    let role: ButtonRole
+    let action: ActionCall
+    let enabled: Bind<Bool>
+    let active: Bind<Bool>
+    let fill: Bind<Bool>
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        title = try c.decode(Bind<String>.self, forKey: .init("title"))
+        icon = try c.decodeIfPresent(Bind<IconName>.self, forKey: .init("icon"))
+        role = try c.decodeIfPresent(ButtonRole.self, forKey: .init("role")) ?? .secondary
+        action = try c.decode(ActionCall.self, forKey: .init("action"))
+        enabled = try c.decodeIfPresent(Bind<Bool>.self, forKey: .init("enabled")) ?? .value(true)
+        active = try c.decodeIfPresent(Bind<Bool>.self, forKey: .init("active")) ?? .value(false)
+        fill = try c.decodeIfPresent(Bind<Bool>.self, forKey: .init("fill")) ?? .value(false)
+    }
+}
+/// Pick one. `segmented` for two to five short words, `menu` for more, `list` where each option needs explaining.
+struct ChoiceNode: Decodable {
+    let base: NodeBase
+    let title: Bind<String>?
+    let value: StateKey
+    let options: Options
+    let style: ChoiceStyle
+    let action: ActionCall
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        title = try c.decodeIfPresent(Bind<String>.self, forKey: .init("title"))
+        value = try c.state("value")
+        options = try c.decode(Options.self, forKey: .init("options"))
+        style = try c.decodeIfPresent(ChoiceStyle.self, forKey: .init("style")) ?? .menu
+        action = try c.decode(ActionCall.self, forKey: .init("action"))
+    }
+}
+/// On or off.
+struct ToggleNode: Decodable {
+    let base: NodeBase
+    let title: Bind<String>
+    let detail: Bind<String>?
+    let value: StateKey
+    let action: ActionCall
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        title = try c.decode(Bind<String>.self, forKey: .init("title"))
+        detail = try c.decodeIfPresent(Bind<String>.self, forKey: .init("detail"))
+        value = try c.state("value")
+        action = try c.decode(ActionCall.self, forKey: .init("action"))
+    }
+}
+/// A number by feel.
+struct SliderNode: Decodable {
+    let base: NodeBase
+    let title: Bind<String>
+    let value: StateKey
+    let shown: Bind<String>
+    let min: Bind<Double>
+    let max: Bind<Double>
+    let step: Bind<Double>
+    let action: ActionCall
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        title = try c.decode(Bind<String>.self, forKey: .init("title"))
+        value = try c.state("value")
+        shown = try c.decode(Bind<String>.self, forKey: .init("shown"))
+        min = try c.decode(Bind<Double>.self, forKey: .init("min"))
+        max = try c.decode(Bind<Double>.self, forKey: .init("max"))
+        step = try c.decode(Bind<Double>.self, forKey: .init("step"))
+        action = try c.decode(ActionCall.self, forKey: .init("action"))
+    }
+}
+/// A number by typing.
+struct NumberFieldNode: Decodable {
+    let base: NodeBase
+    let title: Bind<String>
+    let value: StateKey
+    let unit: Bind<String>?
+    let min: Bind<Double>
+    let max: Bind<Double>
+    let step: Bind<Double>
+    let action: ActionCall
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        title = try c.decode(Bind<String>.self, forKey: .init("title"))
+        value = try c.state("value")
+        unit = try c.decodeIfPresent(Bind<String>.self, forKey: .init("unit"))
+        min = try c.decode(Bind<Double>.self, forKey: .init("min"))
+        max = try c.decode(Bind<Double>.self, forKey: .init("max"))
+        step = try c.decode(Bind<Double>.self, forKey: .init("step"))
+        action = try c.decode(ActionCall.self, forKey: .init("action"))
+    }
+}
+/// A line of words.
+struct TextFieldNode: Decodable {
+    let base: NodeBase
+    let title: Bind<String>
+    let placeholder: Bind<String>?
+    let value: StateKey
+    let action: ActionCall
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        title = try c.decode(Bind<String>.self, forKey: .init("title"))
+        placeholder = try c.decodeIfPresent(Bind<String>.self, forKey: .init("placeholder"))
+        value = try c.state("value")
+        action = try c.decode(ActionCall.self, forKey: .init("action"))
+    }
+}
+/// A row that opens another screen.
+struct LinkNode: Decodable {
+    let base: NodeBase
+    let title: Bind<String>
+    let detail: Bind<String>?
+    let icon: Bind<IconName>?
+    let opens: ScreenId
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        title = try c.decode(Bind<String>.self, forKey: .init("title"))
+        detail = try c.decodeIfPresent(Bind<String>.self, forKey: .init("detail"))
+        icon = try c.decodeIfPresent(Bind<IconName>.self, forKey: .init("icon"))
+        opens = try c.decode(ScreenId.self, forKey: .init("opens"))
+    }
+}
+/// Rows from live state. Tapping a row does `action` with that row.
+struct ListNode: Decodable {
+    let base: NodeBase
+    let items: StateKey
+    let action: ActionCall?
+    let empty: Bind<String>?
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        items = try c.state("items")
+        action = try c.decodeIfPresent(ActionCall.self, forKey: .init("action"))
+        empty = try c.decodeIfPresent(Bind<String>.self, forKey: .init("empty"))
+    }
+}
+/// What the tuner is doing now, with a ring that fills while it measures.
+struct StatusNode: Decodable {
+    let base: NodeBase
+    let word: StateKey
+    let detail: StateKey
+    let tone: StateKey
+    let progress: StateKey
+    let strong: StateKey
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        word = try c.state("word")
+        detail = try c.state("detail")
+        tone = try c.state("tone")
+        progress = try c.state("progress")
+        strong = try c.state("strong")
+    }
+}
+/// The big note and how many cents it is off.
+struct ReadingNode: Decodable {
+    let base: NodeBase
+    let letter: StateKey
+    let accidental: StateKey
+    let octave: StateKey
+    let noteTone: StateKey
+    let cents: StateKey
+    let centsTone: StateKey
+    let detail: StateKey
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        letter = try c.state("letter")
+        accidental = try c.state("accidental")
+        octave = try c.state("octave")
+        noteTone = try c.state("noteTone")
+        cents = try c.state("cents")
+        centsTone = try c.state("centsTone")
+        detail = try c.state("detail")
+    }
+}
+/// A picture the core draws, line by line, so it is the same picture in every app.
+struct DrawingNode: Decodable {
+    let base: NodeBase
+    let name: DrawingName
+    let label: Bind<String>
+    let height: DrawingHeight
+    let action: ActionCall?
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        name = try c.decode(DrawingName.self, forKey: .init("name"))
+        label = try c.decode(Bind<String>.self, forKey: .init("label"))
+        height = try c.decodeIfPresent(DrawingHeight.self, forKey: .init("height")) ?? .medium
+        action = try c.decodeIfPresent(ActionCall.self, forKey: .init("action"))
+    }
+}
+
+/// Anything a screen can hold. Draw it with a switch that has no default, so a new component stops the build until it is drawn.
+indirect enum ScreenNode: Decodable, Identifiable {
+    case row(RowNode)
+    case split(SplitNode)
+    case panel(PanelNode)
+    case section(SectionNode)
+    case text(TextNode)
+    case stat(StatNode)
+    case badge(BadgeNode)
+    case banner(BannerNode)
+    case empty(EmptyNode)
+    case button(ButtonNode)
+    case choice(ChoiceNode)
+    case toggle(ToggleNode)
+    case slider(SliderNode)
+    case numberField(NumberFieldNode)
+    case textField(TextFieldNode)
+    case link(LinkNode)
+    case list(ListNode)
+    case status(StatusNode)
+    case reading(ReadingNode)
+    case drawing(DrawingNode)
+    init(from decoder: Decoder) throws {
+        let type = try decoder.container(keyedBy: AnyKey.self).decode(String.self, forKey: .init("type"))
+        switch type {
+        case "row": self = .row(try RowNode(from: decoder))
+        case "split": self = .split(try SplitNode(from: decoder))
+        case "panel": self = .panel(try PanelNode(from: decoder))
+        case "section": self = .section(try SectionNode(from: decoder))
+        case "text": self = .text(try TextNode(from: decoder))
+        case "stat": self = .stat(try StatNode(from: decoder))
+        case "badge": self = .badge(try BadgeNode(from: decoder))
+        case "banner": self = .banner(try BannerNode(from: decoder))
+        case "empty": self = .empty(try EmptyNode(from: decoder))
+        case "button": self = .button(try ButtonNode(from: decoder))
+        case "choice": self = .choice(try ChoiceNode(from: decoder))
+        case "toggle": self = .toggle(try ToggleNode(from: decoder))
+        case "slider": self = .slider(try SliderNode(from: decoder))
+        case "numberField": self = .numberField(try NumberFieldNode(from: decoder))
+        case "textField": self = .textField(try TextFieldNode(from: decoder))
+        case "link": self = .link(try LinkNode(from: decoder))
+        case "list": self = .list(try ListNode(from: decoder))
+        case "status": self = .status(try StatusNode(from: decoder))
+        case "reading": self = .reading(try ReadingNode(from: decoder))
+        case "drawing": self = .drawing(try DrawingNode(from: decoder))
+        default: throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "no component \(type)"))
+        }
+    }
+    var base: NodeBase {
+        switch self {
+        case .row(let n): n.base
+        case .split(let n): n.base
+        case .panel(let n): n.base
+        case .section(let n): n.base
+        case .text(let n): n.base
+        case .stat(let n): n.base
+        case .badge(let n): n.base
+        case .banner(let n): n.base
+        case .empty(let n): n.base
+        case .button(let n): n.base
+        case .choice(let n): n.base
+        case .toggle(let n): n.base
+        case .slider(let n): n.base
+        case .numberField(let n): n.base
+        case .textField(let n): n.base
+        case .link(let n): n.base
+        case .list(let n): n.base
+        case .status(let n): n.base
+        case .reading(let n): n.base
+        case .drawing(let n): n.base
+        }
+    }
+    nonisolated var id: String { base.id }
+}
+
+enum ScreenLayout: String, Decodable { case fixed, scroll, form }
+enum ScreenOpening: String, Decodable { case tab, sheet }
+struct Screen: Decodable, Identifiable {
+    let id: ScreenId
+    let title: Bind<String>
+    let subtitle: Bind<String>?
+    let titleOpens: ScreenId?
+    let layout: ScreenLayout
+    let live: Bool
+    let opensAs: ScreenOpening
+    let toolbar: [ScreenNode]
+    let bar: [ScreenNode]
+    let body: [ScreenNode]
+}
+struct AppTab: Decodable, Identifiable { let screen: ScreenId; let title: String; let icon: IconName; var id: String { screen.rawValue } }
+struct AppMap: Decodable { let start: ScreenId; let tabs: [AppTab] }
+struct Pack: Decodable {
+    let format: Int, level: Int, number: Int, hash: String, app: AppMap, screens: [Screen]
+    func screen(_ id: ScreenId) -> Screen { screens.first { $0.id == id }! }
+}

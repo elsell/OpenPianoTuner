@@ -1,0 +1,22 @@
+title: $client.selfTitle
+layout: scroll
+live: true
+opensAs: sheet
+toolbar:
+  - { title: Stop, icon: stop, action: { do: client.stopSelfCheck }, visible: $client.selfRunning }
+body:
+  - text: { text: $client.selfProgress, style: detail, tone: secondary, align: center, visible: $client.selfRunning }
+  - text: { text: $client.selfKey, style: title, align: center, visible: $client.selfRunning }
+  - text: { text: $client.selfWhere, align: center, tone: secondary, visible: $client.selfRunning }
+  - drawing: { name: selfCheckKeyboard, height: short, label: Where the key is on the piano }
+  - text: { text: $client.selfMessage, tone: $client.selfTone, align: center }
+  - row:
+      visible: $client.selfRunning
+      children:
+        - button: { title: $app.micTitle, icon: $app.micIcon, active: $app.micOn, role: primary, fill: true, grow: 1, action: { do: app.toggleMic } }
+        - button: { title: Skip this key, fill: true, grow: 1, action: { do: client.skipKey } }
+  - section:
+      title: Results
+      visible: $client.selfDone
+      children:
+        - list: { items: $client.selfResults, empty: No results }
