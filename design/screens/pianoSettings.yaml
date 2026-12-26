@@ -1,0 +1,25 @@
+title: Piano settings
+subtitle: $piano.name
+layout: form
+opensAs: sheet
+body:
+  - section:
+      title: This piano
+      footer: $piano.strings
+      children:
+        - textField: { title: Name, value: $piano.rename, action: { do: piano.setName } }
+        - choice: { title: Kind, value: $plan.kind, options: [{ id: grand, title: Grand }, { id: upright, title: Upright }], action: { do: plan.setKind } }
+        - choice: { title: Lowest plain string, value: $piano.plainLow, options: $piano.plainLowOptions, action: { do: piano.setPlainLow } }
+  - section:
+      title: Tuning
+      footer: $methods.summary
+      children:
+        - numberField: { title: A4, value: $piano.a4, unit: Hz, min: 400, max: 480, step: 0.1, action: { do: piano.setA4 } }
+        - link: { title: Tuning methods, icon: methods, opens: methods }
+        - link: { title: Tuning plan, icon: plan, opens: plan }
+        - link: { title: What the last tuner used, icon: history, opens: lastTuning }
+  - section:
+      title: Its strikes
+      children:
+        - button: { title: Export this piano, icon: share, action: { do: piano.export } }
+        - link: { title: Move strikes to another piano, opens: moveStrikes }

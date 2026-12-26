@@ -775,7 +775,7 @@ impl Core {
     }
     /// What needs saying above the note, and what its button does.
     fn banner(&self) -> Option<Banner> {
-        let set = &self.store.settings;
+        let set = self.store.aims();
         if let Some(table) = Table::from_id(&set.curve) {
             let name = match table {
                 Table::None => "equal temperament with no stretch",

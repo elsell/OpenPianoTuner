@@ -12,7 +12,7 @@ body:
         - text: { text: "Before and after begin again. The tuning curve carries over.", style: detail, visible: $piano.askNewVisit }
         - button: { title: Start the visit, role: primary, visible: $piano.askNewVisit, action: { do: piano.startVisit } }
         - button: { title: Keep this visit, visible: $piano.askNewVisit, action: { do: piano.cancelNewVisit } }
-        - link: { title: Move strikes to another piano, opens: moveStrikes }
+        - link: { title: Piano settings, icon: settings, opens: pianoSettings }
   - section:
       title: Open another piano
       children:

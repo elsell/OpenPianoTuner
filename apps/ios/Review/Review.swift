@@ -30,17 +30,22 @@ import XCTest
         expect(strike, "exists == false", "The test piano didn't close")
 
         app.buttons["Settings"].firstMatch.tap()
-        let methods = app.buttons["Tuning methods"].firstMatch
-        XCTAssert(methods.waitForExistence(timeout: 10), "Settings didn't open")
-        methods.tap()
-        XCTAssert(app.navigationBars["Tuning methods"].waitForExistence(timeout: 10), "Tuning methods wasn't pushed")
+        let deeper = app.buttons["Record for training"].firstMatch
+        XCTAssert(deeper.waitForExistence(timeout: 10), "Settings didn't open")
+        deeper.tap()
+        XCTAssert(app.navigationBars["Training recordings"].waitForExistence(timeout: 10), "Training recordings wasn't pushed")
         keep("touch-pushed")
         app.navigationBars.buttons.firstMatch.tap()
         app.buttons["Close"].firstMatch.tap()
-        expect(methods, "exists == false", "Settings didn't close")
+        expect(deeper, "exists == false", "Settings didn't close")
 
         app.buttons["Check"].firstMatch.tap()
         XCTAssert(app.staticTexts["Strike both keys together"].waitForExistence(timeout: 10), "The Check tab didn't open")
+        // A finger lands on the small keyboard, leaves it and slides on.
+        let keys = app.descendants(matching: .any)["keyboard"].firstMatch
+        keys.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.7)).press(forDuration: 0.1, thenDragTo: keys.coordinate(withNormalizedOffset: CGVector(dx: 0.999, dy: 3)))
+        XCTAssert(app.staticTexts["C8"].waitForExistence(timeout: 5), "The key didn't go along with the finger")
+        keep("touch-slid")
     }
 
     /// The graphs of Tune under a finger: a tap makes one larger, two fingers bring it closer, one moves it, and a swipe turns the page.

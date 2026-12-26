@@ -125,6 +125,7 @@ pub enum Screen {
     News,
     Octave,
     Piano,
+    PianoSettings,
     Plan,
     Recording,
     SelfCheck,
@@ -135,7 +136,7 @@ pub enum Screen {
     Tune,
 }
 impl Screen {
-    pub const ALL: [Screen; 17] = [Screen::Check, Screen::Client, Screen::LastTuning, Screen::Methods, Screen::MoveStrikes, Screen::NewPiano, Screen::News, Screen::Octave, Screen::Piano, Screen::Plan, Screen::Recording, Screen::SelfCheck, Screen::Settings, Screen::Steps, Screen::Sweep, Screen::TestPiano, Screen::Tune];
+    pub const ALL: [Screen; 18] = [Screen::Check, Screen::Client, Screen::LastTuning, Screen::Methods, Screen::MoveStrikes, Screen::NewPiano, Screen::News, Screen::Octave, Screen::Piano, Screen::PianoSettings, Screen::Plan, Screen::Recording, Screen::SelfCheck, Screen::Settings, Screen::Steps, Screen::Sweep, Screen::TestPiano, Screen::Tune];
     pub fn word(self) -> &'static str {
         match self {
             Screen::Check => "check",
@@ -147,6 +148,7 @@ impl Screen {
             Screen::News => "news",
             Screen::Octave => "octave",
             Screen::Piano => "piano",
+            Screen::PianoSettings => "pianoSettings",
             Screen::Plan => "plan",
             Screen::Recording => "recording",
             Screen::SelfCheck => "selfCheck",
@@ -377,6 +379,8 @@ pub struct PianoState {
     pub new_name: String,
     pub can_add: bool,
     pub rename: String,
+    pub a4: f64,
+    pub strings: String,
     pub plain_low: String,
     pub plain_low_options: Vec<Choice>,
     pub visit_info: String,
@@ -580,10 +584,11 @@ pub struct LastState {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SettingsState {
     pub a4: f64,
+    pub curve: String,
+    pub temperament: String,
     pub theme: String,
     pub new_detector: bool,
     pub storage: String,
-    pub curve: String,
     pub version: String,
     pub screens: String,
     pub server: String,
@@ -659,6 +664,8 @@ impl State {
         if shown.is_none_or(|s| s.piano.new_name != self.piano.new_name) { write_value(out, "piano.newName", &self.piano.new_name); }
         if shown.is_none_or(|s| s.piano.can_add != self.piano.can_add) { write_value(out, "piano.canAdd", &self.piano.can_add); }
         if shown.is_none_or(|s| s.piano.rename != self.piano.rename) { write_value(out, "piano.rename", &self.piano.rename); }
+        if shown.is_none_or(|s| s.piano.a4 != self.piano.a4) { write_value(out, "piano.a4", &self.piano.a4); }
+        if shown.is_none_or(|s| s.piano.strings != self.piano.strings) { write_value(out, "piano.strings", &self.piano.strings); }
         if shown.is_none_or(|s| s.piano.plain_low != self.piano.plain_low) { write_value(out, "piano.plainLow", &self.piano.plain_low); }
         if shown.is_none_or(|s| s.piano.plain_low_options != self.piano.plain_low_options) { write_value(out, "piano.plainLowOptions", &self.piano.plain_low_options); }
         if shown.is_none_or(|s| s.piano.visit_info != self.piano.visit_info) { write_value(out, "piano.visitInfo", &self.piano.visit_info); }
@@ -832,10 +839,11 @@ impl State {
         if shown.is_none_or(|s| s.last.none != self.last.none) { write_value(out, "last.none", &self.last.none); }
         if shown.is_none_or(|s| s.last.methods != self.last.methods) { write_value(out, "last.methods", &self.last.methods); }
         if shown.is_none_or(|s| s.settings.a4 != self.settings.a4) { write_value(out, "settings.a4", &self.settings.a4); }
+        if shown.is_none_or(|s| s.settings.curve != self.settings.curve) { write_value(out, "settings.curve", &self.settings.curve); }
+        if shown.is_none_or(|s| s.settings.temperament != self.settings.temperament) { write_value(out, "settings.temperament", &self.settings.temperament); }
         if shown.is_none_or(|s| s.settings.theme != self.settings.theme) { write_value(out, "settings.theme", &self.settings.theme); }
         if shown.is_none_or(|s| s.settings.new_detector != self.settings.new_detector) { write_value(out, "settings.newDetector", &self.settings.new_detector); }
         if shown.is_none_or(|s| s.settings.storage != self.settings.storage) { write_value(out, "settings.storage", &self.settings.storage); }
-        if shown.is_none_or(|s| s.settings.curve != self.settings.curve) { write_value(out, "settings.curve", &self.settings.curve); }
         if shown.is_none_or(|s| s.settings.version != self.settings.version) { write_value(out, "settings.version", &self.settings.version); }
         if shown.is_none_or(|s| s.settings.screens != self.settings.screens) { write_value(out, "settings.screens", &self.settings.screens); }
         if shown.is_none_or(|s| s.settings.server != self.settings.server) { write_value(out, "settings.server", &self.settings.server); }
@@ -883,6 +891,8 @@ pub enum Action {
     PianoAdd,
     PianoSetName { value: String },
     PianoSetPlainLow { value: String },
+    PianoSetA4 { value: f64 },
+    PianoExport,
     PianoAskNewVisit,
     PianoCancelNewVisit,
     PianoStartVisit,
@@ -945,10 +955,11 @@ pub enum Action {
     PlanReset,
     StepsGo { id: String },
     SettingsSetA4 { value: f64 },
+    SettingsSetCurve { value: String },
+    SettingsSetTemperament { value: String },
     SettingsSetTheme { value: String },
     SettingsSetTestPiano { value: bool },
     SettingsSetNewDetector { value: bool },
-    SettingsExport,
     SettingsSetServer { value: String },
     SettingsSignIn,
     SettingsSignOut,
@@ -986,6 +997,8 @@ impl Action {
             "piano.add" => Action::PianoAdd,
             "piano.setName" => Action::PianoSetName { value: args.text("value")? },
             "piano.setPlainLow" => Action::PianoSetPlainLow { value: args.text("value")? },
+            "piano.setA4" => Action::PianoSetA4 { value: args.number("value")? },
+            "piano.export" => Action::PianoExport,
             "piano.askNewVisit" => Action::PianoAskNewVisit,
             "piano.cancelNewVisit" => Action::PianoCancelNewVisit,
             "piano.startVisit" => Action::PianoStartVisit,
@@ -1048,10 +1061,11 @@ impl Action {
             "plan.reset" => Action::PlanReset,
             "steps.go" => Action::StepsGo { id: args.text("id")? },
             "settings.setA4" => Action::SettingsSetA4 { value: args.number("value")? },
+            "settings.setCurve" => Action::SettingsSetCurve { value: args.text("value")? },
+            "settings.setTemperament" => Action::SettingsSetTemperament { value: args.text("value")? },
             "settings.setTheme" => Action::SettingsSetTheme { value: args.text("value")? },
             "settings.setTestPiano" => Action::SettingsSetTestPiano { value: args.boolean("value")? },
             "settings.setNewDetector" => Action::SettingsSetNewDetector { value: args.boolean("value")? },
-            "settings.export" => Action::SettingsExport,
             "settings.setServer" => Action::SettingsSetServer { value: args.text("value")? },
             "settings.signIn" => Action::SettingsSignIn,
             "settings.signOut" => Action::SettingsSignOut,

@@ -42,6 +42,9 @@ of two versions counts. An app adds four small services:
 Settings has the server's address, since anyone can run one ([backend/README.md](../backend/README.md)). An address for everyone would
 go into `SERVER` in `sync.rs`.
 
+What decides where a piano's keys should be (A4, curve, temperament, pitch raise) is in that piano's record. The app's settings hold only
+what new pianos start with, so changing them moves no target.
+
 ## The maths
 
 What a string is off by, and where it should be, comes from `core/crates/math`: whole numbers only, and proven in Lean about that very

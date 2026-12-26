@@ -3,18 +3,12 @@ layout: form
 opensAs: sheet
 body:
   - section:
-      title: This piano
-      footer: $settings.curve
-      children:
-        - textField: { title: Name, value: $piano.rename, action: { do: piano.setName } }
-        - choice: { title: Lowest plain string, value: $piano.plainLow, options: $piano.plainLowOptions, action: { do: piano.setPlainLow } }
-  - section:
-      title: Tuning
-      footer: $methods.summary
+      title: New pianos start with
+      footer: "A piano you already have keeps its own settings. Tap its name at the top left to see and change them."
       children:
         - numberField: { title: A4, value: $settings.a4, unit: Hz, min: 400, max: 480, step: 0.1, action: { do: settings.setA4 } }
-        - link: { title: Tuning methods, icon: methods, opens: methods }
-        - link: { title: What the last tuner used, icon: history, opens: lastTuning }
+        - choice: { title: Tuning curve, value: $settings.curve, options: $methods.curveOptions, action: { do: settings.setCurve } }
+        - choice: { title: Temperament, value: $settings.temperament, options: $plan.temperamentOptions, action: { do: settings.setTemperament } }
   - section:
       title: Look
       children:
@@ -32,7 +26,6 @@ body:
       title: Your data
       footer: $settings.storage
       children:
-        - button: { title: Export this piano, icon: share, action: { do: settings.export } }
         - link: { title: Record for training, icon: mic, opens: recording }
   - section:
       title: Experiments

@@ -106,7 +106,7 @@ impl Default for Curves {
 
 /// The chosen methods, read from the settings' ids. Where a table is chosen, the usual method stands by for the charts.
 fn methods(s: &Store) -> (CurveMethod, Temperament, StringFit, KeyboardFit) {
-    let s = &s.settings;
+    let s = s.aims();
     (
         CurveMethod::from_id(&s.curve).unwrap_or_default(),
         Temperament::from_id(&s.temperament).unwrap_or_default(),
@@ -135,7 +135,7 @@ impl Curves {
     pub fn update(&mut self, store: &Store) {
         let piano = store.piano();
         let visit = store.visit();
-        let set = &store.settings;
+        let set = store.aims();
         let lock = piano.lock.as_ref().map_or("", |l| &l.id);
         let (method, temperament, string_fit, keyboard_fit) = methods(store);
         let counted = |s: &&Strike| s.at <= visit.targets_from;
@@ -170,7 +170,7 @@ impl Curves {
     pub fn live(&mut self, store: &Store) -> &Live {
         let piano = store.piano();
         let (method, temperament, string_fit, keyboard_fit) = methods(store);
-        let from = (store.revision, format!("{}|{:?}|{}|{method:?}|{temperament:?}|{string_fit:?}|{keyboard_fit:?}", piano.id, piano.plain_low, store.settings.a4));
+        let from = (store.revision, format!("{}|{:?}|{}|{method:?}|{temperament:?}|{string_fit:?}|{keyboard_fit:?}", piano.id, piano.plain_low, store.aims().a4));
         if self.live.is_none() || self.live_from != from {
             let readings = readings(store.strikes_of(piano));
             let strings = tuning::measure(&readings, string_fit);
@@ -178,7 +178,7 @@ impl Curves {
             // a slow method's place is held by the usual one until the curve is locked
             let method = if method.is_slow() { CurveMethod::default() } else { method };
             let basis = Basis::new(&model, &readings);
-            let curve = basis.curve(method, temperament, store.settings.a4);
+            let curve = basis.curve(method, temperament, store.aims().a4);
             self.live = Some(Live { strings, model, basis, curve });
             self.live_from = from;
         }
@@ -265,7 +265,7 @@ impl Curves {
 
     /// How far past its target to pull each key, from how far off the before pass found it.
     pub fn plan_raise(&mut self, store: &Store) {
-        let rule = RaiseRule::from_id(&store.settings.raise).unwrap_or_default();
+        let rule = RaiseRule::from_id(&store.aims().raise).unwrap_or_default();
         self.raise = None;
         if rule == RaiseRule::Off {
             return;
@@ -284,7 +284,7 @@ impl Curves {
                 crate::store::Kind::Grand => tuning::PianoKind::Grand,
                 crate::store::Kind::Upright => tuning::PianoKind::Upright,
             },
-            cap: RaiseCap::from_id(&store.settings.cap).unwrap_or_default(),
+            cap: RaiseCap::from_id(&store.aims().cap).unwrap_or_default(),
             tuned,
         };
         self.raise = tuning::raise(rule, &offsets, &options);

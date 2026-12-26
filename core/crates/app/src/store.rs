@@ -37,6 +37,9 @@ pub struct Piano {
     pub kind: Kind,
     /// The lowest plain string, when the person knows it.
     pub plain_low: Option<u8>,
+    /// Its own since pianos have settings of their own; `begin` gives them to the ones from before.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub aims: Option<Aims>,
     /// Its visits by the time they began, and the newest lock. Both are records of their own; old piano records still hold them.
     #[serde(skip_serializing)]
     pub visits: Vec<Visit>,
@@ -243,7 +246,9 @@ pub struct TimeLog {
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
     pub piano: String,
-    pub a4: f64,
+    /// What new pianos start with.
+    #[serde(flatten)]
+    pub usual: Aims,
     /// Only read: the fixed tables were a setting of their own before they joined `curve`.
     #[serde(skip_serializing)]
     targets: String,
@@ -254,17 +259,10 @@ pub struct Settings {
     /// The graph in front on Tune.
     pub graph: String,
     pub client_view: String,
-    /// A method for the piano's own strings, or one of the fixed tables.
-    pub curve: String,
     /// The readings of the sweep lie over the methods' curves.
     pub sweep_on_curves: bool,
-    pub temperament: String,
-    pub raise: String,
-    pub cap: String,
     pub order: String,
     pub step: usize,
-    pub keyboard_fit: String,
-    pub string_fit: String,
     /// The newest version whose news were read.
     pub news: String,
     /// Marks ids made on this device.
@@ -276,7 +274,7 @@ impl Default for Settings {
         let s = str::to_owned;
         Settings {
             piano: String::new(),
-            a4: 440.0,
+            usual: Aims::default(),
             targets: String::new(),
             theme: s("auto"),
             test_piano: true,
@@ -284,19 +282,39 @@ impl Default for Settings {
             wave: s("trace"),
             graph: s("curve"),
             client_view: s("both"),
-            curve: s("blend"),
             sweep_on_curves: false,
-            temperament: s("equal"),
-            raise: s("off"),
-            cap: s("usual"),
             order: s("free"),
             step: 0,
-            keyboard_fit: s("rigaud"),
-            string_fit: s("robust"),
             news: String::new(),
             device: String::new(),
             changed: 0.0,
         }
+    }
+}
+/// All that decides where a piano's keys should be, beside its strings.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Aims {
+    pub a4: f64,
+    /// A method for the piano's own strings, or one of the fixed tables.
+    pub curve: String,
+    pub keyboard_fit: String,
+    pub string_fit: String,
+    pub temperament: String,
+    pub raise: String,
+    pub cap: String,
+}
+impl Default for Aims {
+    fn default() -> Self {
+        let s = str::to_owned;
+        Aims { a4: 440.0, curve: s("blend"), keyboard_fit: s("rigaud"), string_fit: s("robust"), temperament: s("equal"), raise: s("off"), cap: s("usual") }
+    }
+}
+impl Aims {
+    /// The same for a piano that no pitch raise was picked for.
+    fn without_raise(&self) -> Aims {
+        let d = Aims::default();
+        Aims { raise: d.raise, cap: d.cap, ..self.clone() }
     }
 }
 impl Settings {
@@ -304,7 +322,7 @@ impl Settings {
     fn up_to_date(mut self) -> Settings {
         let targets = std::mem::take(&mut self.targets);
         if Table::from_id(&targets).is_some() {
-            (self.curve, self.temperament) = (targets, "equal".into());
+            (self.usual.curve, self.usual.temperament) = (targets, "equal".into());
         }
         self
     }
@@ -527,6 +545,16 @@ impl Store {
             self.save_settings();
         }
         self.find_open();
+        // pianos from before they had settings of their own keep what the app was set to, and the open one its pitch raise
+        let without: Vec<String> = self.pianos.iter().filter(|p| p.aims.is_none()).map(|p| p.id.clone()).collect();
+        if !without.is_empty() {
+            for id in without {
+                let aims = if id == self.settings.piano { self.settings.usual.clone() } else { self.settings.usual.without_raise() };
+                self.change_piano(&id, |p| p.aims = Some(aims));
+            }
+            self.settings.usual = self.settings.usual.without_raise();
+            self.save_settings();
+        }
     }
     /// Writes visits and locks that were saved inside their piano as records of their own.
     fn renew(&mut self) {
@@ -634,7 +662,8 @@ impl Store {
     }
     fn make_piano(&mut self, name: &str, plain_low: Option<u8>) -> String {
         let (id, visit) = (self.new_id(), self.new_visit(false));
-        self.pianos.push(Piano { id: id.clone(), name: name.to_owned(), plain_low, visits: vec![Visit { piano: id.clone(), ..visit }], ..Piano::default() });
+        let aims = Some(self.settings.usual.clone());
+        self.pianos.push(Piano { id: id.clone(), name: name.to_owned(), plain_low, aims, visits: vec![Visit { piano: id.clone(), ..visit }], ..Piano::default() });
         id
     }
     pub fn add_piano(&mut self, name: &str, plain_low: Option<u8>) -> String {
@@ -745,6 +774,10 @@ impl Store {
     /// The open piano. There always is one once `begin` ran.
     pub fn piano(&self) -> &Piano {
         self.piano_by_id(&self.settings.piano).unwrap_or(&self.pianos[0])
+    }
+    /// What the open piano is set to.
+    pub fn aims(&self) -> &Aims {
+        self.piano().aims.as_ref().unwrap_or(&self.settings.usual)
     }
     /// The visit being worked on: the latest that isn't a client's check.
     pub fn visit(&self) -> &Visit {
