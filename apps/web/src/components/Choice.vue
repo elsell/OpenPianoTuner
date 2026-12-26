@@ -57,7 +57,7 @@ function pick(e: Event) {
 
 <style>
 .select { position: relative; display: inline-flex; min-width: 0; align-items: center; }
-.select select { appearance: none; min-width: 0; max-width: 100%; min-height: var(--touch); padding-inline: var(--space-s) var(--space-xl); border-radius: var(--radius-control); text-overflow: ellipsis; cursor: pointer; }
+.select select { appearance: none; min-width: 0; max-width: 100%; min-height: var(--touch); padding-inline: var(--space-s) calc(var(--space-xl) + var(--space-xs)); border-radius: var(--radius-control); text-overflow: ellipsis; cursor: pointer; }
 .select .icon { position: absolute; right: var(--space-xs); color: var(--text-muted); pointer-events: none; }
 .select option { background: var(--surface); color: var(--text); }
 .menu:not(.field) select { background: var(--surface); }

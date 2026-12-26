@@ -147,10 +147,9 @@ await check(`Escape did not close the sheet: ${await page.evaluate(() => locatio
 await page.getByRole('button', { name: 'Settings' }).click();
 await page.getByRole('button', { name: 'Tuning methods' }).click();
 await methods.waitFor();
-for (let i = 0; i < 2; i++) {
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(200);
-}
+await page.keyboard.press('Escape');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(400);
 await check(`Escape twice did not close both sheets: ${await page.evaluate(() => location.hash)}`, closed());
 await page.screenshot({ path: join(out, 'focus.png') }); // back on the button that opened them
 await page.setViewportSize({ width: 390, height: 844 });

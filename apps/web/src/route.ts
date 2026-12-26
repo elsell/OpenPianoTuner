@@ -19,16 +19,19 @@ const write = (p: ScreenId[]) => `#/${p.join('/')}`;
 const path = ref<ScreenId[]>(read());
 /** How many entries of the browser's history are ours to go back through. */
 let depth: number = history.state?.depth ?? 0;
+/** Going back takes the browser a moment. Until it is there, `path` and `depth` already say where we are. */
+let leaving = false;
 history.replaceState({ depth }, '', write(path.value));
 
 export const tab = computed(() => path.value[0]!);
 export const sheets = computed(() => path.value.slice(1));
 export const link = (id: ScreenId) => write([id]);
 
+const push = () => history.pushState({ depth: ++depth }, '', write(path.value));
 function go(next: ScreenId[]) {
   if (write(next) === write(path.value)) return;
   path.value = next;
-  history.pushState({ depth: ++depth }, '', write(next));
+  if (!leaving) push();
 }
 export const show = (id: ScreenId) => go([id]);
 export function open(id: ScreenId) {
@@ -41,17 +44,24 @@ export function open(id: ScreenId) {
 export function close(count = 1) {
   const n = Math.min(count, path.value.length - 1);
   if (!n) return;
-  if (depth >= n) history.go(-n);
-  else {
-    path.value = path.value.slice(0, -n);
-    history.replaceState({ depth }, '', write(path.value));
-  }
+  path.value = path.value.slice(0, -n);
+  if (depth < n) return history.replaceState({ depth }, '', write(path.value));
+  depth -= n;
+  if (!leaving) history.go(-n);
+  leaving = true;
 }
 
 addEventListener('popstate', () => {
-  depth = history.state?.depth ?? 0;
-  path.value = read();
-  history.replaceState({ depth }, '', write(path.value));
+  const here = history.state?.depth ?? 0;
+  if (leaving && here > depth) return history.go(depth - here); // more was closed on the way
+  depth = here;
+  if (leaving) {
+    leaving = false;
+    if (location.hash !== write(path.value)) push(); // something was opened on the way
+  } else {
+    path.value = read();
+    history.replaceState({ depth }, '', write(path.value));
+  }
 });
 
 // ---- the core knows which screen is open too ----
