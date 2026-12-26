@@ -72,6 +72,8 @@ fun Node(node: ScreenNode, modifier: Modifier = Modifier) {
         is ScreenNode.List -> ListView(node, modifier)
         is ScreenNode.Status -> StatusView(node, modifier)
         is ScreenNode.Reading -> ReadingView(node, modifier)
+        is ScreenNode.Graphs -> GraphsView(node, modifier)
+        is ScreenNode.Graph -> Unit // [GraphsView] draws these itself
         is ScreenNode.Drawing -> DrawingView(node, modifier)
     }
 }

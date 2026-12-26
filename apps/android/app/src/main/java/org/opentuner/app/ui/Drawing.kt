@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -85,6 +87,7 @@ fun DrawingView(node: ScreenNode.Drawing, modifier: Modifier) {
     val label = node.label.words()
     val owner = remember { Any() }
     val brush = remember { Brush() }
+    val close by rememberUpdatedState(LocalZoomed.current)
     DisposableEffect(stage, node.name) { onDispose { stage.leave(owner, node.name) } }
     val sized = when (node.height) {
         // One that can be touched is as tall as a finger needs.
@@ -100,8 +103,19 @@ fun DrawingView(node: ScreenNode.Drawing, modifier: Modifier) {
             }
         }
     } ?: sized
+    val zoomed = node.zoom?.let { action ->
+        touched.pointerInput(action) {
+            zooming({ close }) { by, at, moved ->
+                act(
+                    action.with("by", by.toDouble())
+                        .with("x", (at.x / size.width).toDouble()).with("y", (at.y / size.height).toDouble())
+                        .with("dx", (moved.x / size.width).toDouble()).with("dy", (moved.y / size.height).toDouble())
+                )
+            }
+        }
+    } ?: touched
     Canvas(
-        touched
+        zoomed
             .onSizeChanged { with(density) { stage.place(owner, node.name, it.width.toDp().value, it.height.toDp().value) } }
             .semantics { contentDescription = label }
             .clipToBounds()
@@ -127,6 +141,9 @@ private class Brush {
     private val smooth = Paint(Paint.FILTER_BITMAP_FLAG)
     private var heat: Bitmap? = null
     private var pixels = IntArray(0)
+    /** The colours of heats from 0 to 1, for the palette they were made for. */
+    private var warmth = IntArray(0)
+    private var warmthOf: Palette? = null
 
     fun DrawScope.paint(picture: Picture, palette: Palette) {
         val s = picture.strokes
@@ -192,16 +209,25 @@ private class Brush {
                 val columns = next().toInt()
                 val rows = next().toInt()
                 if (pixels.size != columns * rows) pixels = IntArray(columns * rows)
+                if (warmthOf !== palette) {
+                    val steps = listOf(palette.heat0, palette.heat1, palette.heat2, palette.heat3, palette.heat4)
+                    warmth = IntArray(256) { i -> (i / 255f * (steps.size - 1)).let { h -> h.toInt().coerceAtMost(steps.size - 2).let { lerp(steps[it], steps[it + 1], h - it).toArgb() } } }
+                    warmthOf = palette
+                }
                 for (c in 0 until columns) for (r in 0 until rows) {
-                    pixels[(rows - 1 - r) * columns + c] = warmth(next().coerceIn(0f, 1f), palette).toArgb()
+                    pixels[(rows - 1 - r) * columns + c] = warmth[(next().coerceIn(0f, 1f) * 255).toInt()]
                 }
                 val map = heat?.takeIf { it.width == columns && it.height == rows } ?: Bitmap.createBitmap(columns, rows, Bitmap.Config.ARGB_8888).also { heat = it }
                 map.setPixels(pixels, 0, columns, 0, 0, columns, rows)
                 drawContext.canvas.nativeCanvas.drawBitmap(map, Rect(0, 0, columns, rows), box, smooth)
             }
+            9 -> {
+                val at = point()
+                drawContext.canvas.save()
+                drawContext.canvas.clipRect(at.x, at.y, at.x + next() * d, at.y + next() * d)
+            }
+            10 -> drawContext.canvas.restore()
             else -> error("no stroke $code")
         }
     }
-
-    private fun warmth(heat: Float, p: Palette): Color = if (heat < 0.5f) lerp(p.surfaceSunken, p.accent, heat * 2) else lerp(p.accent, p.text, heat * 2 - 1)
 }

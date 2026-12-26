@@ -49,6 +49,17 @@ if [ "$kind" = phone ]; then
   show settings light; shot settings-large-text
   adb shell settings put system font_scale 1.0; sleep 3
 
+  # Every graph of Tune, small and large, each reached by a swipe from the one before.
+  tab tune light
+  for g in Curve Key Time Spectrum Spectrogram Partials Stiffness Sound "One partial" Strikes Decisions Trace Beats; do
+    n=$((${n:-0} + 1)) file=graph-$(printf %02d $n)-$(tr 'A-Z ' 'a-z-' <<< "$g")
+    # Struck again, so that there is something to see.
+    tab tune light; shot $file-small
+    tap "Make $g larger"; shot $file-large; see "Make $g smaller"
+    tap "Make $g smaller"
+    middle=$(dump "Make $g larger") && adb shell input swipe 900 $((${middle#* } + 150)) 200 $((${middle#* } + 150)) 250; sleep 1
+  done
+
   # Does touching it work?
   tab tune light; words tune; see "Cents of this key over the last six seconds"
   tap Beats; shot touch-1-beats; see "The strings of this key beating against each other"

@@ -40,7 +40,9 @@ private val IconName.drawable: Int
         IconName.Methods -> R.drawable.symbol_tune
         IconName.History -> R.drawable.symbol_history
         IconName.Test -> R.drawable.symbol_play_circle
-        IconName.Graphs -> R.drawable.symbol_monitoring
+        IconName.Larger -> R.drawable.symbol_open_in_full
+        IconName.Smaller -> R.drawable.symbol_close_fullscreen
+        IconName.Whole -> R.drawable.symbol_zoom_out
         IconName.Account -> R.drawable.symbol_account_circle
     }
 
