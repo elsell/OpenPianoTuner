@@ -61,14 +61,14 @@ if [ "$kind" = phone ]; then
   done
 
   # Does touching it work?
-  tab tune light; words tune; see "Cents of this key over the last six seconds"
-  tap Beats; shot touch-1-beats; see "The strings of this key beating against each other"
+  tab tune light; words tune; see "Cents of this key over the last six seconds. Tap to enlarge"
+  tap Beats; shot touch-1-beats; see "The strings of this key beating against each other. Tap to enlarge"
   tap Check; shot touch-2-check-tab; see "Upper key"
   tap Settings; shot touch-3-settings; see "This piano"
   tap Close; shot touch-4-closed; see "Upper key"
   tap "Practice piano"; shot touch-5-pianos; see "New piano"
   adb shell input keyevent BACK; sleep 1.5; shot touch-6-back; see "Upper key"
-  show tune light; tap "Test piano"; tap Strike; tap Beats; shot touch-7-behind-test-piano; see "The strings of this key beating against each other"; see Strike
+  show tune light; tap "Test piano"; tap Strike; tap Beats; shot touch-7-behind-test-piano; see "The strings of this key beating against each other. Tap to enlarge"; see Strike
   tap Trace; tap Close
 
   turn 1
