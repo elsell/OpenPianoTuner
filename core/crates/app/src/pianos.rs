@@ -103,17 +103,8 @@ impl Core {
         let here = self.store.in_visit(&visit.id).count();
         s.visit_info = format!("Visit {number} began on {} and has {}.", local.day(visit.began), wording::count(here, "strike", "strikes"));
         s.ask_new_visit = self.piano_form.ask_new_visit;
-        self.view_which(s);
-    }
-
-    pub(crate) fn view_settings(&self, s: &mut SettingsState) {
-        let set = &self.store.settings;
-        s.a4 = set.a4;
-        s.theme = set.theme.clone();
-        s.new_detector = set.new_detector;
-        let bytes = self.store.sound_bytes() + self.recording.bytes();
-        s.storage = format!("{} and {}, {}, on this device.", wording::count(self.store.pianos.len(), "piano", "pianos"), wording::count(self.store.strikes.len(), "strike", "strikes"), megabytes(bytes));
-        s.curve = match (&self.store.piano().lock, self.curves.measured()) {
+        s.a4 = self.store.aims().a4;
+        s.strings = match (&self.store.piano().lock, self.curves.measured()) {
             (Some(l), n) => format!("Curve locked on {} from {}.{}", self.local().day(l.at), wording::count(n, "key", "keys"), self.break_words()),
             (None, 0) => match self.curves.latest_live().map_or(0, |l| l.strings.len()) {
                 0 => "No keys measured yet, so targets are those of a typical piano.".into(),
@@ -121,6 +112,18 @@ impl Core {
             },
             (None, n) => format!("{} measured.{}", wording::count(n, "key", "keys"), self.break_words()),
         };
+        self.view_which(s);
+    }
+
+    pub(crate) fn view_settings(&self, s: &mut SettingsState) {
+        let set = &self.store.settings;
+        s.a4 = set.usual.a4;
+        s.curve = set.usual.curve.clone();
+        s.temperament = set.usual.temperament.clone();
+        s.theme = set.theme.clone();
+        s.new_detector = set.new_detector;
+        let bytes = self.store.sound_bytes() + self.recording.bytes();
+        s.storage = format!("{} and {}, {}, on this device.", wording::count(self.store.pianos.len(), "piano", "pianos"), wording::count(self.store.strikes.len(), "strike", "strikes"), megabytes(bytes));
         s.version = self.device.app.clone();
         s.screens = "Screens 1, built in".into();
         s.account_title = "Not signed in".into();

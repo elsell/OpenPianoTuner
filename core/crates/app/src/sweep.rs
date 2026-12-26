@@ -392,7 +392,7 @@ impl Core {
     }
     pub(crate) fn sweep_lock(&mut self) {
         // finishes every method's curve, so that switching between them later moves nothing either
-        let a4 = self.store.settings.a4;
+        let a4 = self.store.aims().a4;
         let live = self.curves.live(&self.store);
         let (kept, keys) = (Kept::new(&live.basis.plan(a4), live.model.lowest_plain), live.strings.len());
         self.store.lock(kept, keys);

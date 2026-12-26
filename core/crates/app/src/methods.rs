@@ -2,7 +2,7 @@
 
 use crate::curves::Table;
 use crate::generated::{Choice, MethodsState, PlanState, Row, StepsState};
-use crate::store::{Kind, Pass, Settings, Strike};
+use crate::store::{Aims, Kind, Pass, Settings, Strike};
 use crate::{Core, wording};
 use opentuner_dsp::KEY_COUNT;
 use std::collections::BTreeMap;
@@ -38,18 +38,22 @@ macro_rules! choices {
 fn known<T>(ids: Option<T>, value: &str) -> Option<String> {
     ids.map(|_| value.to_owned())
 }
+fn known_curve(v: &str) -> Option<String> {
+    known(CurveMethod::from_id(v), v).or(known(Table::from_id(v), v))
+}
 fn pair(p: &BeatPair) -> String {
     format!("{} with {}", p.lower, p.upper)
 }
 
 impl Core {
-    pub(crate) fn set_method(&mut self, change: impl FnOnce(&mut Settings), moves_targets: bool) {
-        let before = self.store.settings.clone();
-        change(&mut self.store.settings);
-        if self.store.settings == before {
+    /// Changes what the open piano is set to.
+    pub(crate) fn set_aims(&mut self, change: impl FnOnce(&mut Aims), moves_targets: bool) {
+        let mut aims = self.store.aims().clone();
+        change(&mut aims);
+        if aims == *self.store.aims() {
             return;
         }
-        self.store.save_settings();
+        self.store.change_this_piano(|p| p.aims = Some(aims));
         if moves_targets {
             self.stop_following();
             self.tune.clear();
@@ -57,43 +61,52 @@ impl Core {
             self.targets_changed();
         } else {
             self.curves.plan_raise(&self.store);
-            self.plan_steps();
         }
     }
+    /// Changes what new pianos start with.
+    pub(crate) fn set_usual(&mut self, change: impl FnOnce(&mut Aims)) {
+        change(&mut self.store.settings.usual);
+        self.store.save_settings();
+    }
     pub(crate) fn set_curve(&mut self, v: &str) {
-        let id = known(CurveMethod::from_id(v), v).or(known(Table::from_id(v), v));
-        let Some(id) = id else { return };
-        self.set_method(|s| s.curve = id, true);
+        let Some(id) = known_curve(v) else { return };
+        self.set_aims(|s| s.curve = id, true);
+    }
+    pub(crate) fn set_usual_curve(&mut self, v: &str) {
+        let Some(id) = known_curve(v) else { return };
+        self.set_usual(|s| s.curve = id);
     }
     pub(crate) fn set_temperament(&mut self, v: &str) {
         let Some(id) = known(Temperament::from_id(v), v) else { return };
-        self.set_method(|s| s.temperament = id, true);
+        self.set_aims(|s| s.temperament = id, true);
+    }
+    pub(crate) fn set_usual_temperament(&mut self, v: &str) {
+        let Some(id) = known(Temperament::from_id(v), v) else { return };
+        self.set_usual(|s| s.temperament = id);
     }
     pub(crate) fn set_keyboard_fit(&mut self, v: &str) {
         let Some(id) = known(KeyboardFit::from_id(v), v) else { return };
-        self.set_method(|s| s.keyboard_fit = id, true);
+        self.set_aims(|s| s.keyboard_fit = id, true);
     }
     pub(crate) fn set_string_fit(&mut self, v: &str) {
         let Some(id) = known(StringFit::from_id(v), v) else { return };
-        self.set_method(|s| s.string_fit = id, true);
+        self.set_aims(|s| s.string_fit = id, true);
     }
     pub(crate) fn set_raise(&mut self, v: &str) {
         let Some(id) = known(RaiseRule::from_id(v), v) else { return };
-        self.set_method(|s| s.raise = id, false);
+        self.set_aims(|s| s.raise = id, false);
     }
     pub(crate) fn set_cap(&mut self, v: &str) {
         let Some(id) = known(RaiseCap::from_id(v), v) else { return };
-        self.set_method(|s| s.cap = id, false);
+        self.set_aims(|s| s.cap = id, false);
     }
     pub(crate) fn set_order(&mut self, v: &str) {
         let Some(id) = known(Order::from_id(v), v) else { return };
-        self.set_method(
-            |s| {
-                s.order = id;
-                s.step = 0;
-            },
-            false,
-        );
+        if self.store.settings.order != id {
+            (self.store.settings.order, self.store.settings.step) = (id, 0);
+            self.store.save_settings();
+            self.plan_steps();
+        }
     }
     pub(crate) fn set_kind(&mut self, v: &str) {
         let kind = if v == "upright" { Kind::Upright } else { Kind::Grand };
@@ -101,12 +114,13 @@ impl Core {
         self.curves.plan_raise(&self.store);
     }
     pub(crate) fn reset_methods(&mut self) {
-        self.set_method(usual_curve, true);
+        let usual = self.store.settings.usual.clone();
+        self.set_aims(|a| usual_curve(a, &usual), true);
     }
     pub(crate) fn reset_plan(&mut self) {
-        self.set_method(usual_plan, true);
-        self.curves.plan_raise(&self.store);
-        self.plan_steps();
+        self.set_order(&Settings::default().order);
+        let usual = self.store.settings.usual.clone();
+        self.set_aims(|a| usual_plan(a, &usual), true);
     }
     pub(crate) fn show_sweep_on_curves(&mut self, on: bool) {
         self.store.settings.sweep_on_curves = on;
@@ -204,7 +218,7 @@ impl Core {
     }
     /// The id of the curve the targets come from: another than the one asked for where that can't be worked out.
     pub(crate) fn curve_in_use(&self) -> &'static str {
-        Table::from_id(&self.store.settings.curve).map_or_else(|| self.curves.curve().method.id(), Table::id)
+        Table::from_id(&self.store.aims().curve).map_or_else(|| self.curves.curve().method.id(), Table::id)
     }
     /// Where the current pass of the sweep found the strings: each key's latest strike, in cents from equal temperament.
     pub(crate) fn swept(&self) -> BTreeMap<u8, f64> {
@@ -217,7 +231,7 @@ impl Core {
         self.compared.curves.iter().filter(|_| swept.len() >= ENOUGH).map(|c| (c.0, away(&c.1))).min_by(|a, b| a.1.total_cmp(&b.1))
     }
     pub(crate) fn view_methods(&self, s: &mut MethodsState) {
-        let set = &self.store.settings;
+        let (set, on) = (self.store.aims(), self.store.settings.sweep_on_curves);
         let about = |m: CurveMethod| m.explanation().to_owned();
         let none = |text: &str| text.to_owned();
         s.curve = set.curve.clone();
@@ -239,10 +253,10 @@ impl Core {
         s.curve_text = widest.map_or(from.clone(), |(apart, i)| format!("{from} The methods differ most at {}, by {apart:.0} cents.", wording::name(i as u8 + 1)));
         let swept = self.swept();
         s.has_sweep = !swept.is_empty();
-        s.show_sweep = set.sweep_on_curves;
+        s.show_sweep = on;
         let pass = if self.sweep.pass == Pass::After { "after" } else { "before" };
         s.sweep_detail = format!("{} from the {pass} pass of this visit", wording::count(swept.len(), "key", "keys"));
-        if let Some((id, away)) = self.nearest_curve(&swept).filter(|_| set.sweep_on_curves) {
+        if let Some((id, away)) = self.nearest_curve(&swept).filter(|_| on) {
             let title = CurveMethod::from_id(id).map_or_else(|| Table::from_id(id).map_or("", Table::title), CurveMethod::title);
             s.curve_text = format!("This sweep lies nearest to \"{title}\", {away:.1} cents away on average. {}", s.curve_text);
         }
@@ -259,11 +273,11 @@ impl Core {
 
         s.summary = format!("Tuning curve: {}.", table.map_or(used.title(), Table::title));
         let mut plain = set.clone();
-        usual_curve(&mut plain);
+        usual_curve(&mut plain, &self.store.settings.usual);
         s.changed = plain != *set;
     }
     pub(crate) fn view_plan(&self, s: &mut PlanState) {
-        let set = &self.store.settings;
+        let (set, order_id) = (self.store.aims(), &self.store.settings.order);
         let none = |text: &str| text.to_owned();
         let temperament = Temperament::from_id(&set.temperament).unwrap_or_default();
         s.temperament = set.temperament.clone();
@@ -277,7 +291,7 @@ impl Core {
         };
 
         let rule = RaiseRule::from_id(&set.raise).unwrap_or_default();
-        let order = Order::from_id(&set.order).unwrap_or_default();
+        let order = Order::from_id(order_id).unwrap_or_default();
         s.raise = set.raise.clone();
         s.raise_options = choices!(RaiseRule, |_| none(""));
         s.raise_on = rule != RaiseRule::Off;
@@ -293,13 +307,13 @@ impl Core {
         s.has_raise_warning = made_for.is_some();
         s.raise_warning = made_for.map_or(String::new(), |o| format!("This pitch raise was made for the order \"{}\". In another order its amounts are off.", o.title()));
 
-        s.order = set.order.clone();
+        s.order = order_id.clone();
         s.order_options = choices!(Order, |_| none(""));
         s.order_text = order.explanation().into();
 
         let mut plain = set.clone();
-        usual_plan(&mut plain);
-        s.changed = plain != *set;
+        usual_plan(&mut plain, &self.store.settings.usual);
+        s.changed = plain != *set || order != Order::default();
     }
     /// Which keys nobody struck can be left out of a sweep.
     fn gap_words(&self) -> String {
@@ -317,13 +331,12 @@ impl Core {
     }
 }
 
-fn usual_curve(s: &mut Settings) {
-    let d = Settings::default();
-    (s.curve, s.keyboard_fit, s.string_fit) = (d.curve, d.keyboard_fit, d.string_fit);
+/// The curve as new pianos start with it, and the rest as it is.
+fn usual_curve(s: &mut Aims, usual: &Aims) {
+    (s.curve, s.keyboard_fit, s.string_fit) = (usual.curve.clone(), usual.keyboard_fit.clone(), usual.string_fit.clone());
 }
-fn usual_plan(s: &mut Settings) {
-    let d = Settings::default();
-    (s.temperament, s.raise, s.cap, s.order, s.step) = (d.temperament, d.raise, d.cap, d.order, d.step);
+fn usual_plan(s: &mut Aims, usual: &Aims) {
+    (s.temperament, s.raise, s.cap) = (usual.temperament.clone(), usual.raise.clone(), usual.cap.clone());
 }
 /// `12.0 cents flat`.
 pub fn flat_or_sharp(cents: f64) -> String {

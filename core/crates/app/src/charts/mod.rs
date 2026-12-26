@@ -107,7 +107,7 @@ fn stamp(core: &Core, d: Drawing) -> Option<u64> {
         }
         Drawing::TimeChart => (core.timing.revision, core.tune.key).hash(&mut h),
         Drawing::SweepKeyboard => (core.sweep.revision, core.sweep.key).hash(&mut h),
-        Drawing::Inharmonicity | Drawing::Stiffness | Drawing::SweepCurve => (core.curves.live_is_current(&core.store), strikes, targets, core.sweep.revision, &set.curve).hash(&mut h),
+        Drawing::Inharmonicity | Drawing::Stiffness | Drawing::SweepCurve => (core.curves.live_is_current(&core.store), strikes, targets, core.sweep.revision, &core.store.aims().curve).hash(&mut h),
         Drawing::CheckGauge | Drawing::CheckChart => (core.check.revision, targets).hash(&mut h),
         Drawing::OctaveScale => (core.octaves.revision(), targets).hash(&mut h),
         Drawing::ClientPlot | Drawing::ClientKeyboard => (strikes, targets, core.client.revision, core.client_visit(), &set.client_view, core.client.playing_strike()).hash(&mut h),
