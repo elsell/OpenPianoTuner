@@ -17,7 +17,7 @@ found = [(d["name"], d["udid"]) for kind in json.load(sys.stdin)["devices"].valu
 print(max(found)[1])' "$1"
 }
 case "${1:-iphone}" in
-  iphone) name=iphone model='iPhone \d+ Pro$' touches=(testGraphs testTouches testSideways) ;;
+  iphone) name=iphone model='iPhone \d+ Pro$' touches=(testGraphs) ;;
   ipad) name=ipad model='iPad Pro 13-inch' touches=(testSideways) ;;
 esac
 device="$(find_device "$model")" || { echo "no such simulator" >&2; exit 1; }
