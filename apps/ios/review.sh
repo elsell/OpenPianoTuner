@@ -1,6 +1,6 @@
 #!/bin/bash
 # Photographs the app on an iPhone or an iPad simulator into build/review, so that it can be looked at without a Mac.
-# review.sh iphone|ipad
+# review.sh iphone|ipad [pictures|graphs|touches], or all three when it isn't said
 # Run build-core.sh first. Whatever goes wrong on the way, the pictures taken so far stay there.
 set -uo pipefail
 cd "$(dirname "$0")"
@@ -17,8 +17,8 @@ found = [(d["name"], d["udid"]) for kind in json.load(sys.stdin)["devices"].valu
 print(max(found)[1])' "$1"
 }
 case "${1:-iphone}" in
-  iphone) name=iphone model='iPhone \d+ Pro$' touches=(-only-testing Review/Review/testGraphs -only-testing Review/Review/testTouches -only-testing Review/Review/testSideways) ;;
-  ipad) name=ipad model='iPad Pro 13-inch' touches=(-only-testing Review/Review/testSideways) ;;
+  iphone) name=iphone model='iPhone \d+ Pro$' touches=(testTouches testSideways) ;;
+  ipad) name=ipad model='iPad Pro 13-inch' touches=(testSideways) ;;
 esac
 device="$(find_device "$model")" || { echo "no such simulator" >&2; exit 1; }
 xcrun simctl boot "$device" &
@@ -92,9 +92,12 @@ for test in json.loads((folder / "manifest.json").read_text()):
         if a["exportedFileName"].endswith(".png"):
             shutil.copy(folder / a["exportedFileName"], f"{sys.argv[2]}-{a['suggestedHumanReadableName'].split('_')[0]}.png")
 P
-  sips -r 270 "$out/$name"-sideways-*.png > /dev/null # they come out as the device lies, not as it is held
+  sips -r 270 "$out/$name"-sideways-*.png > /dev/null 2>&1 # they come out as the device lies, not as it is held
   if [ $result = 0 ]; then echo "$name: touches worked"; else echo "$name: touches FAILED"; tail -40 "$log"; fi
   return $result
 }
-photograph_all "$device" "$name"
-touch_it "$device" "$name" "${touches[@]}"
+part="${2:-all}" failed=0
+[[ $part = all || $part = pictures ]] && { photograph_all "$device" "$name" || failed=1; }
+[[ $part = all || $part = touches ]] && { touch_it "$device" "$name" "${touches[@]/#/-only-testing:Review/Review/}" || failed=1; }
+[[ $part = all || $part = graphs ]] && { touch_it "$device" "$name" -only-testing:Review/Review/testGraphs || failed=1; }
+exit $failed

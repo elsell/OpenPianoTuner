@@ -14,7 +14,7 @@ jobs:
   review:
     strategy:
       fail-fast: false
-      matrix: { device: [iphone, ipad] }
+      matrix: { device: [iphone, ipad], part: [pictures, touches], include: [{ device: iphone, part: graphs }] }
     runs-on: macos-26
     timeout-minutes: 40
     steps:
@@ -52,14 +52,14 @@ jobs:
           key: ${{ steps.core.outputs.cache-primary-key }}
       - name: Build the app and look at it
         timeout-minutes: 22 # so that there is time left to post what it has
-        run: apps/ios/review.sh ${{ matrix.device }}
+        run: apps/ios/review.sh ${{ matrix.device }} ${{ matrix.part }}
       - name: Post the pictures
         if: ${{ !cancelled() && hashFiles('apps/ios/build/review/*.png') != '' }}
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: tools/post-pictures.sh ${{ matrix.device }} apps/ios/build/review
+        run: tools/post-pictures.sh ${{ matrix.device }}-${{ matrix.part }} apps/ios/build/review
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: ${{ matrix.device }}-pictures
+          name: ${{ matrix.device }}-${{ matrix.part }}
           path: apps/ios/build/review
           retention-days: 7
