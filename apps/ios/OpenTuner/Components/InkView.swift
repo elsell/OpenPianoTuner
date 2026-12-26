@@ -32,6 +32,7 @@ import SwiftUI
 struct InkView: View {
     let name: DrawingName
     @Environment(Pictures.self) private var pictures
+    @Environment(\.measuring) private var measuring
     @State private var id = UUID()
     @State private var size = CGSize.zero
     /// A view can be measured without being shown, while the screen looks for what fits.
@@ -49,12 +50,12 @@ struct InkView: View {
             if shown { pictures.place(name, for: id, new) }
         }
         .onAppear {
-            shown = true
-            if size != .zero { pictures.place(name, for: id, size) }
+            shown = !measuring
+            if shown, size != .zero { pictures.place(name, for: id, size) }
         }
         .onDisappear {
+            if shown { pictures.place(name, for: id, nil) }
             shown = false
-            pictures.place(name, for: id, nil)
         }
     }
 
@@ -168,4 +169,9 @@ private struct Reader {
         }
         return path
     }
+}
+
+extension EnvironmentValues {
+    /// This copy of a view is only there to find out how much room it needs.
+    @Entry var measuring = false
 }

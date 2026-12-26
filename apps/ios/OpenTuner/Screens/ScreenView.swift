@@ -48,7 +48,6 @@ struct ScreenView: View {
             .environment(\.place, .screen)
         case .fixed:
             Fitted(nodes: screen.body)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .environment(\.place, .screen)
                 .safeAreaInset(edge: .bottom, spacing: 0) { if !window.isShort { bar } }
                 .safeAreaInset(edge: .trailing, spacing: 0) { if window.isShort { bar } }
@@ -86,12 +85,17 @@ private struct Fitted: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     /// What was left out, for each room it was worked out for. Trying them all costs too much to do with every new number.
     @State private var known: [Room: Aside] = [:]
+    /// What was left out last, on a screen that didn't have to scroll.
+    @State private var last: Set<String> = []
+    /// What this view really gets. A window says its new size before its bars have taken theirs, and a screen worked out for the
+    /// moment in between would keep parts away, or scroll, for good.
+    @State private var size = CGSize.zero
 
     /// The parts that leave, or nothing where all of them stay and the screen scrolls.
     private typealias Aside = Set<String>?
 
     private struct Room: Hashable {
-        let width, height: CGFloat
+        let size: CGSize
         let typeSize: DynamicTypeSize
         let showing: [String]
     }
@@ -99,16 +103,26 @@ private struct Fitted: View {
     var body: some View {
         let gone = ScreenNode.gone(nodes, live, wide: window.isWide)
         let showing = nodes.flatMap { $0.showing(live) }.filter { !gone.contains($0.id) }
-        let room = Room(width: window.width, height: window.height, typeSize: typeSize, showing: showing.map(\.id))
-        if let aside = known[room] {
-            screen(aside, gone)
-        } else {
-            ViewThatFits(in: .vertical) {
-                ForEach(asides(showing), id: \.self) { aside in
-                    screen(aside, gone).onAppear { known.updateValue(aside, forKey: room) }
+        let room = Room(size: size, typeSize: typeSize, showing: showing.map(\.id))
+        // While a new room is worked out the screen stays as it was, so that nothing on it starts over.
+        screen(known[room] ?? .some(last), gone)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
+            .onGeometryChange(for: CGSize.self, of: { $0.size }) { size = $0 }
+            .overlay(alignment: .top) {
+                if size != .zero, known[room] == nil {
+                    ViewThatFits(in: .vertical) {
+                        ForEach(asides(showing), id: \.self) { aside in
+                            screen(aside, gone).onAppear {
+                                known.updateValue(aside, forKey: room)
+                                if let aside { last = aside }
+                            }
+                        }
+                    }
+                    // Each room is worked out anew: a view that is there already doesn't appear again.
+                    .id(room)
+                    .environment(\.measuring, true).opacity(0).allowsHitTesting(false).accessibilityHidden(true)
                 }
             }
-        }
     }
 
     @ViewBuilder private func screen(_ aside: Aside, _ gone: Set<String>) -> some View {

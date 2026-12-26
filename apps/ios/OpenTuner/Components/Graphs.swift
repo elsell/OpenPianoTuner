@@ -7,23 +7,28 @@ struct GraphsView: View {
     @Environment(LiveState.self) private var live
     @Environment(\.window) private var window
     @Environment(\.accessibilityReduceMotion) private var still
-    @State private var room = CGSize.zero
-    /// The first column in view, as the finger moves it.
-    @State private var first = 0
+    /// The first column in view, as the finger moves it. Nothing until the pages stand where they should.
+    @State private var turned: Int?
     /// A finger moved the pages, and nothing else did.
     @State private var swiped = false
-    @State private var position = ScrollPosition(edge: .leading)
+    @State private var position = ScrollPosition(idType: Int.self)
+    @State private var room = CGSize.zero
 
     var body: some View {
-        let big = live.bool(n.big), at = place(of: live.text(n.value))
         VStack(spacing: 0) {
             names
-            pages(big: big, at: at)
+            pages
         }
         .frame(minHeight: window.isShort ? 128 : 168, idealHeight: 260, maxHeight: .infinity)
     }
 
     private var graphs: [GraphNode] { n.children.compactMap { if case .graph(let g) = $0 { g } else { nil } } }
+    /// What decides where the pages stand.
+    private struct Goal: Equatable {
+        let at: Int
+        let grid: Grid
+        let room: CGSize
+    }
     private func place(of name: String) -> Int { graphs.firstIndex { live[$0.name] == name } ?? 0 }
 
     /// Each graph needs about a phone's width, and a drawing two fingers tall.
@@ -44,10 +49,12 @@ struct GraphsView: View {
         /// The least the pages have to move for graph `i` to be in view.
         func reach(_ i: Int, from first: Int) -> Int { min(i / rows, max(first, i / rows - columns + 1)) }
     }
+    private var at: Int { place(of: live.text(n.value)) }
+    private var first: Int { turned ?? grid.reach(at, from: 0) }
     private var grid: Grid { Grid(room: room, big: live.bool(n.big), count: graphs.count) }
 
     private var names: some View {
-        let grid = grid
+        let grid = grid, first = first
         return ScrollViewReader { row in
             ScrollView(.horizontal) {
                 HStack(spacing: 0) {
@@ -78,15 +85,19 @@ struct GraphsView: View {
                 }
             }
             .padding(.horizontal, -Space.s.points)
-            .onChange(of: first, initial: true) { withAnimation(still ? nil : .snappy) { row.scrollTo(first * grid.rows, anchor: .center) } }
+            .task(id: first * grid.rows) {
+                withAnimation(still ? nil : .snappy) { row.scrollTo(first * grid.rows, anchor: .center) }
+                do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
+                row.scrollTo(first * grid.rows, anchor: .center) // the row may not have been laid out the first time
+            }
         }
         .fixedSize(horizontal: false, vertical: true)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .sensoryFeedback(.selection, trigger: first)
     }
 
-    private func pages(big: Bool, at: Int) -> some View {
-        let grid = grid, zoomed = live.text(n.zoomed)
+    private var pages: some View {
+        let grid = grid, first = first, at = at, big = live.bool(n.big), zoomed = live.text(n.zoomed)
         return ScrollView(.horizontal) {
             HStack(spacing: Grid.gap) {
                 ForEach(0..<grid.count, id: \.self) { column in
@@ -114,25 +125,35 @@ struct GraphsView: View {
         .scrollPosition($position)
         // While a graph is zoomed in, a finger moves the picture.
         .scrollDisabled(!zoomed.isEmpty)
-        .onScrollGeometryChange(for: Int.self, of: { grid.step > 0 && room != .zero ? max(0, Int((($0.contentOffset.x + $0.contentInsets.leading) / grid.step).rounded())) : 0 }) { first = $1 }
+        .onScrollGeometryChange(for: Int.self, of: { grid.width > 0 ? max(0, Int((($0.contentOffset.x + $0.contentInsets.leading) / grid.step).rounded())) : 0 }) {
+            if turned != nil || grid.shows(at, from: $1) { turned = $1 }
+        }
         .onScrollPhaseChange { _, phase in
             if phase == .interacting { swiped = true }
-            guard phase == .idle, room != .zero, !grid.shows(at, from: first) else { return }
-            if swiped, graphs.indices.contains(first * grid.rows) {
-                model.act(n.show.with("value", .text(live[graphs[first * grid.rows].name])))
-            } else {
-                go(to: grid.reach(at, from: first), grid) // it was moved while the room was changing
+            guard phase == .idle else { return }
+            if swiped, let turned, !grid.shows(at, from: turned), graphs.indices.contains(turned * grid.rows) {
+                model.act(n.show.with("value", .text(live[graphs[turned * grid.rows].name])))
             }
             swiped = false
         }
-        .onChange(of: grid, initial: true) { _, new in go(to: new.reach(at, from: first), new) }
-        .onChange(of: at) { if !grid.shows(at, from: first) { withAnimation(still ? nil : .snappy) { go(to: grid.reach(at, from: first), grid) } } }
+        .onChange(of: Goal(at: at, grid: grid, room: room), initial: true) { old, new in
+            let animated = !still && old.grid == new.grid && old.room == new.room && old.at != new.at
+            guard !animated || !new.grid.shows(at, from: self.first) else { return }
+            withAnimation(animated ? .snappy : nil) { go(to: new.grid.reach(at, from: self.first)) }
+        }
+        // A scroll view can forget where it was sent while it was being laid out, so look again once it has settled.
+        .task(id: Goal(at: at, grid: grid, room: room)) {
+            for wait in [450, 600] {
+                do { try await Task.sleep(for: .milliseconds(wait)) } catch { return }
+                if !swiped, turned.map({ !grid.shows(at, from: $0) }) ?? true { go(to: grid.reach(at, from: turned ?? 0)) }
+            }
+        }
         // The pages are as tall as their room, which can't be asked of the scroll view: that is as tall as its pages. Without the
         // zeros the room could grow but never get smaller again.
         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
         .onGeometryChange(for: CGSize.self, of: { $0.size }) { room = $0 }
     }
-    private func go(to column: Int, _ grid: Grid) { position.scrollTo(x: CGFloat(column) * grid.step) }
+    private func go(to column: Int) { if room != .zero { position.scrollTo(id: column, anchor: .leading) } }
 }
 
 /// One of the graphs, with what it says now and the buttons that make it larger or show it whole.

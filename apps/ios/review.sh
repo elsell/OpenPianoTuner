@@ -83,7 +83,7 @@ photograph_graphs() { # device, its name. Every graph of Tune: small, large and,
     photograph "$device" "$as-small" -screen tune -act "$strike"$'\n{"do":"tune.showGraph","value":"'"$graph"'"}'
     photograph "$device" "$as-large" -screen tune -act "$strike"$'\n{"do":"tune.sizeGraph","value":"'"$graph"'"}'
     case $graph in key | decisions) continue ;; esac
-    photograph "$device" "$as-closer" -screen tune -act "$strike"$'\n{"do":"tune.sizeGraph","value":"'"$graph"'"}\n{"do":"tune.zoomGraph","graph":"'"$graph"'","by":3,"x":0.6,"y":0.5,"dx":0,"dy":0}'
+    photograph "$device" "$as-closer" -screen tune -act "$strike"$'\n{"do":"tune.sizeGraph","value":"'"$graph"'"}'$'\n{"do":"tune.zoomGraph","graph":"'"$graph"'","by":3,"x":0.6,"y":0.5,"dx":0,"dy":0}'
   done
 }
 touch_it() { # device, its name, then the parts of Review to run
