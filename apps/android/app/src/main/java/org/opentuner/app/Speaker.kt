@@ -41,12 +41,18 @@ class Speaker(private val ended: () -> Unit) {
             } finally {
                 track.release()
             }
-            if (mine.on) ended()
+            if (mine.on) {
+                mine.on = false
+                ended()
+            }
         }
     }
 
-    fun stop() {
+    /** True when it cut something off. */
+    fun stop(): Boolean {
+        val playing = now?.on == true
         now?.on = false
         now = null
+        return playing
     }
 }

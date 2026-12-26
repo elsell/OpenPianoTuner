@@ -68,6 +68,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -115,8 +116,10 @@ fun Shell(model: AppModel) {
         onDispose {}
     }
     val view = LocalView.current
+    var felt by remember { mutableIntStateOf(model.knocks) } // so that turning the device doesn't knock again
     LaunchedEffect(model.knocks) {
-        if (model.knocks > 0) view.performHapticFeedback(if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY)
+        if (model.knocks != felt) view.performHapticFeedback(if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY)
+        felt = model.knocks
     }
     DisposableEffect(model.stayAwake) {
         view.keepScreenOn = model.stayAwake

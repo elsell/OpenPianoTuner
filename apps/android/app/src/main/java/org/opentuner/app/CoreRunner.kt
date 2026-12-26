@@ -196,7 +196,7 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
             microphone.stop()
             tellMic(Mic.OFF)
         }
-        speaker.stop()
+        if (speaker.stop()) work.post { core.soundEnded() }
         work.post {
             tick() // so that nothing just asked for goes unsaved
             ticking = false

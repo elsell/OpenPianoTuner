@@ -14,6 +14,11 @@ tap() {
   local at; at=$(adb exec-out cat /sdcard/view.xml | python3 "$here/find.py" "$1") || { echo "not on screen: $1"; return; }
   adb shell input tap $at; sleep 1.5
 }
+# Says in the log whether these words are on screen now.
+see() {
+  adb shell uiautomator dump /sdcard/view.xml > /dev/null 2>&1
+  if adb exec-out cat /sdcard/view.xml | python3 "$here/find.py" "$1" > /dev/null; then echo "  sees: $1"; else echo "  DOES NOT SEE: $1"; fi
+}
 swipe_up() { local s; s=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'); adb shell input swipe $((${s%x*} / 2)) $((${s#*x} * 3 / 4)) $((${s%x*} / 2)) $((${s#*x} / 5)) 300; sleep 1.2; }
 
 adb shell settings put global animator_duration_scale 0
@@ -38,9 +43,13 @@ if [ "$kind" = phone ]; then
   adb shell settings put system font_scale 1.0; sleep 4
 
   # Does touching it work?
-  open tune light; tap Beats; shot touch-1-beats; tap Check; shot touch-2-check-tab
-  tap Settings; shot touch-3-settings; tap Close; shot touch-4-closed
-  tap "Practice piano"; shot touch-5-pianos; adb shell input keyevent BACK; sleep 1.5; shot touch-6-back
+  open tune light; see "Cents of this key over the last six seconds"
+  tap Beats; shot touch-1-beats; see "The strings of this key beating against each other"
+  tap Check; shot touch-2-check-tab; see "Upper key"
+  tap Settings; shot touch-3-settings; see "This piano"
+  tap Close; shot touch-4-closed; see "Upper key"
+  tap "Practice piano"; shot touch-5-pianos; see "Church hall upright"
+  adb shell input keyevent BACK; sleep 1.5; shot touch-6-back; see "Upper key"
   open tune light; adb shell settings put system user_rotation 1; sleep 4; shot tune-lying; open sweep light; shot sweep-lying
   adb shell settings put system user_rotation 0; sleep 3
 else
@@ -48,7 +57,7 @@ else
   for t in light dark; do for s in tune sweep check octave client; do open $s $t; shot $s-$t; done; done
   for s in settings testPiano methods; do open tune light 1; open $s light; shot $s-light; done
   open tune dark 1; open testPiano dark; shot testPiano-dark
-  tap Close; tap Sweep; shot touch-1-sweep-tab
+  tap Close; tap Sweep; shot touch-1-sweep-tab; see "Strike this key"
   adb shell settings put system user_rotation 1; sleep 4
   for s in tune sweep client; do open $s light; shot $s-standing; done
   open settings light; shot settings-standing

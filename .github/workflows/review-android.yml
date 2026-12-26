@@ -68,11 +68,15 @@ jobs:
           export JAVA_HOME=$JAVA_HOME_21_X64 PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           until [ -e "$RUNNER_TEMP/sdk.done" ]; do sleep 1; done
           tail -3 "$RUNNER_TEMP/sdk.log"
+          df -h / | tail -1
           for kind in phone:medium_phone tablet:pixel_tablet; do
-            name=${kind%:*}
-            echo no | avdmanager create avd --force -n "$name" -k "$IMAGE" -d "${kind#*:}" > /dev/null
-            emulator -avd "$name" -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 2560 -cores 2 > "$RUNNER_TEMP/emulator-$name.log" 2>&1 &
-            timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done; while ! pm path android > /dev/null 2>&1; do sleep 1; done'
+            name=${kind%:*} log=$RUNNER_TEMP/emulator-${kind%:*}.log
+            echo no | avdmanager create avd --force -n "$name" -k "$IMAGE" -d "${kind#*:}" > "$log" 2>&1 || { cat "$log"; exit 1; }
+            # The usual data partition doesn't fit on the build machine's disk.
+            sed -i '/^disk.dataPartition.size/d' "$ANDROID_AVD_HOME/$name.avd/config.ini"
+            echo 'disk.dataPartition.size=2G' >> "$ANDROID_AVD_HOME/$name.avd/config.ini"
+            emulator -avd "$name" -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 2560 -cores 2 >> "$log" 2>&1 &
+            timeout 240 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done; while ! pm path android > /dev/null 2>&1; do sleep 1; done' || { tail -40 "$log"; exit 1; }
             adb install -g apps/android/app/build/outputs/apk/debug/app-debug.apk
             apps/android/review/photograph.sh "$name" pictures
             adb emu kill; wait
