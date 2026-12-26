@@ -116,7 +116,9 @@ const looks = ['light', 'dark'].map(async colorScheme => {
     for (const [i, name] of graphs.entries()) {
       await go('#/tune/testPiano');
       await page.getByRole('button', { name: 'Strike', exact: true }).click();
+      await page.waitForTimeout(150);
       await go('#/tune');
+      await page.waitForSelector('dialog[open]', { state: 'hidden' });
       const as = `graph-${String(i + 1).padStart(2, '0')}-${name.toLowerCase().replaceAll(' ', '-')}`;
       const graph = page.locator('.graph-page:not([inert]) .graph').filter({ has: page.getByRole('heading', { name, exact: true }) });
       await page.locator('.graph-names').getByRole('button', { name, exact: true }).click();
@@ -152,6 +154,8 @@ const fingersOnGraphs = async () => {
   const cdp = await context.newCDPSession(page);
   const send = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
   const fingers = async (from, to) => {
+    const under = await page.evaluate(points => points.map(([x, y]) => document.elementFromPoint(x, y)?.className ?? 'nothing'), from);
+    if (under.some(u => !/taps/.test(u) && u !== '')) problems.push(`with fingers: under them is ${under.join(' and ')}, at scale ${await page.evaluate(() => visualViewport.scale)}`);
     await send('touchStart', from);
     for (let k = 1; k <= 12; k++) { await send('touchMove', from.map(([x, y], i) => [x + ((to[i][0] - x) * k) / 12, y + ((to[i][1] - y) * k) / 12])); await page.waitForTimeout(16); }
     await send('touchEnd', []);
@@ -165,8 +169,10 @@ const fingersOnGraphs = async () => {
   await fingers([[x + 120, y]], [[x - 120, y]]);
   const next = await front();
   await expect(`a swipe went from ${start} to ${next}`, next !== start);
+  await page.screenshot({ path: join(out, 'fingers-swiped.png') });
   await page.touchscreen.tap(x, y);
   await page.waitForTimeout(500);
+  await page.screenshot({ path: join(out, 'fingers-large.png') });
   await expect('a tap did not make it larger', page.locator('.graphs[data-big]').count());
   [x, y] = await middle();
   await fingers([[x - 30, y - 30], [x + 30, y + 30]], [[x - 110, y - 90], [x + 110, y + 90]]);
@@ -182,7 +188,7 @@ const fingersOnGraphs = async () => {
   await expect('a tap did not make it smaller', page.locator('.graphs[data-big]').count().then(n => !n));
   await context.close();
 };
-await Promise.all([...looks, fingersOnGraphs()]);
+for (const r of await Promise.allSettled([...looks, fingersOnGraphs()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
 
 // Use it: tabs, a choice, sheets, typing, a new window size, and then a start with no network.
 const context = await browser.newContext({ viewport: { width: 1180, height: 820 } });
