@@ -139,7 +139,7 @@ impl Core {
         (s.signed_in, s.signed_out, s.can_sync) = (false, true, false);
     }
     fn break_words(&self) -> String {
-        self.curves.model().lowest_plain.map_or(String::new(), |k| format!(" The lowest plain string is {k}."))
+        self.curves.lowest_plain(&self.store).map_or(String::new(), |k| format!(" The lowest plain string is {k}."))
     }
 }
 

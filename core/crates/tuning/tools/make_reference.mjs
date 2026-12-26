@@ -15,15 +15,9 @@ const [root, target, ...flags] = process.argv.slice(2), src = path.resolve(root,
 const require = createRequire(import.meta.url);
 for (const f of ['engine.js', 'model.js', 'inharm.js', 'octave.js', 'methods.js', 'lasttune.js']) require(path.join(src, f));
 const E = globalThis.ETD, I = E.inharm, X = E.methods;
-const app = fs.readFileSync(path.join(src, 'app.js'), 'utf8');
-const cut = (from, to) => { const a = app.indexOf(from), b = app.indexOf(to, a); if (a < 0 || b < 0) throw new Error('app.js changed: ' + from); return app.slice(a, b); };
-const curveCtx = new Function('X', 'I', cut('function median(a)', '\n  }') + '\n  }\n' + cut('function curveCtx(', '  /* ---------------- Saving strikes') + ';return curveCtx')(X, I);
 
 const out = [], line = (...f) => out.push(f.map(v => (Array.isArray(v) ? v.join(' ') : v)).join('|'));
-const digits = full ? 12 : 7;
-const fix = v => { const s = v.toFixed(digits).replace(/\.?0+$/, ''); return s === '-0' ? '0' : s; };
 const sig = (v, n = 11) => String(+v.toPrecision(full ? 16 : n));
-const all = a => a.slice(1, 89).map(fix);
 const rng = seed => { let s = seed; const u = () => ((s = (s * 16807) % 2147483647) / 2147483647); u(); u(); u();
   return { u, n: () => Math.sqrt(-2 * Math.log(u())) * Math.cos(2 * Math.PI * u()) }; };
 
@@ -44,7 +38,7 @@ function madeUp(seed, { keys, strikes, plain, shift }) {
 }
 const range = (a, b, s = 1) => { const o = []; for (let n = a; n <= b; n += s) o.push(n); return o; };
 
-function piano(name, strikes, plain, methods) {
+function piano(name, strikes, plain) {
   line('piano', name, plain || 0);
   for (const s of strikes) line('strike', [s.note, s.r.B, s.r.lnSig, s.r.nParts, s.top ? s.top.B : 0, s.top ? s.top.np : 0], (s.parts || []).map(p => [p[0], p[1], p[2]].join(' ')).join(' '));
   const opt = plain ? { mb: plain } : null, M = {};
@@ -52,11 +46,8 @@ function piano(name, strikes, plain, methods) {
   for (const [f, k] of [['robust', 'rigaud'], ['robust', 'section'], ['robust', 'doubling'], ['long', 'section'], ['pairs', 'rigaud'], ['lad', 'rigaud']]) {
     const m = X.KEYB.find(q => q.id === k).fit(M[f], opt), B = range(1, 88).map(n => sig(I.modelB(n, m), full ? 16 : 10)); line('model', f, k, [m.mb || 0, sig(m.d || 0, 8), m.nMeas], full || f === 'robust' ? B : B.filter((_, i) => i % 6 === 0));
     if (m.skipSd) line('unsure', f, m.skipSd.slice(1).map(v => sig(v, 9)));
-    if (f !== 'robust') continue;
-    for (const id of methods) { if (id === 'entropy' && k === 'doubling') continue; for (const a4 of id === 'iw' ? [440, 441.5] : [440]) { const ctx = curveCtx(id, strikes, m), c = X.curve(id, a4, m, ctx); line('curve', k, id, a4, fix(c.evened || 0), all(c.cents)); last = c; } }
   }
 }
-let last = null;
 
 /* ---------- sounds: strings given by key, cents, B, loudness and when they are struck ---------- */
 function sound(seconds, sr, strings) {
@@ -95,17 +86,10 @@ function past(keys) {
 }
 
 /* ---------- the questions ---------- */
-const M8 = X.CURVES.map(c => c.id);
-piano('nothing measured', [], 0, M8);
-piano('full sweep', madeUp(3, { keys: range(1, 88), strikes: 1, plain: 27, shift: 0.1 }), 0, M8);
-piano('small upright', madeUp(4, { keys: range(2, 88, 5), strikes: 3, plain: 31, shift: 1.1 }), 31, M8.filter(m => full || m !== 'entropy'));
-piano('six keys', madeUp(5, { keys: [13, 25, 37, 49, 61, 73], strikes: 1, plain: 27, shift: 0.5 }), 0, ['blend', 'reyburn']);
-const orderCurve = last;
-for (const t of X.TEMPER) line('temper', t.id, all(X.temper(orderCurve, t.id).cents).filter((_, i) => full || i < 13));
-for (const o of X.ORDERS) if (o.steps) line('order', o.id, 31, o.steps({ mb: 31 }).map(s => [s.n, s.chk.length, s.chk.map(q => (q.less ? [q.less, q.mid, q.more] : [q.mid]).map(z => [z.lo, z.hi, z.a, z.b, sig(X.beats(orderCurve, z.lo, z.hi, z.a, z.b), 9)].join(' ')).join(' ')).join(' ; ')].join(' ').trim()).join(','));
-for (const [seed, gaps, mb] of [[1, 0, 0], [2, 0.7, 31], [3, 0.3, 24]]) { const R = rng(seed), level = -25 * R.u() * seed, d = [null]; for (let n = 1; n <= 88; n++) d[n] = R.u() < gaps ? null : +(level + 6 * R.n()).toFixed(2);
-  const done = [false]; for (let n = 1; n <= 88; n++) done[n] = R.u() < 0.2 * (seed - 1);
-  for (const r of X.RAISE) for (const kind of r.id === 'matrix' ? ['grand', 'upright'] : ['grand']) for (const cap of ['usual', 'gentle']) { const v = X.raise(r.id, d, { mb: mb || undefined, kind, cap, done }); if (v) line('raise', r.id, [mb, kind, cap], d.slice(1).map(q => (q == null ? '-' : q)), done.slice(1).map(q => +q).join(''), sig(v.median), v.capped.slice(1).map(q => +q).join(''), all(v.over)); } }
+piano('nothing measured', [], 0);
+piano('full sweep', madeUp(3, { keys: range(1, 88), strikes: 1, plain: 27, shift: 0.1 }), 0);
+piano('small upright', madeUp(4, { keys: range(2, 88, 5), strikes: 3, plain: 31, shift: 1.1 }), 31);
+piano('six keys', madeUp(5, { keys: [13, 25, 37, 49, 61, 73], strikes: 1, plain: 27, shift: 0.5 }), 0);
 for (const [sr, n, c, f] of [[48000, 3, -12, 1], [44100, 15, 5, 1.3], [48000, 28, 2, 0.8], [48000, 40, -30, 1], [44100, 52, 8, 1.2], [48000, 64, 0, 0.7], [48000, 70, 3, 1.1], [44100, 77, -4, 0.9], [48000, 84, 12, 1]]) single(sr, n, c, f);
 const oct = (n, c, w, fu = 1, amp = 0.15, late = 0) => [[n, c, B0(n), 0.2, 0.1], [n + 12, c + w, +(B0(n + 12) * fu).toPrecision(6), amp, +(0.1 + late).toFixed(3)]];
 for (const [n, c, w, fu, amp, late] of [[8, 0, 2], [16, -8, 5], [22, 3, 0], [27, 0, 8], [34, 2, 1.5], [37, -20, 3], [42, 0, -4, 1.1, 0.2, 0.02], [49, 5, 2, 0.9, 0.1], [54, 0, 6], [61, 0, 3], [66, -3, 1], [72, 0, 5]]) { octave(48000, oct(n, c, w, fu, amp, late), n); if (n % 3 === 0) octave(44100, oct(n, c, w, fu, amp), n + 12, n % 2 ? 60000 : 0); }
@@ -118,7 +102,7 @@ past(drifted(5, { temper: 'werck3', stretch: 0, air: 0, scatter: 13, keys: range
 past(drifted(6, { temper: 'equal', stretch: 1, air: 0, scatter: 2, keys: range(1, 30), level: 0 }));
 
 if (full) {
-  for (let s = 20; s < 60; s++) { const R = rng(s), step = 1 + Math.floor(5 * R.u()); piano('made up ' + s, madeUp(s, { keys: range(1 + Math.floor(3 * R.u()), 88, step), strikes: 1 + Math.floor(3 * R.u()), plain: 22 + Math.floor(12 * R.u()), shift: 1.2 * R.u() }), R.u() < 0.4 ? 28 : 0, s % 8 ? M8.filter(m => m !== 'entropy') : M8); }
+  for (let s = 20; s < 60; s++) { const R = rng(s), step = 1 + Math.floor(5 * R.u()); piano('made up ' + s, madeUp(s, { keys: range(1 + Math.floor(3 * R.u()), 88, step), strikes: 1 + Math.floor(3 * R.u()), plain: 22 + Math.floor(12 * R.u()), shift: 1.2 * R.u() }), R.u() < 0.4 ? 28 : 0); }
   for (let s = 100; s < 160; s++) { const R = rng(s), n = 1 + Math.floor(76 * R.u()); octave(48000, oct(n, 20 * R.n() | 0, +(4 * R.n()).toFixed(2), +(1 + 0.2 * R.n()).toFixed(2), 0.15, 0), R.u() < 0.2 ? n + 12 : n); single(48000, 1 + Math.floor(88 * R.u()), 5, 1); }
   const T = X.TEMPER.map(t => t.id).concat('mean6');
   for (let s = 200; s < 230; s++) { const R = rng(s); past(drifted(s, { temper: T[s % 13], stretch: [0, 0.6, 1, 1.3][s % 4], air: 8 * R.n(), scatter: 1 + 5 * R.u(), keys: range(1, 88, s % 5 ? 1 : 2), level: 15 * R.n() })); }
@@ -128,7 +112,7 @@ function recordings(dir) {
   const files = [], walk = d => { for (const f of fs.readdirSync(d, { withFileTypes: true })) f.isDirectory() ? walk(path.join(d, f.name)) : f.name.endsWith('.json') && files.push(path.join(d, f.name)); }; walk(dir);
   const strikes = []; for (const f of files) { let J; try { J = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { continue; } if (Array.isArray(J.strikes)) strikes.push(...J.strikes.filter(s => s && s.r)); }
   const seen = new Set(), list = strikes.filter(s => !seen.has(s.id) && seen.add(s.id)).map(s => ({ note: s.note, parts: s.parts, top: null, r: { B: s.r.B || 0, lnSig: s.r.lnSig || 0, nParts: s.r.nParts || 0, freq: s.r.freq, centsSigma: s.r.centsSigma } })); console.error(files.length + ' files, ' + list.length + ' strikes');
-  if (!list.length) return; piano('recorded', list, 0, M8);
+  if (!list.length) return; piano('recorded', list, 0);
   const M = I.fitPiano(X.measure(list, 'robust')), by = new Map(); for (const s of list) if (!by.has(s.note) && s.r.freq > 0) by.set(s.note, s);
   past([...by].map(([n, s]) => ({ n, y: +(1200 * Math.log2(s.r.freq / (440 * Math.pow(2, (n - 49) / 12))) + 600 * Math.log2(1 + I.modelB(n, M))).toFixed(3), sigma: +(s.r.centsSigma || 0.5).toFixed(3) })));
 }

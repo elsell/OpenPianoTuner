@@ -106,7 +106,7 @@ impl Core {
 
     pub(crate) fn plan_steps(&mut self) {
         let order = Order::from_id(&self.store.settings.order).unwrap_or_default();
-        let low = self.store.piano().plain_low.map(crate::curves::key).or(self.curves.model().lowest_plain);
+        let low = self.curves.lowest_plain(&self.store);
         let from = format!("{order:?}{low:?}");
         if self.steps.from != from {
             self.steps = Steps { list: order.steps(low), from };
@@ -182,11 +182,11 @@ impl Core {
         }
         self.compared.from = Some(self.curves.revision);
         self.compared.revision += 1;
-        let chosen = self.curves.curve().method;
+        let used = self.curves.curve();
         self.compared.curves = CurveMethod::ALL
-            .iter()
-            .filter(|m| **m == chosen || !m.is_slow())
-            .map(|&m| (m, if m == chosen { self.curves.curve().first_partial } else { self.curves.compare(m).first_partial }))
+            .into_iter()
+            .filter(|m| *m == used.method || self.curves.is_locked() || !m.is_slow())
+            .filter_map(|m| Some((m, if m == used.method { used.first_partial } else { self.curves.compare(m)?.first_partial })))
             .collect();
         self.stale = true;
     }
@@ -205,6 +205,8 @@ impl Core {
             .max_by(|a, b| a.0.total_cmp(&b.0))
             .filter(|w| w.0.is_finite() && w.0 > 0.0);
         let from = if n == 0 { "No targets from this piano yet, so these are for a typical one.".into() } else { format!("From {}; the heavy line is in use.", wording::count(n, "measured key", "measured keys")) };
+        let (asked, used) = (CurveMethod::from_id(&set.curve).unwrap_or_default(), self.curves.curve().method);
+        let from = if asked == used { from } else { format!("{} can't be worked out for these strings, so the targets come from the {}. {from}", asked.title(), lower_first(used.title())) };
         s.curve_text = widest.map_or(from.clone(), |(apart, i)| format!("{from} The methods differ most at {}, by {apart:.0} cents.", wording::name(i as u8 + 1)));
 
         let temperament = Temperament::from_id(&set.temperament).unwrap_or_default();
@@ -242,17 +244,17 @@ impl Core {
         let keyboard = KeyboardFit::from_id(&set.keyboard_fit).unwrap_or_default();
         s.keyboard_fit = set.keyboard_fit.clone();
         s.keyboard_fit_options = choices!(KeyboardFit, |_| none(""));
-        s.keyboard_fit_text = format!("{}{}", keyboard.explanation(), self.compared.gaps);
+        let locked = if self.curves.is_locked() { " The curve is locked, so this moves no target until you unlock it." } else { "" };
+        s.keyboard_fit_text = format!("{}{locked}{}", keyboard.explanation(), self.compared.gaps);
         let string = StringFit::from_id(&set.string_fit).unwrap_or_default();
         s.string_fit = set.string_fit.clone();
         s.string_fit_options = choices!(StringFit, |_| none(""));
-        s.string_fit_text = string.explanation().into();
+        s.string_fit_text = format!("{}{locked}", string.explanation());
 
-        let curve = CurveMethod::from_id(&set.curve).unwrap_or_default();
         let raise = if s.raise_on { format!("pitch raise by {}", lower_first(rule.title())) } else { "no pitch raise".into() };
         let order = if order == Order::Free { "any order".into() } else { lower_first(order.title()) };
         let temper = if temperament == Temperament::Equal { "equal temperament" } else { temperament.title() };
-        s.summary = format!("{}, {temper}, {raise}, {order}.", curve.title());
+        s.summary = format!("{}, {temper}, {raise}, {order}.", used.title());
         let mut plain = set.clone();
         usual(&mut plain);
         s.changed = plain != *set;

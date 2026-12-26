@@ -1,0 +1,13 @@
+[package]
+name = "opentuner-find"
+version = "0.1.0"
+edition = "2024"
+description = "Proposes tuning curves for opentuner-math to check or finish. Ordinary decimals: not proven."
+publish = false
+
+[dependencies]
+opentuner-math = { path = "../math" }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"

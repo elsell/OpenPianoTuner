@@ -3,7 +3,7 @@
 use crate::generated::{LastState, Row, Tone};
 use crate::store::{Pass, Strike};
 use crate::{Core, wording};
-use opentuner_tuning::{Air, LastTuning, LastTuningError, PastStretch, SweptKey, TemperamentFamily, last_tuning};
+use opentuner_tuning::{Air, CurveMethod, LastTuning, LastTuningError, PastStretch, SweptKey, Temperament, TemperamentFamily, last_tuning};
 
 /// Fewest keys the analysis needs.
 const LEAST: usize = 40;
@@ -54,7 +54,7 @@ impl Core {
         }
         let found = if keys.len() < LEAST { Err(LastTuningError::TooFewKeys { have: keys.len(), needed: LEAST }) } else { last_tuning(&keys, &live.model, low.or(live.model.lowest_plain)) };
         let dots = found.as_ref().map_or(Vec::new(), |f| {
-            let stretch = opentuner_tuning::curve(opentuner_tuning::CurveMethod::IntervalWeighted, &live.model, &opentuner_tuning::CurveContext::new(440.0, &[])).first_partial;
+            let stretch = live.basis.curve(CurveMethod::IntervalWeighted, Temperament::Equal, 440.0).first_partial;
             keys.iter().map(|k| (k.key.number() as u8, k.cents - stretch[k.key.index()] - f.level)).collect()
         });
         self.last = Last { found: Some(found), dots, from, keys: keys.len(), visit: swept.map_or(0.0, |s| s.0), revision: self.last.revision + 1 };

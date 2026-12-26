@@ -241,16 +241,10 @@ pub(crate) fn solve3(mut m: [[f64; 4]; 3]) -> [f64; 3] {
 pub(crate) mod steps {
     use opentuner_math::{B_ONE, CENT};
 
-    use super::PerKey;
-
     const HERTZ: f64 = 4_294_967_296.0;
 
     pub fn from_cents(v: i64) -> f64 {
         v as f64 / CENT as f64
-    }
-
-    pub fn all_from_cents(v: &PerKey<i64>) -> PerKey<f64> {
-        v.map(from_cents)
     }
 
     /// NaN becomes 0, and anything past ten octaves is held there.
@@ -261,6 +255,10 @@ pub(crate) mod steps {
     /// Held to B = 1, far beyond any string.
     pub fn stiffness(b: f64) -> u64 {
         (b.clamp(0.0, 1.0) * B_ONE as f64).round() as u64
+    }
+
+    pub fn from_stiffness(b: u64) -> f64 {
+        b as f64 / B_ONE as f64
     }
 
     pub fn hertz(f: f64) -> u64 {

@@ -14,10 +14,15 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+pub mod anchors;
 pub mod curve;
+pub mod fit;
 pub mod logs;
+pub mod mix;
+pub mod octaves;
 pub mod order;
 pub mod raise;
+pub mod smooth;
 pub mod tables;
 pub mod targets;
 

@@ -14,7 +14,7 @@ pub fn partial_offset(b: u64, k2: u64) -> i64 {
 }
 
 /// The same for a whole partial number k, 1 to 64.
-fn offset_of(b: u64, k: u64) -> i64 {
+pub fn offset_of(b: u64, k: u64) -> i64 {
     partial_offset(b, k * k * K2_ONE)
 }
 

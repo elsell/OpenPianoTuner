@@ -80,11 +80,6 @@ impl Check {
 }
 
 impl Order {
-    /// Sets a temperament around the middle first, then works outward by octaves.
-    pub fn has_temperament(self) -> bool {
-        self.tables().is_some()
-    }
-
     /// All 88 steps; none for [`Order::Free`]. The lowest plain string only matters to [`Order::TenorThenBass`].
     pub fn steps(self, lowest_plain: Option<Key>) -> Vec<Step> {
         if let Some((id, keys, from)) = self.tables() {

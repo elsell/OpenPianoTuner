@@ -44,26 +44,6 @@ pub struct Reading {
     pub top: Option<TopReading>,
 }
 
-impl Reading {
-    /// Cents a partial sits above its harmonic.
-    pub fn above_harmonic(&self, partial: &Partial) -> f64 {
-        cents(
-            partial.frequency,
-            f64::from(partial.number) * self.fundamental,
-        )
-    }
-
-    /// Cents a partial sits from where the fitted string puts it.
-    pub fn misfit(&self, heard: &Partial) -> f64 {
-        let fitted = partial(
-            self.fundamental,
-            self.inharmonicity,
-            f64::from(heard.number),
-        );
-        cents(heard.frequency, fitted)
-    }
-}
-
 /// A longer look at one string of the top octaves.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TopReading {

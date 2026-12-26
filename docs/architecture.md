@@ -29,6 +29,20 @@ Anything decided twice will one day be decided differently. So each decision has
 
 The core has no clock, files, network or threads. The app stores records by key and gives them all back at the next start.
 
+## The maths
+
+What a string is off by, and where it should be, comes from `core/crates/math`: whole numbers only, and proven in Lean about that very
+code. `core/proofs/README.md` says in plain words what is proven, what isn't, and how to check it again. So nothing in
+`core/crates/math/src` changes, not even a comment, without the proofs.
+
+- `core/crates/find` proposes curves in ordinary decimals. It isn't proven; `math` checks or finishes what it proposes.
+- `core/crates/tuning` is the only door to both. It also works out how stiff the strings are, hears octaves and reads the last tuning.
+- `core/crates/dsp` hears strikes and `core/crates/app` is everything a screen shows.
+
+While the curve isn't locked, it is worked out from the strikes, one method at a time. Locking finishes every method's curve and saves
+the numbers with the piano. A locked curve is never worked out again, so no later strike, setting or version of the app can move it.
+A method that can't be worked out for a piano's strings gives way to the usual one, and the Methods screen says so.
+
 ## Screens from a server
 
 All screens ship inside the app and work offline from the first launch. The settings, methods, help and report screens can later be

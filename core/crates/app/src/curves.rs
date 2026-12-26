@@ -1,10 +1,10 @@
 //! Where every key should be: the tuning curve in force, the one the strikes so far would give, and the pitch raise on top.
 
 use crate::generated::Tone;
-use crate::store::{Kept, Store, Strike};
+use crate::store::{Store, Strike};
 use opentuner_dsp::{CentsReference, KEY_COUNT, Key, Tuning, cents};
 use opentuner_tuning as tuning;
-use tuning::{Basis, Curve, CurveContext, CurveMethod, KeyboardFit, KeyboardModel, RaiseCap, RaiseOptions, RaisePlan, RaiseRule, Reading, StringFit, StringStiffness, Targets, Temperament};
+use tuning::{Basis, Curve, CurveMethod, KeyboardFit, KeyboardModel, RaiseCap, RaiseOptions, RaisePlan, RaiseRule, Reading, StringFit, StringStiffness, Temperament};
 
 /// Within this many cents of its target a key is in tune, and within the second it is close.
 pub const IN_TUNE: f64 = 1.5;
@@ -24,12 +24,18 @@ pub fn key(n: u8) -> Key {
 pub struct Live {
     pub strings: Vec<StringStiffness>,
     pub model: KeyboardModel,
+    pub basis: Basis,
     pub curve: Curve,
 }
 
 pub struct Curves {
-    targets: Targets,
-    /// What `targets` was worked out from.
+    /// What the targets rest on: the strings measured up to this visit, or a locked curve.
+    basis: Basis,
+    curve: Curve,
+    /// The lowest plain string of it, and how many keys it was measured on.
+    lowest_plain: Option<Key>,
+    measured: usize,
+    /// What the targets were last worked out from.
     from: String,
     /// The targets as the engine wants them, by whichever table or curve is chosen.
     engine: Tuning,
@@ -43,8 +49,9 @@ pub struct Curves {
 
 impl Default for Curves {
     fn default() -> Self {
-        let targets = Targets::new(440.0, Basis { readings: Vec::new(), string_fit: StringFit::default(), keyboard_fit: KeyboardFit::default(), lowest_plain: None });
-        Curves { targets, from: String::new(), engine: Tuning::equal(440.0), live: None, live_from: (0, String::new()), raise: None, revision: 0 }
+        let basis = Basis::new(&KeyboardModel::default(), &[]);
+        let curve = basis.curve(CurveMethod::default(), Temperament::default(), 440.0);
+        Curves { basis, curve, lowest_plain: None, measured: 0, from: String::new(), engine: Tuning::equal(440.0), live: None, live_from: (0, String::new()), raise: None, revision: 0 }
     }
 }
 
@@ -87,7 +94,6 @@ impl Curves {
         let visit = store.visit();
         let set = &store.settings;
         let lock = piano.lock.as_ref().map_or("", |l| &l.id);
-        let low = piano.plain_low.map(key);
         let (method, temperament, string_fit, keyboard_fit) = methods(store);
         let counted = |s: &&Strike| s.at <= visit.targets_from;
         let n = if lock.is_empty() { store.strikes_of(piano).filter(counted).count() } else { 0 };
@@ -97,21 +103,19 @@ impl Curves {
         }
         self.from = from;
         self.revision += 1;
-        let basis = match store.kept(lock) {
-            Some(kept) => Basis {
-                readings: kept.strings.iter().filter_map(|(k, s)| s.reading(*k)).collect(),
-                string_fit: StringFit::from_id(&kept.string_fit).unwrap_or_default(),
-                keyboard_fit: KeyboardFit::from_id(&kept.keyboard_fit).unwrap_or_default(),
-                lowest_plain: kept.plain_low.map(key),
-            },
-            None => Basis { readings: readings(store.strikes_of(piano).filter(counted)), string_fit, keyboard_fit, lowest_plain: low },
-        };
-        self.targets = Targets::new(set.a4, basis);
-        self.targets.set_fits(string_fit, keyboard_fit);
-        self.targets.set_temperament(temperament);
-        self.targets.set_method(method);
+        let locked = piano.lock.as_ref().and_then(|l| Some((l, store.kept(&l.id)?)));
+        if let Some((lock, kept, plan)) = locked.and_then(|(l, k)| Some((l, k, k.plan()?))) {
+            self.basis = Basis::Locked(Box::new(plan));
+            (self.lowest_plain, self.measured) = (kept.lowest_plain.map(key), lock.keys);
+        } else {
+            let readings = readings(store.strikes_of(piano).filter(counted));
+            let model = keyboard_fit.fit(&tuning::measure(&readings, string_fit), piano.plain_low.map(key));
+            self.basis = Basis::new(&model, &readings);
+            (self.lowest_plain, self.measured) = (model.lowest_plain, model.measured);
+        }
+        self.curve = self.basis.curve(method, temperament, set.a4);
         self.engine = if set.targets == "measured" {
-            self.targets.curve().to_engine()
+            self.curve.to_engine()
         } else {
             Tuning { a4: set.a4, stretch_cents: std::array::from_fn(|i| table(&set.targets, i)), inharmonicity: [None; KEY_COUNT], reference: CentsReference::ReportedPartial }
         };
@@ -128,8 +132,9 @@ impl Curves {
             let model = keyboard_fit.fit(&strings, piano.plain_low.map(key));
             // a slow method's place is held by the usual one until the curve is locked
             let method = if method.is_slow() { CurveMethod::default() } else { method };
-            let curve = tuning::curve(method, &model, &CurveContext::new(store.settings.a4, &readings)).with_temperament(temperament);
-            self.live = Some(Live { strings, model, curve });
+            let basis = Basis::new(&model, &readings);
+            let curve = basis.curve(method, temperament, store.settings.a4);
+            self.live = Some(Live { strings, model, basis, curve });
             self.live_from = from;
         }
         self.live.as_ref().expect("just made")
@@ -144,33 +149,27 @@ impl Curves {
     pub fn engine(&self) -> &Tuning {
         &self.engine
     }
+    /// The targets. Their method is the usual one where the chosen one can't be worked out for these strings.
     pub fn curve(&self) -> &Curve {
-        self.targets.curve()
+        &self.curve
     }
-    pub fn model(&self) -> &KeyboardModel {
-        self.targets.model()
+    pub fn is_locked(&self) -> bool {
+        matches!(self.basis, Basis::Locked(_))
     }
-    pub fn compare(&self, method: CurveMethod) -> Curve {
-        self.targets.compare(method)
+    /// The targets another method would give; None where it can't be worked out for these strings.
+    pub fn compare(&self, method: CurveMethod) -> Option<Curve> {
+        Some(self.basis.curve(method, self.curve.temperament, self.curve.a4)).filter(|c| c.method == method)
+    }
+    /// The lowest plain string: as the tuner gave it, or as found.
+    pub fn lowest_plain(&self, store: &Store) -> Option<Key> {
+        store.piano().plain_low.map(key).or(self.lowest_plain)
     }
     /// How many keys the targets rest on.
     pub fn measured(&self) -> usize {
-        self.targets.model().measured
+        self.measured
     }
     fn is_measured(&self) -> bool {
         self.engine.reference == CentsReference::NominalFundamental
-    }
-    /// What a lock made now would keep.
-    pub fn keep(&self, store: &Store) -> Kept {
-        let piano = store.piano();
-        let set = &store.settings;
-        Kept {
-            strings: store.strikes_of(piano).filter_map(|s| Some((s.key, s.string.clone()?))).collect(),
-            string_fit: set.string_fit.clone(),
-            keyboard_fit: set.keyboard_fit.clone(),
-            plain_low: piano.plain_low,
-            changed: 0.0,
-        }
     }
     /// The curve to draw: where each key's first partial should be, in cents from equal temperament.
     pub fn drawn(&self) -> [f64; KEY_COUNT] {
@@ -222,7 +221,7 @@ impl Curves {
             tuned[usize::from(k) - 1] = strikes.list.iter().any(|s| s.at > before.at && s.pass != crate::store::Pass::Before && (self.off(s) - was).abs() > 2.0);
         }
         let options = RaiseOptions {
-            lowest_plain: store.piano().plain_low.map(key).or(self.model().lowest_plain),
+            lowest_plain: self.lowest_plain(store),
             piano: match store.piano().kind {
                 crate::store::Kind::Grand => tuning::PianoKind::Grand,
                 crate::store::Kind::Upright => tuning::PianoKind::Upright,

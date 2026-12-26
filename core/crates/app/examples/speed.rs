@@ -1,4 +1,4 @@
-//! How long ticks and blocks of sound take, with a swept piano on Tune and the pictures that screen shows.
+//! How long curves, ticks and blocks of sound take, with a swept piano and the pictures each screen shows.
 //! `cargo run --release -p opentuner-app --example speed`
 
 use opentuner_app::{Core, Device, Drawing, Mic};
@@ -6,6 +6,15 @@ use serde_json::json;
 use std::time::Instant;
 
 const RATE: f64 = 48_000.0;
+const CURVES: [(&str, &str); 7] = [
+    ("many intervals at once", "iw"),
+    ("pure twelfths", "p12"),
+    ("a mix for each register", "verituner"),
+    ("six A's", "reyburn"),
+    ("two intervals", "two"),
+    ("least roughness", "dissonance"),
+    ("tightest partials", "entropy"),
+];
 
 fn act(core: &mut Core, name: &str, mut args: serde_json::Value) {
     args["do"] = name.into();
@@ -30,7 +39,19 @@ fn main() {
             core.tick(now);
         }
     }
-    act(&mut core, "sweep.lockCurve", json!({}));
+    println!("working out the targets from all 88 keys");
+    let mut timed = |what: &str, name: &str, args: serde_json::Value| {
+        let from = Instant::now();
+        act(&mut core, name, args);
+        println!("  {what:<32} {:.1} ms", from.elapsed().as_secs_f64() * 1000.0);
+    };
+    // a new visit counts every strike so far
+    timed("a new visit, octave blend", "piano.startVisit", json!({}));
+    for (what, id) in CURVES {
+        timed(what, "methods.setCurve", json!({ "value": id }));
+    }
+    timed("locking, which finishes all eight", "sweep.lockCurve", json!({}));
+    timed("another curve once locked", "methods.setCurve", json!({ "value": "blend" }));
     let strings = |hz: f64, at: usize| (1..=6).map(|p| (at as f64 * hz * f64::from(p) * std::f64::consts::TAU / RATE).sin() * 0.1 / f64::from(p) * (-(at as f64) / RATE).exp()).sum::<f64>() as f32;
     let screens = [
         ("tune", vec![Drawing::Meter, Drawing::Trace, Drawing::BeatWave, Drawing::Keyboard, Drawing::TuneCurve]),
