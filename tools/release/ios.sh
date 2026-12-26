@@ -1,9 +1,23 @@
 #!/usr/bin/env bash
 # Signs the iOS app and sends it to TestFlight. Only the release workflow runs this, on a Mac that is thrown away afterwards.
+# With `--rehearse` it only proves, without any secret, that the app archives for a real device.
 # Same six secrets as Stuff Stash; see docs/accounts.md for where each comes from.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-app=org.opentuner.app
+app=com.jsksell.opentuner.app
+
+if [ "${1:-}" = --rehearse ]; then
+  apps/ios/build-core.sh device
+  xcodebuild archive -quiet -project apps/ios/OpenTuner.xcodeproj -scheme OpenTuner -configuration Release -destination 'generic/platform=iOS' \
+    -archivePath apps/ios/build/rehearsal.xcarchive MARKETING_VERSION="$(cat VERSION)" CURRENT_PROJECT_VERSION=1 CODE_SIGNING_ALLOWED=NO
+  built=apps/ios/build/rehearsal.xcarchive/Products/Applications/OpenTuner.app
+  plutil -p "$built/Info.plist"; ls -la "$built"
+  [ "$(plutil -extract CFBundleIdentifier raw "$built/Info.plist")" = "$app" ]
+  [ "$(plutil -extract ITSAppUsesNonExemptEncryption raw "$built/Info.plist")" = false ] # or every build waits for an answer
+  echo "The iPhone and iPad app is ready to send as $app." | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+  exit
+fi
+
 room=$(mktemp -d); keychain=$room/signing.keychain-db; word=$(openssl rand -hex 24)
 trap 'security delete-keychain "$keychain" 2> /dev/null || true; rm -rf "$room" "${installed:-}"' EXIT
 umask 077

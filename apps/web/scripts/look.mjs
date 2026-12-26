@@ -20,7 +20,8 @@ const server = createServer((request, response) => {
   const path = join(dist, new URL(request.url, 'http://x').pathname.replace(/\/$/, '/index.html'));
   try {
     if (!path.startsWith(dist + sep)) throw new Error('outside');
-    response.writeHead(200, { 'content-type': kinds[extname(path)] ?? 'application/octet-stream' }).end(readFileSync(path));
+    const file = readFileSync(path);
+    response.writeHead(200, { 'content-type': kinds[extname(path)] ?? 'application/octet-stream' }).end(file);
   } catch {
     response.writeHead(404).end();
   }

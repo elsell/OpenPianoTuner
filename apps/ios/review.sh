@@ -4,7 +4,7 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 out="$PWD/build/review"
-app=org.opentuner.app
+app=com.jsksell.opentuner.app
 products=build/derived/Build/Products
 rm -rf "$out" build/*.xcresult
 mkdir -p "$out"

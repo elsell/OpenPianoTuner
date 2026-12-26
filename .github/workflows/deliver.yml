@@ -42,6 +42,14 @@ jobs:
           APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+  rehearse: # without the secrets there is still something to know: that the app builds for a real iPhone
+    needs: ready
+    if: needs.ready.outputs.ios != 'true'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: tools/release/ios.sh --rehearse
   play:
     needs: ready
     if: needs.ready.outputs.android == 'true'

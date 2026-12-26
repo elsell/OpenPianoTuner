@@ -7,7 +7,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"
 
 # show SCREEN THEME [more for am start]
-show() { adb shell "am start -W -n org.opentuner.app/.MainActivity --es screen $1 --es theme $2 --el pace 400 ${*:3}" > /dev/null; sleep 2; }
+show() { adb shell "am start -W -n com.jsksell.opentuner.app/org.opentuner.app.MainActivity --es screen $1 --es theme $2 --el pace 400 ${*:3}" > /dev/null; sleep 2; }
 shot() { adb exec-out screencap -p > "$out/$1.png"; echo "$1"; }
 # A tab as it looks in use: where it listens, the test piano has just been struck.
 tab() {
@@ -72,6 +72,6 @@ else
   turn 0
 fi
 adb logcat -d > "$out/logcat.txt"
-grep -A25 -E 'Process: org.opentuner|ANR in org.opentuner' "$out/logcat.txt" | head -80
-adb shell dumpsys gfxinfo org.opentuner.app | sed -n '/Total frames/,/99th/p'
+grep -A25 -E 'Process: com.jsksell.opentuner.app|ANR in com.jsksell.opentuner.app' "$out/logcat.txt" | head -80
+adb shell dumpsys gfxinfo com.jsksell.opentuner.app | sed -n '/Total frames/,/99th/p'
 exit 0

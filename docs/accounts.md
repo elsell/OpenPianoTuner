@@ -21,8 +21,8 @@ your password manager, and GitHub's secrets page.
 
 ## Before you start: the app's name tag
 
-Both stores know the app by `org.opentuner.app`. It can never change once the first build is uploaded, so say so now if you want
-another one. Owning opentuner.org isn't required.
+Both stores know the app by `com.jsksell.opentuner.app`. It can never change once the first build is uploaded, so check the spelling
+when you register it.
 
 ## Part 1: Apple
 
@@ -35,9 +35,9 @@ You need an Apple Account with two-factor sign-in, your legal name, and a card i
 
 1. Open [Identifiers](https://developer.apple.com/account/resources/identifiers/list) and press **+**.
 2. Choose **App IDs**, then **App**.
-3. Description `OpenTuner`, bundle ID **Explicit**, `org.opentuner.app`. Leave every capability off. **Register**.
+3. Description `OpenTuner`, bundle ID **Explicit**, `com.jsksell.opentuner.app`. Leave every capability off. **Register**.
 4. Open [App Store Connect](https://appstoreconnect.apple.com/apps), press **+**, then **New App**.
-5. Platform iOS, name `OpenTuner` (add a word if it is taken; only the store shows it), bundle ID `org.opentuner.app`,
+5. Platform iOS, name `OpenTuner` (add a word if it is taken; only the store shows it), bundle ID `com.jsksell.opentuner.app`,
    SKU `opentuner`, full access. **Create**.
 
 ### 3. A key that lets GitHub upload
@@ -74,7 +74,7 @@ openssl pkcs12 -export -legacy -inkey distribution.key -in distribution.pem -out
 ### 5. A profile that ties the certificate to the app
 
 1. Open [Profiles](https://developer.apple.com/account/resources/profiles/list), press **+**.
-2. Under Distribution choose **App Store Connect**, then `org.opentuner.app`, then the certificate from step 4.
+2. Under Distribution choose **App Store Connect**, then `com.jsksell.opentuner.app`, then the certificate from step 4.
 3. Name it `OpenTuner`, **Generate**, **Download**.
 
 It lasts a year. When it runs out, the Deliver run says so, and you repeat only this step.
