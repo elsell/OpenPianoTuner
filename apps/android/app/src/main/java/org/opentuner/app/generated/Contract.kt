@@ -1053,15 +1053,15 @@ sealed interface ScreenNode {
         val gap: Space,
         val align: RowAlign,
         val wrap: Bind<Boolean>,
-        val children: List<ScreenNode>,
+        val children: kotlin.collections.List<ScreenNode>,
     ) : ScreenNode
 
     /** Two parts: side by side where the window is wide or short, one above the other where it is narrow. */
     data class Split(
         override val id: String, override val visible: Condition?, override val grow: Double?,
         val share: Bind<Double>,
-        val first: List<ScreenNode>,
-        val second: List<ScreenNode>,
+        val first: kotlin.collections.List<ScreenNode>,
+        val second: kotlin.collections.List<ScreenNode>,
     ) : ScreenNode
 
     /** A surface with an optional heading. */
@@ -1070,7 +1070,7 @@ sealed interface ScreenNode {
         val title: Bind<String>?,
         val detail: Bind<String>?,
         val padded: Bind<Boolean>,
-        val children: List<ScreenNode>,
+        val children: kotlin.collections.List<ScreenNode>,
     ) : ScreenNode
 
     /** A group in a form or settings page, drawn as the platform's own grouped list. */
@@ -1078,7 +1078,7 @@ sealed interface ScreenNode {
         override val id: String, override val visible: Condition?, override val grow: Double?,
         val title: Bind<String>?,
         val footer: Bind<String>?,
-        val children: List<ScreenNode>,
+        val children: kotlin.collections.List<ScreenNode>,
     ) : ScreenNode
 
     /** Words. */

@@ -1,0 +1,102 @@
+package org.opentuner.app
+
+import android.app.Application
+import android.content.Intent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
+import org.opentuner.app.generated.ActionCall
+import org.opentuner.app.generated.ActionName
+import org.opentuner.app.generated.LiveState
+import org.opentuner.app.generated.Pack
+import org.opentuner.app.generated.ScreenId
+import org.opentuner.app.generated.ScreenOpening
+import org.opentuner.app.ui.Stage
+
+/** Something only the activity can ask Android for. */
+sealed interface Ask {
+    data object Microphone : Ask
+    data class Share(val intent: Intent) : Ask
+}
+
+/** What is on screen, and the core behind it. Outlives rotation. */
+class AppModel(app: Application) : AndroidViewModel(app) {
+    val pack: Pack = Pack.from(app.assets.open("screens.json").bufferedReader().use { it.readText() })
+    val live = LiveState()
+    var ready by mutableStateOf(false)
+        private set
+    var tab by mutableStateOf(pack.start)
+        private set
+    /** Screens open over the tab, the newest last. */
+    val sheets = mutableStateListOf<ScreenId>()
+    var stayAwake by mutableStateOf(false)
+        private set
+    /** Goes up each time a key settles; the shell answers with a knock. */
+    var knocks by mutableIntStateOf(0)
+        private set
+
+    private val asking = Channel<Ask>(Channel.BUFFERED)
+    val asks = asking.receiveAsFlow()
+
+    val stage = Stage()
+    val runner: CoreRunner = CoreRunner(app, object : CoreRunner.Screen {
+        override fun state(json: String) {
+            live.apply(json)
+            ready = true
+        }
+        override fun picture(picture: Picture) = stage.show(picture)
+        override fun open(screen: ScreenId) = this@AppModel.open(screen)
+        override fun close() = sheets.clear()
+        override fun knock() { knocks++ }
+        override fun stayAwake(on: Boolean) { stayAwake = on }
+        override fun ask(ask: Ask) { asking.trySend(ask) }
+    })
+    init {
+        stage.placed = runner::place
+    }
+
+    fun act(action: ActionCall) = runner.act(action)
+
+    fun showTab(screen: ScreenId) {
+        if (screen == tab) return
+        tab = screen
+        act(ActionCall(ActionName.AppTab).with("tab", screen.word))
+    }
+
+    /** One step back out of the open screens. */
+    fun back() {
+        sheets.removeLastOrNull()
+        if (sheets.isEmpty()) act(ActionCall(ActionName.AppClose))
+    }
+
+    fun closeSheets() {
+        sheets.clear()
+        act(ActionCall(ActionName.AppClose))
+    }
+
+    private fun open(screen: ScreenId) {
+        when (pack.screen(screen).opensAs) {
+            ScreenOpening.Tab -> {
+                sheets.clear()
+                tab = screen
+            }
+            ScreenOpening.Sheet -> if (sheets.lastOrNull() != screen) sheets.add(screen)
+        }
+    }
+
+    fun review(screen: String?, theme: String?, pace: Long) {
+        runner.pace = pace
+        theme?.let { act(ActionCall(ActionName.SettingsSetTheme).with("value", it)) }
+        ScreenId.entries.firstOrNull { it.word == screen }?.let {
+            sheets.clear()
+            open(it)
+        }
+    }
+
+    override fun onCleared() = runner.end()
+}

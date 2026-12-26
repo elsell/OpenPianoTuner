@@ -1,0 +1,349 @@
+package org.opentuner.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import org.opentuner.app.R
+import org.opentuner.app.generated.ButtonRole
+import org.opentuner.app.generated.ChoiceStyle
+import org.opentuner.app.generated.IconName
+import org.opentuner.app.generated.LocalPalette
+import org.opentuner.app.generated.Option
+import org.opentuner.app.generated.Palette
+import org.opentuner.app.generated.Radius
+import org.opentuner.app.generated.Row
+import org.opentuner.app.generated.ScreenNode
+import org.opentuner.app.generated.Space
+import org.opentuner.app.generated.Tone
+import org.opentuner.app.generated.Touch
+import org.opentuner.app.generated.TypeRole
+import org.opentuner.app.generated.color
+import org.opentuner.app.generated.dp
+
+// ---- buttons ----
+
+/** The ground and the ink of a button. One that is `active` is switched on, and stands out from the same button when it is off. */
+private fun colors(role: ButtonRole, active: Boolean, p: Palette): Pair<Color, Color> = when (role) {
+    ButtonRole.Primary -> if (active) p.inverse to p.onInverse else p.accent to p.onAccent
+    ButtonRole.Secondary -> if (active) p.accent.wash(p.surface) to p.accent else p.surfaceSunken to p.text
+    ButtonRole.Quiet -> if (active) p.accent.wash(p.surface) to p.accent else Color.Transparent to p.accent
+    ButtonRole.Destructive -> p.off.wash(p.surface) to p.off
+}
+
+@Composable
+fun ButtonView(node: ScreenNode.Button, modifier: Modifier) {
+    val place = LocalPlace.current
+    val icon = node.icon?.icon()
+    val fill = node.fill.holds()
+    when {
+        // In a form, an ordinary action is a row like any other setting.
+        place == Place.Section && !fill && node.role != ButtonRole.Primary -> ButtonRow(node, icon, modifier)
+        icon != null && !fill && (place == Place.Bar || place == Place.Row && node.role == ButtonRole.Quiet) -> IconOnly(node, icon, modifier)
+        else -> Loose(modifier) { FullButton(node, icon, place == Place.Bar, if (fill) Modifier.fillMaxWidth() else Modifier) }
+    }
+}
+
+@Composable
+private fun FullButton(node: ScreenNode.Button, icon: IconName?, tall: Boolean, modifier: Modifier) {
+    val act = LocalAct.current
+    val p = LocalPalette.current
+    val active = node.active.holds()
+    val (ground, ink) = colors(node.role, active, p)
+    // On the page itself a sunken button would disappear, so it takes the surface instead.
+    val shown = if (tall && node.role == ButtonRole.Secondary && !active) p.surface else ground
+    Button(
+        onClick = { act(node.action) },
+        modifier = modifier.heightIn(min = if (tall) 56.dp else Touch.least).semantics { if (active) selected = true },
+        enabled = node.enabled.holds(),
+        shape = ButtonDefaults.shape,
+        colors = ButtonDefaults.buttonColors(containerColor = shown, contentColor = ink, disabledContainerColor = p.surfaceSunken, disabledContentColor = p.textMuted),
+        contentPadding = PaddingValues(horizontal = if (node.role == ButtonRole.Quiet) Space.M.dp else Space.L.dp, vertical = Space.S.dp),
+    ) {
+        val color = if (node.enabled.holds()) ink else p.textMuted
+        if (icon != null) Symbol(icon, Modifier.padding(end = Space.S.dp).size(20.dp), tint = color)
+        OneLine(node.title.words(), TypeRole.Headline, color)
+    }
+}
+
+@Composable
+private fun IconOnly(node: ScreenNode.Button, icon: IconName, modifier: Modifier) {
+    val act = LocalAct.current
+    val p = LocalPalette.current
+    val active = node.active.holds()
+    val bar = LocalPlace.current == Place.Bar
+    val (ground, ink) = colors(node.role, active, p)
+    Tip(node.title.words(), modifier) {
+        FilledIconButton(
+            onClick = { act(node.action) },
+            modifier = Modifier.size(if (bar) 56.dp else Touch.least).semantics { if (active) selected = true },
+            enabled = node.enabled.holds(),
+            shape = IconButtonDefaults.filledShape,
+            colors = IconButtonDefaults.filledIconButtonColors(containerColor = if (bar && !active) p.surface else ground, contentColor = ink),
+        ) { Symbol(icon, Modifier.size(if (bar) 28.dp else 24.dp), says = node.title.words()) }
+    }
+}
+
+/** An action in the top bar. */
+@Composable
+fun ToolButton(node: ScreenNode.Button) {
+    val act = LocalAct.current
+    val p = LocalPalette.current
+    val active = node.active.holds()
+    Tip(node.title.words()) {
+        IconButton(
+            onClick = { act(node.action) },
+            modifier = Modifier.semantics { if (active) selected = true },
+            enabled = node.enabled.holds(),
+            colors = IconButtonDefaults.iconButtonColors(containerColor = if (active) p.accent.wash(p.surface) else Color.Transparent, contentColor = if (active) p.accent else p.textSecondary),
+        ) { Symbol(node.icon?.icon() ?: IconName.More, says = node.title.words()) }
+    }
+}
+
+/** Says what an icon does when it is held or hovered over. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun Tip(text: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) = TooltipBox(
+    positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+    tooltip = { PlainTooltip { Text(text) } },
+    state = rememberTooltipState(),
+    modifier = modifier,
+    content = content,
+)
+
+// ---- choices ----
+
+@Composable
+fun ChoiceView(node: ScreenNode.Choice, modifier: Modifier) {
+    val live = LocalLive.current
+    val act = LocalAct.current
+    val place = LocalPlace.current
+    val options = node.options.all()
+    val value = live.text(node.value)
+    val pick = { id: String -> act(node.action.with("value", id)) }
+    val title = node.title?.words()
+    when (node.style) {
+        ChoiceStyle.Segmented -> Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.S.dp)) {
+            if (title != null) Words(title, TypeRole.Body, LocalPalette.current.text)
+            Segments(options, value, pick, if (place == Place.Row && (node.grow ?: 0.0) == 0.0) Modifier else Modifier.fillMaxWidth())
+        }
+        ChoiceStyle.Menu -> if (place == Place.Section) MenuRow(title.orEmpty(), options, value, pick, modifier) else MenuButton(options, value, pick, modifier)
+        // Where a screen has to fit without scrolling and its parts stand one above the other, a long list folds into a menu.
+        ChoiceStyle.List -> if (place == Place.Panel && !LocalRoom.current.sideBySide) MenuRow(null, options, value, pick, modifier)
+        else Column(modifier, verticalArrangement = Arrangement.spacedBy(if (place == Place.Section) SEGMENT_GAP else Space.None.dp)) {
+            for (o in options) RadioRow(o, o.id == value) { pick(o.id) }
+        }
+    }
+}
+
+@Composable
+private fun Segments(options: List<Option>, value: String, pick: (String) -> Unit, modifier: Modifier) {
+    val p = LocalPalette.current
+    SingleChoiceSegmentedButtonRow(modifier) {
+        options.forEachIndexed { i, o ->
+            val on = o.id == value
+            SegmentedButton(
+                selected = on,
+                onClick = { pick(o.id) },
+                shape = SegmentedButtonDefaults.itemShape(i, options.size),
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = p.accent.wash(p.surface), activeContentColor = p.accent, activeBorderColor = p.line,
+                    inactiveContainerColor = p.surface, inactiveContentColor = p.textSecondary, inactiveBorderColor = p.line,
+                ),
+                contentPadding = PaddingValues(horizontal = Space.M.dp),
+                icon = {},
+            ) { OneLine(o.title, TypeRole.Detail, if (on) p.accent else p.textSecondary) }
+        }
+    }
+}
+
+@Composable
+private fun RadioRow(option: Option, on: Boolean, pick: () -> Unit) {
+    val section = LocalPlace.current == Place.Section
+    Tile(Modifier.ground(section), onClick = pick, role = Role.RadioButton, on = on, inset = section) {
+        RadioButton(on, null)
+        Titles(option.title, option.detail.orEmpty(), Modifier.weight(1f))
+    }
+}
+
+/** A setting that opens its choices where it stands. */
+@Composable
+private fun MenuRow(title: String?, options: List<Option>, value: String, pick: (String) -> Unit, modifier: Modifier) {
+    val p = LocalPalette.current
+    var open by remember { mutableStateOf(false) }
+    val chosen = options.firstOrNull { it.id == value }
+    Box(modifier) {
+        Tile(onClick = { open = true }, role = Role.DropdownList, inset = title != null) {
+            if (title == null) {
+                Titles(chosen?.title.orEmpty(), chosen?.detail.orEmpty(), Modifier.weight(1f))
+            } else {
+                Titles(title, chosen?.title.orEmpty(), Modifier.weight(1f))
+            }
+            Icon(painterResource(R.drawable.symbol_arrow_drop_down), null, tint = p.textSecondary)
+        }
+        Box(Modifier.align(Alignment.BottomEnd)) { Menu(open, { open = false }, options, value, pick) }
+    }
+}
+
+@Composable
+private fun MenuButton(options: List<Option>, value: String, pick: (String) -> Unit, modifier: Modifier) {
+    val p = LocalPalette.current
+    var open by remember { mutableStateOf(false) }
+    Loose(modifier) {
+        OutlinedButton({ open = true }, contentPadding = PaddingValues(start = Space.L.dp, end = Space.S.dp), border = ButtonDefaults.outlinedButtonBorder(true)) {
+            OneLine(options.firstOrNull { it.id == value }?.title.orEmpty(), TypeRole.Detail, p.text, Modifier.weight(1f, fill = false))
+            Icon(painterResource(R.drawable.symbol_arrow_drop_down), null, tint = p.textSecondary)
+        }
+        Menu(open, { open = false }, options, value, pick)
+    }
+}
+
+@Composable
+private fun Menu(open: Boolean, close: () -> Unit, options: List<Option>, value: String, pick: (String) -> Unit) {
+    val p = LocalPalette.current
+    // Eighty-eight keys don't fit on a phone, so the menu opens near the one that is chosen.
+    val at = with(LocalDensity.current) { (Touch.least * (options.indexOfFirst { it.id == value } - 2).coerceAtLeast(0)).roundToPx() }
+    DropdownMenu(open, close, scrollState = remember(open) { ScrollState(at) }, containerColor = p.surface) {
+        for (o in options) DropdownMenuItem(
+            text = { Titles(o.title, o.detail.orEmpty()) },
+            onClick = {
+                close()
+                pick(o.id)
+            },
+            modifier = Modifier.semantics { selected = o.id == value },
+            trailingIcon = if (o.id == value) ({ Symbol(IconName.CheckMark, tint = p.accent) }) else null,
+        )
+    }
+}
+
+// ---- rows ----
+
+/** The space between the rows of a group. */
+val SEGMENT_GAP = 2.dp
+
+/** In a group, each row stands on its own ground, so that the space between them shows. */
+@Composable
+private fun Modifier.ground(section: Boolean) = if (section) background(LocalPalette.current.surface) else this
+
+/** One row of a list or a form: at least as tall as a finger needs, and all of it can be touched. */
+@Composable
+fun Tile(
+    modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, role: Role? = null, enabled: Boolean = true, on: Boolean = false, inset: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val shape = RoundedCornerShape(if (inset) 0.dp else Radius.control)
+    Row(
+        modifier.fillMaxWidth().clip(shape)
+            .let { if (onClick != null) it.clickable(enabled, role = role, onClick = onClick).semantics { if (on) selected = true } else it }
+            .heightIn(min = if (inset) 56.dp else Touch.least)
+            .padding(horizontal = if (inset) Space.L.dp else 0.dp, vertical = Space.S.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.L.dp), verticalAlignment = Alignment.CenterVertically, content = content,
+    )
+}
+
+@Composable
+fun Titles(title: String, detail: String, modifier: Modifier = Modifier, color: Color = LocalPalette.current.text) {
+    Column(modifier) {
+        Words(title, TypeRole.Body, color)
+        if (detail.isNotEmpty()) Words(detail, TypeRole.Detail, LocalPalette.current.textSecondary)
+    }
+}
+
+@Composable
+private fun ButtonRow(node: ScreenNode.Button, icon: IconName?, modifier: Modifier) {
+    val act = LocalAct.current
+    val p = LocalPalette.current
+    val enabled = node.enabled.holds()
+    val color = if (!enabled) p.textMuted else if (node.role == ButtonRole.Destructive) p.off else p.accent
+    Tile(modifier, onClick = { act(node.action) }, role = Role.Button, enabled = enabled, on = node.active.holds()) {
+        if (icon != null) Symbol(icon, tint = color)
+        Words(node.title.words(), TypeRole.Body, color, Modifier.weight(1f))
+    }
+}
+
+@Composable
+fun ListView(node: ScreenNode.List, modifier: Modifier) {
+    val rows = LocalLive.current.rows(node.items)
+    val p = LocalPalette.current
+    val section = LocalPlace.current == Place.Section
+    val grows = (node.grow ?: 0.0) > 0 && !section
+    when {
+        rows.isEmpty() -> Box(modifier.fillMaxWidth().ground(section).padding(if (section) Space.L.dp else 0.dp)) { node.empty?.let { Words(it.words(), TypeRole.Detail, p.textSecondary) } }
+        // On a screen that fits the window, only the list itself scrolls.
+        grows -> LazyColumn(modifier.least(96.dp).fillMaxSize()) { items(rows, key = { it.id }) { RowTile(it, node, section) } }
+        else -> Column(modifier, verticalArrangement = Arrangement.spacedBy(if (section) SEGMENT_GAP else 0.dp)) { for (r in rows) RowTile(r, node, section) }
+    }
+}
+
+@Composable
+private fun RowTile(row: Row, node: ScreenNode.List, section: Boolean) {
+    val act = LocalAct.current
+    val p = LocalPalette.current
+    val tap = node.action?.let { action -> { act(action.with("id", row.id)) } }
+    Tile(Modifier.ground(section), onClick = tap, role = Role.Button, on = row.selected, inset = section) {
+        Titles(row.title, row.detail, Modifier.weight(1f), row.tone.color(p))
+        if (row.trailing.isNotEmpty()) Words(row.trailing, TypeRole.Value, p.textSecondary)
+        if (row.badge.isNotEmpty()) Pill(row.badge, Tone.Accent)
+        else if (row.selected && tap != null) Symbol(IconName.CheckMark, tint = p.accent)
+    }
+}
+
+@Composable
+fun LinkView(node: ScreenNode.Link, modifier: Modifier) {
+    val act = LocalAct.current
+    val p = LocalPalette.current
+    Tile(modifier, onClick = { act(opening(node.opens)) }, role = Role.Button, inset = LocalPlace.current == Place.Section) {
+        node.icon?.let { Symbol(it.icon(), tint = p.textSecondary) }
+        Titles(node.title.words(), node.detail?.words().orEmpty(), Modifier.weight(1f))
+        Symbol(IconName.Next, Modifier.width(24.dp), tint = p.textMuted)
+    }
+}

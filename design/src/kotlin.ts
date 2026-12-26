@@ -148,7 +148,7 @@ ${d.components.map(c => `
     /** ${c.about} */
     data class ${pascal(c.name)}(
         override val id: String, override val visible: Condition?, override val grow: Double?,
-${[...c.props.map(p => `        val ${p.name}: ${propType(p)},`), ...slots(c).map(s => `        val ${s}: List<ScreenNode>,`)].join('\n')}
+${[...c.props.map(p => `        val ${p.name}: ${propType(p)},`), ...slots(c).map(s => `        val ${s}: kotlin.collections.List<ScreenNode>,`)].join('\n')}
     ) : ScreenNode`).join('\n')}
 
     companion object {
