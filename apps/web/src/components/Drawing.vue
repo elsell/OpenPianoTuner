@@ -43,13 +43,23 @@ function zoom(by: number, x: number, y: number, dx = 0, dy = 0) {
 }
 const middle = () => { const p = [...down.values()]; return { x: p.reduce((a, b) => a + b.x, 0) / p.length, y: p.reduce((a, b) => a + b.y, 0) / p.length, apart: p.length > 1 ? Math.hypot(p[0]!.x - p[1]!.x, p[0]!.y - p[1]!.y) : 0 }; };
 let start = { x: 0, y: 0 };
+/** The finger or mouse that slides along a drawing with small things to pick. It picks as soon as it lands. */
+let slider: number | undefined;
 function hold(e: PointerEvent) {
+  if (props.node.slide && !e.button && slider === undefined) {
+    slider = e.pointerId;
+    moved = true; // what follows is no tap
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    const { x, y } = spot(e.clientX, e.clientY);
+    return act(props.node.action, { x, y });
+  }
   if (!props.node.zoom || e.button || down.size > 1) return;
   if (!down.size) { moved = false; start = { x: e.clientX, y: e.clientY }; }
   down.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (down.size > 1) moved = true;
 }
 function drag(e: PointerEvent) {
+  if (e.pointerId === slider) return act(props.node.slide, { x: spot(e.clientX, e.clientY).x });
   if (!down.has(e.pointerId)) return;
   const before = middle();
   if (down.size === 1 && !moved) {
@@ -61,7 +71,10 @@ function drag(e: PointerEvent) {
   const now = middle();
   zoom(before.apart > 8 && now.apart > 8 ? now.apart / before.apart : 1, now.x, now.y, now.x - before.x, now.y - before.y);
 }
-const lift = (e: PointerEvent) => down.delete(e.pointerId);
+function lift(e: PointerEvent) {
+  down.delete(e.pointerId);
+  if (e.pointerId === slider) slider = undefined;
+}
 /** Without this the browser takes the fingers for itself and turns the page. */
 const mine = (e: TouchEvent) => { if (props.node.zoom && e.cancelable && (e.touches.length > 1 || zoomed?.value)) e.preventDefault(); };
 function wheel(e: WheelEvent) {
@@ -83,7 +96,8 @@ function pinch(e: Event) {
 }
 
 function tap(e: MouseEvent) {
-  if (moved) return void (moved = false);
+  // a click without a finger or a mouse comes from a screen reader
+  if (moved && e.detail) return void (moved = false);
   const { x, y } = spot(e.clientX, e.clientY);
   act(props.node.action, { x, y });
 }
@@ -100,7 +114,7 @@ function press(e: KeyboardEvent) {
 </script>
 
 <template>
-  <div v-if="node.action" class="drawing taps" :class="[node.height ?? defaults.drawing.height, { close: zoomed }]" role="button" tabindex="0" :aria-label="read(node.label)" aria-keyshortcuts="ArrowLeft ArrowRight Enter" @click="tap" @pointerdown="hold" @pointermove="drag" @pointerup="lift" @pointercancel="lift" @lostpointercapture="lift" @touchmove="mine" @wheel="wheel" @gesturestart="pinch" @gesturechange="pinch" @keydown="press" @blur="at = undefined">
+  <div v-if="node.action" class="drawing taps" :class="[node.height ?? defaults.drawing.height, { close: zoomed, slides: node.slide }]" role="button" tabindex="0" :aria-label="read(node.label)" aria-keyshortcuts="ArrowLeft ArrowRight Enter" @click="tap" @pointerdown="hold" @pointermove="drag" @pointerup="lift" @pointercancel="lift" @lostpointercapture="lift" @touchmove="mine" @wheel="wheel" @gesturestart="pinch" @gesturechange="pinch" @keydown="press" @blur="at = undefined">
     <canvas ref="canvas" />
     <span v-if="at !== undefined" class="cursor" :style="{ left: `${at * 100}%` }" />
   </div>
@@ -111,6 +125,7 @@ function press(e: KeyboardEvent) {
 .drawing { position: relative; min-width: 0; }
 .drawing canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .drawing.taps { cursor: pointer; border-radius: var(--space-xs); touch-action: pan-x pan-y; }
+.drawing.slides { touch-action: none; }
 .drawing.close { cursor: grab; touch-action: none; }
 .drawing.strip { height: var(--touch); }
 .drawing.short { height: calc(2 * var(--touch)); }
@@ -119,6 +134,7 @@ function press(e: KeyboardEvent) {
 .cursor { position: absolute; inset-block: 0; border-left: 2px solid var(--accent); translate: -1px; pointer-events: none; }
 @media (min-width: 700px) and (min-height: 700px) { .drawing.strip { height: calc(1.25 * var(--touch)); } .drawing.short { height: calc(3 * var(--touch)); } }
 @media (min-width: 1100px) and (min-height: 860px) { .drawing.strip { height: calc(2 * var(--touch)); } }
+@media (max-height: 499px) { .drawing.medium { height: calc(2.5 * var(--touch)); } }
 [data-tight='2'] .drawing.strip { height: calc(.8 * var(--touch)); }
 [data-tight='2'] .drawing.short { height: calc(1.5 * var(--touch)); }
 [data-tight] .drawing.fill { min-height: calc(1.25 * var(--touch)); }

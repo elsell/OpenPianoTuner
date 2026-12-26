@@ -131,6 +131,15 @@ impl Core {
             })
             .collect();
         (s.has, s.none) = (!o.log.is_empty(), o.log.is_empty());
+        if s.guide.is_empty() {
+            s.guide = [
+                ("width", "Width", "How many cents wide or narrow it is, and whether this piano's curve asks for more or less"),
+                ("type", "Matching partials", "Which kind of octave it is nearest to, such as 2 to 1 or 4 to 2"),
+                ("beats", "Beats", "How fast the two keys beat against each other, as a number and as a wave"),
+            ]
+            .map(|(id, title, detail)| Row { id: id.into(), title: title.into(), detail: detail.into(), ..Row::default() })
+            .into();
+        }
         let Some(h) = o.latest() else { return };
         let r = &h.reading;
         s.name = format!("{} to {}", r.lower, r.upper);

@@ -7,6 +7,8 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.Build
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +35,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -93,14 +96,16 @@ fun DrawingView(node: ScreenNode.Drawing, modifier: Modifier) {
         // One that can be touched is as tall as a finger needs.
         DrawingHeight.Strip -> modifier.fillMaxWidth().height(if (node.action != null) Touch.least else if (LocalRoom.current.roomy) 44.dp else 36.dp)
         DrawingHeight.Short -> modifier.fillMaxWidth().height(120.dp)
-        DrawingHeight.Medium -> modifier.fillMaxWidth().height(200.dp)
+        DrawingHeight.Medium -> modifier.fillMaxWidth().height(if (LocalRoom.current.short) 112.dp else 200.dp)
         DrawingHeight.Fill -> modifier.least(if (LocalRoom.current.roomy) 72.dp else 48.dp).fillMaxSize()
     }
+    val slide = node.slide
     val touched = node.action?.let { action ->
-        sized.pointerInput(action) {
-            detectTapGestures { at ->
-                act(action.with("x", (at.x / size.width).toDouble().coerceIn(0.0, 1.0)).with("y", (at.y / size.height).toDouble().coerceIn(0.0, 1.0)))
-            }
+        sized.pointerInput(action, slide) {
+            fun share(at: Float, of: Int) = (at / of).toDouble().coerceIn(0.0, 1.0)
+            fun tap(at: Offset) = act(action.with("x", share(at.x, size.width)).with("y", share(at.y, size.height)))
+            if (slide == null) detectTapGestures { tap(it) }
+            else sliding(::tap) { act(slide.with("x", share(it.x, size.width))) }
         }
     } ?: sized
     val zoomed = node.zoom?.let { action ->
@@ -121,6 +126,19 @@ fun DrawingView(node: ScreenNode.Drawing, modifier: Modifier) {
             .clipToBounds()
     ) {
         stage.picture(node.name)?.let { with(brush) { paint(it, palette) } }
+    }
+}
+
+/** Tells where a finger lands, at once, and then wherever it goes until it lifts, also outside. */
+private suspend fun PointerInputScope.sliding(lands: (Offset) -> Unit, moves: (Offset) -> Unit) = awaitEachGesture {
+    val finger = awaitFirstDown()
+    finger.consume()
+    lands(finger.position)
+    while (true) {
+        val now = awaitPointerEvent().changes.firstOrNull { it.id == finger.id } ?: break
+        if (!now.pressed) break
+        if (now.position != now.previousPosition) moves(now.position)
+        now.consume()
     }
 }
 

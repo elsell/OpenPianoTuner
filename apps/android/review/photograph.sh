@@ -39,8 +39,8 @@ show tune light -S --ez sample true; sleep 5
 for t in light dark; do for s in tune sweep check octave client; do tab $s $t; shot $s-$t; done; done
 if [ "$kind" = phone ]; then
   tab tune light
-  for s in settings methods piano testPiano; do show $s light; shot $s-light; swipe_up; swipe_up; shot $s-light-further; done
-  for s in recording lastTuning; do show $s light; shot $s-light; done
+  for s in settings methods plan piano testPiano; do show $s light; shot $s-light; swipe_up; swipe_up; shot $s-light-further; done
+  for s in recording lastTuning newPiano; do show $s light; shot $s-light; done
   tab tune dark
   for s in settings testPiano; do show $s dark; shot $s-dark; done
 
@@ -71,8 +71,13 @@ if [ "$kind" = phone ]; then
   show tune light; tap "Test piano"; tap Strike; tap Beats; shot touch-7-behind-test-piano; see "The strings of this key beating against each other. Tap to enlarge"; see Strike
   tap Trace; tap Close
 
+  # The small keyboard: a finger lands, leaves it and slides on.
+  show check light; keys=$(dump "The two keys of this check") && adb shell input swipe 200 ${keys#* } 800 $((${keys#* } + 200)) 600; sleep 1; shot touch-8-slid
+  show methods light; tap "Show this sweep"; shot touch-9-sweep-on-curves; swipe_up; tap "Light stretch table"; shot touch-10-table
+
   turn 1
   for s in tune sweep check octave client; do tab $s light; shot $s-lying; done
+  show methods light; shot methods-lying
   show testPiano light; shot testPiano-lying
   turn 0
 else
