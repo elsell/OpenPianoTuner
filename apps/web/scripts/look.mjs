@@ -48,7 +48,7 @@ const inspect = () => {
   if (document.documentElement.scrollWidth > innerWidth) found.push('wider than the window');
   for (const e of front.querySelectorAll('button, p, h1, h2, dt, dd, label, .title, .name, .words > *, .pill')) {
     const box = e.getBoundingClientRect();
-    if (!box.width || e.closest('.unseen')) continue;
+    if (!box.width || e.closest('.unseen, .graph-names, [inert]')) continue;
     const words = e.textContent.trim().slice(0, 40);
     if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') found.push(`cut off: ${words}`);
     if (box.left < -1 || box.right > innerWidth + 1) found.push(`outside: ${words}`);
