@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Puts a run's pictures on their own branch, as a page to scroll through on GitHub. usage: post-pictures.sh <ios|android|web> <folder>
+# Puts a run's pictures on their own branch, as a page to scroll through on GitHub. usage: post-pictures.sh <iphone|ipad|android|web> <folder>
 # The branch holds one commit, replaced each time, so the repository doesn't grow.
 set -euo pipefail
 name=$1 from=$(cd "$2" && pwd) commit=$(git rev-parse --short HEAD) url=$(git remote get-url origin)

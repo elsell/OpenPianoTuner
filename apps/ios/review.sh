@@ -1,5 +1,6 @@
 #!/bin/bash
-# Photographs the app on an iPhone and an iPad simulator into build/review, so that it can be looked at without a Mac.
+# Photographs the app on an iPhone or an iPad simulator into build/review, so that it can be looked at without a Mac.
+# review.sh iphone|ipad
 # Run build-core.sh first. Whatever goes wrong on the way, the pictures taken so far stay there.
 set -uo pipefail
 cd "$(dirname "$0")"
@@ -11,12 +12,16 @@ mkdir -p "$out"
 
 find_device() {
   xcrun simctl list devices available -j | python3 -c '
-import json, sys
-found = [d["udid"] for kind in json.load(sys.stdin)["devices"].values() for d in kind if d["name"].split(" (")[0] == sys.argv[1]]
-print(found[-1])' "$1"
+import json, re, sys
+found = [(d["name"], d["udid"]) for kind in json.load(sys.stdin)["devices"].values() for d in kind if re.match(sys.argv[1], d["name"])]
+print(max(found)[1])' "$1"
 }
-phone="$(find_device 'iPhone 17 Pro')" && pad="$(find_device 'iPad Pro 13-inch')" || { echo "no such simulator" >&2; exit 1; }
-for device in "$phone" "$pad"; do xcrun simctl boot "$device" & done
+case "${1:-iphone}" in
+  iphone) name=iphone model='iPhone \d+ Pro$' touches=(-only-testing Review/Review/testGraphs -only-testing Review/Review/testTouches -only-testing Review/Review/testSideways) ;;
+  ipad) name=ipad model='iPad Pro 13-inch' touches=(-only-testing Review/Review/testSideways) ;;
+esac
+device="$(find_device "$model")" || { echo "no such simulator" >&2; exit 1; }
+xcrun simctl boot "$device" &
 
 xcodebuild build-for-testing -project OpenTuner.xcodeproj -scheme OpenTuner -destination 'generic/platform=iOS Simulator' \
   -derivedDataPath build/derived ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO -quiet || exit 1
@@ -91,13 +96,5 @@ P
   if [ $result = 0 ]; then echo "$name: touches worked"; else echo "$name: touches FAILED"; tail -40 "$log"; fi
   return $result
 }
-look() { # device, its name, then the parts of Review to run
-  photograph_all "$1" "$2"
-  touch_it "$@"
-}
-look "$phone" iphone -only-testing Review/Review/testGraphs -only-testing Review/Review/testTouches -only-testing Review/Review/testSideways & one=$!
-look "$pad" ipad -only-testing Review/Review/testSideways & two=$!
-failed=0
-wait $one || failed=1
-wait $two || failed=1
-exit $failed
+photograph_all "$device" "$name"
+touch_it "$device" "$name" "${touches[@]}"
