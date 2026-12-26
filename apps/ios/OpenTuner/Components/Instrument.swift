@@ -67,6 +67,7 @@ struct DrawingView: View {
     @Environment(AppModel.self) private var model
     @Environment(LiveState.self) private var live
     @Environment(\.window) private var window
+    @Environment(\.zoomed) private var zoomed
     @State private var size = CGSize.zero
 
     var body: some View {
@@ -76,17 +77,32 @@ struct DrawingView: View {
             .frame(maxWidth: .infinity)
             .accessibilityElement()
             .accessibilityLabel(live[n.label])
+            .accessibilityIdentifier(n.name.rawValue)
             .accessibilityAddTraits(.isImage)
         if let action = n.action {
-            picture
+            let touched = picture
                 .contentShape(.rect)
                 .onGeometryChange(for: CGSize.self, of: { $0.size }) { size = $0 }
                 .onTapGesture(coordinateSpace: .local) { point in
                     guard size.width > 0, size.height > 0 else { return }
                     model.act(action.with("x", .number(point.x / size.width)).with("y", .number(point.y / size.height)))
                 }
+            if let zoom = n.zoom {
+                touched
+                    .gesture(PinchToZoom { send($0, zoom) })
+                    .gesture(DragToMove(enabled: zoomed) { send($0, zoom) })
+            } else {
+                touched
+            }
         } else {
             picture
         }
+    }
+    private func send(_ z: Zoom, _ action: ActionCall) {
+        guard size.width > 0, size.height > 0 else { return }
+        model.act(action
+            .with("by", .number(z.by))
+            .with("x", .number(z.at.x / size.width)).with("y", .number(z.at.y / size.height))
+            .with("dx", .number(z.moved.x / size.width)).with("dy", .number(z.moved.y / size.height)))
     }
 }

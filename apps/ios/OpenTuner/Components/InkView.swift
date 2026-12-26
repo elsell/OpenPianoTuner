@@ -28,10 +28,16 @@ import SwiftUI
     }
 }
 
+extension EnvironmentValues {
+    /// The view is only there to find out what fits.
+    @Entry var measuring = false
+}
+
 /// Draws the core's strokes, which core/crates/app/src/ink.rs describes.
 struct InkView: View {
     let name: DrawingName
     @Environment(Pictures.self) private var pictures
+    @Environment(\.measuring) private var measuring
     @State private var id = UUID()
     @State private var size = CGSize.zero
     /// A view can be measured without being shown, while the screen looks for what fits.
@@ -49,17 +55,18 @@ struct InkView: View {
             if shown { pictures.place(name, for: id, new) }
         }
         .onAppear {
-            shown = true
-            if size != .zero { pictures.place(name, for: id, size) }
+            shown = !measuring
+            if shown, size != .zero { pictures.place(name, for: id, size) }
         }
         .onDisappear {
+            if shown { pictures.place(name, for: id, nil) }
             shown = false
-            pictures.place(name, for: id, nil)
         }
     }
 
     private static func draw(_ picture: Picture, in context: inout GraphicsContext) {
         var pen = Reader(numbers: picture.strokes.floats)
+        let whole = context
         while let code = pen.next() {
             switch Int(code) {
             case 1:
@@ -93,10 +100,14 @@ struct InkView: View {
                 context.fill(shape, with: ink)
             case 8:
                 let box = pen.box(), columns = Int(pen.number()), rows = Int(pen.number())
-                let colours = [Palette.surfaceSunken, Palette.accent, Palette.text].map { $0.resolve(in: context.environment) }
+                let colours = [Palette.heat0, Palette.heat1, Palette.heat2, Palette.heat3, Palette.heat4].map { $0.resolve(in: context.environment) }
                 if let image = heatMap(pen.take(columns * rows), columns, rows, colours) {
                     context.draw(Image(decorative: image, scale: 1).interpolation(.low), in: box)
                 }
+            case 9:
+                context.clip(to: Path(pen.box()))
+            case 10:
+                context = whole
             default:
                 return // a newer core than this app; there is no telling where the next stroke starts
             }
@@ -104,12 +115,12 @@ struct InkView: View {
     }
 
     /// Heats come column by column from the bottom, and an image is written row by row from the top.
-    /// The colours are what a heat of 0, a half and 1 look like, and those between are blended.
+    /// The colours are what heats from 0 to 1 look like, in even steps, and those between are blended.
     private static func heatMap(_ heats: ArraySlice<Float>, _ columns: Int, _ rows: Int, _ colours: [Color.Resolved]) -> CGImage? {
         guard columns > 0, rows > 0, heats.count == columns * rows, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
         let ramp: [SIMD4<UInt8>] = (0...255).map { step in
-            let heat = Float(step) / 255 * 2, half = heat < 1 ? 0 : 1
-            let from = colours[half], to = colours[half + 1], part = heat - Float(half)
+            let heat = Float(step) / 255 * Float(colours.count - 1), below = min(Int(heat), colours.count - 2)
+            let from = colours[below], to = colours[below + 1], part = heat - Float(below)
             func mix(_ a: Float, _ b: Float) -> UInt8 { UInt8(min(1, max(0, a + (b - a) * part)) * 255) }
             return SIMD4(mix(from.red, to.red), mix(from.green, to.green), mix(from.blue, to.blue), 255)
         }

@@ -25,6 +25,8 @@ struct NodeView: View {
         case .list(let n): ListView(n: n)
         case .status(let n): StatusView(n: n)
         case .reading(let n): ReadingView(n: n)
+        case .graphs(let n): GraphsView(n: n)
+        case .graph: EmptyView() // `graphs` draws these itself
         case .drawing(let n): DrawingView(n: n)
         }
     }
@@ -36,13 +38,22 @@ struct Nodes: View {
     @Environment(LiveState.self) private var live
     @Environment(\.place) private var place
     @Environment(\.aside) private var aside
+    @Environment(\.window) private var window
 
     init(_ nodes: [ScreenNode]) { self.nodes = nodes }
 
     var body: some View {
         ForEach(nodes.filter { $0.shows(live) && !aside.contains($0.id) }) { node in
-            if place == .form { NodeView(node: node) } else { NodeView(node: node).layoutValue(key: Grow.self, value: node.grow(in: place, live)) }
+            if place == .form { NodeView(node: node) } else { NodeView(node: node).layoutValue(key: Grow.self, value: grow(node)) }
         }
+    }
+    /// One above the other, a panel whose own drawing has stepped aside leaves the spare height to the others.
+    private func grow(_ node: ScreenNode) -> Double {
+        if case .panel(let panel) = node, !window.isWide {
+            let growing = panel.children.filter { $0.shows(live) && $0.base.grow != nil }
+            if !growing.isEmpty, growing.allSatisfy({ aside.contains($0.id) }) { return 0 }
+        }
+        return node.grow(in: place, live)
     }
 }
 
@@ -69,14 +80,29 @@ extension ScreenNode {
         }
     }
 
-    /// This part and all the parts in it that show now.
-    @MainActor func showing(_ live: LiveState) -> [NodeBase] {
-        guard shows(live) else { return [] }
-        let inside: [ScreenNode] = switch self {
+    /// The parts straight inside this one.
+    private var inside: [ScreenNode] {
+        switch self {
         case .split(let n): n.first + n.second
         case .panel(let n): n.children
         default: []
         }
+    }
+    /// There is a graph in it that fills its place.
+    @MainActor private func isBig(_ live: LiveState) -> Bool {
+        if case .graphs(let n) = self { return shows(live) && live.bool(n.big) }
+        return inside.contains { $0.isBig(live) }
+    }
+    /// What makes way for a large graph: all that `yields` in the same column. One above the other, the screen is one column.
+    @MainActor static func gone(_ nodes: [ScreenNode], _ live: LiveState, wide: Bool) -> Set<String> {
+        guard let holder = nodes.first(where: { $0.isBig(live) }) else { return [] }
+        if wide, case .split(let n) = holder { return gone(n.first, live, wide: wide).union(gone(n.second, live, wide: wide)) }
+        return Set(nodes.flatMap { node in node.isBig(live) ? Array(gone(node.inside, live, wide: wide)) : node.showing(live).filter { $0.yields != nil }.map(\.id) })
+    }
+
+    /// This part and all the parts in it that show now.
+    @MainActor func showing(_ live: LiveState) -> [NodeBase] {
+        guard shows(live) else { return [] }
         return [base] + inside.flatMap { $0.showing(live) }
     }
 }

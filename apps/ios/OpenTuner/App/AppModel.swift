@@ -110,11 +110,20 @@ import SwiftUI
 
     #if DEBUG
     /// For looking at the app from a script: `-screen check` opens a screen, `-act '{"do":"check.strike"}'` does one thing on it,
-    /// and `-sample records.json` replaces everything saved with what is in that file.
+    /// `-every 5` does it again every five seconds, and `-sample records.json` replaces everything saved with what is in that file.
     private func review() async {
         try? await Task.sleep(for: .milliseconds(500)) // a sheet asked for before its window is there may never open
         if let screen = Self.argument("screen").flatMap({ ScreenId(rawValue: $0) }) { open(screen) }
-        if let action = Self.argument("act") { core.act(action) }
+        guard let action = Self.argument("act") else { return isReady() }
+        core.act(action)
+        isReady()
+        guard let every = Self.argument("every").flatMap({ Double($0) }) else { return }
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(every))
+            core.act(action)
+        }
+    }
+    private func isReady() {
         try? Data().write(to: .temporaryDirectory.appending(path: "ready")) // review.sh waits for this
     }
     private static func argument(_ name: String) -> String? {

@@ -57,6 +57,7 @@ photograph_all() { # device, its name
   photograph "$device" "$name-tune" "${tune[@]}"
   photograph "$device" "$name-check" "${check[@]}"
   photograph "$device" "$name-octave" "${octave[@]}"
+  photograph "$device" "$name-tune-graph" -screen tune -act '{"do":"tune.sizeGraph","value":"spectrogram"}'
   for screen in sweep client piano settings methods lastTuning testPiano recording selfCheck; do
     photograph "$device" "$name-$screen" -screen $screen
   done
@@ -74,7 +75,7 @@ photograph_all() { # device, its name
 touch_it() { # device, its name, then the parts of Review to run
   local device="$1" name="$2" log="build/$2-touches.log" result
   xcodebuild test-without-building -xctestrun "$(ls $products/*.xctestrun)" -destination "id=$device" "${@:3}" \
-    -test-timeouts-enabled YES -maximum-test-execution-time-allowance 240 -resultBundlePath "build/$name.xcresult" > "$log" 2>&1
+    -test-timeouts-enabled YES -maximum-test-execution-time-allowance 420 -resultBundlePath "build/$name.xcresult" > "$log" 2>&1
   result=$?
   rm -rf "build/$name-touches"
   xcrun xcresulttool export attachments --path "build/$name.xcresult" --output-path "build/$name-touches" > /dev/null
@@ -94,7 +95,7 @@ look() { # device, its name, then the parts of Review to run
   photograph_all "$1" "$2"
   touch_it "$@"
 }
-look "$phone" iphone -only-testing Review/Review/testTouches -only-testing Review/Review/testSideways & one=$!
+look "$phone" iphone -only-testing Review/Review/testGraphs -only-testing Review/Review/testTouches -only-testing Review/Review/testSideways & one=$!
 look "$pad" ipad -only-testing Review/Review/testSideways & two=$!
 failed=0
 wait $one || failed=1

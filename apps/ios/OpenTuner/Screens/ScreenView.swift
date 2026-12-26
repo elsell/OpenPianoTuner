@@ -86,6 +86,8 @@ private struct Fitted: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     /// What was left out, for each room it was worked out for. Trying them all costs too much to do with every new number.
     @State private var known: [Room: Aside] = [:]
+    /// What was left out last.
+    @State private var last: Aside?
 
     /// The parts that leave, or nothing where all of them stay and the screen scrolls.
     private typealias Aside = Set<String>?
@@ -97,25 +99,35 @@ private struct Fitted: View {
     }
 
     var body: some View {
-        let showing = nodes.flatMap { $0.showing(live) }
+        let gone = ScreenNode.gone(nodes, live, wide: window.isWide)
+        let showing = nodes.flatMap { $0.showing(live) }.filter { !gone.contains($0.id) }
         let room = Room(width: window.width, height: window.height, typeSize: typeSize, showing: showing.map(\.id))
-        if let aside = known[room] {
-            screen(aside)
+        if let aside = known[room] ?? last {
+            // While a new room is worked out the screen stays as it was, so nothing on it starts over.
+            screen(aside, gone)
+                .background { if known[room] == nil { choice(showing, gone, room).environment(\.measuring, true).hidden() } }
+                .onChange(of: room) { if let aside = known[room] { last = aside } }
         } else {
-            ViewThatFits(in: .vertical) {
-                ForEach(asides(showing), id: \.self) { aside in
-                    screen(aside).onAppear { known.updateValue(aside, forKey: room) }
+            choice(showing, gone, room)
+        }
+    }
+    private func choice(_ showing: [NodeBase], _ gone: Set<String>, _ room: Room) -> some View {
+        ViewThatFits(in: .vertical) {
+            ForEach(asides(showing), id: \.self) { aside in
+                screen(aside, gone).onAppear {
+                    known.updateValue(aside, forKey: room)
+                    last = aside
                 }
             }
         }
     }
 
-    @ViewBuilder private func screen(_ aside: Aside) -> some View {
+    @ViewBuilder private func screen(_ aside: Aside, _ gone: Set<String>) -> some View {
         if let aside {
-            parts(without: aside)
+            parts(without: aside.union(gone))
         } else {
             // Only at the largest text sizes, or in a very small window, is there anything to scroll to.
-            ScrollView { parts(without: []) }.scrollBounceBehavior(.basedOnSize)
+            ScrollView { parts(without: gone) }.scrollBounceBehavior(.basedOnSize)
         }
     }
 
