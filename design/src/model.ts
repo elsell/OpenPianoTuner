@@ -22,7 +22,7 @@ export type Bind = { state: string; not?: boolean };
 export type Node = { id: string; type: string; visible?: Bind; grow?: number; yields?: number; [prop: string]: unknown };
 export type Screen = {
   id: string; title: unknown; subtitle?: unknown; titleOpens?: string; layout: 'fixed' | 'scroll' | 'form'; live: boolean;
-  opensAs: 'tab' | 'sheet' | 'halfSheet'; toolbar: Node[]; bar: Node[]; body: Node[];
+  opensAs: 'tab' | 'sheet' | 'halfSheet'; toolbar: Node[]; bar: Node[]; top: Node[]; body: Node[];
 };
 export type Tokens = {
   colors: Record<string, [string, string]>; tones: Record<string, string>; space: Record<string, number>; radius: Record<string, number>; touch: number;
@@ -154,15 +154,17 @@ export function load(root: string): Design {
     };
 
     const words = (k: string) => value(`${id}.${k}`, { name: k, kind: 'text', bound: false, bindable: true, optional: true }, src[k]);
-    const known = ['title', 'subtitle', 'titleOpens', 'layout', 'live', 'opensAs', 'toolbar', 'bar', 'body'];
+    const known = ['title', 'subtitle', 'titleOpens', 'layout', 'live', 'opensAs', 'toolbar', 'bar', 'top', 'body'];
     for (const k of Object.keys(src)) if (!known.includes(k)) fail(id, `a screen has no ${k}`);
     if (src.titleOpens && !ids.has(src.titleOpens)) fail(id, `no screen ${src.titleOpens}`);
     if (!['fixed', 'scroll', 'form'].includes(src.layout)) fail(id, 'layout must be fixed, scroll or form');
+    if (src.top && src.layout === 'fixed') fail(id, 'nothing scrolls under the top of a fixed screen');
     return {
       id, title: words('title'), ...(src.subtitle ? { subtitle: words('subtitle') } : {}), ...(src.titleOpens ? { titleOpens: src.titleOpens } : {}),
       layout: src.layout, live, opensAs: tabs.has(id) ? 'tab' : (src.opensAs ?? 'sheet'),
       toolbar: (src.toolbar ?? []).map((b: any) => node(`${id} toolbar`, { button: b })),
       bar: (src.bar ?? []).map((b: any) => node(`${id} bar`, b)),
+      top: (src.top ?? []).map((b: any) => node(`${id} top`, b)),
       body: (src.body ?? []).map((b: any) => node(id, b)),
     } as Screen;
   });

@@ -3,9 +3,9 @@
 export const LEVEL = 1;
 export type Tone = 'plain' | 'secondary' | 'muted' | 'accent' | 'good' | 'near' | 'off';
 export type Space = 'none' | 'xs' | 's' | 'm' | 'l' | 'xl';
-export type IconName = 'sweep' | 'tune' | 'check' | 'octave' | 'client' | 'settings' | 'piano' | 'previous' | 'next' | 'mic' | 'micOff' | 'lock' | 'unlock' | 'play' | 'stop' | 'add' | 'share' | 'more' | 'restart' | 'close' | 'down' | 'check_mark' | 'warning' | 'info' | 'methods' | 'history' | 'test' | 'larger' | 'smaller' | 'whole' | 'account';
-export type ScreenId = 'check' | 'client' | 'lastTuning' | 'methods' | 'moveStrikes' | 'news' | 'octave' | 'piano' | 'recording' | 'selfCheck' | 'settings' | 'steps' | 'sweep' | 'testPiano' | 'tune';
-export type DrawingName = 'meter' | 'trace' | 'beatWave' | 'traceBig' | 'beatWaveBig' | 'stiffness' | 'keyboard' | 'tuneCurve' | 'timeChart' | 'sweepKeyboard' | 'inharmonicity' | 'sweepCurve' | 'checkWave' | 'checkGauge' | 'checkChart' | 'octaveScale' | 'octaveWave' | 'clientPlot' | 'clientKeyboard' | 'methodCurves' | 'lastTuning' | 'level' | 'waveform' | 'filtered' | 'spectrum' | 'spectrogram' | 'partials' | 'onsets' | 'selfCheckKeyboard';
+export type IconName = 'sweep' | 'tune' | 'check' | 'octave' | 'client' | 'settings' | 'piano' | 'previous' | 'next' | 'mic' | 'micOff' | 'lock' | 'unlock' | 'play' | 'stop' | 'add' | 'share' | 'more' | 'restart' | 'close' | 'down' | 'check_mark' | 'warning' | 'info' | 'methods' | 'plan' | 'history' | 'test' | 'larger' | 'smaller' | 'whole' | 'account';
+export type ScreenId = 'check' | 'client' | 'lastTuning' | 'methods' | 'moveStrikes' | 'newPiano' | 'news' | 'octave' | 'piano' | 'plan' | 'recording' | 'selfCheck' | 'settings' | 'steps' | 'sweep' | 'testPiano' | 'tune';
+export type DrawingName = 'meter' | 'trace' | 'beatWave' | 'traceBig' | 'beatWaveBig' | 'stiffness' | 'keyboard' | 'tuneCurve' | 'timeChart' | 'sweepKeyboard' | 'inharmonicity' | 'sweepCurve' | 'checkWave' | 'checkGauge' | 'checkChart' | 'octaveScale' | 'octaveWave' | 'octaveKeys' | 'clientPlot' | 'clientKeyboard' | 'methodCurves' | 'lastTuning' | 'level' | 'waveform' | 'filtered' | 'spectrum' | 'spectrogram' | 'partials' | 'onsets' | 'selfCheckKeyboard';
 export type RowAlign = 'center' | 'top' | 'baseline';
 export type TextStyle = 'title' | 'headline' | 'body' | 'detail' | 'label';
 export type TextAlign = 'start' | 'center';
@@ -131,6 +131,7 @@ export type LiveState = {
   'octave.stageTone': Tone;
   'octave.verdict': string;
   'octave.pairs': Row[];
+  'octave.guide': Row[];
   'octave.has': boolean;
   'octave.none': boolean;
   'octave.log': Row[];
@@ -168,28 +169,32 @@ export type LiveState = {
   'methods.curve': string;
   'methods.curveOptions': Option[];
   'methods.curveText': string;
-  'methods.temperament': string;
-  'methods.temperamentOptions': Option[];
-  'methods.temperamentText': string;
-  'methods.raise': string;
-  'methods.raiseOptions': Option[];
-  'methods.raiseText': string;
-  'methods.raiseOn': boolean;
-  'methods.cap': string;
-  'methods.kind': string;
-  'methods.raiseWarning': string;
-  'methods.hasRaiseWarning': boolean;
-  'methods.order': string;
-  'methods.orderOptions': Option[];
-  'methods.orderText': string;
   'methods.keyboardFit': string;
   'methods.keyboardFitOptions': Option[];
   'methods.keyboardFitText': string;
   'methods.stringFit': string;
   'methods.stringFitOptions': Option[];
   'methods.stringFitText': string;
+  'methods.showSweep': boolean;
+  'methods.hasSweep': boolean;
+  'methods.sweepDetail': string;
   'methods.summary': string;
   'methods.changed': boolean;
+  'plan.temperament': string;
+  'plan.temperamentOptions': Option[];
+  'plan.temperamentText': string;
+  'plan.raise': string;
+  'plan.raiseOptions': Option[];
+  'plan.raiseText': string;
+  'plan.raiseOn': boolean;
+  'plan.cap': string;
+  'plan.kind': string;
+  'plan.raiseWarning': string;
+  'plan.hasRaiseWarning': boolean;
+  'plan.order': string;
+  'plan.orderOptions': Option[];
+  'plan.orderText': string;
+  'plan.changed': boolean;
   'steps.title': string;
   'steps.list': Row[];
   'last.headline': string;
@@ -198,8 +203,6 @@ export type LiveState = {
   'last.none': boolean;
   'last.methods': Row[];
   'settings.a4': number;
-  'settings.targets': string;
-  'settings.targetOptions': Option[];
   'settings.theme': string;
   'settings.newDetector': boolean;
   'settings.storage': string;
@@ -236,7 +239,7 @@ export type LiveState = {
 export type StateKey = keyof LiveState;
 export type Bind = { state: StateKey; not?: boolean };
 
-export type ActionName = 'app.open' | 'app.close' | 'app.tab' | 'app.toggleMic' | 'app.showWrongPiano' | 'app.clearNotice' | 'piano.open' | 'piano.setNewName' | 'piano.add' | 'piano.setName' | 'piano.setPlainLow' | 'piano.askNewVisit' | 'piano.cancelNewVisit' | 'piano.startVisit' | 'piano.toggleMoveGroup' | 'piano.setMoveTo' | 'piano.move' | 'piano.keepStrikes' | 'tune.step' | 'tune.toggleLock' | 'tune.stopFollowing' | 'tune.setWave' | 'tune.pickKey' | 'tune.playStrike' | 'tune.banner' | 'tune.nextStep' | 'tune.previousStep' | 'tune.showGraph' | 'tune.sizeGraph' | 'tune.tapGraph' | 'tune.zoomGraph' | 'tune.wholeGraph' | 'sweep.setPass' | 'sweep.pickKey' | 'sweep.restart' | 'sweep.redoWeak' | 'sweep.skip' | 'sweep.lockCurve' | 'sweep.unlockCurve' | 'check.step' | 'check.pickKey' | 'check.setInterval' | 'check.setOffBy' | 'check.strike' | 'octave.setTestKey' | 'octave.setTestWidth' | 'octave.strike' | 'client.setVisit' | 'client.setView' | 'client.present' | 'client.stopPresenting' | 'client.pickKey' | 'client.pickPlot' | 'client.playAll' | 'client.startSelfCheck' | 'client.stopSelfCheck' | 'client.skipKey' | 'methods.setCurve' | 'methods.setTemperament' | 'methods.setRaise' | 'methods.setCap' | 'methods.setKind' | 'methods.setOrder' | 'methods.setKeyboardFit' | 'methods.setStringFit' | 'methods.reset' | 'steps.go' | 'settings.setA4' | 'settings.setTargets' | 'settings.setTheme' | 'settings.setTestPiano' | 'settings.setNewDetector' | 'settings.export' | 'settings.signIn' | 'settings.signOut' | 'settings.sync' | 'test.setKey' | 'test.setStrings' | 'test.setOff' | 'test.setSpread' | 'test.strike' | 'test.closer' | 'test.next' | 'test.noise' | 'test.stop' | 'recording.setCondition' | 'recording.newSession' | 'recording.start' | 'recording.pause' | 'recording.ready' | 'recording.done' | 'recording.skip' | 'recording.export';
+export type ActionName = 'app.open' | 'app.close' | 'app.tab' | 'app.toggleMic' | 'app.showWrongPiano' | 'app.clearNotice' | 'piano.open' | 'piano.setNewName' | 'piano.add' | 'piano.setName' | 'piano.setPlainLow' | 'piano.askNewVisit' | 'piano.cancelNewVisit' | 'piano.startVisit' | 'piano.toggleMoveGroup' | 'piano.setMoveTo' | 'piano.move' | 'piano.keepStrikes' | 'tune.step' | 'tune.toggleLock' | 'tune.stopFollowing' | 'tune.setWave' | 'tune.pickKey' | 'tune.slideKey' | 'tune.playStrike' | 'tune.banner' | 'tune.nextStep' | 'tune.previousStep' | 'tune.showGraph' | 'tune.sizeGraph' | 'tune.tapGraph' | 'tune.zoomGraph' | 'tune.wholeGraph' | 'sweep.setPass' | 'sweep.pickKey' | 'sweep.slideKey' | 'sweep.restart' | 'sweep.redoWeak' | 'sweep.skip' | 'sweep.lockCurve' | 'sweep.unlockCurve' | 'check.step' | 'check.pickKey' | 'check.slideKey' | 'check.setInterval' | 'check.setOffBy' | 'check.strike' | 'octave.setTestKey' | 'octave.setTestWidth' | 'octave.strike' | 'client.setVisit' | 'client.setView' | 'client.present' | 'client.stopPresenting' | 'client.pickKey' | 'client.pickPlot' | 'client.playAll' | 'client.startSelfCheck' | 'client.stopSelfCheck' | 'client.skipKey' | 'methods.setCurve' | 'methods.setShowSweep' | 'methods.setKeyboardFit' | 'methods.setStringFit' | 'methods.reset' | 'plan.setTemperament' | 'plan.setRaise' | 'plan.setCap' | 'plan.setKind' | 'plan.setOrder' | 'plan.reset' | 'steps.go' | 'settings.setA4' | 'settings.setTheme' | 'settings.setTestPiano' | 'settings.setNewDetector' | 'settings.export' | 'settings.signIn' | 'settings.signOut' | 'settings.sync' | 'test.setKey' | 'test.setStrings' | 'test.setOff' | 'test.setSpread' | 'test.strike' | 'test.closer' | 'test.next' | 'test.noise' | 'test.stop' | 'recording.setCondition' | 'recording.newSession' | 'recording.start' | 'recording.pause' | 'recording.ready' | 'recording.done' | 'recording.skip' | 'recording.export';
 export type ActionCall = { do: ActionName; [argument: string]: unknown };
 
 type Base = { id: string; visible?: Bind; grow?: number; yields?: number };
@@ -282,14 +285,14 @@ export type ReadingNode = Base & { type: 'reading'; letter: Bind; accidental: Bi
 export type GraphsNode = Base & { type: 'graphs'; value: Bind; big: Bind; zoomed: Bind; show: ActionCall; size: ActionCall; whole: ActionCall; children: ScreenNode[] };
 /** One of the `graphs`: a drawing or a list. */
 export type GraphNode = Base & { type: 'graph'; name: Bind | string; title: Bind | string; detail?: Bind | string; children: ScreenNode[] };
-/** A picture the core draws, line by line, so it is the same picture in every app. `action` gets where it was tapped (x, y). With `zoom`, a pinch or the wheel does that action with how much closer (by), around where (x, y), and how far it was dragged (dx, dy), all as shares of its size; the core draws it again closer up. */
-export type DrawingNode = Base & { type: 'drawing'; name: DrawingName; label: Bind | string; height?: DrawingHeight; action?: ActionCall; zoom?: ActionCall };
+/** A picture the core draws, line by line, so it is the same picture in every app. `action` gets where it was tapped (x, y). With `slide`, `action` is done as soon as a finger lands, and `slide` whenever it moves on, also when it has left the picture above or below, with where it is from left to right (x): so something small can be picked with a whole finger. With `zoom`, a pinch or the wheel does that action with how much closer (by), around where (x, y), and how far it was dragged (dx, dy), all as shares of its size; the core draws it again closer up. */
+export type DrawingNode = Base & { type: 'drawing'; name: DrawingName; label: Bind | string; height?: DrawingHeight; action?: ActionCall; slide?: ActionCall; zoom?: ActionCall };
 export type ScreenNode = RowNode | SplitNode | PanelNode | SectionNode | TextNode | StatNode | BadgeNode | BannerNode | EmptyNode | ButtonNode | ChoiceNode | ToggleNode | SliderNode | NumberFieldNode | TextFieldNode | LinkNode | ListNode | StatusNode | ReadingNode | GraphsNode | GraphNode | DrawingNode;
 export type NodeType = ScreenNode['type'];
 
 export type Screen = {
   id: ScreenId; title: Bind | string; subtitle?: Bind | string; titleOpens?: ScreenId; layout: 'fixed' | 'scroll' | 'form'; live: boolean; opensAs: 'tab' | 'sheet' | 'halfSheet';
-  toolbar: ButtonNode[]; bar: ScreenNode[]; body: ScreenNode[];
+  toolbar: ButtonNode[]; bar: ScreenNode[]; top: ScreenNode[]; body: ScreenNode[];
 };
 export type Pack = { format: 1; level: number; number: number; hash: string; app: { start: ScreenId; tabs: { screen: ScreenId; title: string; icon: IconName }[] }; screens: Screen[] };
 
@@ -333,7 +336,7 @@ export const defaults = {
 } as const;
 
 /** lucide icon names. */
-export const icons: Record<IconName, string> = {"sweep":"piano","tune":"audio-lines","check":"circle-check-big","octave":"move-vertical","client":"contact","settings":"settings","piano":"piano","previous":"chevron-left","next":"chevron-right","mic":"mic","micOff":"mic-off","lock":"lock","unlock":"lock-open","play":"play","stop":"square","add":"plus","share":"share","more":"ellipsis","restart":"rotate-ccw","close":"x","down":"chevron-down","check_mark":"check","warning":"triangle-alert","info":"info","methods":"sliders-horizontal","history":"history","test":"circle-play","larger":"maximize-2","smaller":"minimize-2","whole":"zoom-out","account":"circle-user"};
+export const icons: Record<IconName, string> = {"sweep":"piano","tune":"audio-lines","check":"circle-check-big","octave":"move-vertical","client":"contact","settings":"settings","piano":"piano","previous":"chevron-left","next":"chevron-right","mic":"mic","micOff":"mic-off","lock":"lock","unlock":"lock-open","play":"play","stop":"square","add":"plus","share":"share","more":"ellipsis","restart":"rotate-ccw","close":"x","down":"chevron-down","check_mark":"check","warning":"triangle-alert","info":"info","methods":"sliders-horizontal","plan":"list-checks","history":"history","test":"circle-play","larger":"maximize-2","smaller":"minimize-2","whole":"zoom-out","account":"circle-user"};
 /** Order matters: drawings from the core name colours by position. */
 export const colorNames = ["background","surface","surfaceSunken","line","text","textSecondary","textMuted","accent","onAccent","good","near","off","inverse","scrim","onInverse","heat0","heat1","heat2","heat3","heat4"] as const;
 export const typeNames = ["note","reading","title","headline","value","body","detail","label","chart"] as const;

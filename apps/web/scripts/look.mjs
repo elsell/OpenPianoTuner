@@ -31,7 +31,7 @@ const home = `http://localhost:${server.address().port}/`;
 
 const sizes = [[360, 640], [390, 844], [844, 390], [820, 1180], [1180, 820], [1440, 900], [1920, 1080]];
 const tabs = ['sweep', 'tune', 'check', 'octave', 'client'];
-const sheets = ['settings', 'methods', 'piano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'moveStrikes', 'news', 'steps'];
+const sheets = ['settings', 'methods', 'plan', 'piano', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'moveStrikes', 'news', 'steps'];
 /** What a button on a tab turns the screen into, and the button that ends it. */
 const modes = [['present', 'client', 'Show the client', 'Done']];
 const problems = [];
@@ -188,7 +188,44 @@ const fingersOnGraphs = async () => {
   await expect('a tap did not make it smaller', page.locator('.graphs[data-big]').count().then(n => !n));
   await context.close();
 };
-for (const r of await Promise.allSettled([...looks, fingersOnGraphs()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
+// A finger lands on the small keyboard, leaves it and slides on: the key goes with it. The methods' curve stays while they scroll.
+const fingersOnKeys = async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await fill(page);
+  await page.goto(`${home}#/check`); // where the picked key is written out
+  await page.waitForTimeout(1200);
+  const cdp = await context.newCDPSession(page);
+  const send = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+  const key = async () => { await page.waitForTimeout(150); return page.locator('.check-key, .panel .type-title').first().innerText(); };
+  const box = await page.locator('.drawing.slides').boundingBox();
+  const at = share => box.x + box.width * share;
+  await send('touchStart', [[at(0.3), box.y + box.height * 0.8]]);
+  const keys = [await key()];
+  for (const share of [0.31, 0.32, 0.33, 0.34, 0.35, 0.6, 1.2]) { await send('touchMove', [[at(share), box.y - 60]]); keys.push(await key()); }
+  await send('touchEnd', []);
+  console.log(`a finger sliding on Check picked ${keys.join(', ')}`);
+  if (keys.at(-1) !== 'C8' || new Set(keys).size < 5) problems.push('with fingers: sliding along the keyboard did not take the key along');
+  await page.goto(`${home}#/tune`);
+  await page.waitForTimeout(800);
+  const small = await page.locator('.drawing.slides').boundingBox();
+  await send('touchStart', [[small.x + 40, small.y + 20]]);
+  await send('touchMove', [[small.x + 200, small.y + 90]]);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(out, 'fingers-sliding.png') });
+  await send('touchEnd', []);
+  await page.goto(`${home}#/tune/methods`);
+  await page.waitForTimeout(800);
+  await page.getByRole('switch', { name: 'Show this sweep' }).tap();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(out, 'methods-sweep.png') });
+  await page.locator('dialog .body').evaluate(b => b.scrollTo(0, 420));
+  await page.getByText('Light stretch table').tap();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(out, 'methods-scrolled.png') });
+  await context.close();
+};
+for (const r of await Promise.allSettled([...looks, fingersOnGraphs(), fingersOnKeys()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
 
 // Use it: tabs, a choice, sheets, typing, a new window size, and then a start with no network.
 const context = await browser.newContext({ viewport: { width: 1180, height: 820 } });

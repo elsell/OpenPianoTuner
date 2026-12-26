@@ -25,9 +25,9 @@ const val CATALOGUE_LEVEL = 1
 interface Word { val word: String }
 enum class Tone(override val word: String) : Word { Plain("plain"), Secondary("secondary"), Muted("muted"), Accent("accent"), Good("good"), Near("near"), Off("off") }
 enum class Space(override val word: String) : Word { None("none"), Xs("xs"), S("s"), M("m"), L("l"), Xl("xl") }
-enum class IconName(override val word: String) : Word { Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Mic("mic"), MicOff("micOff"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), Close("close"), Down("down"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), History("history"), Test("test"), Larger("larger"), Smaller("smaller"), Whole("whole"), Account("account") }
-enum class ScreenId(override val word: String) : Word { Check("check"), Client("client"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), News("news"), Octave("octave"), Piano("piano"), Recording("recording"), SelfCheck("selfCheck"), Settings("settings"), Steps("steps"), Sweep("sweep"), TestPiano("testPiano"), Tune("tune") }
-enum class DrawingName(override val word: String) : Word { Meter("meter"), Trace("trace"), BeatWave("beatWave"), TraceBig("traceBig"), BeatWaveBig("beatWaveBig"), Stiffness("stiffness"), Keyboard("keyboard"), TuneCurve("tuneCurve"), TimeChart("timeChart"), SweepKeyboard("sweepKeyboard"), Inharmonicity("inharmonicity"), SweepCurve("sweepCurve"), CheckWave("checkWave"), CheckGauge("checkGauge"), CheckChart("checkChart"), OctaveScale("octaveScale"), OctaveWave("octaveWave"), ClientPlot("clientPlot"), ClientKeyboard("clientKeyboard"), MethodCurves("methodCurves"), LastTuning("lastTuning"), Level("level"), Waveform("waveform"), Filtered("filtered"), Spectrum("spectrum"), Spectrogram("spectrogram"), Partials("partials"), Onsets("onsets"), SelfCheckKeyboard("selfCheckKeyboard") }
+enum class IconName(override val word: String) : Word { Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Mic("mic"), MicOff("micOff"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), Close("close"), Down("down"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), Plan("plan"), History("history"), Test("test"), Larger("larger"), Smaller("smaller"), Whole("whole"), Account("account") }
+enum class ScreenId(override val word: String) : Word { Check("check"), Client("client"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), News("news"), Octave("octave"), Piano("piano"), Plan("plan"), Recording("recording"), SelfCheck("selfCheck"), Settings("settings"), Steps("steps"), Sweep("sweep"), TestPiano("testPiano"), Tune("tune") }
+enum class DrawingName(override val word: String) : Word { Meter("meter"), Trace("trace"), BeatWave("beatWave"), TraceBig("traceBig"), BeatWaveBig("beatWaveBig"), Stiffness("stiffness"), Keyboard("keyboard"), TuneCurve("tuneCurve"), TimeChart("timeChart"), SweepKeyboard("sweepKeyboard"), Inharmonicity("inharmonicity"), SweepCurve("sweepCurve"), CheckWave("checkWave"), CheckGauge("checkGauge"), CheckChart("checkChart"), OctaveScale("octaveScale"), OctaveWave("octaveWave"), OctaveKeys("octaveKeys"), ClientPlot("clientPlot"), ClientKeyboard("clientKeyboard"), MethodCurves("methodCurves"), LastTuning("lastTuning"), Level("level"), Waveform("waveform"), Filtered("filtered"), Spectrum("spectrum"), Spectrogram("spectrogram"), Partials("partials"), Onsets("onsets"), SelfCheckKeyboard("selfCheckKeyboard") }
 enum class RowAlign(override val word: String) : Word { Center("center"), Top("top"), Baseline("baseline") }
 enum class TextStyle(override val word: String) : Word { Title("title"), Headline("headline"), Body("body"), Detail("detail"), Label("label") }
 enum class TextAlign(override val word: String) : Word { Start("start"), Center("center") }
@@ -154,6 +154,7 @@ enum class StateKey(override val word: String) : Word {
     OctaveStageTone("octave.stageTone"),
     OctaveVerdict("octave.verdict"),
     OctavePairs("octave.pairs"),
+    OctaveGuide("octave.guide"),
     OctaveHas("octave.has"),
     OctaveNone("octave.none"),
     OctaveLog("octave.log"),
@@ -191,28 +192,32 @@ enum class StateKey(override val word: String) : Word {
     MethodsCurve("methods.curve"),
     MethodsCurveOptions("methods.curveOptions"),
     MethodsCurveText("methods.curveText"),
-    MethodsTemperament("methods.temperament"),
-    MethodsTemperamentOptions("methods.temperamentOptions"),
-    MethodsTemperamentText("methods.temperamentText"),
-    MethodsRaise("methods.raise"),
-    MethodsRaiseOptions("methods.raiseOptions"),
-    MethodsRaiseText("methods.raiseText"),
-    MethodsRaiseOn("methods.raiseOn"),
-    MethodsCap("methods.cap"),
-    MethodsKind("methods.kind"),
-    MethodsRaiseWarning("methods.raiseWarning"),
-    MethodsHasRaiseWarning("methods.hasRaiseWarning"),
-    MethodsOrder("methods.order"),
-    MethodsOrderOptions("methods.orderOptions"),
-    MethodsOrderText("methods.orderText"),
     MethodsKeyboardFit("methods.keyboardFit"),
     MethodsKeyboardFitOptions("methods.keyboardFitOptions"),
     MethodsKeyboardFitText("methods.keyboardFitText"),
     MethodsStringFit("methods.stringFit"),
     MethodsStringFitOptions("methods.stringFitOptions"),
     MethodsStringFitText("methods.stringFitText"),
+    MethodsShowSweep("methods.showSweep"),
+    MethodsHasSweep("methods.hasSweep"),
+    MethodsSweepDetail("methods.sweepDetail"),
     MethodsSummary("methods.summary"),
     MethodsChanged("methods.changed"),
+    PlanTemperament("plan.temperament"),
+    PlanTemperamentOptions("plan.temperamentOptions"),
+    PlanTemperamentText("plan.temperamentText"),
+    PlanRaise("plan.raise"),
+    PlanRaiseOptions("plan.raiseOptions"),
+    PlanRaiseText("plan.raiseText"),
+    PlanRaiseOn("plan.raiseOn"),
+    PlanCap("plan.cap"),
+    PlanKind("plan.kind"),
+    PlanRaiseWarning("plan.raiseWarning"),
+    PlanHasRaiseWarning("plan.hasRaiseWarning"),
+    PlanOrder("plan.order"),
+    PlanOrderOptions("plan.orderOptions"),
+    PlanOrderText("plan.orderText"),
+    PlanChanged("plan.changed"),
     StepsTitle("steps.title"),
     StepsList("steps.list"),
     LastHeadline("last.headline"),
@@ -221,8 +226,6 @@ enum class StateKey(override val word: String) : Word {
     LastNone("last.none"),
     LastMethods("last.methods"),
     SettingsA4("settings.a4"),
-    SettingsTargets("settings.targets"),
-    SettingsTargetOptions("settings.targetOptions"),
     SettingsTheme("settings.theme"),
     SettingsNewDetector("settings.newDetector"),
     SettingsStorage("settings.storage"),
@@ -373,6 +376,7 @@ class LiveState {
     var octaveStageTone: Tone by mutableStateOf(Tone.Plain)
     var octaveVerdict: String by mutableStateOf("")
     var octavePairs: List<Row> by mutableStateOf(emptyList<Row>())
+    var octaveGuide: List<Row> by mutableStateOf(emptyList<Row>())
     var octaveHas: Boolean by mutableStateOf(false)
     var octaveNone: Boolean by mutableStateOf(false)
     var octaveLog: List<Row> by mutableStateOf(emptyList<Row>())
@@ -410,28 +414,32 @@ class LiveState {
     var methodsCurve: String by mutableStateOf("")
     var methodsCurveOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var methodsCurveText: String by mutableStateOf("")
-    var methodsTemperament: String by mutableStateOf("")
-    var methodsTemperamentOptions: List<Option> by mutableStateOf(emptyList<Option>())
-    var methodsTemperamentText: String by mutableStateOf("")
-    var methodsRaise: String by mutableStateOf("")
-    var methodsRaiseOptions: List<Option> by mutableStateOf(emptyList<Option>())
-    var methodsRaiseText: String by mutableStateOf("")
-    var methodsRaiseOn: Boolean by mutableStateOf(false)
-    var methodsCap: String by mutableStateOf("")
-    var methodsKind: String by mutableStateOf("")
-    var methodsRaiseWarning: String by mutableStateOf("")
-    var methodsHasRaiseWarning: Boolean by mutableStateOf(false)
-    var methodsOrder: String by mutableStateOf("")
-    var methodsOrderOptions: List<Option> by mutableStateOf(emptyList<Option>())
-    var methodsOrderText: String by mutableStateOf("")
     var methodsKeyboardFit: String by mutableStateOf("")
     var methodsKeyboardFitOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var methodsKeyboardFitText: String by mutableStateOf("")
     var methodsStringFit: String by mutableStateOf("")
     var methodsStringFitOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var methodsStringFitText: String by mutableStateOf("")
+    var methodsShowSweep: Boolean by mutableStateOf(false)
+    var methodsHasSweep: Boolean by mutableStateOf(false)
+    var methodsSweepDetail: String by mutableStateOf("")
     var methodsSummary: String by mutableStateOf("")
     var methodsChanged: Boolean by mutableStateOf(false)
+    var planTemperament: String by mutableStateOf("")
+    var planTemperamentOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var planTemperamentText: String by mutableStateOf("")
+    var planRaise: String by mutableStateOf("")
+    var planRaiseOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var planRaiseText: String by mutableStateOf("")
+    var planRaiseOn: Boolean by mutableStateOf(false)
+    var planCap: String by mutableStateOf("")
+    var planKind: String by mutableStateOf("")
+    var planRaiseWarning: String by mutableStateOf("")
+    var planHasRaiseWarning: Boolean by mutableStateOf(false)
+    var planOrder: String by mutableStateOf("")
+    var planOrderOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var planOrderText: String by mutableStateOf("")
+    var planChanged: Boolean by mutableStateOf(false)
     var stepsTitle: String by mutableStateOf("")
     var stepsList: List<Row> by mutableStateOf(emptyList<Row>())
     var lastHeadline: String by mutableStateOf("")
@@ -440,8 +448,6 @@ class LiveState {
     var lastNone: Boolean by mutableStateOf(false)
     var lastMethods: List<Row> by mutableStateOf(emptyList<Row>())
     var settingsA4: Double by mutableStateOf(0.0)
-    var settingsTargets: String by mutableStateOf("")
-    var settingsTargetOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var settingsTheme: String by mutableStateOf("")
     var settingsNewDetector: Boolean by mutableStateOf(false)
     var settingsStorage: String by mutableStateOf("")
@@ -594,6 +600,7 @@ class LiveState {
             "octave.stageTone" -> octaveStageTone = v.word(Tone.entries)
             "octave.verdict" -> octaveVerdict = v.text()
             "octave.pairs" -> octavePairs = v.jsonArray.map { it.row() }
+            "octave.guide" -> octaveGuide = v.jsonArray.map { it.row() }
             "octave.has" -> octaveHas = v.bool()
             "octave.none" -> octaveNone = v.bool()
             "octave.log" -> octaveLog = v.jsonArray.map { it.row() }
@@ -631,28 +638,32 @@ class LiveState {
             "methods.curve" -> methodsCurve = v.text()
             "methods.curveOptions" -> methodsCurveOptions = v.jsonArray.map { it.option() }
             "methods.curveText" -> methodsCurveText = v.text()
-            "methods.temperament" -> methodsTemperament = v.text()
-            "methods.temperamentOptions" -> methodsTemperamentOptions = v.jsonArray.map { it.option() }
-            "methods.temperamentText" -> methodsTemperamentText = v.text()
-            "methods.raise" -> methodsRaise = v.text()
-            "methods.raiseOptions" -> methodsRaiseOptions = v.jsonArray.map { it.option() }
-            "methods.raiseText" -> methodsRaiseText = v.text()
-            "methods.raiseOn" -> methodsRaiseOn = v.bool()
-            "methods.cap" -> methodsCap = v.text()
-            "methods.kind" -> methodsKind = v.text()
-            "methods.raiseWarning" -> methodsRaiseWarning = v.text()
-            "methods.hasRaiseWarning" -> methodsHasRaiseWarning = v.bool()
-            "methods.order" -> methodsOrder = v.text()
-            "methods.orderOptions" -> methodsOrderOptions = v.jsonArray.map { it.option() }
-            "methods.orderText" -> methodsOrderText = v.text()
             "methods.keyboardFit" -> methodsKeyboardFit = v.text()
             "methods.keyboardFitOptions" -> methodsKeyboardFitOptions = v.jsonArray.map { it.option() }
             "methods.keyboardFitText" -> methodsKeyboardFitText = v.text()
             "methods.stringFit" -> methodsStringFit = v.text()
             "methods.stringFitOptions" -> methodsStringFitOptions = v.jsonArray.map { it.option() }
             "methods.stringFitText" -> methodsStringFitText = v.text()
+            "methods.showSweep" -> methodsShowSweep = v.bool()
+            "methods.hasSweep" -> methodsHasSweep = v.bool()
+            "methods.sweepDetail" -> methodsSweepDetail = v.text()
             "methods.summary" -> methodsSummary = v.text()
             "methods.changed" -> methodsChanged = v.bool()
+            "plan.temperament" -> planTemperament = v.text()
+            "plan.temperamentOptions" -> planTemperamentOptions = v.jsonArray.map { it.option() }
+            "plan.temperamentText" -> planTemperamentText = v.text()
+            "plan.raise" -> planRaise = v.text()
+            "plan.raiseOptions" -> planRaiseOptions = v.jsonArray.map { it.option() }
+            "plan.raiseText" -> planRaiseText = v.text()
+            "plan.raiseOn" -> planRaiseOn = v.bool()
+            "plan.cap" -> planCap = v.text()
+            "plan.kind" -> planKind = v.text()
+            "plan.raiseWarning" -> planRaiseWarning = v.text()
+            "plan.hasRaiseWarning" -> planHasRaiseWarning = v.bool()
+            "plan.order" -> planOrder = v.text()
+            "plan.orderOptions" -> planOrderOptions = v.jsonArray.map { it.option() }
+            "plan.orderText" -> planOrderText = v.text()
+            "plan.changed" -> planChanged = v.bool()
             "steps.title" -> stepsTitle = v.text()
             "steps.list" -> stepsList = v.jsonArray.map { it.row() }
             "last.headline" -> lastHeadline = v.text()
@@ -661,8 +672,6 @@ class LiveState {
             "last.none" -> lastNone = v.bool()
             "last.methods" -> lastMethods = v.jsonArray.map { it.row() }
             "settings.a4" -> settingsA4 = v.number()
-            "settings.targets" -> settingsTargets = v.text()
-            "settings.targetOptions" -> settingsTargetOptions = v.jsonArray.map { it.option() }
             "settings.theme" -> settingsTheme = v.text()
             "settings.newDetector" -> settingsNewDetector = v.bool()
             "settings.storage" -> settingsStorage = v.text()
@@ -791,24 +800,24 @@ class LiveState {
         StateKey.ClientSelfMessage -> clientSelfMessage
         StateKey.MethodsCurve -> methodsCurve
         StateKey.MethodsCurveText -> methodsCurveText
-        StateKey.MethodsTemperament -> methodsTemperament
-        StateKey.MethodsTemperamentText -> methodsTemperamentText
-        StateKey.MethodsRaise -> methodsRaise
-        StateKey.MethodsRaiseText -> methodsRaiseText
-        StateKey.MethodsCap -> methodsCap
-        StateKey.MethodsKind -> methodsKind
-        StateKey.MethodsRaiseWarning -> methodsRaiseWarning
-        StateKey.MethodsOrder -> methodsOrder
-        StateKey.MethodsOrderText -> methodsOrderText
         StateKey.MethodsKeyboardFit -> methodsKeyboardFit
         StateKey.MethodsKeyboardFitText -> methodsKeyboardFitText
         StateKey.MethodsStringFit -> methodsStringFit
         StateKey.MethodsStringFitText -> methodsStringFitText
+        StateKey.MethodsSweepDetail -> methodsSweepDetail
         StateKey.MethodsSummary -> methodsSummary
+        StateKey.PlanTemperament -> planTemperament
+        StateKey.PlanTemperamentText -> planTemperamentText
+        StateKey.PlanRaise -> planRaise
+        StateKey.PlanRaiseText -> planRaiseText
+        StateKey.PlanCap -> planCap
+        StateKey.PlanKind -> planKind
+        StateKey.PlanRaiseWarning -> planRaiseWarning
+        StateKey.PlanOrder -> planOrder
+        StateKey.PlanOrderText -> planOrderText
         StateKey.StepsTitle -> stepsTitle
         StateKey.LastHeadline -> lastHeadline
         StateKey.LastSummary -> lastSummary
-        StateKey.SettingsTargets -> settingsTargets
         StateKey.SettingsTheme -> settingsTheme
         StateKey.SettingsStorage -> settingsStorage
         StateKey.SettingsCurve -> settingsCurve
@@ -857,9 +866,12 @@ class LiveState {
         StateKey.ClientNone -> clientNone
         StateKey.ClientSelfRunning -> clientSelfRunning
         StateKey.ClientSelfDone -> clientSelfDone
-        StateKey.MethodsRaiseOn -> methodsRaiseOn
-        StateKey.MethodsHasRaiseWarning -> methodsHasRaiseWarning
+        StateKey.MethodsShowSweep -> methodsShowSweep
+        StateKey.MethodsHasSweep -> methodsHasSweep
         StateKey.MethodsChanged -> methodsChanged
+        StateKey.PlanRaiseOn -> planRaiseOn
+        StateKey.PlanHasRaiseWarning -> planHasRaiseWarning
+        StateKey.PlanChanged -> planChanged
         StateKey.LastHas -> lastHas
         StateKey.LastNone -> lastNone
         StateKey.SettingsNewDetector -> settingsNewDetector
@@ -910,6 +922,7 @@ class LiveState {
         StateKey.TuneHistory -> tuneHistory
         StateKey.TuneDecisions -> tuneDecisions
         StateKey.OctavePairs -> octavePairs
+        StateKey.OctaveGuide -> octaveGuide
         StateKey.OctaveLog -> octaveLog
         StateKey.ClientSelfResults -> clientSelfResults
         StateKey.StepsList -> stepsList
@@ -924,12 +937,11 @@ class LiveState {
         StateKey.CheckIntervals -> checkIntervals
         StateKey.ClientVisits -> clientVisits
         StateKey.MethodsCurveOptions -> methodsCurveOptions
-        StateKey.MethodsTemperamentOptions -> methodsTemperamentOptions
-        StateKey.MethodsRaiseOptions -> methodsRaiseOptions
-        StateKey.MethodsOrderOptions -> methodsOrderOptions
         StateKey.MethodsKeyboardFitOptions -> methodsKeyboardFitOptions
         StateKey.MethodsStringFitOptions -> methodsStringFitOptions
-        StateKey.SettingsTargetOptions -> settingsTargetOptions
+        StateKey.PlanTemperamentOptions -> planTemperamentOptions
+        StateKey.PlanRaiseOptions -> planRaiseOptions
+        StateKey.PlanOrderOptions -> planOrderOptions
         StateKey.TestKeyOptions -> testKeyOptions
         else -> error("${key.word} isn't options")
     }
@@ -959,6 +971,7 @@ enum class ActionName(override val word: String) : Word {
     TuneStopFollowing("tune.stopFollowing"),
     TuneSetWave("tune.setWave"),
     TunePickKey("tune.pickKey"),
+    TuneSlideKey("tune.slideKey"),
     TunePlayStrike("tune.playStrike"),
     TuneBanner("tune.banner"),
     TuneNextStep("tune.nextStep"),
@@ -970,6 +983,7 @@ enum class ActionName(override val word: String) : Word {
     TuneWholeGraph("tune.wholeGraph"),
     SweepSetPass("sweep.setPass"),
     SweepPickKey("sweep.pickKey"),
+    SweepSlideKey("sweep.slideKey"),
     SweepRestart("sweep.restart"),
     SweepRedoWeak("sweep.redoWeak"),
     SweepSkip("sweep.skip"),
@@ -977,6 +991,7 @@ enum class ActionName(override val word: String) : Word {
     SweepUnlockCurve("sweep.unlockCurve"),
     CheckStep("check.step"),
     CheckPickKey("check.pickKey"),
+    CheckSlideKey("check.slideKey"),
     CheckSetInterval("check.setInterval"),
     CheckSetOffBy("check.setOffBy"),
     CheckStrike("check.strike"),
@@ -994,17 +1009,18 @@ enum class ActionName(override val word: String) : Word {
     ClientStopSelfCheck("client.stopSelfCheck"),
     ClientSkipKey("client.skipKey"),
     MethodsSetCurve("methods.setCurve"),
-    MethodsSetTemperament("methods.setTemperament"),
-    MethodsSetRaise("methods.setRaise"),
-    MethodsSetCap("methods.setCap"),
-    MethodsSetKind("methods.setKind"),
-    MethodsSetOrder("methods.setOrder"),
+    MethodsSetShowSweep("methods.setShowSweep"),
     MethodsSetKeyboardFit("methods.setKeyboardFit"),
     MethodsSetStringFit("methods.setStringFit"),
     MethodsReset("methods.reset"),
+    PlanSetTemperament("plan.setTemperament"),
+    PlanSetRaise("plan.setRaise"),
+    PlanSetCap("plan.setCap"),
+    PlanSetKind("plan.setKind"),
+    PlanSetOrder("plan.setOrder"),
+    PlanReset("plan.reset"),
     StepsGo("steps.go"),
     SettingsSetA4("settings.setA4"),
-    SettingsSetTargets("settings.setTargets"),
     SettingsSetTheme("settings.setTheme"),
     SettingsSetTestPiano("settings.setTestPiano"),
     SettingsSetNewDetector("settings.setNewDetector"),
@@ -1263,13 +1279,14 @@ sealed interface ScreenNode {
         val children: kotlin.collections.List<ScreenNode>,
     ) : ScreenNode
 
-    /** A picture the core draws, line by line, so it is the same picture in every app. `action` gets where it was tapped (x, y). With `zoom`, a pinch or the wheel does that action with how much closer (by), around where (x, y), and how far it was dragged (dx, dy), all as shares of its size; the core draws it again closer up. */
+    /** A picture the core draws, line by line, so it is the same picture in every app. `action` gets where it was tapped (x, y). With `slide`, `action` is done as soon as a finger lands, and `slide` whenever it moves on, also when it has left the picture above or below, with where it is from left to right (x): so something small can be picked with a whole finger. With `zoom`, a pinch or the wheel does that action with how much closer (by), around where (x, y), and how far it was dragged (dx, dy), all as shares of its size; the core draws it again closer up. */
     data class Drawing(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val name: DrawingName,
         val label: Bind<String>,
         val height: DrawingHeight,
         val action: ActionCall?,
+        val slide: ActionCall?,
         val zoom: ActionCall?,
     ) : ScreenNode
 
@@ -1445,6 +1462,7 @@ sealed interface ScreenNode {
                     label = o.need("label").let { it.bind { v -> v.text() } },
                     height = o["height"]?.let { it.word(DrawingHeight.entries) } ?: DrawingHeight.Medium,
                     action = o["action"]?.let { ActionCall.from(it) },
+                    slide = o["slide"]?.let { ActionCall.from(it) },
                     zoom = o["zoom"]?.let { ActionCall.from(it) },
                 )
                 else -> error("no component $type")
@@ -1455,7 +1473,7 @@ sealed interface ScreenNode {
 
 data class Screen(
     val id: ScreenId, val title: Bind<String>, val subtitle: Bind<String>?, val titleOpens: ScreenId?, val layout: ScreenLayout, val live: Boolean,
-    val opensAs: ScreenOpening, val toolbar: List<ScreenNode.Button>, val bar: List<ScreenNode>, val body: List<ScreenNode>,
+    val opensAs: ScreenOpening, val toolbar: List<ScreenNode.Button>, val bar: List<ScreenNode>, val top: List<ScreenNode>, val body: List<ScreenNode>,
 )
 data class AppTab(val screen: ScreenId, val title: String, val icon: IconName)
 data class Pack(val format: Int, val level: Int, val number: Int, val hash: String, val start: ScreenId, val tabs: List<AppTab>, val screens: List<Screen>) {
@@ -1472,7 +1490,7 @@ data class Pack(val format: Int, val level: Int, val number: Int, val hash: Stri
                     Screen(
                         s.need("id").word(ScreenId.entries), s.need("title").bind { it.text() }, s["subtitle"]?.bind { it.text() }, s["titleOpens"]?.word(ScreenId.entries),
                         s.need("layout").word(ScreenLayout.entries), s.need("live").bool(), s.need("opensAs").word(ScreenOpening.entries),
-                        s.need("toolbar").jsonArray.map { ScreenNode.from(it) as ScreenNode.Button }, s.need("bar").jsonArray.map(ScreenNode::from), s.need("body").jsonArray.map(ScreenNode::from),
+                        s.need("toolbar").jsonArray.map { ScreenNode.from(it) as ScreenNode.Button }, s.need("bar").jsonArray.map(ScreenNode::from), s.need("top").jsonArray.map(ScreenNode::from), s.need("body").jsonArray.map(ScreenNode::from),
                     )
                 },
             )
