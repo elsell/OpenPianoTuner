@@ -1,0 +1,45 @@
+import Foundation
+
+/// The core's saved things, one file each in Application Support, written whole or not at all.
+final class Records: Sendable {
+    private struct File: Codable {
+        let key: String
+        let text: String
+        let blob: Data
+    }
+    private let folder = URL.applicationSupportDirectory.appending(path: "records", directoryHint: .isDirectory)
+    private let queue = DispatchQueue(label: "org.opentuner.records", qos: .utility)
+
+    func all() -> [SavedRecord] {
+        queue.sync {
+            let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+            return files.compactMap { url in
+                do {
+                    let file = try PropertyListDecoder().decode(File.self, from: Data(contentsOf: url))
+                    return SavedRecord(key: file.key, text: file.text, blob: file.blob)
+                } catch {
+                    Log.app.error("Could not read a saved record: \(error)")
+                    return nil
+                }
+            }
+        }
+    }
+    func save(_ record: SavedRecord) {
+        queue.async { [self] in
+            do {
+                let coder = PropertyListEncoder()
+                coder.outputFormat = .binary
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try coder.encode(File(key: record.key, text: record.text, blob: record.blob)).write(to: place(record.key), options: .atomic)
+            } catch {
+                Log.app.error("Could not save a record: \(error)")
+            }
+        }
+    }
+    func delete(_ key: String) {
+        queue.async { [self] in try? FileManager.default.removeItem(at: place(key)) }
+    }
+    private func place(_ key: String) -> URL {
+        folder.appending(path: (key.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? key) + ".record", directoryHint: .notDirectory)
+    }
+}

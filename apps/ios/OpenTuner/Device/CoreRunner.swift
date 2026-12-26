@@ -1,0 +1,77 @@
+import OSLog
+import QuartzCore
+import UIKit
+
+enum Log {
+    static let app = Logger(subsystem: "org.opentuner.app", category: "app")
+}
+
+/// Runs the core on one background queue, in the order things happen, and asks it for a frame each time the screen draws one.
+@MainActor final class CoreRunner {
+    nonisolated let records = Records()
+    private nonisolated let queue = DispatchQueue(label: "org.opentuner.core", qos: .userInteractive)
+    private nonisolated let core = Core(device: .here)
+    private var sound: Sound?
+    private var take: ((Tick) -> Void)?
+    private var link: CADisplayLink?
+    /// A frame is being worked out. The next one waits for it, so a slow strike never builds up a queue of frames.
+    private var busy = false
+
+    /// Whether frames are asked for.
+    var running: Bool {
+        get { link?.isPaused == false }
+        set { link?.isPaused = !newValue }
+    }
+
+    func start(hearing sound: Sound, _ take: @escaping (Tick) -> Void) {
+        self.sound = sound
+        self.take = take
+        queue.async { [core, records] in core.restore(records: records.all()) }
+        let link = CADisplayLink(target: FrameTarget { [weak self] in self?.frame() }, selector: #selector(FrameTarget.step))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+    func act(_ action: String) {
+        queue.async { [core] in core.act(action: action) }
+    }
+    func place(_ drawing: DrawingName, _ size: CGSize) {
+        queue.async { [core] in core.place(drawing: drawing.rawValue, width: Float(size.width), height: Float(size.height)) }
+    }
+    nonisolated func pass(_ news: Sound.News) {
+        queue.async { [core] in
+            switch news {
+            case .mic(let mic): core.mic(mic: mic)
+            case .soundEnded: core.soundEnded()
+            }
+        }
+    }
+
+    private func frame() {
+        guard !busy else { return }
+        busy = true
+        queue.async { [core, sound] in
+            if let heard = sound?.heard() { core.hear(samples: heard.samples, rate: heard.rate) }
+            let tick = core.tick(now: Date.now.timeIntervalSince1970 * 1000)
+            Task { @MainActor [weak self] in
+                self?.busy = false
+                self?.take?(tick)
+            }
+        }
+    }
+}
+
+/// A display link holds on to its target, so it gets this instead of the runner.
+@MainActor private final class FrameTarget: NSObject {
+    private let frame: () -> Void
+    init(_ frame: @escaping () -> Void) { self.frame = frame }
+    @objc func step() { frame() }
+}
+
+private extension Device {
+    static var here: Device {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        let hours = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .current) ?? ""
+        return Device(app: "OpenTuner \(version)", minutesFromUtc: Int32(TimeZone.current.secondsFromGMT() / 60), clock24Hours: !hours.contains("a"))
+    }
+}
