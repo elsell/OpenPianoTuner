@@ -186,6 +186,19 @@ impl Tune {
     pub fn measure(&mut self, now: f64) {
         self.measuring = Some(Measuring { since: now, unsure: None, decided: false });
     }
+    /// Cents between the strings of the key on the screen, where its last strike showed them so far apart that with the
+    /// number on target some are still out of tune. A smaller difference is only told beside "Unison".
+    pub fn strings_apart(&self) -> Option<f64> {
+        let settled = matches!(self.shown.look, Look::First | Look::Whole | Look::Follow);
+        self.unison.filter(|u| settled && u.apart.round() >= 2.0 * IN_TUNE && Some(u.key) == self.shown.key).map(|u| u.apart)
+    }
+    /// Whether this offset is good, close or off; with the strings apart it can't be good.
+    pub fn tone(&self, cents: f64) -> Tone {
+        match curves::tone(cents) {
+            Tone::Good if self.strings_apart().is_some() => Tone::Near,
+            t => t,
+        }
+    }
     pub fn is_live(&self, now: f64) -> bool {
         self.following.is_some_and(|f| now - f.live_at < LIVE_FOR)
     }
@@ -531,8 +544,10 @@ impl Core {
         let shown = &self.tune.shown;
         let off = shown.key.zip(shown.cents).map(|(n, c)| c - self.aim(n));
         let settled = matches!(shown.look, Look::First | Look::Whole | Look::Follow);
-        self.tune.needle.tick(off, shown.sigma.unwrap_or(0.0), now, dt);
-        match off.filter(|_| settled) {
+        let apart = self.tune.strings_apart();
+        // the band around the needle is as wide as the strings are apart
+        self.tune.needle.tick(off, shown.sigma.unwrap_or(0.0).max(apart.unwrap_or(0.0) / 2.0), now, dt);
+        match off.filter(|_| settled && apart.is_none()) {
             Some(c) if c.abs() <= IN_TUNE => {
                 let since = *self.tune.in_tune_since.get_or_insert(now);
                 if !self.tune.knocked && now - since >= 500.0 && self.tab == Screen::Tune {
@@ -556,9 +571,13 @@ impl Core {
     fn status(&self) -> (String, String, Tone, f64) {
         let (now, t) = (self.now, &self.tune);
         let measured = t.measured_for(now);
+        let apart = t.strings_apart().map(|c| format!("by {c:.0} cents, tune the unison first"));
         if let Some(f) = t.following.filter(|_| self.tab == Screen::Tune) {
             let waiting = t.measuring.as_ref().is_some_and(|m| f.fast_at < m.since && now - m.since < 1200.0);
             let progress = if waiting { (measured.unwrap_or(0.0) / 0.36).min(1.0) } else { 1.0 };
+            if let Some(why) = &apart {
+                return ("Strings apart".into(), why.clone(), Tone::Near, progress);
+            }
             let mut why = if t.is_live(now) { "the number moves with the pin".to_owned() } else { "strike it, or turn the pin while it rings".into() };
             if let Some((c, sigma)) = f.strike.filter(|_| !t.is_live(now)) {
                 why = format!("last strike {} {}, read in {:.1} s", wording::cents(c - self.aim(f.key)), wording::give_or_take(sigma), f.latency);
@@ -576,6 +595,9 @@ impl Core {
         match &t.outcome {
             Outcome::Again(why) => return ("Strike again".into(), why.clone(), Tone::Accent, 0.0),
             Outcome::Settled => {
+                if let Some(why) = apart {
+                    return ("Strings apart".into(), why, Tone::Near, 1.0);
+                }
                 if let Some(r) = &t.shown.reading {
                     let ring = if t.shown.look == Look::First { "first look".into() } else { format!("full ring {}", wording::seconds(r.unison.seconds)) };
                     let sigma = t.shown.sigma.map_or(String::new(), |s| format!(", {}", wording::give_or_take(s)));
@@ -607,14 +629,16 @@ impl Core {
             Look::First | Look::Whole | Look::Follow => Tone::Plain,
         };
         let off = shown.key.zip(shown.cents).map(|(n, c)| c - self.aim(n));
+        let apart = t.strings_apart();
         s.cents = off.map_or("".into(), wording::cents);
         s.cents_tone = match (off, shown.look) {
             (None, _) | (_, Look::Nothing | Look::Live) => Tone::Muted,
             (_, Look::Unsure) => Tone::Accent,
-            (Some(c), _) => curves::tone(c),
+            (Some(c), _) => t.tone(c),
         };
         s.cents_detail = match (off, shown.sigma) {
             (None, _) => "cents".into(),
+            (Some(_), _) if apart.is_some() => "cents, strings apart".into(),
             (Some(_), Some(sigma)) => wording::give_or_take(sigma),
             (Some(_), None) => "cents, still moving".into(),
         };

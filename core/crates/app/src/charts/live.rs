@@ -111,7 +111,7 @@ pub fn meter(pen: &mut Pen, tune: &Tune) {
     let color = match tune.shown.look {
         Look::Nothing | Look::Live => Ink::TextMuted,
         Look::Unsure => Ink::Accent,
-        Look::First | Look::Whole | Look::Follow => ink(curves::tone(v)),
+        Look::First | Look::Whole | Look::Follow => ink(tune.tone(v)),
     };
     let at = x(v);
     if n.sigma > 0.0 {
