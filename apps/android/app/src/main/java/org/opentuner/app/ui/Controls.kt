@@ -377,7 +377,8 @@ fun ListView(node: ScreenNode.List, modifier: Modifier) {
         // On a screen that fits the window, only the list itself scrolls.
         grows -> {
             val at = rememberLazyListState()
-            LazyColumn(modifier.least(96.dp).fillMaxSize().fading(at), at) { items(rows, key = { it.id }) { RowTile(it, node, section) } }
+            // Without keys, so that a list left at its top stays there when a new row comes in above the others.
+            LazyColumn(modifier.least(96.dp).fillMaxSize().fading(at), at) { items(rows) { RowTile(it, node, section) } }
         }
         else -> Column(modifier, verticalArrangement = Arrangement.spacedBy(if (section) SEGMENT_GAP else 0.dp)) { for (r in rows) RowTile(r, node, section) }
     }
