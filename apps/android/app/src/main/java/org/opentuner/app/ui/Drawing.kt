@@ -86,10 +86,10 @@ fun DrawingView(node: ScreenNode.Drawing, modifier: Modifier) {
     val brush = remember { Brush() }
     DisposableEffect(stage, node.name) { onDispose { stage.leave(owner, node.name) } }
     val sized = when (node.height) {
-        DrawingHeight.Strip -> modifier.fillMaxWidth().height(44.dp)
+        DrawingHeight.Strip -> modifier.fillMaxWidth().height(if (LocalRoom.current.sideBySide) 44.dp else 36.dp)
         DrawingHeight.Short -> modifier.fillMaxWidth().height(120.dp)
         DrawingHeight.Medium -> modifier.fillMaxWidth().height(200.dp)
-        DrawingHeight.Fill -> modifier.least(72.dp).fillMaxSize()
+        DrawingHeight.Fill -> modifier.least(if (LocalRoom.current.sideBySide) 72.dp else 56.dp).fillMaxSize()
     }
     val touched = node.action?.let { action ->
         sized.pointerInput(action) {

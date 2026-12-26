@@ -187,7 +187,7 @@ private fun ControlBar(bar: List<ScreenNode>) {
     CompositionLocalProvider(LocalPlace provides Place.Bar) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Row(
-                Modifier.widthIn(max = 640.dp).padding(horizontal = Space.L.dp, vertical = if (short) Space.Xs.dp else Space.M.dp),
+                Modifier.widthIn(max = 640.dp).padding(horizontal = Space.L.dp, vertical = if (short) Space.Xs.dp else Space.S.dp),
                 horizontalArrangement = Arrangement.spacedBy(Space.S.dp), verticalAlignment = Alignment.CenterVertically,
             ) {
                 for (n in bar) Node(n, if (n is ScreenNode.Button && n.fill.holds()) Modifier.weight(1f) else Modifier)
@@ -247,7 +247,7 @@ private fun Body(screen: Screen, modifier: Modifier) {
     when (screen.layout) {
         // Fits the window. Only when the least it needs is more than there is, as with very large text, does it scroll.
         ScreenLayout.Fixed -> BoxWithConstraints(modifier.fillMaxWidth()) {
-            Stack(Space.M.dp, Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).height(IntrinsicSize.Min).then(edge)) { Nodes(screen.body) }
+            Stack(screenGap(), Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).height(IntrinsicSize.Min).then(edge)) { Nodes(screen.body) }
         }
         ScreenLayout.Scroll, ScreenLayout.Form -> Box(modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 640.dp)) {

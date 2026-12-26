@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -14,8 +15,10 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import org.opentuner.app.generated.ActionCall
 import org.opentuner.app.generated.Bind
 import org.opentuner.app.generated.IconName
@@ -83,9 +86,14 @@ fun Nodes(nodes: List<ScreenNode>, each: Modifier = Modifier) {
 private fun RowView(node: ScreenNode.Row, modifier: Modifier) {
     val gap = Arrangement.spacedBy(node.gap.dp)
     CompositionLocalProvider(LocalPlace provides Place.Row) {
-        if (node.wrap.holds()) {
+        // With very large text, words side by side would become columns a word wide; they go on to a second line instead.
+        val crowded = LocalDensity.current.fontScale >= 1.3f && !LocalRoom.current.wide && node.children.any { it is ScreenNode.Text || it is ScreenNode.Stat }
+        if (node.wrap.holds() || crowded) {
             FlowRow(modifier.fillMaxWidth(), horizontalArrangement = gap, verticalArrangement = gap) {
-                for (n in node.children) if (n.isVisible()) Node(n)
+                for (n in node.children) if (n.isVisible()) {
+                    val share = n.grow?.takeIf { it > 0 }
+                    Node(n, if (share == null) Modifier else Modifier.weight(share.toFloat()).widthIn(min = 120.dp))
+                }
             }
         } else {
             val align = if (node.align == RowAlign.Center) Alignment.CenterVertically else Alignment.Top
@@ -101,10 +109,14 @@ private fun RowView(node: ScreenNode.Row, modifier: Modifier) {
     }
 }
 
+/** Between the panels of a screen. A narrow window has its height to save. */
+@Composable
+fun screenGap() = if (LocalRoom.current.sideBySide) Space.M.dp else Space.S.dp
+
 @Composable
 private fun SplitView(node: ScreenNode.Split, modifier: Modifier) {
     val share = node.share.number().coerceIn(0.1, 0.9)
-    val gap = Space.M.dp
+    val gap = screenGap()
     if (LocalRoom.current.sideBySide) {
         Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
             Stack(gap, Modifier.weight(share.toFloat()).fillMaxHeight()) { Nodes(node.first) }

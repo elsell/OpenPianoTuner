@@ -91,7 +91,7 @@ fun StatView(node: ScreenNode.Stat, modifier: Modifier) {
     val p = LocalPalette.current
     Column(modifier.semantics(mergeDescendants = true) {}) {
         Words(node.label.words(), TypeRole.Label, p.textMuted)
-        Words(node.value.words(), TypeRole.Value, node.tone.tone().color(p))
+        OneLine(node.value.words(), TypeRole.Value, node.tone.tone().color(p))
         node.detail?.words()?.takeIf { it.isNotEmpty() }?.let { Words(it, TypeRole.Detail, p.textSecondary) }
     }
 }
