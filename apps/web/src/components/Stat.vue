@@ -8,7 +8,7 @@ defineProps<{ node: StatNode }>();
 <template>
   <dl class="stat" :class="`tone-${read(node.tone ?? defaults.stat.tone)}`">
     <dt class="type-label">{{ read(node.label) }}</dt>
-    <dd class="value type-value" :class="{ nothing: !read(node.value) }">{{ read(node.value) || "–" }}</dd>
+    <dd class="value" :class="{ nothing: !read(node.value) }">{{ read(node.value) || "–" }}</dd>
     <dd v-if="node.detail" class="type-detail">{{ read(node.detail) }}</dd>
   </dl>
 </template>
@@ -17,11 +17,19 @@ defineProps<{ node: StatNode }>();
 .stat { min-width: 0; }
 .stat dt { color: var(--text-muted); }
 .stat .value:not(.nothing) { color: var(--tone); }
-.stat .value { overflow-wrap: anywhere; }
-.stat dd:not(.value) { color: var(--text-secondary); }
-/* On its own in a panel a value is what the panel is about. */
-.panel > .stat .value:not(.nothing) { color: var(--tone); }
 .stat .value { font: var(--type-title); font-variant-numeric: tabular-nums; }
+.stat dd:not(.value) { color: var(--text-secondary); }
+/* Side by side a value stays on its line, or everything under the row would move when the words change. */
+.row > .stat { min-width: min-content; }
+.row > .stat .value { white-space: nowrap; }
 .panel > .stat + .stat { padding-top: var(--space-m); border-top: 1px solid var(--line); }
 [data-tight] .panel > .stat + .stat { padding-top: var(--space-s); }
+/* No height to spare: the value goes beside its label. */
+[data-tight='2'] .panel > .stat { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: var(--space-m); }
+[data-tight='2'] .panel > .stat .value { grid-area: 1 / 2 / span 2; }
+/* A column of nothing but values shares its height between them, and they can be read from the piano. */
+@media (min-width: 700px) and (min-height: 700px) {
+  .part > .panel:not(:has(> :not(.stat))) > .stat { display: flex; flex: 1 1 auto; flex-direction: column; justify-content: center; }
+  .part > .panel:not(:has(> :not(.stat))) .value { font-size: 2.25em; line-height: 1.2; }
+}
 </style>

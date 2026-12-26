@@ -20,21 +20,23 @@ watch(sheets, async (now, before) => {
   else cameFrom[now.length]?.focus();
 }, { immediate: true });
 
-const press = (e: MouseEvent) => { if (e.target === dialog.value) close(sheets.value.length); };
+const closeAll = () => close(sheets.value.length);
+const press = (e: MouseEvent) => { if (e.target === dialog.value) closeAll(); };
 </script>
 
 <template>
-  <dialog ref="dialog" class="sheet" :class="{ half: sheets.length && screens[sheets.at(-1)!].opensAs === 'halfSheet' }" tabindex="-1" :aria-label="sheets.length ? read(screens[sheets.at(-1)!].title) : undefined" @cancel.prevent="close()" @click="press">
+  <!-- A second Escape closes the dialog without asking, and then `close` is all we hear of it. -->
+  <dialog ref="dialog" class="sheet" :class="{ half: sheets.length && screens[sheets.at(-1)!].opensAs === 'halfSheet' }" tabindex="-1" :aria-label="sheets.length ? read(screens[sheets.at(-1)!].title) : undefined" @cancel.prevent="close()" @close="closeAll" @click="press">
     <ScreenView v-for="(id, i) in sheets" v-show="i === sheets.length - 1" :key="id" :screen="screens[id]" heading="h1">
       <template v-if="i" #start><button type="button" class="button quiet bare" aria-label="Back" title="Back" @click="close()"><Icon name="previous" /></button></template>
-      <template #end><button type="button" class="button quiet bare" aria-label="Close" title="Close" @click="close(sheets.length)"><Icon name="close" /></button></template>
+      <template #end><button type="button" class="button quiet bare" aria-label="Close" title="Close" @click="closeAll"><Icon name="close" /></button></template>
     </ScreenView>
   </dialog>
 </template>
 
 <style>
 .sheet { position: fixed; inset: auto 0 0; width: 100%; max-width: none; height: calc(100dvh - var(--touch) - env(safe-area-inset-top)); max-height: none; margin: 0; padding: 0 0 env(safe-area-inset-bottom); overflow: hidden; border: 1px solid var(--line); border-width: 1px 0 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; background: var(--background); color: var(--text); outline: none; }
-.sheet::backdrop { background: color-mix(in srgb, light-dark(var(--text), var(--background)) 55%, transparent); }
+.sheet::backdrop { background: color-mix(in srgb, var(--scrim) 55%, transparent); }
 .sheet .head { border-bottom: 1px solid var(--line); }
 .sheet .body { padding-top: var(--space-l); }
 @media (min-width: 700px) {
@@ -45,7 +47,7 @@ const press = (e: MouseEvent) => { if (e.target === dialog.value) close(sheets.v
 /* What is behind stays in view while this one is used. */
 .sheet.half { height: 55dvh; }
 .sheet.half::backdrop { background: none; }
-.sheet.half { box-shadow: 0 0 var(--space-xl) color-mix(in srgb, light-dark(var(--text), var(--background)) 30%, transparent); }
+.sheet.half { box-shadow: 0 0 var(--space-xl) color-mix(in srgb, var(--scrim) 30%, transparent); }
 @media (min-width: 700px) { .sheet.half { width: calc(9 * var(--touch)); height: min(calc(15 * var(--touch)), 100dvh - 2 * var(--space-l)); margin: auto var(--space-l) var(--space-l) auto; } }
 @media (prefers-reduced-motion: no-preference) {
   .sheet[open] { animation: rise .22s cubic-bezier(.2, .8, .2, 1); }

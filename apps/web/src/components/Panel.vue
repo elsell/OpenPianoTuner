@@ -19,11 +19,14 @@ const id = useId();
 </template>
 
 <style>
-.panel { display: flex; flex-direction: column; gap: var(--space-m); min-width: 0; padding: var(--space-m) var(--space-l) var(--space-l); border-radius: var(--radius-panel); background: var(--surface); }
+.panel { --end: var(--space-l); display: flex; flex-direction: column; gap: var(--space-m); min-width: 0; padding: var(--space-m) var(--space-l) var(--end); border-radius: var(--radius-panel); background: var(--surface); }
 .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-m); }
-.panel-head h2 { flex: none; max-width: 70%; color: var(--text); }
+.panel-head h2 { flex: none; color: var(--text); }
+.panel-head h2:not(:only-child) { max-width: 70%; }
 .panel-head p { min-width: 0; color: var(--text-muted); text-align: end; font-variant-numeric: tabular-nums; }
 .panel > .grow { flex: var(--grow) 1 0px; }
 .panel > .button:not(.fill) { align-self: flex-start; }
-[data-tight] .panel { gap: var(--space-s); padding: var(--space-s) var(--space-m) var(--space-m); }
+/* A list that scrolls runs on to the edge of the panel, not to a line above it. */
+.panel > :is(.list, .choice.list):last-child { margin-bottom: calc(-1 * var(--end)); padding-bottom: var(--end); }
+[data-tight] .panel { --end: var(--space-m); gap: var(--space-s); padding: var(--space-s) var(--space-m) var(--end); }
 </style>

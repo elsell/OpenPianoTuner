@@ -32,6 +32,7 @@ const pressed = computed(() => (props.node.active && typeof props.node.title ===
 <style>
 .button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-s); min-width: var(--touch); min-height: var(--touch); padding: var(--space-xs) var(--space-l); border-radius: var(--radius-control); background: var(--surface-sunken); color: var(--text); text-align: center; }
 .button.bare { padding-inline: var(--space-s); }
+.button.fill { padding-inline: var(--space-s); }
 .button.primary { background: var(--accent); color: var(--on-accent); }
 .button.quiet { background: none; color: var(--text-secondary); font: var(--type-detail); }
 .button.destructive { color: var(--off); }

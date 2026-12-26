@@ -19,7 +19,7 @@ const id = useId();
 <style>
 .section > h2 { margin: 0 var(--space-l) var(--space-s); color: var(--text-secondary); }
 .section > .footer { margin: var(--space-s) var(--space-l) 0; color: var(--text-muted); text-wrap: pretty; }
-.group { overflow: clip; border-radius: var(--radius-panel); background: var(--surface); }
+.group { display: flow-root; overflow: clip; border-radius: var(--radius-panel); background: var(--surface); }
 .group > * { position: relative; }
 .group > :where(:not(.list, .choice.list)) { padding: var(--space-m) var(--space-l); }
 /* A hairline between rows, starting where the words start. */

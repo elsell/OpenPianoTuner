@@ -22,6 +22,7 @@ function flip(e: Event) {
 
 <style>
 .toggle { cursor: pointer; }
+.toggle .words { padding-block: var(--space-xs); }
 .toggle input { --knob: calc(var(--space-xl) - 2px); appearance: none; flex: none; width: calc(2 * var(--knob) + 4px); height: calc(var(--knob) + 4px); margin: 0; padding: 2px; border-radius: 100vmax; background: var(--text-muted); cursor: pointer; }
 .toggle input::before { content: ''; display: block; width: var(--knob); height: var(--knob); border-radius: 50%; background: var(--background); }
 .toggle input:checked { background: var(--accent); }

@@ -22,16 +22,15 @@ const cents = computed(() => read<string>(props.node.cents));
 
 <style>
 /* The note and the cents are the instrument's dial: as big as the room allows, never two lines. */
-.reading { --fit: 1; container: reading / inline-size; }
-.reading { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--space-l); white-space: nowrap; }
+.reading { container: reading / inline-size; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--space-l); white-space: nowrap; }
 .note, .cents { display: flex; }
 .note { color: var(--tone); }
 .note > span, .cents > span { font-size: min(calc(1em * var(--size, 1)), var(--most)); }
-.note { --most: 26cqi; }
-.cents { --most: 14.5cqi; }
-.long .cents { --most: 12cqi; }
+.note { --most: 28cqi; }
+.cents { --most: 15.5cqi; }
+.long .cents { --most: 12.5cqi; }
 .note .marks { display: flex; flex-direction: column; justify-content: space-between; margin-inline-start: .04em; }
-.note .marks > span { font-size: min(.42em, 11cqi); line-height: 1; min-height: 1em; font-weight: 600; }
+.note .marks > span { font-size: min(.42em, 12cqi); line-height: 1; min-height: 1em; font-weight: 600; }
 .note .marks > :last-child { color: var(--text-secondary); }
 .off { justify-self: end; text-align: end; }
 .cents { justify-content: flex-end; color: var(--tone); }

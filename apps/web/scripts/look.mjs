@@ -31,7 +31,9 @@ const home = `http://localhost:${server.address().port}/`;
 
 const sizes = [[360, 640], [390, 844], [844, 390], [820, 1180], [1180, 820], [1440, 900], [1920, 1080]];
 const tabs = ['sweep', 'tune', 'check', 'octave', 'client'];
-const sheets = ['settings', 'methods', 'piano', 'testPiano', 'recording', 'lastTuning', 'selfCheck'];
+const sheets = ['settings', 'methods', 'piano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'moveStrikes', 'news', 'steps'];
+/** What a button on a tab turns the screen into, and the button that ends it. */
+const modes = [['graphs', 'tune', 'Signal graphs', 'Signal graphs'], ['present', 'client', 'Show the client', 'Done']];
 const problems = [];
 
 /** Things a picture can hide: words cut off, controls outside the window, a fixed screen that had to scroll. */
@@ -50,7 +52,8 @@ const inspect = () => {
   return [...new Set(found)];
 };
 
-const browser = await chromium.launch();
+// Told only by its contexts, Chromium gives drawings half the dots the words beside them get.
+const browser = await chromium.launch({ args: ['--force-device-scale-factor=2'] });
 const sample = readFileSync(new URL('../../../review/sample-piano.json', import.meta.url), 'utf8');
 /** A made-up piano, already swept and partly tuned, put where the app keeps its records before it starts. */
 async function fill(page) {
@@ -77,6 +80,10 @@ for (const colorScheme of ['light', 'dark']) {
   page.on('console', m => ['error', 'warning'].includes(m.type()) && problems.push(`${where()}: ${m.text()}`));
   page.on('pageerror', e => problems.push(`${where()}: ${e.message}`));
   await page.goto(home);
+  const take = async name => {
+    for (const p of await page.evaluate(inspect)) problems.push(`${where()} ${name}: ${p}`);
+    await page.screenshot({ path: join(out, `${name}-${page.viewportSize().width}x${page.viewportSize().height}-${colorScheme}.png`) });
+  };
   const go = hash => page.evaluate(h => { location.hash = h; }, hash);
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
@@ -90,8 +97,14 @@ for (const colorScheme of ['light', 'dark']) {
         await go(hash);
         await page.waitForTimeout(400);
       }
-      for (const p of await page.evaluate(inspect)) problems.push(`${where()}: ${p}`);
-      await page.screenshot({ path: join(out, `${name}-${width}x${height}-${colorScheme}.png`) });
+      await take(name);
+    }
+    for (const [name, tab, start, end] of modes) {
+      await go(`#/${tab}`);
+      await page.getByRole('button', { name: start }).click();
+      await page.waitForTimeout(400);
+      await take(name);
+      await page.getByRole('button', { name: end }).click();
     }
   }
   await context.close();
@@ -121,12 +134,25 @@ await page.getByRole('button', { name: 'Settings' }).click();
 await page.getByRole('dialog').waitFor();
 await page.getByLabel('Name').fill('Hall grand');
 await page.getByRole('spinbutton', { name: /A4/ }).fill('442');
+const methods = page.getByRole('heading', { name: 'Tuning methods' });
 await page.getByRole('button', { name: 'Tuning methods' }).click();
+await methods.waitFor();
 await page.goBack();
+await page.waitForTimeout(200);
 await check(`back did not return to Settings but ${await page.evaluate(() => location.hash)}`, page.evaluate(() => location.hash.endsWith('/settings')));
 await page.keyboard.press('Escape');
 await page.waitForTimeout(200);
-await check(`Escape did not close the sheet: ${await page.evaluate(() => location.hash)}`, page.evaluate(() => !document.querySelector('dialog[open]')));
+const closed = () => page.evaluate(() => !document.querySelector('dialog[open]') && location.hash === '#/tune');
+await check(`Escape did not close the sheet: ${await page.evaluate(() => location.hash)}`, closed());
+await page.getByRole('button', { name: 'Settings' }).click();
+await page.getByRole('button', { name: 'Tuning methods' }).click();
+await methods.waitFor();
+for (let i = 0; i < 2; i++) {
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+}
+await check(`Escape twice did not close both sheets: ${await page.evaluate(() => location.hash)}`, closed());
+await page.screenshot({ path: join(out, 'focus.png') }); // back on the button that opened them
 await page.setViewportSize({ width: 390, height: 844 });
 await page.waitForTimeout(300);
 for (const p of await page.evaluate(inspect)) problems.push(`after a new size: ${p}`);

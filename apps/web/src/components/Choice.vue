@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue';
 import { type ChoiceNode, defaults } from '../generated/contract.ts';
 import { useHeld } from '../held.ts';
 import { act, read } from '../live.ts';
@@ -12,6 +12,16 @@ const options = computed(() => read(props.node.options) ?? []);
 const { shown, hold } = useHeld(() => read<string>(props.node.value));
 const title = computed(() => (props.node.title ? read(props.node.title) : undefined));
 const label = computed(() => title.value ?? options.value.map(o => o.title).join(' or '));
+
+/** Where a list has less height than it needs, the picked one is in view. */
+const list = ref<HTMLElement>();
+const watcher = new ResizeObserver(() => {
+  const box = list.value;
+  const picked = box?.querySelector<HTMLElement>('label:has(:checked)');
+  if (box && picked) box.scrollTop = picked.offsetTop - (box.clientHeight - picked.offsetHeight) / 2;
+});
+onMounted(() => { if (list.value && style.value === 'list') watcher.observe(list.value); });
+onBeforeUnmount(() => watcher.disconnect());
 
 function pick(e: Event) {
   const value = (e.target as HTMLInputElement | HTMLSelectElement).value;
@@ -30,7 +40,7 @@ function pick(e: Event) {
       <Icon name="down" />
     </span>
   </label>
-  <div v-else class="choice" :class="[style, { field: title && style === 'segmented' }]">
+  <div v-else ref="list" class="choice" :class="[style, { field: title && style === 'segmented' }]">
     <span v-if="title" class="name">{{ title }}</span>
     <div role="radiogroup" :aria-label="label" class="options">
       <label v-for="o in options" :key="o.id" :class="{ item: style === 'list' }">
@@ -56,6 +66,8 @@ function pick(e: Event) {
 
 .segmented .options { display: flex; padding: 2px; border-radius: var(--radius-control); background: var(--surface-sunken); }
 .segmented label { position: relative; display: grid; flex: 1 1 auto; place-items: center; min-height: calc(var(--touch) - 8px); padding: 0 var(--space-m); border-radius: calc(var(--radius-control) - 2px); color: var(--text-secondary); font: var(--type-label); text-align: center; white-space: nowrap; cursor: pointer; }
+/* Drawn slimmer than a finger, but not harder to hit. */
+.segmented label::after { content: ''; position: absolute; inset: calc((100% - var(--touch)) / 2) 0; }
 .segmented label:has(:checked) { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
 .segmented label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 [data-tight='2'] .segmented label { min-height: calc(var(--touch) - 12px); }
@@ -64,6 +76,7 @@ function pick(e: Event) {
 /* Straight on the page, not in a panel. */
 .part > .segmented .options { background: color-mix(in srgb, var(--line) 50%, var(--surface-sunken)); }
 
+.choice.list { position: relative; }
 .choice.list .options { display: flex; flex-direction: column; }
 .choice.list > .name { display: block; padding: var(--space-m) var(--space-l) 0; }
 .choice.list .icon { color: var(--accent); visibility: hidden; }

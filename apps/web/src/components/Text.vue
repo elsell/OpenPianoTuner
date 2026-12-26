@@ -17,5 +17,6 @@ useRefit();
 .text { color: var(--tone); text-wrap: pretty; }
 /* A live sentence keeps two lines, so the drawings beside it hold still. */
 .fixed .text.type-detail { min-height: 2lh; }
+@media (min-width: 1400px) { .fixed .text.type-detail { min-height: 1lh; } }
 .text.center { text-align: center; text-wrap: balance; }
 </style>

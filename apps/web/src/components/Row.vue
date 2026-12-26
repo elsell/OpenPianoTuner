@@ -16,14 +16,16 @@ defineProps<{ node: RowNode }>();
 .row { display: flex; gap: var(--gap); align-items: center; min-width: 0; }
 .row.top { align-items: flex-start; }
 .row.baseline { align-items: baseline; }
-.row.wrap { flex-wrap: wrap; }
 .row > * { min-width: 0; }
 .row > .grow { flex: var(--grow) 1 0px; }
 .row.grow { align-items: stretch; }
-.row > .text.type-label:not(.grow) { flex: none; }
-.row > .button { flex: none; }
+.row > .button:not(.grow) { flex: none; }
+/* Each part starts as wide as its words, so what has no room goes to the next line. */
+.row.wrap { flex-wrap: wrap; }
+.row.wrap > .grow { flex-basis: auto; }
 /* Beside other controls a menu needs no name in sight. */
 .row > .menu > .name { position: absolute; opacity: 0; }
 .row > .menu { flex: 0 1 auto; margin-inline-start: auto; }
-.row > .button.grow { flex: var(--grow) 1 0px; }
+/* Wider than this, a few short words only drift apart. */
+.row > .segmented.grow { max-width: calc(11 * var(--touch)); }
 </style>

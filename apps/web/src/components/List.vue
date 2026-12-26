@@ -35,8 +35,8 @@ const rows = computed(() => read<Row[]>(props.node.items) ?? []);
 @media (hover: hover) { button.item:hover, label.item:hover { background: color-mix(in srgb, var(--text) 4%, transparent); } }
 .list.none { padding: var(--space-m) var(--space-l); color: var(--text-muted); }
 /* In a panel the panel has the margin, and a long list moves inside its own room. */
-.panel > .list { min-height: calc(var(--touch) + var(--space-l)); overflow-y: auto; margin-inline: calc(-1 * var(--space-s)); scrollbar-width: thin; }
+.panel > .list { min-height: calc(var(--touch) + 2 * var(--space-l)); overflow-y: auto; margin-inline: calc(-1 * var(--space-s)); scrollbar-width: thin; }
 .panel > .list .item { padding-inline: var(--space-s); }
 .panel > .list .item::before { left: var(--space-s) !important; right: var(--space-s) !important; }
-.panel > .list.none { padding: 0 var(--space-s); }
+.panel > .list.none { padding-block-start: 0; padding-inline: var(--space-s); }
 </style>

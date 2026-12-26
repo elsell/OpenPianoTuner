@@ -81,7 +81,7 @@ defineExpose({ shortcut });
 .bar { display: flex; justify-content: center; gap: var(--space-s); padding: 0 var(--edge) var(--space-s); }
 .bar > .button { gap: var(--space-xs); min-height: calc(var(--touch) + var(--space-s)); white-space: nowrap; }
 .bar > .button:not(.primary, .active) { background: var(--surface); }
-.bar > .button.fill { flex: 1 1 0; max-width: calc(5 * var(--touch)); padding-inline: var(--space-s); }
+.bar > .button.fill { flex: 1 1 0; }
 
 @media (min-width: 700px) {
   .head { padding-block: var(--space-m) var(--space-s); padding-inline-end: calc(var(--edge) - var(--space-s)); }
@@ -89,6 +89,7 @@ defineExpose({ shortcut });
   .names:has(p) .title { font: var(--type-title); }
   .bar { padding-block-end: var(--space-l); }
   .bar > .button { gap: var(--space-s); }
+  .bar > .button.fill { max-width: calc(5 * var(--touch)); }
   .bar > .button.bare { min-width: calc(var(--touch) + var(--space-l)); }
 }
 /* A phone on its side has width to spare and no height: the controls go under the right thumb. */

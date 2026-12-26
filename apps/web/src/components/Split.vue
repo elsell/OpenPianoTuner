@@ -23,5 +23,8 @@ const share = () => read(props.node.share ?? defaults.split.share);
   .split { flex-direction: row; }
   .part { display: flex; flex: var(--first) 1 0px; flex-direction: column; gap: var(--space-m); min-width: 0; min-height: 0; }
   .part:last-child { flex-grow: var(--second); }
+  /* Where nothing asks for the spare height the last panel has it, so both sides end on one line. */
+  .part:not(:has(> .grow:not([data-aside]))) > .panel:last-child { flex: 1 0 auto; }
+  .fixed .part > .panel:has(> .choice.list) { flex-grow: 1; }
 }
 </style>
