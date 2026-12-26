@@ -61,7 +61,7 @@ function press(e: KeyboardEvent) {
 .cursor { position: absolute; inset-block: 0; border-left: 2px solid var(--accent); translate: -1px; pointer-events: none; }
 @media (min-width: 700px) and (min-height: 700px) { .drawing.strip { height: calc(1.25 * var(--touch)); } .drawing.short { height: calc(3 * var(--touch)); } }
 @media (min-width: 1100px) and (min-height: 860px) { .drawing.strip { height: calc(2 * var(--touch)); } }
-[data-tight='2'] .drawing.strip { height: calc(.75 * var(--touch)); }
+[data-tight='2'] .drawing.strip { height: calc(.8 * var(--touch)); }
 [data-tight='2'] .drawing.short { height: calc(1.5 * var(--touch)); }
 [data-tight] .drawing.fill { min-height: calc(1.25 * var(--touch)); }
 </style>

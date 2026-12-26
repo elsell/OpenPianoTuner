@@ -19,9 +19,12 @@ defineProps<{ node: StatNode }>();
 .stat .value:not(.nothing) { color: var(--tone); }
 .stat .value { font: var(--type-title); font-variant-numeric: tabular-nums; }
 .stat dd:not(.value) { color: var(--text-secondary); }
-/* Side by side a value stays on its line, or everything under the row would move when the words change. */
+/* Side by side a value stays on its line, or everything under the row would move when the words change. Only when there really is
+   no room for all of them does the last go below. */
+.row:has(> .stat) { flex-wrap: wrap; }
 .row > .stat { min-width: min-content; }
 .row > .stat .value { white-space: nowrap; }
+@media (max-width: 1099px) { .row > .stat .value { font: var(--type-value); font-variant-numeric: tabular-nums; } }
 .panel > .stat + .stat { padding-top: var(--space-m); border-top: 1px solid var(--line); }
 [data-tight] .panel > .stat + .stat { padding-top: var(--space-s); }
 /* No height to spare: the value goes beside its label. */

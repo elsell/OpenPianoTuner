@@ -32,6 +32,9 @@ const cents = computed(() => read<string>(props.node.cents));
 .note .marks { display: flex; flex-direction: column; justify-content: space-between; margin-inline-start: .04em; }
 .note .marks > span { font-size: min(.42em, 12cqi); line-height: 1; min-height: 1em; font-weight: 600; }
 .note .marks > :last-child { color: var(--text-secondary); }
+/* The dashes keep the room of what will stand there, but not its weight. */
+.letter.nothing { scale: .4; transform-origin: 0 50%; }
+.cents .nothing { scale: .6; transform-origin: 100% 50%; }
 .off { justify-self: end; text-align: end; }
 .cents { justify-content: flex-end; color: var(--tone); }
 .off .type-detail { min-height: 1.35em; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
