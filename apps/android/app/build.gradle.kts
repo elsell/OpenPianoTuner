@@ -48,6 +48,10 @@ android {
         jniLibs.directories.add("build/core/jniLibs")
         kotlin.directories.add("build/core/kotlin")
     }
+    // The made-up piano for the review pictures.
+    sourceSets.getByName("debug") {
+        assets.directories.add("../../../review")
+    }
 }
 
 val buildCore by tasks.registering(Exec::class) {

@@ -42,7 +42,7 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
     private val thread = HandlerThread("core", Process.THREAD_PRIORITY_DISPLAY).apply { start() }
     private val work = Handler(thread.looper)
     private val main = Handler(Looper.getMainLooper())
-    private val records = RecordStore(File(app.filesDir, "records"))
+    private val records = RecordStore(app)
     private val microphone = Microphone(app) { samples, rate -> work.post { core.hear(samples.bytes(), rate) } }
     private val speaker = Speaker { work.post { core.soundEnded() } }
     private lateinit var core: Core
@@ -215,8 +215,8 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
         }
     }
 
-    fun act(action: ActionCall) {
-        val json = action.json
+    fun act(action: ActionCall) = act(action.json)
+    fun act(json: String) {
         work.post { core.act(json) }
     }
 

@@ -17,6 +17,7 @@ import org.opentuner.app.generated.Pack
 import org.opentuner.app.generated.ScreenId
 import org.opentuner.app.generated.ScreenOpening
 import org.opentuner.app.ui.Stage
+import org.opentuner.app.ui.opening
 
 /** Something only the activity can ask Android for. */
 sealed interface Ask {
@@ -85,17 +86,18 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 sheets.clear()
                 tab = screen
             }
-            ScreenOpening.Sheet -> if (sheets.lastOrNull() != screen) sheets.add(screen)
+            ScreenOpening.Sheet, ScreenOpening.HalfSheet -> if (sheets.lastOrNull() != screen) sheets.add(screen)
         }
     }
 
-    fun review(screen: String?, theme: String?, pace: Long) {
+    fun review(screen: String?, theme: String?, action: String?, pace: Long) {
         runner.pace = pace
         theme?.let { act(ActionCall(ActionName.SettingsSetTheme).with("value", it)) }
         ScreenId.entries.firstOrNull { it.word == screen }?.let {
             sheets.clear()
-            open(it)
+            if (pack.screen(it).opensAs == ScreenOpening.Tab) showTab(it) else act(opening(it))
         }
+        action?.let(runner::act)
     }
 
     override fun onCleared() = runner.end()

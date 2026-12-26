@@ -18,6 +18,10 @@ class MainActivity : ComponentActivity() {
     private val askForMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { model.runner.micAnswered(it) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Before anything touches the model, which starts the core.
+        if (savedInstanceState == null && reviewing && intent.getBooleanExtra("sample", false)) {
+            RecordStore(this).replace(assets.open("sample-piano.json").bufferedReader().use { it.readText() })
+        }
         installSplashScreen().setKeepOnScreenCondition { !model.ready }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -48,9 +52,13 @@ class MainActivity : ComponentActivity() {
         is Ask.Share -> startActivity(ask.intent)
     }
 
-    /** Debug builds open straight on a screen, for looking at it: `--es screen settings --es theme dark`. `--el pace 400` slows drawings. */
+    private val reviewing get() = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+
+    /**
+     * Debug builds can be told what to show, for looking at it: `--es screen settings --es theme dark`. `--es act '{"do":"test.strike"}'` does
+     * one thing, `--el pace 400` slows drawings, and `--ez sample true` on a fresh start puts a made-up piano in place of what was saved.
+     */
     private fun review(intent: Intent) {
-        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
-        model.review(intent.getStringExtra("screen"), intent.getStringExtra("theme"), intent.getLongExtra("pace", 16))
+        if (reviewing) model.review(intent.getStringExtra("screen"), intent.getStringExtra("theme"), intent.getStringExtra("act"), intent.getLongExtra("pace", 16))
     }
 }

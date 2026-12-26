@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -74,8 +76,9 @@ import org.opentuner.app.generated.dp
 
 /** The ground and the ink of a button. One that is `active` is switched on, and stands out from the same button when it is off. */
 private fun colors(role: ButtonRole, active: Boolean, p: Palette): Pair<Color, Color> = when (role) {
-    ButtonRole.Primary -> if (active) p.inverse to p.onInverse else p.accent to p.onAccent
-    ButtonRole.Secondary -> if (active) p.accent.wash(p.surface) to p.accent else p.surfaceSunken to p.text
+    // Listening, the main button is quieter: now the sound is what matters.
+    ButtonRole.Primary -> if (active) p.accent.wash(p.surface) to p.accent else p.accent to p.onAccent
+    ButtonRole.Secondary -> if (active) p.inverse to p.onInverse else p.surfaceSunken to p.text
     ButtonRole.Quiet -> if (active) p.accent.wash(p.surface) to p.accent else Color.Transparent to p.accent
     ButtonRole.Destructive -> p.off.wash(p.surface) to p.off
 }
@@ -86,9 +89,9 @@ fun ButtonView(node: ScreenNode.Button, modifier: Modifier) {
     val icon = node.icon?.icon()
     val fill = node.fill.holds()
     when {
+        icon != null && node.iconOnly.holds() -> IconOnly(node, icon, modifier)
         // In a form, an ordinary action is a row like any other setting.
         place == Place.Section && !fill && node.role != ButtonRole.Primary -> ButtonRow(node, icon, modifier)
-        icon != null && !fill && (place == Place.Bar || place == Place.Row && node.role == ButtonRole.Quiet) -> IconOnly(node, icon, modifier)
         else -> Loose(modifier) { FullButton(node, icon, place == Place.Bar, if (fill) Modifier.fillMaxWidth() else Modifier) }
     }
 }
@@ -107,7 +110,7 @@ private fun FullButton(node: ScreenNode.Button, icon: IconName?, tall: Boolean, 
         enabled = node.enabled.holds(),
         shape = ButtonDefaults.shape,
         colors = ButtonDefaults.buttonColors(containerColor = shown, contentColor = ink, disabledContainerColor = p.surfaceSunken, disabledContentColor = p.textMuted),
-        contentPadding = PaddingValues(horizontal = if (node.role == ButtonRole.Quiet) Space.M.dp else Space.L.dp, vertical = Space.S.dp),
+        contentPadding = PaddingValues(horizontal = if (tall) Space.S.dp else if (node.role == ButtonRole.Quiet) Space.M.dp else Space.L.dp, vertical = Space.S.dp),
     ) {
         val color = if (node.enabled.holds()) ink else p.textMuted
         if (icon != null) Symbol(icon, Modifier.padding(end = Space.S.dp).size(20.dp), tint = color)
@@ -133,19 +136,20 @@ private fun IconOnly(node: ScreenNode.Button, icon: IconName, modifier: Modifier
     }
 }
 
-/** An action in the top bar. */
+/** An action in the top bar: its icon, or its title when it has none. */
 @Composable
 fun ToolButton(node: ScreenNode.Button) {
     val act = LocalAct.current
     val p = LocalPalette.current
     val active = node.active.holds()
+    val icon = node.icon?.icon() ?: return FullButton(node, null, tall = false, Modifier)
     Tip(node.title.words()) {
         IconButton(
             onClick = { act(node.action) },
             modifier = Modifier.semantics { if (active) selected = true },
             enabled = node.enabled.holds(),
             colors = IconButtonDefaults.iconButtonColors(containerColor = if (active) p.accent.wash(p.surface) else Color.Transparent, contentColor = if (active) p.accent else p.textSecondary),
-        ) { Symbol(node.icon?.icon() ?: IconName.More, says = node.title.words()) }
+        ) { Symbol(icon, says = node.title.words()) }
     }
 }
 
@@ -177,10 +181,15 @@ fun ChoiceView(node: ScreenNode.Choice, modifier: Modifier) {
             Segments(options, value, pick, if (place == Place.Row && (node.grow ?: 0.0) == 0.0) Modifier else Modifier.fillMaxWidth())
         }
         ChoiceStyle.Menu -> if (place == Place.Section) MenuRow(title.orEmpty(), options, value, pick, modifier) else MenuButton(options, value, pick, modifier)
-        // Where a screen has to fit without scrolling and its parts stand one above the other, a long list folds into a menu.
-        ChoiceStyle.List -> if (place == Place.Panel && !LocalRoom.current.sideBySide) MenuRow(null, options, value, pick, modifier)
-        else Column(modifier, verticalArrangement = Arrangement.spacedBy(if (place == Place.Section) SEGMENT_GAP else Space.None.dp)) {
-            for (o in options) RadioRow(o, o.id == value) { pick(o.id) }
+        ChoiceStyle.List -> {
+            val room = LocalRoom.current
+            val rows = @Composable { for (o in options) RadioRow(o, o.id == value) { pick(o.id) } }
+            when {
+                place == Place.Section -> Column(modifier, verticalArrangement = Arrangement.spacedBy(SEGMENT_GAP)) { rows() }
+                // On a screen that has to fit, a long list scrolls inside its panel, or folds into a menu where even that is too much.
+                room.wide && !room.short -> Column(modifier.grow().least(Touch.least * 3.5f).verticalScroll(rememberScrollState())) { rows() }
+                else -> MenuRow(null, options, value, pick, modifier)
+            }
         }
     }
 }
@@ -330,8 +339,9 @@ private fun RowTile(row: Row, node: ScreenNode.List, section: Boolean) {
     val p = LocalPalette.current
     val tap = node.action?.let { action -> { act(action.with("id", row.id)) } }
     Tile(Modifier.ground(section), onClick = tap, role = Role.Button, on = row.selected, inset = section) {
-        Titles(row.title, row.detail, Modifier.weight(1f), row.tone.color(p))
-        if (row.trailing.isNotEmpty()) Words(row.trailing, TypeRole.Value, p.textSecondary)
+        // The tone belongs to what the row says at its end, or to its title when that says it all.
+        Titles(row.title, row.detail, Modifier.weight(1f), if (row.trailing.isEmpty()) row.tone.color(p) else p.text)
+        if (row.trailing.isNotEmpty()) Words(row.trailing, TypeRole.Value, if (row.tone == Tone.Plain) p.textSecondary else row.tone.color(p))
         if (row.badge.isNotEmpty()) Pill(row.badge, Tone.Accent)
         else if (row.selected && tap != null) Symbol(IconName.CheckMark, tint = p.accent)
     }

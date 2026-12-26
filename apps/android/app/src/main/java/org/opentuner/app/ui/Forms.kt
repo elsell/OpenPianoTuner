@@ -25,13 +25,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import org.opentuner.app.generated.Bind
 import org.opentuner.app.generated.ButtonRole
@@ -82,7 +85,12 @@ private val ScreenNode.isRow
 fun ToggleView(node: ScreenNode.Toggle, modifier: Modifier) {
     val act = LocalAct.current
     val on = LocalLive.current.bool(node.value)
-    Tile(modifier.toggleable(on, role = Role.Switch) { act(node.action.with("value", it)) }, inset = LocalPlace.current == Place.Section) {
+    val feel = LocalHapticFeedback.current
+    val turn = { to: Boolean ->
+        feel.performHapticFeedback(if (to) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+        act(node.action.with("value", to))
+    }
+    Tile(modifier.toggleable(on, role = Role.Switch, onValueChange = turn), inset = LocalPlace.current == Place.Section) {
         Titles(node.title.words(), node.detail?.words().orEmpty(), Modifier.weight(1f))
         Switch(on, null)
     }
@@ -99,6 +107,7 @@ fun SliderView(node: ScreenNode.Slider, modifier: Modifier) {
     val step = node.step.number()
     val title = node.title.words()
     val shown = node.shown.words()
+    val feel = LocalHapticFeedback.current
     // The thumb follows the finger; the core's answer comes a moment later.
     var held by remember { mutableStateOf<Double?>(null) }
     var sent by remember { mutableStateOf(value) }
@@ -115,6 +124,7 @@ fun SliderView(node: ScreenNode.Slider, modifier: Modifier) {
                 held = v
                 if (v != sent) {
                     sent = v
+                    feel.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
                     act(node.action.with("value", v))
                 }
             },
@@ -187,7 +197,7 @@ fun TextFieldView(node: ScreenNode.TextField, modifier: Modifier) {
         modifier = modifier.fillMaxWidth(),
         label = { Text(node.title.words()) },
         placeholder = node.placeholder?.let { { Text(it.words()) } },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
         singleLine = true,
         shape = RoundedCornerShape(Radius.control),

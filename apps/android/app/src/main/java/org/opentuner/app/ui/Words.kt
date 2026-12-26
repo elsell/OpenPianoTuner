@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import org.opentuner.app.generated.IconName
 import org.opentuner.app.generated.LocalPalette
+import org.opentuner.app.generated.Palette
 import org.opentuner.app.generated.Radius
 import org.opentuner.app.generated.ScreenNode
 import org.opentuner.app.generated.Space
@@ -86,12 +88,18 @@ fun TextView(node: ScreenNode.Text, modifier: Modifier) {
     Words(node.text.words(), role, node.tone.tone().color(LocalPalette.current), modifier, align)
 }
 
+/** Stands where a value will be, before anything has been read. */
+private const val NOTHING = "–"
+private val Palette.nothing get() = textMuted.copy(alpha = 0.6f)
+
 @Composable
 fun StatView(node: ScreenNode.Stat, modifier: Modifier) {
     val p = LocalPalette.current
     Column(modifier.semantics(mergeDescendants = true) {}) {
         Words(node.label.words(), TypeRole.Label, p.textMuted)
-        OneLine(node.value.words(), TypeRole.Value, node.tone.tone().color(p))
+        val value = node.value.words()
+        if (value.isNotEmpty()) OneLine(value, TypeRole.Value, node.tone.tone().color(p))
+        else Text(NOTHING, color = p.nothing, style = TypeRole.Value.style.copy(fontWeight = FontWeight.Light))
         node.detail?.words()?.takeIf { it.isNotEmpty() }?.let { Words(it, TypeRole.Detail, p.textSecondary) }
     }
 }
@@ -177,16 +185,18 @@ fun ReadingView(node: ScreenNode.Reading, modifier: Modifier) {
     val octave = live.text(node.octave)
     val off = live.text(node.cents)
     val detail = live.text(node.detail)
-    val noteColor = live.tone(node.noteTone).color(p)
-    val centsColor = live.tone(node.centsTone).color(p)
+    val noteColor = if (letter.isEmpty()) p.nothing else live.tone(node.noteTone).color(p)
+    val centsColor = if (off.isEmpty()) p.nothing else live.tone(node.centsTone).color(p)
     // Laid out at the size the tokens give, then drawn larger or smaller as a whole. The reader's text size is left out: this
     // already fills the width.
     val even = Density(1f, 1f)
     val parts = remember(letter, accidental, octave, off) {
         fun line(text: String, style: ComposeStyle) = measurer.measure(text, style, softWrap = false, maxLines = 1, density = even)
-        ReadingParts(line(letter, note), line(accidental, small), line(octave, small), line(off, cents), widest = maxOf(line(off, cents).size.width, line("+88.8", cents).size.width).toFloat())
+        fun read(text: String, style: ComposeStyle) = if (text.isEmpty()) line(NOTHING, style.copy(fontWeight = FontWeight.Light)) else line(text, style)
+        val away = read(off, cents)
+        ReadingParts(read(letter, note), line(accidental, small), line(octave, small), away, widest = maxOf(away.size.width, line("+88.8", cents).size.width).toFloat())
     }
-    Column(modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "$letter$accidental$octave, $off, $detail" }) {
+    Column(modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = listOf("$letter$accidental$octave", off, detail).filter { it.isNotEmpty() }.joinToString() }) {
         Layout(Modifier.fillMaxWidth().drawBehind { draw(parts, noteColor, p.textSecondary, centsColor) }) { _, room ->
             val width = if (room.hasBoundedWidth) room.maxWidth else (parts.width * density).toInt()
             layout(width, (parts.height * parts.scale(width / density) * density).toInt()) {}
