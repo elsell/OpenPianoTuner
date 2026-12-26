@@ -42,14 +42,14 @@ export type Bind = { state: StateKey; not?: boolean };
 export type ActionName = ${union(d.actions.map(a => a.name))};
 export type ActionCall = { do: ActionName; [argument: string]: unknown };
 
-type Base = { id: string; visible?: Bind; grow?: number };
+type Base = { id: string; visible?: Bind; grow?: number; yields?: number };
 ${d.components.map(c => `/** ${c.about} */
 export type ${pascal(c.name)}Node = Base & { type: '${c.name}'${c.props.map(p => `; ${p.name}${p.optional || p.fallback !== undefined ? '?' : ''}: ${propType(p)}`).join('')}${c.slots.map(s => `; ${s}: ScreenNode[]`).join('')}${c.children ? '; children: ScreenNode[]' : ''} };`).join('\n')}
 export type ScreenNode = ${d.components.map(c => `${pascal(c.name)}Node`).join(' | ')};
 export type NodeType = ScreenNode['type'];
 
 export type Screen = {
-  id: ScreenId; title: Bind | string; subtitle?: Bind | string; titleOpens?: ScreenId; layout: 'fixed' | 'scroll' | 'form'; live: boolean; opensAs: 'tab' | 'sheet';
+  id: ScreenId; title: Bind | string; subtitle?: Bind | string; titleOpens?: ScreenId; layout: 'fixed' | 'scroll' | 'form'; live: boolean; opensAs: 'tab' | 'sheet' | 'halfSheet';
   toolbar: ButtonNode[]; bar: ScreenNode[]; body: ScreenNode[];
 };
 export type Pack = { format: 1; level: number; number: number; hash: string; app: { start: ScreenId; tabs: { screen: ScreenId; title: string; icon: IconName }[] }; screens: Screen[] };

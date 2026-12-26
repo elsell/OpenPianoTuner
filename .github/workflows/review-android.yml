@@ -3,10 +3,10 @@ name: Review Android
 on:
   push:
     branches: [work/android, main]
-    paths: [apps/android/**, core/**, design/**, .github/workflows/review-android.yml]
+    paths: [apps/android/**, core/**, design/**, tools/post-pictures.sh, .github/workflows/review-android.yml]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write # for the pictures' own branch
 concurrency:
   group: review-android-${{ github.ref }}
   cancel-in-progress: true
@@ -81,6 +81,12 @@ jobs:
             adb emu kill; wait
             avdmanager delete avd -n "$name"
           done
+      - name: Post the pictures
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          command -v convert > /dev/null || { sudo apt-get update -q; sudo apt-get install -qy imagemagick; }
+          tools/post-pictures.sh android pictures
       - uses: actions/upload-artifact@v4
         if: always()
         with:

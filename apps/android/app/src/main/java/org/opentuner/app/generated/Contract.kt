@@ -25,7 +25,7 @@ const val CATALOGUE_LEVEL = 1
 interface Word { val word: String }
 enum class Tone(override val word: String) : Word { Plain("plain"), Secondary("secondary"), Muted("muted"), Accent("accent"), Good("good"), Near("near"), Off("off") }
 enum class Space(override val word: String) : Word { None("none"), Xs("xs"), S("s"), M("m"), L("l"), Xl("xl") }
-enum class IconName(override val word: String) : Word { Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Mic("mic"), MicOff("micOff"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), History("history"), Test("test"), Graphs("graphs"), Account("account") }
+enum class IconName(override val word: String) : Word { Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Mic("mic"), MicOff("micOff"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), Close("close"), Down("down"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), History("history"), Test("test"), Graphs("graphs"), Account("account") }
 enum class ScreenId(override val word: String) : Word { Check("check"), Client("client"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), News("news"), Octave("octave"), Piano("piano"), Recording("recording"), SelfCheck("selfCheck"), Settings("settings"), Steps("steps"), Sweep("sweep"), TestPiano("testPiano"), Tune("tune") }
 enum class DrawingName(override val word: String) : Word { Meter("meter"), Trace("trace"), BeatWave("beatWave"), Keyboard("keyboard"), TuneCurve("tuneCurve"), TimeChart("timeChart"), SweepKeyboard("sweepKeyboard"), Inharmonicity("inharmonicity"), SweepCurve("sweepCurve"), CheckWave("checkWave"), CheckGauge("checkGauge"), CheckChart("checkChart"), OctaveScale("octaveScale"), OctaveWave("octaveWave"), ClientPlot("clientPlot"), ClientKeyboard("clientKeyboard"), MethodCurves("methodCurves"), LastTuning("lastTuning"), Level("level"), Waveform("waveform"), Filtered("filtered"), Spectrum("spectrum"), Spectrogram("spectrogram"), Partials("partials"), Onsets("onsets"), SelfCheckKeyboard("selfCheckKeyboard") }
 enum class RowAlign(override val word: String) : Word { Center("center"), Top("top"), Baseline("baseline") }
@@ -35,7 +35,7 @@ enum class ButtonRole(override val word: String) : Word { Primary("primary"), Se
 enum class ChoiceStyle(override val word: String) : Word { Segmented("segmented"), Menu("menu"), List("list") }
 enum class DrawingHeight(override val word: String) : Word { Strip("strip"), Short("short"), Medium("medium"), Fill("fill") }
 enum class ScreenLayout(override val word: String) : Word { Fixed("fixed"), Scroll("scroll"), Form("form") }
-enum class ScreenOpening(override val word: String) : Word { Tab("tab"), Sheet("sheet") }
+enum class ScreenOpening(override val word: String) : Word { Tab("tab"), Sheet("sheet"), HalfSheet("halfSheet") }
 
 data class Row(val id: String, val title: String, val detail: String, val trailing: String, val tone: Tone, val badge: String, val selected: Boolean)
 data class Option(val id: String, val title: String, val detail: String?)
@@ -1046,10 +1046,12 @@ sealed interface ScreenNode {
     val id: String
     val visible: Condition?
     val grow: Double?
+    /** When a fixed screen can't fit, the highest leave first. */
+    val yields: Int
 
     /** Children side by side. */
     data class Row(
-        override val id: String, override val visible: Condition?, override val grow: Double?,
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val gap: Space,
         val align: RowAlign,
         val wrap: Bind<Boolean>,
@@ -1058,7 +1060,7 @@ sealed interface ScreenNode {
 
     /** Two parts: side by side where the window is wide or short, one above the other where it is narrow. */
     data class Split(
-        override val id: String, override val visible: Condition?, override val grow: Double?,
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val share: Bind<Double>,
         val first: kotlin.collections.List<ScreenNode>,
         val second: kotlin.collections.List<ScreenNode>,
@@ -1066,16 +1068,15 @@ sealed interface ScreenNode {
 
     /** A surface with an optional heading. */
     data class Panel(
-        override val id: String, override val visible: Condition?, override val grow: Double?,
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val title: Bind<String>?,
         val detail: Bind<String>?,
-        val padded: Bind<Boolean>,
         val children: kotlin.collections.List<ScreenNode>,
     ) : ScreenNode
 
     /** A group in a form or settings page, drawn as the platform's own grouped list. */
     data class Section(
-        override val id: String, override val visible: Condition?, override val grow: Double?,
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val title: Bind<String>?,
         val footer: Bind<String>?,
         val children: kotlin.collections.List<ScreenNode>,
@@ -1083,7 +1084,7 @@ sealed interface ScreenNode {
 
     /** Words. */
     data class Text(
-        override val id: String, override val visible: Condition?, override val grow: Double?,
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val text: Bind<String>,
         val style: TextStyle,
         val tone: Bind<Tone>,
@@ -1092,7 +1093,7 @@ sealed interface ScreenNode {
 
     /** A small label over a value. */
     data class Stat(
-        override val id: String, override val visible: Condition?, override val grow: Double?,
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val label: Bind<String>,
         val value: Bind<String>,
         val detail: Bind<String>?,
@@ -1101,14 +1102,14 @@ sealed interface ScreenNode {
 
     /** A short word that marks a state. */
     data class Badge(
-        override val id: String, override val visible: Condition?, override val grow: Double?,
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val text: Bind<String>,
         val tone: Bind<Tone>,
     ) : ScreenNode
 
     /** Something to know now, with at most one thing to do about it. */
     data class Banner(
-        override val id: String, override val visible: Condition?, override val grow: Double?,
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val text: Bind<String>,
         val tone: Bind<Tone>,
         val button: Bind<String>?,
@@ -1117,15 +1118,15 @@ sealed interface ScreenNode {
 
     /** What a place says when there is nothing in it yet. */
     data class Empty(
-        override val id: String, override val visible: Condition?, override val grow: Double?,
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val icon: Bind<IconName>,
         val title: Bind<String>,
         val text: Bind<String>?,
     ) : ScreenNode
 
-    /** Does one thing. */
+    /** Does one thing. With `iconOnly` the title is only read aloud; toolbar buttons with an icon always are. */
     data class Button(
-        override val id: String, override val visible: Condition?, override val grow: Double?,
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val title: Bind<String>,
         val icon: Bind<IconName>?,
         val role: ButtonRole,
@@ -1133,11 +1134,12 @@ sealed interface ScreenNode {
         val enabled: Bind<Boolean>,
         val active: Bind<Boolean>,
         val fill: Bind<Boolean>,
+        val iconOnly: Bind<Boolean>,
     ) : ScreenNode
 
     /** Pick one. `segmented` for two to five short words, `menu` for more, `list` where each option needs explaining. */
     data class Choice(
-        override val id: String, override val visible: Condition?, override val grow: Double?,
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val title: Bind<String>?,
         val value: StateKey,
         val options: Options,
@@ -1147,7 +1149,7 @@ sealed interface ScreenNode {
 
     /** On or off. */
     data class Toggle(
-        override val id: String, override val visible: Condition?, override val grow: Double?,
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val title: Bind<String>,
         val detail: Bind<String>?,
         val value: StateKey,
@@ -1156,7 +1158,7 @@ sealed interface ScreenNode {
 
     /** A number by feel. */
     data class Slider(
-        override val id: String, override val visible: Condition?, override val grow: Double?,
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val title: Bind<String>,
         val value: StateKey,
         val shown: Bind<String>,
@@ -1168,7 +1170,7 @@ sealed interface ScreenNode {
 
     /** A number by typing. */
     data class NumberField(
-        override val id: String, override val visible: Condition?, override val grow: Double?,
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val title: Bind<String>,
         val value: StateKey,
         val unit: Bind<String>?,
@@ -1180,7 +1182,7 @@ sealed interface ScreenNode {
 
     /** A line of words. */
     data class TextField(
-        override val id: String, override val visible: Condition?, override val grow: Double?,
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val title: Bind<String>,
         val placeholder: Bind<String>?,
         val value: StateKey,
@@ -1189,16 +1191,16 @@ sealed interface ScreenNode {
 
     /** A row that opens another screen. */
     data class Link(
-        override val id: String, override val visible: Condition?, override val grow: Double?,
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val title: Bind<String>,
         val detail: Bind<String>?,
         val icon: Bind<IconName>?,
         val opens: ScreenId,
     ) : ScreenNode
 
-    /** Rows from live state. Tapping a row does `action` with that row. */
+    /** Rows from live state. Tapping a row does `action` with that row. A row's tone colours its trailing words, or its title when it has none. */
     data class List(
-        override val id: String, override val visible: Condition?, override val grow: Double?,
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val items: StateKey,
         val action: ActionCall?,
         val empty: Bind<String>?,
@@ -1206,7 +1208,7 @@ sealed interface ScreenNode {
 
     /** What the tuner is doing now, with a ring that fills while it measures. */
     data class Status(
-        override val id: String, override val visible: Condition?, override val grow: Double?,
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val word: StateKey,
         val detail: StateKey,
         val tone: StateKey,
@@ -1216,7 +1218,7 @@ sealed interface ScreenNode {
 
     /** The big note and how many cents it is off. */
     data class Reading(
-        override val id: String, override val visible: Condition?, override val grow: Double?,
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val letter: StateKey,
         val accidental: StateKey,
         val octave: StateKey,
@@ -1228,7 +1230,7 @@ sealed interface ScreenNode {
 
     /** A picture the core draws, line by line, so it is the same picture in every app. */
     data class Drawing(
-        override val id: String, override val visible: Condition?, override val grow: Double?,
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val name: DrawingName,
         val label: Bind<String>,
         val height: DrawingHeight,
@@ -1241,67 +1243,67 @@ sealed interface ScreenNode {
             val id = o.need("id").text()
             val visible = o["visible"]?.let { Condition(it.key(), it.jsonObject["not"]?.bool() ?: false) }
             val grow = o["grow"]?.number()
+            val yields = o["yields"]?.int() ?: 0
             return when (val type = o.need("type").text()) {
                 "row" -> Row(
-                    id, visible, grow,
+                    id, visible, grow, yields,
                     gap = o["gap"]?.let { it.word(Space.entries) } ?: Space.S,
                     align = o["align"]?.let { it.word(RowAlign.entries) } ?: RowAlign.Center,
                     wrap = o["wrap"]?.let { it.bind { v -> v.bool() } } ?: Bind.Value(false),
                     children = o.need("children").jsonArray.map(::from),
                 )
                 "split" -> Split(
-                    id, visible, grow,
+                    id, visible, grow, yields,
                     share = o["share"]?.let { it.bind { v -> v.number() } } ?: Bind.Value(0.500),
                     first = o.need("first").jsonArray.map(::from),
                     second = o.need("second").jsonArray.map(::from),
                 )
                 "panel" -> Panel(
-                    id, visible, grow,
+                    id, visible, grow, yields,
                     title = o["title"]?.let { it.bind { v -> v.text() } },
                     detail = o["detail"]?.let { it.bind { v -> v.text() } },
-                    padded = o["padded"]?.let { it.bind { v -> v.bool() } } ?: Bind.Value(true),
                     children = o.need("children").jsonArray.map(::from),
                 )
                 "section" -> Section(
-                    id, visible, grow,
+                    id, visible, grow, yields,
                     title = o["title"]?.let { it.bind { v -> v.text() } },
                     footer = o["footer"]?.let { it.bind { v -> v.text() } },
                     children = o.need("children").jsonArray.map(::from),
                 )
                 "text" -> Text(
-                    id, visible, grow,
+                    id, visible, grow, yields,
                     text = o.need("text").let { it.bind { v -> v.text() } },
                     style = o["style"]?.let { it.word(TextStyle.entries) } ?: TextStyle.Body,
                     tone = o["tone"]?.let { it.bind { v -> v.word(Tone.entries) } } ?: Bind.Value(Tone.Plain),
                     align = o["align"]?.let { it.word(TextAlign.entries) } ?: TextAlign.Start,
                 )
                 "stat" -> Stat(
-                    id, visible, grow,
+                    id, visible, grow, yields,
                     label = o.need("label").let { it.bind { v -> v.text() } },
                     value = o.need("value").let { it.bind { v -> v.text() } },
                     detail = o["detail"]?.let { it.bind { v -> v.text() } },
                     tone = o["tone"]?.let { it.bind { v -> v.word(Tone.entries) } } ?: Bind.Value(Tone.Plain),
                 )
                 "badge" -> Badge(
-                    id, visible, grow,
+                    id, visible, grow, yields,
                     text = o.need("text").let { it.bind { v -> v.text() } },
                     tone = o["tone"]?.let { it.bind { v -> v.word(Tone.entries) } } ?: Bind.Value(Tone.Plain),
                 )
                 "banner" -> Banner(
-                    id, visible, grow,
+                    id, visible, grow, yields,
                     text = o.need("text").let { it.bind { v -> v.text() } },
                     tone = o["tone"]?.let { it.bind { v -> v.word(Tone.entries) } } ?: Bind.Value(Tone.Accent),
                     button = o["button"]?.let { it.bind { v -> v.text() } },
                     action = o["action"]?.let { ActionCall.from(it) },
                 )
                 "empty" -> Empty(
-                    id, visible, grow,
+                    id, visible, grow, yields,
                     icon = o.need("icon").let { it.bind { v -> v.word(IconName.entries) } },
                     title = o.need("title").let { it.bind { v -> v.text() } },
                     text = o["text"]?.let { it.bind { v -> v.text() } },
                 )
                 "button" -> Button(
-                    id, visible, grow,
+                    id, visible, grow, yields,
                     title = o.need("title").let { it.bind { v -> v.text() } },
                     icon = o["icon"]?.let { it.bind { v -> v.word(IconName.entries) } },
                     role = o["role"]?.let { it.word(ButtonRole.entries) } ?: ButtonRole.Secondary,
@@ -1309,9 +1311,10 @@ sealed interface ScreenNode {
                     enabled = o["enabled"]?.let { it.bind { v -> v.bool() } } ?: Bind.Value(true),
                     active = o["active"]?.let { it.bind { v -> v.bool() } } ?: Bind.Value(false),
                     fill = o["fill"]?.let { it.bind { v -> v.bool() } } ?: Bind.Value(false),
+                    iconOnly = o["iconOnly"]?.let { it.bind { v -> v.bool() } } ?: Bind.Value(false),
                 )
                 "choice" -> Choice(
-                    id, visible, grow,
+                    id, visible, grow, yields,
                     title = o["title"]?.let { it.bind { v -> v.text() } },
                     value = o.need("value").let { it.key() },
                     options = o.need("options").let { Options.from(it) },
@@ -1319,14 +1322,14 @@ sealed interface ScreenNode {
                     action = o.need("action").let { ActionCall.from(it) },
                 )
                 "toggle" -> Toggle(
-                    id, visible, grow,
+                    id, visible, grow, yields,
                     title = o.need("title").let { it.bind { v -> v.text() } },
                     detail = o["detail"]?.let { it.bind { v -> v.text() } },
                     value = o.need("value").let { it.key() },
                     action = o.need("action").let { ActionCall.from(it) },
                 )
                 "slider" -> Slider(
-                    id, visible, grow,
+                    id, visible, grow, yields,
                     title = o.need("title").let { it.bind { v -> v.text() } },
                     value = o.need("value").let { it.key() },
                     shown = o.need("shown").let { it.bind { v -> v.text() } },
@@ -1336,7 +1339,7 @@ sealed interface ScreenNode {
                     action = o.need("action").let { ActionCall.from(it) },
                 )
                 "numberField" -> NumberField(
-                    id, visible, grow,
+                    id, visible, grow, yields,
                     title = o.need("title").let { it.bind { v -> v.text() } },
                     value = o.need("value").let { it.key() },
                     unit = o["unit"]?.let { it.bind { v -> v.text() } },
@@ -1346,27 +1349,27 @@ sealed interface ScreenNode {
                     action = o.need("action").let { ActionCall.from(it) },
                 )
                 "textField" -> TextField(
-                    id, visible, grow,
+                    id, visible, grow, yields,
                     title = o.need("title").let { it.bind { v -> v.text() } },
                     placeholder = o["placeholder"]?.let { it.bind { v -> v.text() } },
                     value = o.need("value").let { it.key() },
                     action = o.need("action").let { ActionCall.from(it) },
                 )
                 "link" -> Link(
-                    id, visible, grow,
+                    id, visible, grow, yields,
                     title = o.need("title").let { it.bind { v -> v.text() } },
                     detail = o["detail"]?.let { it.bind { v -> v.text() } },
                     icon = o["icon"]?.let { it.bind { v -> v.word(IconName.entries) } },
                     opens = o.need("opens").let { it.word(ScreenId.entries) },
                 )
                 "list" -> List(
-                    id, visible, grow,
+                    id, visible, grow, yields,
                     items = o.need("items").let { it.key() },
                     action = o["action"]?.let { ActionCall.from(it) },
                     empty = o["empty"]?.let { it.bind { v -> v.text() } },
                 )
                 "status" -> Status(
-                    id, visible, grow,
+                    id, visible, grow, yields,
                     word = o.need("word").let { it.key() },
                     detail = o.need("detail").let { it.key() },
                     tone = o.need("tone").let { it.key() },
@@ -1374,7 +1377,7 @@ sealed interface ScreenNode {
                     strong = o.need("strong").let { it.key() },
                 )
                 "reading" -> Reading(
-                    id, visible, grow,
+                    id, visible, grow, yields,
                     letter = o.need("letter").let { it.key() },
                     accidental = o.need("accidental").let { it.key() },
                     octave = o.need("octave").let { it.key() },
@@ -1384,7 +1387,7 @@ sealed interface ScreenNode {
                     detail = o.need("detail").let { it.key() },
                 )
                 "drawing" -> Drawing(
-                    id, visible, grow,
+                    id, visible, grow, yields,
                     name = o.need("name").let { it.word(DrawingName.entries) },
                     label = o.need("label").let { it.bind { v -> v.text() } },
                     height = o["height"]?.let { it.word(DrawingHeight.entries) } ?: DrawingHeight.Medium,

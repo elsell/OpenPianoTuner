@@ -19,10 +19,10 @@ export type Component = { name: string; since: number; about: string; live: bool
 export type StateKey = { path: string; group: string; field: string; type: StateType; sample: unknown };
 export type ActionDef = { name: string; args: { name: string; type: string }[] };
 export type Bind = { state: string; not?: boolean };
-export type Node = { id: string; type: string; visible?: Bind; grow?: number; [prop: string]: unknown };
+export type Node = { id: string; type: string; visible?: Bind; grow?: number; yields?: number; [prop: string]: unknown };
 export type Screen = {
   id: string; title: unknown; subtitle?: unknown; titleOpens?: string; layout: 'fixed' | 'scroll' | 'form'; live: boolean;
-  opensAs: 'tab' | 'sheet'; toolbar: Node[]; bar: Node[]; body: Node[];
+  opensAs: 'tab' | 'sheet' | 'halfSheet'; toolbar: Node[]; bar: Node[]; body: Node[];
 };
 export type Tokens = {
   colors: Record<string, [string, string]>; tones: Record<string, string>; space: Record<string, number>; radius: Record<string, number>; touch: number;
@@ -141,11 +141,12 @@ export function load(root: string): Design {
       const out: Node = { id: src.id ?? `${id}.${++count}`, type };
       if (src.visible !== undefined) { const b = bindOf(at, src.visible, ['bool']); if (b) out.visible = b; else fail(at, 'visible must be live state'); }
       if (src.grow !== undefined) out.grow = src.grow;
+      if (src.yields !== undefined) out.yields = src.yields;
       for (const p of c.props) {
         if (src[p.name] === undefined) { if (!p.optional && p.fallback === undefined) fail(at, `needs ${p.name}`); continue; }
         out[p.name] = value(`${at}.${p.name}`, p, src[p.name]);
       }
-      const known = new Set(['id', 'visible', 'grow', ...c.props.map(p => p.name), ...c.slots, ...(c.children ? ['children'] : [])]);
+      const known = new Set(['id', 'visible', 'grow', 'yields', ...c.props.map(p => p.name), ...c.slots, ...(c.children ? ['children'] : [])]);
       for (const k of Object.keys(src)) if (!known.has(k)) fail(at, `has no ${k}`);
       for (const s of c.slots) out[s] = (src[s] ?? []).map((n: any) => node(at, n));
       if (c.children) out.children = (src.children ?? []).map((n: any) => node(at, n));

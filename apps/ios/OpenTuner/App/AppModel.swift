@@ -69,7 +69,7 @@ import SwiftUI
         case .delete(let key): core.records.delete(key)
         case .startMic: sound.listen()
         case .stopMic: sound.stopListening()
-        case .play(let samples, let rate): sound.play(samples, rate: rate)
+        case .play(let samples, let rate): sound.play(samples.floats, rate: rate)
         case .stopSound: sound.stopPlaying()
         case .knock: knock.impactOccurred()
         case .open(let screen): if let screen = ScreenId(rawValue: screen) { open(screen) }

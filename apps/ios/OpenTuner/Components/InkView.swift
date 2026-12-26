@@ -51,7 +51,7 @@ struct InkView: View {
     }
 
     private static func draw(_ picture: Picture, in context: inout GraphicsContext) {
-        var pen = Reader(numbers: picture.strokes)
+        var pen = Reader(numbers: picture.strokes.floats)
         while let code = pen.next() {
             switch Int(code) {
             case 1:

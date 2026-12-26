@@ -3,17 +3,17 @@ name: Review iOS
 on:
   push:
     branches: [main, work/ios]
-    paths: ['apps/ios/**', 'core/**', 'design/**', '.github/workflows/review-ios.yml']
+    paths: ['apps/ios/**', 'core/**', 'design/**', 'tools/post-pictures.sh', '.github/workflows/review-ios.yml']
   workflow_dispatch:
 concurrency:
   group: review-ios-${{ github.ref }}
   cancel-in-progress: true
 permissions:
-  contents: read
+  contents: write # for the pictures' own branch
 jobs:
   review:
     runs-on: macos-26
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
       # The built core, for as long as nothing in it changes.
@@ -49,6 +49,10 @@ jobs:
           key: ${{ steps.core.outputs.cache-primary-key }}
       - name: Build the app and look at it
         run: apps/ios/review.sh
+      - name: Post the pictures
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: tools/post-pictures.sh ios apps/ios/build/review
       - uses: actions/upload-artifact@v4
         if: always()
         with:

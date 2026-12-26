@@ -7,9 +7,9 @@ toolbar:
   - { title: Test piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
   - { title: Settings, icon: settings, action: { do: app.open, screen: settings } }
 bar:
-  - button: { title: Key down, icon: previous, action: { do: check.step, by: -1 } }
+  - button: { title: Key down, iconOnly: true, icon: previous, action: { do: check.step, by: -1 } }
   - button: { title: $app.micTitle, icon: $app.micIcon, active: $app.micOn, role: primary, action: { do: app.toggleMic }, fill: true }
-  - button: { title: Key up, icon: next, action: { do: check.step, by: 1 } }
+  - button: { title: Key up, iconOnly: true, icon: next, action: { do: check.step, by: 1 } }
 body:
   - banner: { text: $app.notice, tone: near, button: OK, action: { do: app.clearNotice }, visible: $app.hasNotice }
   - split:
@@ -24,6 +24,7 @@ body:
               - drawing: { name: keyboard, height: strip, label: The two keys of this check. Tap a key to make it the upper one, action: { do: check.pickKey } }
         - panel:
             title: Interval
+            grow: 1
             children:
               - choice: { value: $check.interval, style: list, options: $check.intervals, action: { do: check.setInterval } }
       second:
@@ -43,6 +44,7 @@ body:
               - text: { text: $check.verdict, tone: $check.verdictTone, style: detail }
         - panel:
             title: Checks this visit
+            yields: 2
             detail: Heard against expected
             children:
               - drawing: { name: checkChart, height: short, label: Every check of this visit }

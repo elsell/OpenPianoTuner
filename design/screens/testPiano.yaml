@@ -1,6 +1,6 @@
 title: Test piano
 layout: form
-opensAs: sheet
+opensAs: halfSheet
 body:
   - section:
       footer: Made-up strikes go through the same path as the microphone.

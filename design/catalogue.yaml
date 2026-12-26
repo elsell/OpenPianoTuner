@@ -8,7 +8,8 @@
 #   bind:text      must be bound to live state, never written in the screen
 # Any text, bool, number or tone property can also be bound: "$tune.cents" reads live state, "$row.title" the current list row.
 # Every component also takes `id` (written by the generator when left out) and `visible` (a bool, or "$state.key", "!$state.key").
-# Children also take `grow` (their share of the spare room, 0 = as big as they need).
+# Children also take `grow` (their share of the spare room, 0 = as big as they need) and `yields`: when a `fixed` screen can't
+# fit its window even with drawings at their least height, the parts with the highest `yields` leave first, all three apps alike.
 
 level: 1 # goes up by one whenever a component, property or word is added; see docs/server-driven-ui.md
 
@@ -20,7 +21,7 @@ components:
     slots: [first, second]
     about: "Two parts: side by side where the window is wide or short, one above the other where it is narrow."
     props: { share: "number = 0.5" } # of the first part
-  panel: { since: 1, children: true, about: "A surface with an optional heading.", props: { title: "text?", detail: "text?", padded: "bool = true" } }
+  panel: { since: 1, children: true, about: "A surface with an optional heading.", props: { title: "text?", detail: "text?" } }
   section: { since: 1, children: true, about: "A group in a form or settings page, drawn as the platform's own grouped list.", props: { title: "text?", footer: "text?" } }
 
   # ---- words and numbers ----
@@ -31,14 +32,14 @@ components:
   empty: { since: 1, about: "What a place says when there is nothing in it yet.", props: { icon: "icon", title: "text", text: "text?" } }
 
   # ---- controls ----
-  button: { since: 1, about: "Does one thing.", props: { title: "text", icon: "icon?", role: "[primary, secondary, quiet, destructive] = secondary", action: "action", enabled: "bool = true", active: "bool = false", fill: "bool = false" } }
+  button: { since: 1, about: "Does one thing. With `iconOnly` the title is only read aloud; toolbar buttons with an icon always are.", props: { title: "text", icon: "icon?", role: "[primary, secondary, quiet, destructive] = secondary", action: "action", enabled: "bool = true", active: "bool = false", fill: "bool = false", iconOnly: "bool = false" } }
   choice: { since: 1, about: "Pick one. `segmented` for two to five short words, `menu` for more, `list` where each option needs explaining.", props: { title: "text?", value: "bind:text", options: "options", style: "[segmented, menu, list] = menu", action: "action" } }
   toggle: { since: 1, about: "On or off.", props: { title: "text", detail: "text?", value: "bind:bool", action: "action" } }
   slider: { since: 1, about: "A number by feel.", props: { title: "text", value: "bind:number", shown: "text", min: "number", max: "number", step: "number", action: "action" } }
   numberField: { since: 1, about: "A number by typing.", props: { title: "text", value: "bind:number", unit: "text?", min: "number", max: "number", step: "number", action: "action" } }
   textField: { since: 1, about: "A line of words.", props: { title: "text", placeholder: "text?", value: "bind:text", action: "action" } }
   link: { since: 1, about: "A row that opens another screen.", props: { title: "text", detail: "text?", icon: "icon?", opens: "screen" } }
-  list: { since: 1, about: "Rows from live state. Tapping a row does `action` with that row.", props: { items: "bind:rows", action: "action?", empty: "text?" } }
+  list: { since: 1, about: "Rows from live state. Tapping a row does `action` with that row. A row's tone colours its trailing words, or its title when it has none.", props: { items: "bind:rows", action: "action?", empty: "text?" } }
 
   # ---- the instrument: live, fed by the core many times a second, never part of a downloaded pack ----
   status: { since: 1, live: true, about: "What the tuner is doing now, with a ring that fills while it measures.", props: { word: "bind:text", detail: "bind:text", tone: "bind:tone", progress: "bind:number", strong: "bind:bool" } }

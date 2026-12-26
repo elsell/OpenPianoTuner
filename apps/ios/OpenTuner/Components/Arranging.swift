@@ -51,7 +51,7 @@ struct PanelView: View {
     @Environment(\.window) private var window
 
     var body: some View {
-        let padded = live[n.padded], roomy = window.isWide && !window.isShort
+        let roomy = window.isWide && !window.isShort
         Stack(axis: .vertical, gap: roomy ? Space.m.points : Space.s.points) {
             if let title = n.title {
                 HStack(alignment: .firstTextBaseline, spacing: Space.s.points) {
@@ -68,11 +68,10 @@ struct PanelView: View {
             }
             Nodes(n.children)
         }
-        .padding(.horizontal, padded ? (roomy ? Space.l.points : Space.m.points) : 0)
-        .padding(.vertical, padded ? (roomy ? Space.l.points : Space.s.points) : 0)
+        .padding(.horizontal, roomy ? Space.l.points : Space.m.points)
+        .padding(.vertical, roomy ? Space.l.points : Space.s.points)
         .frame(maxHeight: n.base.grow == nil ? nil : .infinity, alignment: .top)
-        // Without padding there is no surface either: what it holds sits straight on the screen.
-        .background(padded ? Palette.surface : .clear, in: .rect(cornerRadius: Radius.panel, style: .continuous))
+        .background(Palette.surface, in: .rect(cornerRadius: Radius.panel, style: .continuous))
         .environment(\.place, .panel)
     }
 }

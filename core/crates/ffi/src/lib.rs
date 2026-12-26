@@ -29,7 +29,8 @@ pub enum Effect {
     Delete { key: String },
     StartMic,
     StopMic,
-    Play { samples: Vec<f32>, rate: f64 },
+    /// Samples as 32-bit floats, little-endian: a list of numbers would be boxed one by one in Kotlin.
+    Play { samples: Vec<u8>, rate: f64 },
     StopSound,
     Knock,
     Open { screen: String },
@@ -41,7 +42,8 @@ pub enum Effect {
 #[derive(uniffi::Record)]
 pub struct Picture {
     pub drawing: String,
-    pub strokes: Vec<f32>,
+    /// 32-bit floats, little-endian; see ink.rs.
+    pub strokes: Vec<u8>,
     pub words: Vec<String>,
 }
 #[derive(uniffi::Record)]
@@ -70,7 +72,9 @@ impl Core {
     pub fn restore(&self, records: Vec<SavedRecord>) {
         self.core().restore(records.into_iter().map(|r| app::Record { key: r.key, text: r.text, blob: r.blob }).collect());
     }
-    pub fn hear(&self, samples: Vec<f32>, rate: f64) {
+    /// Samples as 32-bit floats, little-endian.
+    pub fn hear(&self, samples: Vec<u8>, rate: f64) {
+        let samples: Vec<f32> = samples.as_chunks::<4>().0.iter().map(|b| f32::from_le_bytes(*b)).collect();
         self.core().hear(&samples, rate);
     }
     pub fn mic(&self, mic: Mic) {
@@ -95,10 +99,14 @@ impl Core {
         let t = self.core().tick(now);
         Tick {
             state: t.state,
-            pictures: t.pictures.into_iter().map(|p| Picture { drawing: p.drawing.word().to_owned(), strokes: p.strokes, words: p.words }).collect(),
+            pictures: t.pictures.into_iter().map(|p| Picture { drawing: p.drawing.word().to_owned(), strokes: bytes(&p.strokes), words: p.words }).collect(),
             effects: t.effects.into_iter().map(effect).collect(),
         }
     }
+}
+
+fn bytes(numbers: &[f32]) -> Vec<u8> {
+    numbers.iter().flat_map(|n| n.to_le_bytes()).collect()
 }
 
 fn effect(e: app::Effect) -> Effect {
@@ -107,7 +115,7 @@ fn effect(e: app::Effect) -> Effect {
         app::Effect::Delete { key } => Effect::Delete { key },
         app::Effect::StartMic => Effect::StartMic,
         app::Effect::StopMic => Effect::StopMic,
-        app::Effect::Play { samples, rate } => Effect::Play { samples, rate },
+        app::Effect::Play { samples, rate } => Effect::Play { samples: bytes(&samples), rate },
         app::Effect::StopSound => Effect::StopSound,
         app::Effect::Knock => Effect::Knock,
         app::Effect::Open(s) => Effect::Open { screen: s.word().to_owned() },

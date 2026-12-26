@@ -3,7 +3,7 @@
 export const LEVEL = 1;
 export type Tone = 'plain' | 'secondary' | 'muted' | 'accent' | 'good' | 'near' | 'off';
 export type Space = 'none' | 'xs' | 's' | 'm' | 'l' | 'xl';
-export type IconName = 'sweep' | 'tune' | 'check' | 'octave' | 'client' | 'settings' | 'piano' | 'previous' | 'next' | 'mic' | 'micOff' | 'lock' | 'unlock' | 'play' | 'stop' | 'add' | 'share' | 'more' | 'restart' | 'check_mark' | 'warning' | 'info' | 'methods' | 'history' | 'test' | 'graphs' | 'account';
+export type IconName = 'sweep' | 'tune' | 'check' | 'octave' | 'client' | 'settings' | 'piano' | 'previous' | 'next' | 'mic' | 'micOff' | 'lock' | 'unlock' | 'play' | 'stop' | 'add' | 'share' | 'more' | 'restart' | 'close' | 'down' | 'check_mark' | 'warning' | 'info' | 'methods' | 'history' | 'test' | 'graphs' | 'account';
 export type ScreenId = 'check' | 'client' | 'lastTuning' | 'methods' | 'moveStrikes' | 'news' | 'octave' | 'piano' | 'recording' | 'selfCheck' | 'settings' | 'steps' | 'sweep' | 'testPiano' | 'tune';
 export type DrawingName = 'meter' | 'trace' | 'beatWave' | 'keyboard' | 'tuneCurve' | 'timeChart' | 'sweepKeyboard' | 'inharmonicity' | 'sweepCurve' | 'checkWave' | 'checkGauge' | 'checkChart' | 'octaveScale' | 'octaveWave' | 'clientPlot' | 'clientKeyboard' | 'methodCurves' | 'lastTuning' | 'level' | 'waveform' | 'filtered' | 'spectrum' | 'spectrogram' | 'partials' | 'onsets' | 'selfCheckKeyboard';
 export type RowAlign = 'center' | 'top' | 'baseline';
@@ -236,13 +236,13 @@ export type Bind = { state: StateKey; not?: boolean };
 export type ActionName = 'app.open' | 'app.close' | 'app.tab' | 'app.toggleMic' | 'app.showWrongPiano' | 'app.clearNotice' | 'piano.open' | 'piano.setNewName' | 'piano.add' | 'piano.setName' | 'piano.setPlainLow' | 'piano.askNewVisit' | 'piano.cancelNewVisit' | 'piano.startVisit' | 'piano.toggleMoveGroup' | 'piano.setMoveTo' | 'piano.move' | 'piano.keepStrikes' | 'tune.step' | 'tune.toggleLock' | 'tune.stopFollowing' | 'tune.setWave' | 'tune.setPanel' | 'tune.pickKey' | 'tune.pickCurve' | 'tune.playStrike' | 'tune.banner' | 'tune.nextStep' | 'tune.previousStep' | 'tune.toggleGraphs' | 'sweep.setPass' | 'sweep.pickKey' | 'sweep.restart' | 'sweep.redoWeak' | 'sweep.skip' | 'sweep.lockCurve' | 'sweep.unlockCurve' | 'check.step' | 'check.pickKey' | 'check.setInterval' | 'check.setOffBy' | 'check.strike' | 'octave.setTestKey' | 'octave.setTestWidth' | 'octave.strike' | 'client.setVisit' | 'client.setView' | 'client.present' | 'client.stopPresenting' | 'client.pickKey' | 'client.pickPlot' | 'client.playAll' | 'client.startSelfCheck' | 'client.stopSelfCheck' | 'client.skipKey' | 'methods.setCurve' | 'methods.setTemperament' | 'methods.setRaise' | 'methods.setCap' | 'methods.setKind' | 'methods.setOrder' | 'methods.setKeyboardFit' | 'methods.setStringFit' | 'methods.reset' | 'steps.go' | 'settings.setA4' | 'settings.setTargets' | 'settings.setTheme' | 'settings.setTestPiano' | 'settings.setNewDetector' | 'settings.export' | 'settings.signIn' | 'settings.signOut' | 'settings.sync' | 'test.setKey' | 'test.setStrings' | 'test.setOff' | 'test.setSpread' | 'test.strike' | 'test.closer' | 'test.next' | 'test.noise' | 'test.stop' | 'recording.setCondition' | 'recording.newSession' | 'recording.start' | 'recording.pause' | 'recording.ready' | 'recording.done' | 'recording.skip' | 'recording.export';
 export type ActionCall = { do: ActionName; [argument: string]: unknown };
 
-type Base = { id: string; visible?: Bind; grow?: number };
+type Base = { id: string; visible?: Bind; grow?: number; yields?: number };
 /** Children side by side. */
 export type RowNode = Base & { type: 'row'; gap?: Space; align?: RowAlign; wrap?: Bind | boolean; children: ScreenNode[] };
 /** Two parts: side by side where the window is wide or short, one above the other where it is narrow. */
 export type SplitNode = Base & { type: 'split'; share?: Bind | number; first: ScreenNode[]; second: ScreenNode[] };
 /** A surface with an optional heading. */
-export type PanelNode = Base & { type: 'panel'; title?: Bind | string; detail?: Bind | string; padded?: Bind | boolean; children: ScreenNode[] };
+export type PanelNode = Base & { type: 'panel'; title?: Bind | string; detail?: Bind | string; children: ScreenNode[] };
 /** A group in a form or settings page, drawn as the platform's own grouped list. */
 export type SectionNode = Base & { type: 'section'; title?: Bind | string; footer?: Bind | string; children: ScreenNode[] };
 /** Words. */
@@ -255,8 +255,8 @@ export type BadgeNode = Base & { type: 'badge'; text: Bind | string; tone?: Bind
 export type BannerNode = Base & { type: 'banner'; text: Bind | string; tone?: Bind | Tone; button?: Bind | string; action?: ActionCall };
 /** What a place says when there is nothing in it yet. */
 export type EmptyNode = Base & { type: 'empty'; icon: Bind | IconName; title: Bind | string; text?: Bind | string };
-/** Does one thing. */
-export type ButtonNode = Base & { type: 'button'; title: Bind | string; icon?: Bind | IconName; role?: ButtonRole; action: ActionCall; enabled?: Bind | boolean; active?: Bind | boolean; fill?: Bind | boolean };
+/** Does one thing. With `iconOnly` the title is only read aloud; toolbar buttons with an icon always are. */
+export type ButtonNode = Base & { type: 'button'; title: Bind | string; icon?: Bind | IconName; role?: ButtonRole; action: ActionCall; enabled?: Bind | boolean; active?: Bind | boolean; fill?: Bind | boolean; iconOnly?: Bind | boolean };
 /** Pick one. `segmented` for two to five short words, `menu` for more, `list` where each option needs explaining. */
 export type ChoiceNode = Base & { type: 'choice'; title?: Bind | string; value: Bind; options: Bind | Option[]; style?: ChoiceStyle; action: ActionCall };
 /** On or off. */
@@ -269,7 +269,7 @@ export type NumberFieldNode = Base & { type: 'numberField'; title: Bind | string
 export type TextFieldNode = Base & { type: 'textField'; title: Bind | string; placeholder?: Bind | string; value: Bind; action: ActionCall };
 /** A row that opens another screen. */
 export type LinkNode = Base & { type: 'link'; title: Bind | string; detail?: Bind | string; icon?: Bind | IconName; opens: ScreenId };
-/** Rows from live state. Tapping a row does `action` with that row. */
+/** Rows from live state. Tapping a row does `action` with that row. A row's tone colours its trailing words, or its title when it has none. */
 export type ListNode = Base & { type: 'list'; items: Bind; action?: ActionCall; empty?: Bind | string };
 /** What the tuner is doing now, with a ring that fills while it measures. */
 export type StatusNode = Base & { type: 'status'; word: Bind; detail: Bind; tone: Bind; progress: Bind; strong: Bind };
@@ -281,7 +281,7 @@ export type ScreenNode = RowNode | SplitNode | PanelNode | SectionNode | TextNod
 export type NodeType = ScreenNode['type'];
 
 export type Screen = {
-  id: ScreenId; title: Bind | string; subtitle?: Bind | string; titleOpens?: ScreenId; layout: 'fixed' | 'scroll' | 'form'; live: boolean; opensAs: 'tab' | 'sheet';
+  id: ScreenId; title: Bind | string; subtitle?: Bind | string; titleOpens?: ScreenId; layout: 'fixed' | 'scroll' | 'form'; live: boolean; opensAs: 'tab' | 'sheet' | 'halfSheet';
   toolbar: ButtonNode[]; bar: ScreenNode[]; body: ScreenNode[];
 };
 export type Pack = { format: 1; level: number; number: number; hash: string; app: { start: ScreenId; tabs: { screen: ScreenId; title: string; icon: IconName }[] }; screens: Screen[] };
@@ -295,9 +295,6 @@ export const defaults = {
   },
   "split": {
     "share": 0.5
-  },
-  "panel": {
-    "padded": true
   },
   "text": {
     "style": "body",
@@ -317,7 +314,8 @@ export const defaults = {
     "role": "secondary",
     "enabled": true,
     "active": false,
-    "fill": false
+    "fill": false,
+    "iconOnly": false
   },
   "choice": {
     "style": "menu"
@@ -328,7 +326,7 @@ export const defaults = {
 } as const;
 
 /** lucide icon names. */
-export const icons: Record<IconName, string> = {"sweep":"piano","tune":"audio-lines","check":"circle-check-big","octave":"move-vertical","client":"contact","settings":"settings","piano":"piano","previous":"chevron-left","next":"chevron-right","mic":"mic","micOff":"mic-off","lock":"lock","unlock":"lock-open","play":"play","stop":"square","add":"plus","share":"share","more":"ellipsis","restart":"rotate-ccw","check_mark":"check","warning":"triangle-alert","info":"info","methods":"sliders-horizontal","history":"history","test":"circle-play","graphs":"chart-line","account":"circle-user"};
+export const icons: Record<IconName, string> = {"sweep":"piano","tune":"audio-lines","check":"circle-check-big","octave":"move-vertical","client":"contact","settings":"settings","piano":"piano","previous":"chevron-left","next":"chevron-right","mic":"mic","micOff":"mic-off","lock":"lock","unlock":"lock-open","play":"play","stop":"square","add":"plus","share":"share","more":"ellipsis","restart":"rotate-ccw","close":"x","down":"chevron-down","check_mark":"check","warning":"triangle-alert","info":"info","methods":"sliders-horizontal","history":"history","test":"circle-play","graphs":"chart-line","account":"circle-user"};
 /** Order matters: drawings from the core name colours by position. */
-export const colorNames = ["background","surface","surfaceSunken","line","text","textSecondary","textMuted","accent","onAccent","good","near","off","inverse","onInverse"] as const;
+export const colorNames = ["background","surface","surfaceSunken","line","text","textSecondary","textMuted","accent","onAccent","good","near","off","inverse","scrim","onInverse"] as const;
 export const typeNames = ["note","reading","title","headline","value","body","detail","label","chart"] as const;

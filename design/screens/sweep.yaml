@@ -5,7 +5,6 @@ layout: fixed
 live: true
 toolbar:
   - { title: Methods, icon: methods, action: { do: app.open, screen: methods } }
-  - { title: Last tuning, icon: history, action: { do: app.open, screen: lastTuning } }
   - { title: Test piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
   - { title: Settings, icon: settings, action: { do: app.open, screen: settings } }
 bar:
@@ -34,10 +33,11 @@ body:
                     - stat: { label: Stiffness, value: $sweep.stiffness, grow: 1 }
                     - stat: { label: Last key, value: $sweep.fit, grow: 1 }
               - text: { text: $sweep.message, tone: $sweep.messageTone, style: detail }
-              - drawing: { name: level, height: strip, label: How loud the microphone hears the room }
+              - drawing: { name: level, height: strip, yields: 3, label: How loud the microphone hears the room }
         - panel:
             title: Keys
             detail: $sweep.count
+            grow: 1
             children:
               - drawing: { name: sweepKeyboard, height: strip, label: Keys read in this pass. Tap a key to go to it, action: { do: sweep.pickKey } }
               - row:
@@ -48,6 +48,7 @@ body:
       second:
         - panel:
             title: Stiffness of each string
+            yields: 2
             detail: $sweep.stiffnessTitle
             grow: 1
             children:

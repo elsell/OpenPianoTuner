@@ -157,7 +157,7 @@ private extension KeyedDecodingContainer where Key == AnyKey {
 }
 
 /// What every component has.
-struct NodeBase: Decodable { let id: String; let visible: Condition?; let grow: Double? }
+struct NodeBase: Decodable { let id: String; let visible: Condition?; let grow: Double?; let yields: Int? }
 
 ${d.components.map(c => `/// ${c.about}
 struct ${pascal(c.name)}Node: Decodable {
@@ -189,7 +189,7 @@ ${d.components.map(c => `        case .${c.name}(let n): n.base`).join('\n')}
 }
 
 enum ScreenLayout: String, Decodable { case fixed, scroll, form }
-enum ScreenOpening: String, Decodable { case tab, sheet }
+enum ScreenOpening: String, Decodable { case tab, sheet, halfSheet }
 struct Screen: Decodable, Identifiable {
     let id: ScreenId
     let title: Bind<String>

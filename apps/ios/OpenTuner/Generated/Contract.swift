@@ -28,6 +28,8 @@ enum IconName: String, Decodable {
     case share = "share"
     case more = "more"
     case restart = "restart"
+    case close = "close"
+    case down = "down"
     case checkMark = "check_mark"
     case warning = "warning"
     case info = "info"
@@ -1574,7 +1576,7 @@ private extension KeyedDecodingContainer where Key == AnyKey {
 }
 
 /// What every component has.
-struct NodeBase: Decodable { let id: String; let visible: Condition?; let grow: Double? }
+struct NodeBase: Decodable { let id: String; let visible: Condition?; let grow: Double?; let yields: Int? }
 
 /// Children side by side.
 struct RowNode: Decodable {
@@ -1611,14 +1613,12 @@ struct PanelNode: Decodable {
     let base: NodeBase
     let title: Bind<String>?
     let detail: Bind<String>?
-    let padded: Bind<Bool>
     let children: [ScreenNode]
     init(from decoder: Decoder) throws {
         base = try NodeBase(from: decoder)
         let c = try decoder.container(keyedBy: AnyKey.self)
         title = try c.decodeIfPresent(Bind<String>.self, forKey: .init("title"))
         detail = try c.decodeIfPresent(Bind<String>.self, forKey: .init("detail"))
-        padded = try c.decodeIfPresent(Bind<Bool>.self, forKey: .init("padded")) ?? .value(true)
         children = try c.decode([ScreenNode].self, forKey: .init("children"))
     }
 }
@@ -1710,7 +1710,7 @@ struct EmptyNode: Decodable {
         text = try c.decodeIfPresent(Bind<String>.self, forKey: .init("text"))
     }
 }
-/// Does one thing.
+/// Does one thing. With `iconOnly` the title is only read aloud; toolbar buttons with an icon always are.
 struct ButtonNode: Decodable {
     let base: NodeBase
     let title: Bind<String>
@@ -1720,6 +1720,7 @@ struct ButtonNode: Decodable {
     let enabled: Bind<Bool>
     let active: Bind<Bool>
     let fill: Bind<Bool>
+    let iconOnly: Bind<Bool>
     init(from decoder: Decoder) throws {
         base = try NodeBase(from: decoder)
         let c = try decoder.container(keyedBy: AnyKey.self)
@@ -1730,6 +1731,7 @@ struct ButtonNode: Decodable {
         enabled = try c.decodeIfPresent(Bind<Bool>.self, forKey: .init("enabled")) ?? .value(true)
         active = try c.decodeIfPresent(Bind<Bool>.self, forKey: .init("active")) ?? .value(false)
         fill = try c.decodeIfPresent(Bind<Bool>.self, forKey: .init("fill")) ?? .value(false)
+        iconOnly = try c.decodeIfPresent(Bind<Bool>.self, forKey: .init("iconOnly")) ?? .value(false)
     }
 }
 /// Pick one. `segmented` for two to five short words, `menu` for more, `list` where each option needs explaining.
@@ -1842,7 +1844,7 @@ struct LinkNode: Decodable {
         opens = try c.decode(ScreenId.self, forKey: .init("opens"))
     }
 }
-/// Rows from live state. Tapping a row does `action` with that row.
+/// Rows from live state. Tapping a row does `action` with that row. A row's tone colours its trailing words, or its title when it has none.
 struct ListNode: Decodable {
     let base: NodeBase
     let items: StateKey
@@ -1989,7 +1991,7 @@ indirect enum ScreenNode: Decodable, Identifiable {
 }
 
 enum ScreenLayout: String, Decodable { case fixed, scroll, form }
-enum ScreenOpening: String, Decodable { case tab, sheet }
+enum ScreenOpening: String, Decodable { case tab, sheet, halfSheet }
 struct Screen: Decodable, Identifiable {
     let id: ScreenId
     let title: Bind<String>

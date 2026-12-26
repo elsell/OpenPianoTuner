@@ -138,19 +138,9 @@ private fun PanelView(node: ScreenNode.Panel, modifier: Modifier) {
     val edge = Space.L.dp
     Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(Radius.panel), color = LocalPalette.current.surface) {
         CompositionLocalProvider(LocalPlace provides Place.Panel) {
-            if (node.padded.holds()) {
-                Stack(Space.S.dp, Modifier.padding(horizontal = edge, vertical = Space.M.dp)) {
-                    PanelHeading(node)
-                    Nodes(node.children)
-                }
-            } else {
-                // Drawings run from edge to edge; everything that is read or touched keeps its margin.
-                Stack(Space.S.dp, Modifier.padding(vertical = Space.M.dp)) {
-                    PanelHeading(node, Modifier.padding(horizontal = edge))
-                    for (n in node.children) if (n.isVisible()) {
-                        Node(n, Modifier.grow(n.grow).then(if (n is ScreenNode.Drawing) Modifier else Modifier.padding(horizontal = edge)))
-                    }
-                }
+            Stack(Space.S.dp, Modifier.padding(horizontal = edge, vertical = Space.M.dp)) {
+                PanelHeading(node)
+                Nodes(node.children)
             }
         }
     }

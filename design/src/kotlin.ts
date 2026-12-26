@@ -78,7 +78,7 @@ ${enumOf('ScreenId', d.screens.map(s => s.id))}
 ${enumOf('DrawingName', d.drawings)}
 ${words.map(p => enumOf(p.type!, p.words!)).join('\n')}
 enum class ScreenLayout(override val word: String) : Word { Fixed("fixed"), Scroll("scroll"), Form("form") }
-enum class ScreenOpening(override val word: String) : Word { Tab("tab"), Sheet("sheet") }
+enum class ScreenOpening(override val word: String) : Word { Tab("tab"), Sheet("sheet"), HalfSheet("halfSheet") }
 
 data class Row(${Object.entries(d.rowFields).map(([k, t]) => `val ${k}: ${scalar[t]}`).join(', ')})
 data class Option(val id: String, val title: String, val detail: String?)
@@ -144,10 +144,12 @@ sealed interface ScreenNode {
     val id: String
     val visible: Condition?
     val grow: Double?
+    /** When a fixed screen can't fit, the highest leave first. */
+    val yields: Int
 ${d.components.map(c => `
     /** ${c.about} */
     data class ${pascal(c.name)}(
-        override val id: String, override val visible: Condition?, override val grow: Double?,
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
 ${[...c.props.map(p => `        val ${p.name}: ${propType(p)},`), ...slots(c).map(s => `        val ${s}: kotlin.collections.List<ScreenNode>,`)].join('\n')}
     ) : ScreenNode`).join('\n')}
 
@@ -157,9 +159,10 @@ ${[...c.props.map(p => `        val ${p.name}: ${propType(p)},`), ...slots(c).ma
             val id = o.need("id").text()
             val visible = o["visible"]?.let { Condition(it.key(), it.jsonObject["not"]?.bool() ?: false) }
             val grow = o["grow"]?.number()
+            val yields = o["yields"]?.int() ?: 0
             return when (val type = o.need("type").text()) {
 ${d.components.map(c => `                "${c.name}" -> ${pascal(c.name)}(
-                    id, visible, grow,
+                    id, visible, grow, yields,
 ${[...c.props.map(p => `                    ${p.name} = ${decode(p)},`), ...slots(c).map(s => `                    ${s} = o.need("${s}").jsonArray.map(::from),`)].join('\n')}
                 )`).join('\n')}
                 else -> error("no component $type")

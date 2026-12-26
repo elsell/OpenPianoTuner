@@ -56,6 +56,8 @@ pub enum Icon {
     Share,
     More,
     Restart,
+    Close,
+    Down,
     CheckMark,
     Warning,
     Info,
@@ -66,7 +68,7 @@ pub enum Icon {
     Account,
 }
 impl Icon {
-    pub const ALL: [Icon; 27] = [Icon::Sweep, Icon::Tune, Icon::Check, Icon::Octave, Icon::Client, Icon::Settings, Icon::Piano, Icon::Previous, Icon::Next, Icon::Mic, Icon::MicOff, Icon::Lock, Icon::Unlock, Icon::Play, Icon::Stop, Icon::Add, Icon::Share, Icon::More, Icon::Restart, Icon::CheckMark, Icon::Warning, Icon::Info, Icon::Methods, Icon::History, Icon::Test, Icon::Graphs, Icon::Account];
+    pub const ALL: [Icon; 29] = [Icon::Sweep, Icon::Tune, Icon::Check, Icon::Octave, Icon::Client, Icon::Settings, Icon::Piano, Icon::Previous, Icon::Next, Icon::Mic, Icon::MicOff, Icon::Lock, Icon::Unlock, Icon::Play, Icon::Stop, Icon::Add, Icon::Share, Icon::More, Icon::Restart, Icon::Close, Icon::Down, Icon::CheckMark, Icon::Warning, Icon::Info, Icon::Methods, Icon::History, Icon::Test, Icon::Graphs, Icon::Account];
     pub fn word(self) -> &'static str {
         match self {
             Icon::Sweep => "sweep",
@@ -88,6 +90,8 @@ impl Icon {
             Icon::Share => "share",
             Icon::More => "more",
             Icon::Restart => "restart",
+            Icon::Close => "close",
+            Icon::Down => "down",
             Icon::CheckMark => "check_mark",
             Icon::Warning => "warning",
             Icon::Info => "info",
@@ -231,10 +235,11 @@ pub enum Ink {
     Near,
     Off,
     Inverse,
+    Scrim,
     OnInverse,
 }
 impl Ink {
-    pub const ALL: [Ink; 14] = [Ink::Background, Ink::Surface, Ink::SurfaceSunken, Ink::Line, Ink::Text, Ink::TextSecondary, Ink::TextMuted, Ink::Accent, Ink::OnAccent, Ink::Good, Ink::Near, Ink::Off, Ink::Inverse, Ink::OnInverse];
+    pub const ALL: [Ink; 15] = [Ink::Background, Ink::Surface, Ink::SurfaceSunken, Ink::Line, Ink::Text, Ink::TextSecondary, Ink::TextMuted, Ink::Accent, Ink::OnAccent, Ink::Good, Ink::Near, Ink::Off, Ink::Inverse, Ink::Scrim, Ink::OnInverse];
     pub fn word(self) -> &'static str {
         match self {
             Ink::Background => "background",
@@ -250,6 +255,7 @@ impl Ink {
             Ink::Near => "near",
             Ink::Off => "off",
             Ink::Inverse => "inverse",
+            Ink::Scrim => "scrim",
             Ink::OnInverse => "onInverse",
         }
     }
@@ -294,8 +300,8 @@ impl TypeRole {
     /// The size the role is drawn at, in points.
     pub fn points(self) -> f32 {
         match self {
-            TypeRole::Note => 96.0,
-            TypeRole::Reading => 64.0,
+            TypeRole::Note => 144.0,
+            TypeRole::Reading => 96.0,
             TypeRole::Title => 22.0,
             TypeRole::Headline => 17.0,
             TypeRole::Value => 17.0,

@@ -12,7 +12,7 @@
 //! | 5 | outlined circle | colour, alpha, width, x, y, radius |
 //! | 6 | words | colour, alpha, role, size, x, y, across (0 left, 0.5 middle, 1 right), down (0 top, 0.5 middle, 1 bottom), word |
 //! | 7 | filled shape | colour, alpha, n, then n x, y |
-//! | 8 | heat map | x, y, w, h, columns, rows, then columns x rows heats 0 to 1, column by column from the bottom |
+//! | 8 | heat map | x, y, w, h, columns, rows, then columns x rows heats 0 to 1, column by column from the bottom; 0 is surfaceSunken, 0.5 accent, 1 text, blended between |
 
 use crate::generated::{Drawing, Ink, TypeRole};
 

@@ -11,16 +11,17 @@ enum Palette {
     static let line = dynamic(0xD9D9D4, 0x2C3034)
     static let text = dynamic(0x141516, 0xF1F1EE)
     static let textSecondary = dynamic(0x53575B, 0xA9ADB1)
-    static let textMuted = dynamic(0x74787C, 0x82878C)
+    static let textMuted = dynamic(0x6B6F73, 0x82878C)
     static let accent = dynamic(0x1B5FBF, 0x6FA8FF)
     static let onAccent = dynamic(0xFFFFFF, 0x08111F)
     static let good = dynamic(0x14763A, 0x46C262)
     static let near = dynamic(0x9C5400, 0xE6A63C)
     static let off = dynamic(0xC1231B, 0xFF6257)
     static let inverse = dynamic(0x141516, 0xF1F1EE)
+    static let scrim = dynamic(0x141516, 0x000000)
     static let onInverse = dynamic(0xFFFFFF, 0x0B0C0D)
     /// Drawings from the core name colours by position.
-    static let all: [Color] = [background, surface, surfaceSunken, line, text, textSecondary, textMuted, accent, onAccent, good, near, off, inverse, onInverse]
+    static let all: [Color] = [background, surface, surfaceSunken, line, text, textSecondary, textMuted, accent, onAccent, good, near, off, inverse, scrim, onInverse]
     private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
         Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
     }
@@ -61,8 +62,8 @@ enum TypeRole: Int, CaseIterable {
     case note, reading, title, headline, value, body, detail, label, chart
     var font: Font {
         switch self {
-        case .note: .system(size: 96, weight: .bold)
-        case .reading: .system(size: 64, weight: .semibold).monospacedDigit()
+        case .note: .system(size: 144, weight: .bold)
+        case .reading: .system(size: 96, weight: .semibold).monospacedDigit()
         case .title: .system(.title2, weight: .bold)
         case .headline: .system(.headline, weight: .semibold)
         case .value: .system(.headline, weight: .semibold).monospacedDigit()
@@ -75,8 +76,8 @@ enum TypeRole: Int, CaseIterable {
     /// The largest size of a role that shrinks to fit, or the size a drawing starts from.
     var points: CGFloat {
         switch self {
-        case .note: 96
-        case .reading: 64
+        case .note: 144
+        case .reading: 96
         case .title: 22
         case .headline: 17
         case .value: 17
@@ -109,6 +110,8 @@ extension IconName {
         case .share: "square.and.arrow.up"
         case .more: "ellipsis"
         case .restart: "arrow.counterclockwise"
+        case .close: "xmark"
+        case .down: "chevron.down"
         case .checkMark: "checkmark"
         case .warning: "exclamationmark.triangle"
         case .info: "info.circle"

@@ -8,13 +8,14 @@ colors: # role: [light, dark]
   line: ["#D9D9D4", "#2C3034"]
   text: ["#141516", "#F1F1EE"]
   textSecondary: ["#53575B", "#A9ADB1"]
-  textMuted: ["#74787C", "#82878C"]
+  textMuted: ["#6B6F73", "#82878C"]
   accent: ["#1B5FBF", "#6FA8FF"]
   onAccent: ["#FFFFFF", "#08111F"]
   good: ["#14763A", "#46C262"]
   near: ["#9C5400", "#E6A63C"]
   off: ["#C1231B", "#FF6257"]
   inverse: ["#141516", "#F1F1EE"]
+  scrim: ["#141516", "#000000"] # behind a sheet, see-through
   onInverse: ["#FFFFFF", "#0B0C0D"]
 
 # A tone is what a value means. It is the only way a screen can ask for a colour.
@@ -27,8 +28,8 @@ touch: 44 # smallest thing a finger has to hit
 # Each role maps to the platform's own text style, so the reader's text size setting works everywhere.
 # `size` is what the web and the drawn instruments use, in points. `digits: true` keeps numbers from jittering.
 type:
-  note: { size: 96, weight: 700, ios: largeTitle, android: displayLarge, fits: true }
-  reading: { size: 64, weight: 600, ios: largeTitle, android: displayMedium, digits: true, fits: true }
+  note: { size: 144, weight: 700, ios: largeTitle, android: displayLarge, fits: true }
+  reading: { size: 96, weight: 600, ios: largeTitle, android: displayMedium, digits: true, fits: true }
   title: { size: 22, weight: 700, ios: title2, android: titleLarge }
   headline: { size: 17, weight: 600, ios: headline, android: titleMedium }
   value: { size: 17, weight: 600, ios: headline, android: titleMedium, digits: true }
@@ -57,6 +58,8 @@ icons: # name: [SF Symbol, Material Symbol, web icon (lucide)]
   share: [square.and.arrow.up, share, share]
   more: [ellipsis, more_horiz, ellipsis]
   restart: [arrow.counterclockwise, restart_alt, rotate-ccw]
+  close: [xmark, close, x]
+  down: [chevron.down, expand_more, chevron-down]
   check_mark: [checkmark, check, check]
   warning: [exclamationmark.triangle, warning, triangle-alert]
   info: [info.circle, info, info]

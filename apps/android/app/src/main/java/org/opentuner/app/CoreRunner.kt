@@ -43,7 +43,7 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
     private val work = Handler(thread.looper)
     private val main = Handler(Looper.getMainLooper())
     private val records = RecordStore(File(app.filesDir, "records"))
-    private val microphone = Microphone(app) { samples, rate -> work.post { core.hear(samples.asList(), rate) } }
+    private val microphone = Microphone(app) { samples, rate -> work.post { core.hear(samples.bytes(), rate) } }
     private val speaker = Speaker { work.post { core.soundEnded() } }
     private lateinit var core: Core
 
@@ -84,7 +84,7 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
         if (t.state == null && t.pictures.isEmpty() && effects.isEmpty()) return
         synchronized(mail) {
             t.state?.let(mail.states::add)
-            for (p in t.pictures) drawingNames[p.drawing]?.let { mail.pictures[it] = Picture(it, p.strokes.toFloatArray(), p.words) }
+            for (p in t.pictures) drawingNames[p.drawing]?.let { mail.pictures[it] = Picture(it, p.strokes.floats(), p.words) }
             mail.effects += effects
             if (mail.sent) return
             mail.sent = true
@@ -139,7 +139,7 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
                 microphone.stop()
                 tellMic(Mic.OFF)
             }
-            is Effect.Play -> speaker.play(effect.samples.toFloatArray(), effect.rate.toInt())
+            is Effect.Play -> speaker.play(effect.samples.floats(), effect.rate.toInt())
             Effect.StopSound -> speaker.stop()
             Effect.Knock -> screen.knock()
             is Effect.Open -> screenIds[effect.screen]?.let(screen::open)
@@ -225,3 +225,7 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
         work.post { core.place(drawing.word, width, height) }
     }
 }
+
+/** The core passes lists of numbers as raw 32-bit floats, little-endian. */
+private fun ByteArray.floats() = FloatArray(size / 4).also { java.nio.ByteBuffer.wrap(this).order(java.nio.ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(it) }
+private fun FloatArray.bytes(): ByteArray = java.nio.ByteBuffer.allocate(size * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN).also { it.asFloatBuffer().put(this) }.array()

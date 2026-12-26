@@ -51,7 +51,7 @@ enum Log {
         guard !busy else { return }
         busy = true
         queue.async { [core, sound] in
-            if let heard = sound?.heard() { core.hear(samples: heard.samples, rate: heard.rate) }
+            if let heard = sound?.heard() { core.hear(samples: Data(floats: heard.samples), rate: heard.rate) }
             let tick = core.tick(now: Date.now.timeIntervalSince1970 * 1000)
             Task { @MainActor [weak self] in
                 self?.busy = false
@@ -74,4 +74,10 @@ private extension Device {
         let hours = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .current) ?? ""
         return Device(app: "OpenTuner \(version)", minutesFromUtc: Int32(TimeZone.current.secondsFromGMT() / 60), clock24Hours: !hours.contains("a"))
     }
+}
+
+/// The core passes lists of numbers as raw 32-bit floats, little-endian like every Apple device.
+extension Data {
+    init(floats: [Float]) { self = floats.withUnsafeBytes { Data($0) } }
+    var floats: [Float] { [Float](unsafeUninitializedCapacity: count / 4) { room, used in _ = copyBytes(to: room); used = count / 4 } }
 }
