@@ -73,7 +73,10 @@ pianos = { $count ->
     [one] { $count } piano
    *[other] { $count } pianos
 }
-settings-screens-info = Screens 1, built in
+# Under About in Settings. A screen's layout and words can be renewed without a new version of the app
+settings-screens-own = The screens this version came with.
+# $day (Date) - the day they were made, Dec 28, 2026
+settings-screens-newer = Newer screens, from { $day }.
 news-new = New
 
 ## The app
