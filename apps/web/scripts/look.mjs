@@ -327,7 +327,7 @@ const aDay = async () => {
   await expect('tapping a part did not open it', at('/clients/clientInfo/card/visit/part'));
   await (await front()).locator('.segmented').filter({ visible: true }).getByText('Needs work').tap();
   await (await front()).getByRole('textbox', { name: 'Note', exact: true }).filter({ visible: true }).fill('Two are rusty.');
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Choose photos' }).filter({ visible: true }).tap()]);
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), tap('Choose photos')]);
   await chooser.setFiles(fileURLToPath(new URL('../../../review/photos/strings.jpg', import.meta.url)));
   await page.waitForTimeout(1200);
   await expect('the photo is not there', front().then(f => f.locator('img.photo').filter({ visible: true }).count()).then(n => n === 1));
