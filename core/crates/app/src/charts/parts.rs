@@ -172,19 +172,26 @@ pub fn earnings(pen: &mut Pen, core: &Core) {
     let names: Vec<String> = months.all.iter().map(|m| pen.word(Say::Month(m.0))).collect();
     // every other month is named where all of them don't fit
     let every = if names.iter().any(|n| word_width(n) > step - 2.0) { 2 } else { 1 };
+    let tall = |amount: i64| ((bottom - top) * amount as f32 / most as f32).max(2.0);
     for (i, (_, amount)) in months.all.iter().enumerate() {
         let x = i as f32 * step;
         let is_now = i == last;
         if *amount > 0 {
-            let tall = ((bottom - top) * *amount as f32 / most as f32).max(2.0);
+            let high = tall(*amount);
             let wide = (step * 0.62).min(40.0);
-            pen.fill(if is_now { Ink::Accent } else { Ink::TextMuted }, x + (step - wide) / 2.0, bottom - tall, wide, tall, 3.0);
-            // the best month and this one are written out
-            if is_now || *amount == most {
+            pen.fill(if is_now { Ink::Accent } else { Ink::TextMuted }, x + (step - wide) / 2.0, bottom - high, wide, high, 3.0);
+            // the best month and this one are written out, where one leaves the other room
+            let in_the_way = last - i <= 2 && months.all[last].1 > 0 && high - tall(months.all[last].1) < 14.0;
+            if is_now || (*amount == most && !in_the_way) {
                 let word = pen.word(months.currency.say(*amount));
                 let half = word_width(&word) / 2.0;
-                let middle = within(x + step / 2.0, pen.width, half);
-                pen.words(if is_now { Ink::Accent } else { Ink::TextSecondary }, TypeRole::Chart, middle, bottom - tall - 4.0, Place::Middle, Place::End, word);
+                // at the edge a word ends there, however wide a device draws it
+                let (at, place) = match x + step / 2.0 {
+                    m if m + half + 4.0 > pen.width => (pen.width - 1.0, Place::End),
+                    m if m < half + 4.0 => (1.0, Place::Start),
+                    m => (m, Place::Middle),
+                };
+                pen.words(if is_now { Ink::Accent } else { Ink::TextSecondary }, TypeRole::Chart, at, bottom - high - 4.0, place, Place::End, word);
             }
         }
         if (last - i).is_multiple_of(every) {
