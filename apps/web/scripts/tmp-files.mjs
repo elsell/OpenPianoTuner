@@ -29,7 +29,7 @@ const server = createServer(async (q, r) => {
     if (q.method === 'DELETE') { files.delete(name); return r.writeHead(204).end(); }
     return f.body ? r.writeHead(200, { 'content-type': f.kind }).end(f.body) : json(404, {});
   }
-  try { const path = join(dist, p.replace(/\/$/, '/index.html')); r.writeHead(200, { 'content-type': kinds[extname(path)] ?? 'application/octet-stream' }).end(readFileSync(path)); } catch { r.writeHead(404).end(); }
+  try { const path = join(dist, p.replace(/\/$/, '/index.html')); const file = readFileSync(path); r.writeHead(200, { 'content-type': kinds[extname(path)] ?? 'application/octet-stream' }).end(file); } catch { r.writeHead(404).end(); }
 });
 await new Promise(d => server.listen(0, '127.0.0.1', d));
 const home = `http://localhost:${server.address().port}/`;
