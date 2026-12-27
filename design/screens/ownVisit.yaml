@@ -19,13 +19,7 @@ body:
       title: own-visit-tuning
       visible: $mine.visitHeard
       children:
-        - row:
-            align: top
-            gap: l
-            wrap: true
-            children:
-              - stat: { label: $client.averageTitle, value: $client.average, detail: $client.averageDetail, tone: good, grow: 1 }
-              - stat: { label: client-in-tune, value: $client.within, detail: $client.withinDetail, grow: 1 }
+        - stat: { label: client-in-tune, value: $client.within, detail: $client.withinDetail, tone: good }
         - link: { title: home-hear, icon: play, opens: hear }
   - section:
       title: visit-photos

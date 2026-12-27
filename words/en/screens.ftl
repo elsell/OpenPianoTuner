@@ -601,7 +601,7 @@ home-call = Call
 home-to-pay = To pay
 # Above the day of the last tuning, and above that of the next.
 home-last = Last tuned
-home-next = Next tuning
+home-next = Next visit
 home-news = From your technician
 home-no-ways = They haven't shared a number or an address
 own-visits-empty = Your tunings and checks will be here

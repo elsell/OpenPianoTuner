@@ -12,7 +12,6 @@ use super::invoices::Stands;
 use super::pages::records;
 use super::portal::{Mirrored, Saved};
 use super::sharing::{CHECK, CheckHead, Invitation, Wish, known_wish};
-use crate::curves::IN_TUNE;
 use crate::generated::{Area, Choice, JoinState, MineState, Row, Screen, Tone, WishState};
 use crate::store::{Piano, Visit};
 use crate::words::{Say, say};
@@ -20,7 +19,7 @@ use crate::{Core, Effect, File};
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Cents a piano's keys may be off on average before it has drifted, and before it is out of tune. Few people hear less than 3 cents
+/// Cents a key may be off before an owner reads that it has drifted, and before it is out of tune. Few people hear less than 3 cents
 /// between a piano's own keys, and nearly everyone hears 8.
 const DRIFTED: f64 = 3.0;
 const OUT: f64 = 8.0;
@@ -297,7 +296,7 @@ impl Core {
     /// Keys in tune, keys checked, and how far they are off on average. None without a strike.
     fn check_result(&self, visit: &Visit) -> Option<(usize, usize, f64)> {
         let keys = self.compared(&visit.id);
-        let near = keys.iter().filter(|k| k.off.abs() <= IN_TUNE).count();
+        let near = keys.iter().filter(|k| k.off.abs() < DRIFTED).count();
         let mean = keys.iter().map(|k| k.off.abs()).sum::<f64>() / keys.len() as f64;
         (!keys.is_empty()).then_some((near, keys.len(), mean))
     }
@@ -332,9 +331,9 @@ impl Core {
         let check = piano.visits.iter().rfind(|v| v.check).filter(|v| tuned.is_none_or(|t| self.day_of(t) < self.day_of(v) || t.began < v.began));
         if let Some(((near, of, off), v)) = check.and_then(|v| Some((self.check_result(v)?, v))) {
             let (how, tone) = match off {
-                ..DRIFTED => ("good", Tone::Good),
-                DRIFTED..OUT => ("drifted", Tone::Near),
-                _ => ("off", Tone::Off),
+                OUT.. => ("off", Tone::Off),
+                ..DRIFTED if 3 * near >= 2 * of => ("good", Tone::Good),
+                _ => ("drifted", Tone::Near),
             };
             return (how, say::own_state_checked(self.at(self.day_of(v)), near, of), tone);
         }
@@ -382,11 +381,14 @@ impl Core {
         let last = self.last_tuned(piano);
         s.last_tuned = last.map_or(String::new(), |d| self.word(self.near_day(d)));
         s.last_detail = last.map_or(String::new(), |d| self.word(self.ago(d)));
-        let next = self.next_due(piano);
+        // a day they agreed on for anything comes before the next tuning
+        let agreed = self.store.books.letters.values().filter(|l| l.piano == piano.id && l.done == 0.0).filter_map(|l| l.agreed).filter(|d| *d >= self.today()).min();
+        let next = agreed.into_iter().chain(self.next_due(piano)).min();
         let card = self.card(&piano.id);
         s.next = next.map_or(String::new(), |d| self.word(self.near_day(d)));
         s.next_detail = self.word(match (next, self.next_set(piano, &card)) {
             (None, _) => say::own_next_none(),
+            _ if next == agreed => say::own_next_agreed(),
             (_, Some(_)) => say::own_next_agreed(),
             _ => say::every_months(card.every.unwrap_or(self.store.books.shop().every) as usize),
         });

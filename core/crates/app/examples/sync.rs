@@ -38,6 +38,7 @@ fn main() {
     println!("-- without an account --");
     let mut phone = Phone::new("Anna's phone", BTreeMap::new(), start);
     phone.set("piano.setName", church.as_str());
+    phone.go("tune.skipSweep");
     for key in [40, 44, 49, 52] {
         phone.strike(key);
     }

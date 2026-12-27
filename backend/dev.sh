@@ -188,6 +188,7 @@ case ${1:-up} in
     python3 end_to_end.py
     python3 portal/meeting.py
     set -a; . "$dev/secrets.env"; set +a
-    SERVER=http://localhost:$front_port exec cargo run --quiet --release --manifest-path ../core/Cargo.toml -p opentuner-app --example sync ;;
+    export SERVER=http://localhost:$front_port
+    for example in sync owner; do cargo run --quiet --release --manifest-path ../core/Cargo.toml -p opentuner-app --example $example; done ;;
   *) sed -n 2p "$0"; exit 2 ;;
 esac

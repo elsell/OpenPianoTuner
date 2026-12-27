@@ -1,5 +1,6 @@
 // Photographs the built app at the sizes that matter, light and dark, and uses it a little on the way.
 //   npm run build && npm run look -- /some/folder
+// With `owner` after the folder it looks at the piano owner's side alone.
 // It needs a Chromium that Playwright can open: npx playwright install chromium
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -84,7 +85,7 @@ async function fill(page, more = [], sample = 'piano') {
 /** The test piano plays through the same path as the microphone. */
 const sounds = { tune: 'Strike', check: 'Strike the check', octave: 'Strike the octave' };
 
-const looks = ['light', 'dark'].map(async colorScheme => {
+const looks = () => ['light', 'dark'].map(async colorScheme => {
   const context = await browser.newContext({ colorScheme, deviceScaleFactor: 2, serviceWorkers: 'allow' });
   const page = await context.newPage();
   const where = () => { const { width, height } = page.viewportSize(); return `${width}x${height} ${colorScheme} ${new URL(page.url()).hash}`; };
@@ -387,7 +388,7 @@ const owner = () => ['light', 'dark'].map(async colorScheme => {
   await take('new-join');
   // someone who opens the link they were sent is an owner, and is asked nothing
   const other = await (await browser.newContext({ colorScheme, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })).newPage();
-  const link = Buffer.from(JSON.stringify({ s: home.slice(0, -1), t: 'made-up', c: 'made-up', n: 'Anna Berg Piano Service' })).toString('base64url');
+  const link = Buffer.from(JSON.stringify({ s: home.slice(0, -1), t: 'made-up', c: 'made0up0'.repeat(4), n: 'Anna Berg Piano Service' })).toString('base64url');
   await other.goto(`${home}#join=${link}`);
   await other.waitForTimeout(1500);
   await expect('the link of an invitation does not open it', other.evaluate(() => location.hash === '#/home/join'));
@@ -458,7 +459,8 @@ const fromOwners = async () => {
   await page.screenshot({ path: join(out, 'shared-letter.png') });
   await context.close();
 };
-const parts = process.argv[3] === 'owner' ? [...owner(), fromOwners()] : [...looks, fingersOnGraphs(), fingersOnKeys(), business(), ...owner(), fromOwners()];
+const only = process.argv[3]; // one part alone
+const parts = only === 'owner' ? [...owner(), fromOwners()] : [...looks(), fingersOnGraphs(), fingersOnKeys(), business(), ...owner(), fromOwners()];
 for (const r of await Promise.allSettled(parts)) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
 
 // The two screens that look different for someone who is signed in.
@@ -479,7 +481,7 @@ const signedInLooks = async () => {
   if (!(await page.getByText('In step').count())) problems.push('signed in: it does not say that it is in step');
   await context.close();
 };
-if (process.argv[3]) await finish();
+if (only) await finish();
 for (const r of await Promise.allSettled([signedInLooks()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
 
 for (const r of await Promise.allSettled(languages())) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
@@ -545,7 +547,6 @@ await page.reload();
 await check('it did not start without a network', page.waitForSelector('main .panel', { timeout: 5000 }).then(() => true, () => false));
 await finish();
 
-/** With a part named after the folder, only that part is looked at. */
 async function finish() {
   await browser.close();
   server.close();

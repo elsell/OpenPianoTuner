@@ -45,7 +45,7 @@ own-ago = { $unit ->
        *[other] { $n } years ago
     }
 }
-# Under the day of the next tuning, when the technician set that day.
+# Under the day of the next visit, when the technician set that day.
 own-next-agreed = the day you agreed on
 own-next-none = Not planned
 # On the large buttons.

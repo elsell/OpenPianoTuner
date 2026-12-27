@@ -39,4 +39,6 @@ const rows = computed(() => read<Row[]>(props.node.items) ?? []);
 .panel > .list .item { padding-inline: var(--space-s); }
 .panel > .list .item::before { inset-inline: var(--space-s) !important; }
 .panel > .list.none { padding-block-start: 0; padding-inline: var(--space-s); }
+/* On a page that scrolls as a whole a list is as tall as its rows. */
+.scroll .panel > .list { min-height: 0; margin-block-start: calc(-1 * var(--space-s)); }
 </style>
