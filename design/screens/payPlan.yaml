@@ -15,5 +15,5 @@ body:
       children:
         - banner: { text: payplan-over, tone: "off", visible: $payPlan.isOver }
         - list: { items: $payPlan.parts, action: { do: payPlan.openPart } }
-        - text: { text: payplan-estimate-why, style: detail, visible: $payPlan.isEstimate }
+        - text: { text: payplan-estimate-why, style: detail, tone: secondary, visible: $payPlan.isEstimate }
         - button: { title: payplan-add, icon: add, visible: $payPlan.canAdd, action: { do: payPlan.add } }

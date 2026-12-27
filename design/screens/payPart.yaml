@@ -6,7 +6,7 @@ body:
   - section:
       children:
         - stat: { label: line-comes-to, value: $payPart.comesTo, large: true }
-        - text: { text: payplan-rest-why, style: detail, visible: $payPart.isRest }
+        - text: { text: payplan-rest-why, style: detail, tone: secondary, visible: $payPart.isRest }
   - section:
       children:
         - choice: { title: payplan-how-much, value: $payPart.kind, style: segmented, options: [{ id: percent, title: shop-percent }, { id: amount, title: line-amount }], visible: $payPart.isOwn, action: { do: payPart.setKind } }
