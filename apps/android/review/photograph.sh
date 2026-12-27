@@ -44,6 +44,7 @@ business() {
 addresses() {
   adb shell settings put secure show_ime_with_hard_keyboard 1
   show clients light --es act "'{\"do\":\"clients.new\"}'"
+  for i in 1 2 3 4 5 6; do dump Address > /dev/null && break; sleep 2; done # what is typed into nothing presses buttons
   tap Address; adb shell input text '12%sch'; sleep 2; shot address-1-offer
   tap "Suggest addresses as I type"; shot address-2-lists
   for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do dump Vermont > /dev/null && break; swipe_up 7; done
