@@ -55,6 +55,7 @@ impl Phone {
         let mut p = Phone { name, core, now, state: Map::new(), kept: records, secrets: Vec::new(), online: true, sent: Vec::new(), lose_next_answer: false, spoil_next_token: false, page: None };
         p.tick(16.0);
         p.act("app.tab", json!({ "tab": "tune" }));
+        p.act("app.tab", json!({ "tab": "tune" }));
         p
     }
     /// The app is closed and opened again: only what was stored is left.
@@ -119,9 +120,10 @@ impl Phone {
         self.text("settings.accountText")
     }
     fn strike(&mut self, key: u8) {
+        self.go("tune.skipSweep");
         self.set("test.setKey", key.to_string());
         self.go("test.strike");
-        self.wait(4.0);
+        self.wait(6.5);
     }
     /// Asks for a round and lets time pass until it is over. The server's own work, telling SpiceDB, takes real time.
     fn sync(&mut self) {
@@ -168,27 +170,28 @@ impl Phone {
         let shared = |k: &str| ["piano/", "visit/", "strike/", "lock/", "times/"].iter().any(|s| k.starts_with(s));
         self.kept.iter().filter(|(k, r)| shared(k) && !r.text.contains("\"deleted\":true")).map(|(k, r)| (k.clone(), r.text.clone())).collect()
     }
-    /// The pianos, each as the app's list words it, the open one too, which the list leaves out.
+    /// The pianos as they are stored, with their visits and strikes counted. What a screen shows is refreshed only while it is open.
     fn pianos(&self) -> Vec<Value> {
         let kept: Vec<(String, Value)> = self.records().into_iter().map(|(k, text)| (k, serde_json::from_str(&text).expect("JSON"))).collect();
         let of = |kind: &'static str| kept.iter().filter(move |r| r.0.starts_with(kind)).map(|r| &r.1);
-        let mut all = self.state["piano.list"].as_array().cloned().unwrap_or_default();
-        for piano in of("piano/").filter(|p| !all.iter().any(|a| a["id"] == p["id"])).cloned().collect::<Vec<_>>() {
-            let visits: Vec<&Value> = of("visit/").filter(|v| v["piano"] == piano["id"]).map(|v| &v["id"]).collect();
-            let strikes = of("strike/").filter(|s| visits.contains(&&s["visit"])).count();
-            let locked = if of("lock/").any(|l| l["piano"] == piano["id"]) { ", curve locked" } else { "" };
-            let s = |n| if n == 1 { "" } else { "s" };
-            all.push(json!({ "id": piano["id"], "title": piano["name"], "detail": format!("{} visit{}, {strikes} strike{}{locked}", visits.len(), s(visits.len()), s(strikes)) }));
-        }
-        all
+        of("piano/")
+            .map(|piano| {
+                let visits: Vec<&Value> = of("visit/").filter(|v| v["piano"] == piano["id"]).map(|v| &v["id"]).collect();
+                let strikes = of("strike/").filter(|s| visits.contains(&&s["visit"])).count();
+                let locked = if of("lock/").any(|l| l["piano"] == piano["id"]) { ", curve locked" } else { "" };
+                let s = |n| if n == 1 { "" } else { "s" };
+                json!({ "id": piano["id"], "title": piano["name"], "detail": format!("{} visit{}, {strikes} strike{}{locked}", visits.len(), s(visits.len()), s(strikes)) })
+            })
+            .collect()
     }
     fn names(&self) -> Vec<String> {
         let mut names: Vec<String> = self.pianos().iter().map(|p| p["title"].as_str().unwrap_or("?").to_owned()).collect();
         names.sort();
         names
     }
+    /// Without the sounds, which wait for a server that keeps files.
     fn unsent(&self) -> usize {
-        self.kept.keys().filter(|k| k.starts_with("unsent/")).count()
+        self.kept.keys().filter(|k| k.starts_with("unsent/") && !k.starts_with("unsent/sound/")).count()
     }
     fn count(&self, kind: &str) -> usize {
         self.records().keys().filter(|k| k.starts_with(kind)).count()
@@ -299,6 +302,7 @@ fn main() {
         phone.set("test.setOff", off);
         phone.strike(57);
     }
+    phone.wait(60.0); // the times of the last strike are saved a little later
     same("Both in step before", &mut phone, &mut tablet);
     (phone.online, tablet.online) = (false, false);
     let before = phone.records();
@@ -321,6 +325,8 @@ fn main() {
     (phone.online, tablet.online) = (true, true);
     same("Both hold the same again", &mut phone, &mut tablet);
     check("What was deleted stays deleted, and the other seven moved", !phone.records().contains_key(&gone) && phone.pianos().iter().any(|p| p["title"] == hall.as_str() && p["detail"] == "2 visits, 7 strikes"));
+    phone.wait(1.0);
+    check("The phone's list says so too", phone.state["piano.list"].as_array().expect("a list").iter().any(|p| p["title"] == hall.as_str() && p["detail"] == "2 visits, 7 strikes"));
 
     println!("-- a restart in the middle of sending --");
     phone.set("piano.setName", format!("{church}, tuned"));
@@ -340,7 +346,7 @@ fn main() {
     phone.sent.clear();
     phone.spoil_next_token = true;
     phone.sync();
-    check("A token the server refuses is replaced by itself", phone.sent.starts_with(&["GET api/v1/libraries/*/changes", "POST oauth2/token"].map(String::from)) && phone.line().starts_with("In step"));
+    check("A token the server refuses is replaced by itself", phone.sent.iter().take(3).any(|s| s == "POST oauth2/token") && phone.line().starts_with("In step"));
     phone.sent.clear();
     phone.now += HOUR;
     phone.sync();

@@ -48,8 +48,8 @@ impl Service {
         let body = || serde_json::from_slice::<Value>(&r.body).expect("JSON");
         let parts: Vec<&str> = path.trim_start_matches('/').split('/').collect();
         match (r.method.as_str(), parts.as_slice()) {
-            ("POST", ["dex", "token"]) => json(200, json!({ "access_token": "first" })),
-            ("POST", ["accounts", "token"]) => json(200, json!({ "access_token": "token", "refresh_token": "pass", "expires_in": 900 })),
+            ("GET", [".well-known", "openid-configuration"]) => json(200, json!({ "authorization_endpoint": format!("{SERVER}/ui/oauth2"), "token_endpoint": format!("{SERVER}/oauth2/token") })),
+            ("POST", ["oauth2", "token"]) => json(200, json!({ "access_token": "token", "refresh_token": "refresh", "expires_in": 900 })),
             ("PUT", ["api", "v1", "libraries"]) => json(200, json!({ "id": "library" })),
             ("PUT", [.., "changes"]) => {
                 let change = body();
@@ -204,6 +204,7 @@ impl Phone {
     fn sign_in(&mut self) {
         self.set("settings.setServer", "tuning.example.com");
         self.go("settings.signIn");
+        self.wait(1.0);
         let state = self.page.split(['?', '&']).find_map(|p| p.strip_prefix("state=")).expect("a state").to_owned();
         self.core.came_back(&format!("opentuner://signed-in?code=abc&state={state}"));
         self.wait(5.0);

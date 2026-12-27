@@ -225,7 +225,7 @@ impl Core {
     pub(crate) fn view_business(&mut self, s: &mut State) {
         self.count_strikes();
         let mut h = DefaultHasher::new();
-        (self.store.books.revision, self.desk.revision, self.today(), &self.store.settings.piano, &self.store.visit().id).hash(&mut h);
+        (self.store.books.revision, self.store.revision, self.desk.revision, self.today(), &self.store.settings.piano, &self.store.visit().id).hash(&mut h);
         // the strikes of the visit looked at speak in its inspection
         (self.store.strikes.iter().rfind(|s| s.visit == self.desk.visit).map(|s| (&s.id, s.settled)), self.curves.revision).hash(&mut h);
         for p in &self.store.pianos {
