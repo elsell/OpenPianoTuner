@@ -8,14 +8,14 @@ permissions:
   contents: read
 env:
   VERSION: 0.7.0
-  BUILD_NUMBER: 14
+  BUILD_NUMBER: 15
 jobs:
   bundle:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
-        with: { ref: v0.7.0 }
+        with: { ref: work/android }
       - name: Build and sign the bundle
         working-directory: apps/android
         env:
@@ -60,7 +60,7 @@ jobs:
           gh release download -R google/bundletool -p 'bundletool-all-*.jar' -O bundletool.jar
           show() { "$JAVA_HOME/bin/java" -jar bundletool.jar dump manifest --bundle="$(ls *.aab)" --xpath="$1"; }
           echo "package $(show /manifest/@package), version $(show /manifest/@android:versionName), build $(show /manifest/@android:versionCode)"
-          [ "$(show /manifest/@package)" = com.jsksell.opentuner.app ] && [ "$(show /manifest/@android:versionCode)" = "$BUILD_NUMBER" ]
+          [ "$(show /manifest/@package)" = com.jsksell.openpianotuner.app ] && [ "$(show /manifest/@android:versionCode)" = "$BUILD_NUMBER" ]
           show /manifest/uses-permission/@android:name
           mkdir libs; unzip -q "$(ls *.aab)" 'base/lib/*' -d libs
           find libs -name '*.so' | while read -r so; do echo "$so $(readelf -lW "$so" | awk '$1 == "LOAD" { print $NF }' | sort -u | tr '\n' ' ')"; done
@@ -77,13 +77,15 @@ jobs:
           echo no | avdmanager create avd --force -n phone -k "$IMAGE" -d medium_phone > emulator.log 2>&1
           emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 2560 -cores 2 >> emulator.log 2>&1 &
           timeout 240 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done; while ! pm path android > /dev/null 2>&1; do sleep 1; done'
-          app=com.jsksell.opentuner.app
+          app=com.jsksell.openpianotuner.app
           adb install -g universal.apk
           adb logcat -c
           adb shell monkey -p $app -c android.intent.category.LAUNCHER 1 > /dev/null
           sleep 20
           adb exec-out screencap -p > seen/started.png
           adb logcat -d -b crash > seen/crash.txt; cat seen/crash.txt
+          adb shell "am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'opentuner://signed-in?error=trial'" | grep -E 'Status|Activity'; sleep 3
+          adb exec-out screencap -p > seen/back.png; adb logcat -d -b crash > seen/crash.txt; cat seen/crash.txt
           adb shell pidof $app && [ ! -s seen/crash.txt ]
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
