@@ -2,7 +2,7 @@ name: Review Android
 # Builds the app and photographs it on a phone and a tablet. The pictures are for a person to look at; nothing is compared.
 on:
   push:
-    branches: [work/android, main]
+    branches: [work/none]
     paths: [apps/android/**, core/**, design/**, review/**, tools/post-pictures.sh, .github/workflows/review-android.yml]
   workflow_dispatch:
 permissions:
@@ -86,7 +86,7 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           command -v convert > /dev/null || { sudo apt-get update -q; sudo apt-get install -qy imagemagick; }
-          tools/post-pictures.sh android pictures
+          tools/post-pictures.sh settings-android pictures
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
