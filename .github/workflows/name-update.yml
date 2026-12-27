@@ -1,7 +1,7 @@
 name: Name update trial
 on:
   push:
-    branches: [work/name-look2]
+    branches: [work/name-look3]
 permissions:
   contents: write
 jobs:
