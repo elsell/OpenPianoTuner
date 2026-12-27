@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
-        with: { ref: work/android }
+        with: { ref: ${{ github.sha }} }
       - name: Build and sign the bundle
         working-directory: apps/android
         env:
@@ -64,7 +64,10 @@ jobs:
           show /manifest/uses-permission/@android:name
           mkdir libs; unzip -q "$(ls *.aab)" 'base/lib/*' -d libs
           find libs -name '*.so' | while read -r so; do echo "$so $(readelf -lW "$so" | awk '$1 == "LOAD" { print $NF }' | sort -u | tr '\n' ' ')"; done
-          "$JAVA_HOME/bin/java" -jar bundletool.jar build-apks --bundle="$(ls *.aab)" --output=all.apks --mode=universal
+          [ "$(ls libs/base/lib | sort | tr '\n' ' ')" = "arm64-v8a x86_64 " ]
+          # A key for this trial alone.
+          "$JAVA_HOME/bin/keytool" -genkeypair -keystore trial.jks -storepass trial-only -alias trial -keyalg RSA -dname CN=trial 2> /dev/null
+          "$JAVA_HOME/bin/java" -jar bundletool.jar build-apks --bundle="$(ls *.aab)" --output=all.apks --mode=universal --ks=trial.jks --ks-pass=pass:trial-only --ks-key-alias=trial
           unzip -q all.apks universal.apk
       - name: Start it on a phone
         run: |
