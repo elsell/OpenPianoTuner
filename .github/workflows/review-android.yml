@@ -2,7 +2,7 @@ name: Review Android
 # Builds the app and photographs it on a phone and a tablet. The pictures are for a person to look at; nothing is compared.
 on:
   push:
-    branches: [work/android, main]
+    branches: [work/none]
     paths: [apps/android/**, core/**, design/**, review/**, tools/post-pictures.sh, .github/workflows/review-android.yml]
   workflow_dispatch:
 permissions:
@@ -77,7 +77,7 @@ jobs:
             emulator -avd "$name" -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 2560 -cores 2 >> "$log" 2>&1 &
             timeout 240 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done; while ! pm path android > /dev/null 2>&1; do sleep 1; done' || { tail -40 "$log"; exit 1; }
             adb install -g apps/android/app/build/outputs/apk/debug/app-debug.apk
-            apps/android/review/photograph.sh "$name" pictures
+            ONLY=business apps/android/review/photograph.sh "$name" pictures
             adb emu kill; wait
             avdmanager delete avd -n "$name"
           done
@@ -86,7 +86,7 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           command -v convert > /dev/null || { sudo apt-get update -q; sudo apt-get install -qy imagemagick; }
-          tools/post-pictures.sh android pictures
+          tools/post-pictures.sh business-android pictures
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
