@@ -7,6 +7,7 @@
 //! What is shared, and which of two versions counts, is in store.rs. There are no threads and no network here: the app is asked to
 //! `Fetch`, and answers with `answered`.
 
+use crate::files::Files;
 use crate::generated::{Screen, SettingsState};
 use crate::sign_in::{Chance, Secret, escape, server};
 use crate::store::{Noting, Store, gone, is_newer, read_record};
@@ -53,10 +54,12 @@ struct Saved {
     in_step: f64,
     /// Everything here still waits to be sent.
     everything: bool,
+    /// Settings, recording sessions and files were sent too. Versions before 0.13 sent none.
+    with_files: bool,
 }
 impl Default for Saved {
     fn default() -> Self {
-        Saved { server: SERVER.into(), library: String::new(), bookmark: String::new(), looked: 0.0, in_step: 0.0, everything: false }
+        Saved { server: SERVER.into(), library: String::new(), bookmark: String::new(), looked: 0.0, in_step: 0.0, everything: false, with_files: false }
     }
 }
 /// A change on its way. It is kept until the server has it, because the server refuses the same id with other words.
@@ -136,8 +139,9 @@ pub struct Sync {
     behind: bool,
     sign_in_failed: bool,
     signed_out_there: bool,
-    /// What Settings shows of it: the line, whether someone is signed in, and whether Sync now can be pressed.
-    shown: (Say, bool, bool),
+    pub files: Files,
+    /// What Settings shows of it: the line, the one about files, whether someone is signed in, and whether Sync now can be pressed.
+    shown: (Say, Say, bool, bool),
 }
 
 impl Sync {
@@ -171,6 +175,7 @@ impl Sync {
             behind: false,
             sign_in_failed: false,
             signed_out_there: false,
+            files: Files::default(),
             shown: Default::default(),
         }
     }
@@ -192,7 +197,7 @@ impl Sync {
             _ => {}
         }
     }
-    fn is_signed_in(&self) -> bool {
+    pub fn is_signed_in(&self) -> bool {
         !self.secret.pass.is_empty() || !self.code.is_empty() || !self.first.is_empty()
     }
     fn save(&self, store: &mut Store) {
@@ -219,7 +224,7 @@ impl Sync {
         store.delete_record("sending".into());
         (self.known, self.pages, self.sending) = Default::default();
         self.stop_reading();
-        self.saved = Saved { server: self.saved.server.clone(), library, everything: true, ..Saved::default() };
+        self.saved = Saved { server: self.saved.server.clone(), library, everything: true, with_files: true, ..Saved::default() };
         self.save(store);
         store.send_everything();
     }
@@ -231,12 +236,38 @@ impl Sync {
         self.keep(Secret::default(), store);
         self.stop_reading();
         self.asked.clear();
+        self.files.stop();
         (self.code, self.first, self.token, self.ready) = Default::default();
         (self.fails, self.wait, self.offline) = Default::default();
     }
     /// Something the person asked for doesn't wait for its turn.
     fn hurry(&mut self) {
         (self.fails, self.wait, self.wanted) = (0, 0.0, true);
+        self.files.hurry();
+    }
+
+    // ---- for files.rs ----
+
+    /// Signed in, with a token that holds, and the log was read at least once since the library was opened.
+    pub fn can_ask(&self, now: f64) -> bool {
+        self.is_signed_in() && self.ready && self.saved.in_step > 0.0 && !self.saved.everything && self.token.as_ref().is_some_and(|t| now < t.1 - MINUTE)
+    }
+    pub fn is_offline(&self) -> bool {
+        self.offline
+    }
+    pub fn lose_token(&mut self) {
+        self.token = None;
+    }
+    pub fn next_id(&mut self) -> u64 {
+        self.last_id += 1;
+        self.last_id
+    }
+    pub fn bearer(&self) -> (String, String) {
+        // words-ok: servers know it by this
+        ("Authorization".into(), format!("Bearer {}", self.token.as_ref().map_or("", |t| &t.0)))
+    }
+    pub fn library_address(&self) -> Option<String> {
+        Some(format!("{}/api/v1/libraries/{}", server(&self.saved.server)?, self.saved.library))
     }
 
     // ---- what to ask next ----
@@ -251,7 +282,8 @@ impl Sync {
         if reading && fresh && let Some(row) = self.unread.pop() {
             return Some(Ask::Change(row));
         }
-        if !self.asked.is_empty() || self.round == Round::Over && !due && !self.wanted {
+        let round = self.round != Round::Over || due || self.wanted;
+        if !self.asked.is_empty() || !round && !self.files_wait(now) {
             return None;
         }
         if !fresh {
@@ -259,6 +291,9 @@ impl Sync {
         }
         if !self.ready {
             return Some(Ask::Library);
+        }
+        if !round {
+            return None;
         }
         if self.round == Round::Over {
             self.round = Round::Sending;
@@ -268,9 +303,6 @@ impl Sync {
         if self.round == Round::Sending {
             if self.sending.is_some() || self.pack(store) {
                 return Some(Ask::Send);
-            }
-            if store.waits_for_image() {
-                return None;
             }
             self.round = Round::Reading;
         }
@@ -283,10 +315,8 @@ impl Sync {
     /// Puts what waits into one change: one record, or many strikes.
     fn pack(&mut self, store: &mut Store) -> bool {
         let is_strike = |key: &String| key.starts_with("strike/");
-        // a photo's picture is by far the largest, so it goes last
-        let is_image = |key: &String| key.starts_with("image/");
         let waiting: Vec<String> = store.unsent.iter().filter(|k| !self.refused.contains(*k)).cloned().collect();
-        let first = waiting.iter().find(|k| !is_strike(k) && !is_image(k)).or(waiting.iter().find(|k| is_strike(k))).or(waiting.first());
+        let first = waiting.iter().find(|k| !is_strike(k)).or(waiting.first());
         let keys = match first {
             None => return false,
             Some(one) if !is_strike(one) => vec![one.clone()],
@@ -296,9 +326,6 @@ impl Sync {
         let (mut records, mut body, mut changed_at) = (Vec::new(), String::new(), 0f64);
         for key in keys {
             let Some((text, version)) = store.text(&key).zip(store.version(&key)) else {
-                if store.waits_for_image() {
-                    return false; // the device hands it over in a moment
-                }
                 store.is_sent(&key); // only a newer app can read it, so it came from one
                 continue;
             };
@@ -350,7 +377,7 @@ impl Sync {
         let changes = format!("{server}/api/v1/libraries/{}/changes", self.saved.library);
         // words-ok: servers know it by this
         let bearer = |token: &str| ("Authorization".to_owned(), format!("Bearer {token}"));
-        let api = bearer(self.token.as_ref().map_or("", |t| &t.0));
+        let api = self.bearer();
         let kind = |kind: &str| ("Content-Type".to_owned(), kind.to_owned());
         let (method, url, headers, body) = match ask {
             Ask::SignIn => ("POST", format!("{server}/dex/token"), vec![kind("application/x-www-form-urlencoded")], self.secret.form(&self.code, back)),
@@ -367,8 +394,7 @@ impl Sync {
             }
             Ask::Change(row) => ("GET", format!("{changes}/{row}"), vec![api], String::new()),
         };
-        self.last_id += 1;
-        Some(Request { id: self.last_id, method: method.into(), url, headers, body: body.into_bytes() })
+        Some(Request { id: self.next_id(), method: method.into(), url, headers, body: body.into_bytes() })
     }
 
     // ---- answers ----
@@ -522,6 +548,9 @@ impl Core {
         if id == crate::packs::ID {
             return self.packs_answered(status, body);
         }
+        if self.file_answered(id, status, body) {
+            return;
+        }
         let Some(at) = self.sync.asked.iter().position(|a| a.id == id) else { return };
         let ask = self.sync.asked.remove(at).ask;
         self.sync.take(ask, status, body, self.now, &mut self.store);
@@ -543,15 +572,20 @@ impl Core {
         }
         self.stale = true;
     }
-    /// The picture asked for with `Effect::Load`, or None when the device hasn't got it.
+    /// The file asked for with `Effect::Load`, or None when the device hasn't got it.
     pub fn loaded(&mut self, key: &str, blob: Option<Vec<u8>>) {
-        self.store.image_loaded(key, blob);
+        self.store.file_loaded(key, blob);
     }
     pub(crate) fn sync_begin(&mut self) {
         if self.sync.saved.everything {
             self.store.send_everything();
         } else if !self.sync.saved.library.is_empty() {
             self.store.noting = Noting::Each;
+            if !self.sync.saved.with_files {
+                self.store.send_later_kinds();
+                self.sync.saved.with_files = true;
+                self.sync.save(&mut self.store);
+            }
         }
     }
     pub(crate) fn set_server(&mut self, typed: String) {
@@ -604,9 +638,10 @@ impl Core {
             self.sync.asked.push(Asked { id: request.id, at: now, ask });
             self.effects.push(Effect::Fetch(request));
         }
+        self.files_tick(self.is_at_work());
         let s = &self.sync;
         let can_sync = s.is_signed_in() && (s.offline || s.round == Round::Over && !s.wanted);
-        let shown = (s.words(now, self.store.unsent.len()), s.is_signed_in(), can_sync);
+        let shown = (s.words(now, self.store.unsent.len()), self.files_words(), s.is_signed_in(), can_sync);
         if self.sync.shown != shown {
             self.sync.shown = shown;
             self.stale = true;
@@ -640,6 +675,10 @@ impl Core {
         self.store.arrive(now);
         // after the records, so that a restart in between reads the change once more instead of never
         self.sync.know(done, &mut self.store);
+        if !self.recording.is_running() {
+            self.recordings_changed();
+        }
+        self.choose_words();
         if on(self) != before {
             self.visit_changed();
         } else if mine {
@@ -655,7 +694,11 @@ impl Core {
     pub(crate) fn view_account(&self, s: &mut SettingsState) {
         let sync = &self.sync;
         s.server = sync.saved.server.clone();
-        (s.signed_in, s.signed_out, s.can_sync) = (sync.shown.1, !sync.shown.1, sync.shown.2);
+        (s.signed_in, s.signed_out, s.can_sync) = (sync.shown.2, !sync.shown.2, sync.shown.3);
+        s.files = self.word(sync.shown.1.clone());
+        s.mobile_data = self.store.settings.mobile_data;
+        let has_files = s.signed_in && !s.files.is_empty();
+        (s.asks_mobile_data, s.files_only) = (has_files && sync.files.metered.is_some(), has_files && sync.files.metered.is_none());
         s.can_sign_in = server(&sync.saved.server).is_some();
         let (title, text) = if s.signed_in {
             (say::account_signed_in(), sync.shown.0.clone())

@@ -419,7 +419,9 @@ account-sign-in = Sign in
 account-sync = Sync now
 # Over how many pianos and strikes there are.
 account-here = On this device
-account-what-goes = An account keeps your pianos, visits, strikes, locked curves and tuning times in step. Settings, the sound of each strike and training recordings stay on this device.
+account-what-goes = This device keeps what you make on it and what you open here, so all of it works offline. Signed in, your server keeps all of it too: pianos, visits, strikes and their sound, clients, invoices, photos, recordings and settings.
+account-files = Sounds and photos
+account-mobile-data = Send over mobile data
 account-sign-out = Sign out
 account-sign-out-why = Your pianos stay on this device.
 

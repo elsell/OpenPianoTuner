@@ -473,6 +473,10 @@ state:
     signedOut: bool = true
     canSignIn: bool = false
     canSync: bool = false
+    files: text = "Sounds and photos are on the server too."
+    mobileData: bool = false
+    asksMobileData: bool = false # signed in, on a device that can tell mobile data from Wi-Fi
+    filesOnly: bool = false # signed in, on one that can't
 
   test:
     key: text = "49"
