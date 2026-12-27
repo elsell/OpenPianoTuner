@@ -60,7 +60,8 @@ What a string is off by, and where it should be, comes from `core/crates/math`: 
 code. `core/proofs/README.md` says in plain words what is proven, what isn't, and how to check it again. So nothing in
 `core/crates/math/src` changes, not even a comment, without the proofs.
 
-- `core/crates/find` proposes curves in ordinary decimals. It isn't proven; `math` checks or finishes what it proposes.
+- `core/crates/find` proposes the best-fit curves and says how loud each partial is, in ordinary decimals. It isn't proven; `math` checks
+  or finishes what it proposes, and does the searching for Least roughness and Tightest partials itself.
 - `core/crates/tuning` is the only door to both. It also works out how stiff the strings are, hears octaves and reads the last tuning.
 - `core/crates/dsp` hears strikes and `core/crates/app` is everything a screen shows.
 
