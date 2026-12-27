@@ -37,6 +37,7 @@ jobs:
           echo '<fontconfig><alias binding="strong"><family>system-ui</family><prefer><family>Inter</family></prefer></alias><alias binding="strong"><family>sans-serif</family><prefer><family>Inter</family></prefer></alias></fontconfig>' > ~/.config/fontconfig/fonts.conf
           fc-match system-ui
       - run: npm run build
+      - run: mkdir -p "$RUNNER_TEMP/pictures" && node scripts/tmp-files.mjs scripts/tmp-old.jsonl "$RUNNER_TEMP/pictures"
       - run: npm run look -- "$RUNNER_TEMP/pictures"
       - name: Post the pictures
         if: ${{ !cancelled() }}
