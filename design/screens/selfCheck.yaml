@@ -20,3 +20,5 @@ body:
       visible: $client.selfDone
       children:
         - list: { items: $client.selfResults, empty: self-check-results-empty }
+  - button: { title: self-check-send, icon: share, role: primary, fill: true, visible: $client.selfCanSend, action: { do: client.sendSelfCheck } }
+  - text: { text: self-check-send-why, style: detail, tone: secondary, align: center, visible: $client.selfCanSend }

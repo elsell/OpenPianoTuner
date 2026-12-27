@@ -68,10 +68,11 @@ pub enum Icon {
     Larger,
     Smaller,
     Whole,
+    Gift,
     Account,
 }
 impl Icon {
-    pub const ALL: [Icon; 32] = [Icon::Sweep, Icon::Tune, Icon::Check, Icon::Octave, Icon::Client, Icon::Settings, Icon::Piano, Icon::Previous, Icon::Next, Icon::Mic, Icon::MicOff, Icon::Lock, Icon::Unlock, Icon::Play, Icon::Stop, Icon::Add, Icon::Share, Icon::More, Icon::Restart, Icon::Close, Icon::Down, Icon::CheckMark, Icon::Warning, Icon::Info, Icon::Methods, Icon::Plan, Icon::History, Icon::Test, Icon::Larger, Icon::Smaller, Icon::Whole, Icon::Account];
+    pub const ALL: [Icon; 33] = [Icon::Sweep, Icon::Tune, Icon::Check, Icon::Octave, Icon::Client, Icon::Settings, Icon::Piano, Icon::Previous, Icon::Next, Icon::Mic, Icon::MicOff, Icon::Lock, Icon::Unlock, Icon::Play, Icon::Stop, Icon::Add, Icon::Share, Icon::More, Icon::Restart, Icon::Close, Icon::Down, Icon::CheckMark, Icon::Warning, Icon::Info, Icon::Methods, Icon::Plan, Icon::History, Icon::Test, Icon::Larger, Icon::Smaller, Icon::Whole, Icon::Gift, Icon::Account];
     pub fn word(self) -> &'static str {
         match self {
             Icon::Sweep => "sweep",
@@ -105,6 +106,7 @@ impl Icon {
             Icon::Larger => "larger",
             Icon::Smaller => "smaller",
             Icon::Whole => "whole",
+            Icon::Gift => "gift",
             Icon::Account => "account",
         }
     }
@@ -117,6 +119,7 @@ impl Icon {
 pub enum Screen {
     #[default]
     Check,
+    Checks,
     Client,
     LastTuning,
     Methods,
@@ -138,10 +141,11 @@ pub enum Screen {
     Tune,
 }
 impl Screen {
-    pub const ALL: [Screen; 20] = [Screen::Check, Screen::Client, Screen::LastTuning, Screen::Methods, Screen::MoveStrikes, Screen::NewPiano, Screen::News, Screen::Octave, Screen::Piano, Screen::PianoSettings, Screen::PitchRaise, Screen::Plan, Screen::Recording, Screen::SelfCheck, Screen::Settings, Screen::Steps, Screen::Sweep, Screen::Temperament, Screen::TestPiano, Screen::Tune];
+    pub const ALL: [Screen; 21] = [Screen::Check, Screen::Checks, Screen::Client, Screen::LastTuning, Screen::Methods, Screen::MoveStrikes, Screen::NewPiano, Screen::News, Screen::Octave, Screen::Piano, Screen::PianoSettings, Screen::PitchRaise, Screen::Plan, Screen::Recording, Screen::SelfCheck, Screen::Settings, Screen::Steps, Screen::Sweep, Screen::Temperament, Screen::TestPiano, Screen::Tune];
     pub fn word(self) -> &'static str {
         match self {
             Screen::Check => "check",
+            Screen::Checks => "checks",
             Screen::Client => "client",
             Screen::LastTuning => "lastTuning",
             Screen::Methods => "methods",
@@ -385,6 +389,8 @@ pub struct PianoState {
     pub visit: String,
     pub list: Vec<Row>,
     pub new_name: String,
+    pub new_plain_low: String,
+    pub new_plain_low_options: Vec<Choice>,
     pub can_add: bool,
     pub rename: String,
     pub a4: f64,
@@ -448,6 +454,12 @@ pub struct TuneState {
     pub banner_button: String,
     pub banner_tone: Tone,
     pub has_banner: bool,
+    pub needs_sweep: bool,
+    pub is_open: bool,
+    pub sweep_why: String,
+    pub sweep_button: String,
+    pub check_title: String,
+    pub has_check: bool,
     pub step: String,
     pub has_step: bool,
     pub decisions: Vec<Row>,
@@ -491,6 +503,7 @@ pub struct CheckState {
     pub verdict_tone: Tone,
     pub off_by: f64,
     pub off_by_shown: String,
+    pub saved: Vec<Row>,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct OctaveState {
@@ -540,6 +553,7 @@ pub struct ClientState {
     pub self_running: bool,
     pub self_done: bool,
     pub self_results: Vec<Row>,
+    pub self_can_send: bool,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct MethodsState {
@@ -646,6 +660,7 @@ pub struct RecordingState {
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct NewsState {
+    pub unread: bool,
     pub list: Vec<Row>,
 }
 
@@ -681,6 +696,8 @@ impl State {
         if shown.is_none_or(|s| s.piano.visit != self.piano.visit) { write_value(out, "piano.visit", &self.piano.visit); }
         if shown.is_none_or(|s| s.piano.list != self.piano.list) { write_value(out, "piano.list", &self.piano.list); }
         if shown.is_none_or(|s| s.piano.new_name != self.piano.new_name) { write_value(out, "piano.newName", &self.piano.new_name); }
+        if shown.is_none_or(|s| s.piano.new_plain_low != self.piano.new_plain_low) { write_value(out, "piano.newPlainLow", &self.piano.new_plain_low); }
+        if shown.is_none_or(|s| s.piano.new_plain_low_options != self.piano.new_plain_low_options) { write_value(out, "piano.newPlainLowOptions", &self.piano.new_plain_low_options); }
         if shown.is_none_or(|s| s.piano.can_add != self.piano.can_add) { write_value(out, "piano.canAdd", &self.piano.can_add); }
         if shown.is_none_or(|s| s.piano.rename != self.piano.rename) { write_value(out, "piano.rename", &self.piano.rename); }
         if shown.is_none_or(|s| s.piano.a4 != self.piano.a4) { write_value(out, "piano.a4", &self.piano.a4); }
@@ -741,6 +758,12 @@ impl State {
         if shown.is_none_or(|s| s.tune.banner_button != self.tune.banner_button) { write_value(out, "tune.bannerButton", &self.tune.banner_button); }
         if shown.is_none_or(|s| s.tune.banner_tone != self.tune.banner_tone) { write_value(out, "tune.bannerTone", &self.tune.banner_tone); }
         if shown.is_none_or(|s| s.tune.has_banner != self.tune.has_banner) { write_value(out, "tune.hasBanner", &self.tune.has_banner); }
+        if shown.is_none_or(|s| s.tune.needs_sweep != self.tune.needs_sweep) { write_value(out, "tune.needsSweep", &self.tune.needs_sweep); }
+        if shown.is_none_or(|s| s.tune.is_open != self.tune.is_open) { write_value(out, "tune.isOpen", &self.tune.is_open); }
+        if shown.is_none_or(|s| s.tune.sweep_why != self.tune.sweep_why) { write_value(out, "tune.sweepWhy", &self.tune.sweep_why); }
+        if shown.is_none_or(|s| s.tune.sweep_button != self.tune.sweep_button) { write_value(out, "tune.sweepButton", &self.tune.sweep_button); }
+        if shown.is_none_or(|s| s.tune.check_title != self.tune.check_title) { write_value(out, "tune.checkTitle", &self.tune.check_title); }
+        if shown.is_none_or(|s| s.tune.has_check != self.tune.has_check) { write_value(out, "tune.hasCheck", &self.tune.has_check); }
         if shown.is_none_or(|s| s.tune.step != self.tune.step) { write_value(out, "tune.step", &self.tune.step); }
         if shown.is_none_or(|s| s.tune.has_step != self.tune.has_step) { write_value(out, "tune.hasStep", &self.tune.has_step); }
         if shown.is_none_or(|s| s.tune.decisions != self.tune.decisions) { write_value(out, "tune.decisions", &self.tune.decisions); }
@@ -778,6 +801,7 @@ impl State {
         if shown.is_none_or(|s| s.check.verdict_tone != self.check.verdict_tone) { write_value(out, "check.verdictTone", &self.check.verdict_tone); }
         if shown.is_none_or(|s| s.check.off_by != self.check.off_by) { write_value(out, "check.offBy", &self.check.off_by); }
         if shown.is_none_or(|s| s.check.off_by_shown != self.check.off_by_shown) { write_value(out, "check.offByShown", &self.check.off_by_shown); }
+        if shown.is_none_or(|s| s.check.saved != self.check.saved) { write_value(out, "check.saved", &self.check.saved); }
         if shown.is_none_or(|s| s.octave.name != self.octave.name) { write_value(out, "octave.name", &self.octave.name); }
         if shown.is_none_or(|s| s.octave.width != self.octave.width) { write_value(out, "octave.width", &self.octave.width); }
         if shown.is_none_or(|s| s.octave.width_tone != self.octave.width_tone) { write_value(out, "octave.widthTone", &self.octave.width_tone); }
@@ -821,6 +845,7 @@ impl State {
         if shown.is_none_or(|s| s.client.self_running != self.client.self_running) { write_value(out, "client.selfRunning", &self.client.self_running); }
         if shown.is_none_or(|s| s.client.self_done != self.client.self_done) { write_value(out, "client.selfDone", &self.client.self_done); }
         if shown.is_none_or(|s| s.client.self_results != self.client.self_results) { write_value(out, "client.selfResults", &self.client.self_results); }
+        if shown.is_none_or(|s| s.client.self_can_send != self.client.self_can_send) { write_value(out, "client.selfCanSend", &self.client.self_can_send); }
         if shown.is_none_or(|s| s.methods.curve != self.methods.curve) { write_value(out, "methods.curve", &self.methods.curve); }
         if shown.is_none_or(|s| s.methods.curve_options != self.methods.curve_options) { write_value(out, "methods.curveOptions", &self.methods.curve_options); }
         if shown.is_none_or(|s| s.methods.curve_text != self.methods.curve_text) { write_value(out, "methods.curveText", &self.methods.curve_text); }
@@ -903,6 +928,7 @@ impl State {
         if shown.is_none_or(|s| s.recording.message_tone != self.recording.message_tone) { write_value(out, "recording.messageTone", &self.recording.message_tone); }
         if shown.is_none_or(|s| s.recording.needs_ready != self.recording.needs_ready) { write_value(out, "recording.needsReady", &self.recording.needs_ready); }
         if shown.is_none_or(|s| s.recording.needs_done != self.recording.needs_done) { write_value(out, "recording.needsDone", &self.recording.needs_done); }
+        if shown.is_none_or(|s| s.news.unread != self.news.unread) { write_value(out, "news.unread", &self.news.unread); }
         if shown.is_none_or(|s| s.news.list != self.news.list) { write_value(out, "news.list", &self.news.list); }
     }
 }
@@ -918,6 +944,7 @@ pub enum Action {
     AppClearNotice,
     PianoOpen { id: String },
     PianoSetNewName { value: String },
+    PianoSetNewPlainLow { value: String },
     PianoAdd,
     PianoSetName { value: String },
     PianoSetPlainLow { value: String },
@@ -934,6 +961,9 @@ pub enum Action {
     TuneToggleLock,
     TuneStopFollowing,
     TuneSetWave { value: String },
+    TuneSkipSweep,
+    TuneSweepFirst,
+    TuneCheck,
     TunePickKey { x: f64, y: f64 },
     TuneSlideKey { x: f64 },
     TunePlayStrike { id: String },
@@ -959,6 +989,7 @@ pub enum Action {
     CheckSetInterval { value: String },
     CheckSetOffBy { value: f64 },
     CheckStrike,
+    CheckPlay { id: String },
     OctaveSetTestKey { value: String },
     OctaveSetTestWidth { value: f64 },
     OctaveStrike,
@@ -972,6 +1003,8 @@ pub enum Action {
     ClientStartSelfCheck,
     ClientStopSelfCheck,
     ClientSkipKey,
+    ClientSendSelfCheck,
+    ClientOpenSelfCheck,
     MethodsSetCurve { value: String },
     MethodsSetShowSweep { value: bool },
     MethodsSetKeyboardFit { value: String },
@@ -1026,6 +1059,7 @@ impl Action {
             "app.clearNotice" => Action::AppClearNotice,
             "piano.open" => Action::PianoOpen { id: args.text("id")? },
             "piano.setNewName" => Action::PianoSetNewName { value: args.text("value")? },
+            "piano.setNewPlainLow" => Action::PianoSetNewPlainLow { value: args.text("value")? },
             "piano.add" => Action::PianoAdd,
             "piano.setName" => Action::PianoSetName { value: args.text("value")? },
             "piano.setPlainLow" => Action::PianoSetPlainLow { value: args.text("value")? },
@@ -1042,6 +1076,9 @@ impl Action {
             "tune.toggleLock" => Action::TuneToggleLock,
             "tune.stopFollowing" => Action::TuneStopFollowing,
             "tune.setWave" => Action::TuneSetWave { value: args.text("value")? },
+            "tune.skipSweep" => Action::TuneSkipSweep,
+            "tune.sweepFirst" => Action::TuneSweepFirst,
+            "tune.check" => Action::TuneCheck,
             "tune.pickKey" => Action::TunePickKey { x: args.number("x")?, y: args.number("y")? },
             "tune.slideKey" => Action::TuneSlideKey { x: args.number("x")? },
             "tune.playStrike" => Action::TunePlayStrike { id: args.text("id")? },
@@ -1067,6 +1104,7 @@ impl Action {
             "check.setInterval" => Action::CheckSetInterval { value: args.text("value")? },
             "check.setOffBy" => Action::CheckSetOffBy { value: args.number("value")? },
             "check.strike" => Action::CheckStrike,
+            "check.play" => Action::CheckPlay { id: args.text("id")? },
             "octave.setTestKey" => Action::OctaveSetTestKey { value: args.text("value")? },
             "octave.setTestWidth" => Action::OctaveSetTestWidth { value: args.number("value")? },
             "octave.strike" => Action::OctaveStrike,
@@ -1080,6 +1118,8 @@ impl Action {
             "client.startSelfCheck" => Action::ClientStartSelfCheck,
             "client.stopSelfCheck" => Action::ClientStopSelfCheck,
             "client.skipKey" => Action::ClientSkipKey,
+            "client.sendSelfCheck" => Action::ClientSendSelfCheck,
+            "client.openSelfCheck" => Action::ClientOpenSelfCheck,
             "methods.setCurve" => Action::MethodsSetCurve { value: args.text("value")? },
             "methods.setShowSweep" => Action::MethodsSetShowSweep { value: args.boolean("value")? },
             "methods.setKeyboardFit" => Action::MethodsSetKeyboardFit { value: args.text("value")? },

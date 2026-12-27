@@ -12,6 +12,7 @@ struct ButtonView: View {
             .disabled(!live[n.enabled])
             .keyboardShortcut(shortcut)
             .accessibilityLabel(live[n.title])
+            .accessibilityValue(live[n.dot] ? live.words(.waiting) : "")
             .accessibilityAddTraits(live[n.active] ? .isSelected : [])
             .sensoryFeedback(.selection, trigger: live[n.active])
     }
@@ -67,7 +68,7 @@ struct ButtonView: View {
         let title = Text(words).font(long ? TypeRole.detail.font.weight(.semibold) : nil)
             .lineLimit(long ? 2 : 1).multilineTextAlignment(.center).minimumScaleFactor(0.7)
         if let icon {
-            let picture = Image(systemName: icon.symbol).contentTransition(.symbolEffect(.replace))
+            let picture = Image(systemName: icon.symbol).contentTransition(.symbolEffect(.replace)).overlay(alignment: .topTrailing) { if live[n.dot] { Dot() } }
             if iconOnly {
                 Label { title } icon: { picture }.labelStyle(.iconOnly)
             } else if place == .side {
@@ -93,6 +94,13 @@ struct ButtonView: View {
         case (.toolbar, .settings): KeyboardShortcut(",")
         default: nil
         }
+    }
+}
+
+/// Something waits behind a button.
+private struct Dot: View {
+    var body: some View {
+        Circle().fill(Palette.off).frame(width: Space.s.points, height: Space.s.points).offset(x: Space.xs.points, y: -Space.xs.points)
     }
 }
 

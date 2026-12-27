@@ -5,12 +5,17 @@ use crate::curves::IN_TUNE;
 use crate::generated::Screen;
 use crate::store::TimeLog;
 use crate::Core;
-use crate::words::{self, Say, say};
+use crate::words::{self, Say, number, say};
 use std::collections::BTreeMap;
 
 /// A longer pause (s) isn't work on the key, and counts as this much.
 const PAUSE: f64 = 120.0;
 const RING: f64 = 2.0;
+/// A key was slow when it took this many times as long as the middle one, and at least this many seconds more.
+const SLOW: f64 = 1.5;
+const LEAST_MORE: f64 = 20.0;
+/// More separate goes than this at a key are many: one to tune it, one to touch it up.
+const MOST_GOES: usize = 2;
 /// Milliseconds between saves of the log.
 const SAVE_EVERY: f64 = 15_000.0;
 
@@ -49,10 +54,21 @@ impl Times {
         each.sort_by(f64::total_cmp);
         Times { total: each.iter().sum(), median: each.get(each.len() / 2).copied().unwrap_or(0.0), keys }
     }
-    /// Keys worth care next time.
+    /// Why a key is worth care next time: it took long, was gone back to again and again, or was left off.
+    fn hard(&self, n: u8) -> Option<Say> {
+        let k = self.keys.get(&n)?;
+        if k.seconds > (SLOW * self.median).max(self.median + LEAST_MORE) {
+            Some(say::slow_times(n, number(k.seconds / self.median, 1)))
+        } else if k.goes > MOST_GOES {
+            Some(say::slow_goes(n, k.goes - 1))
+        } else if k.left.abs() > IN_TUNE {
+            Some(say::slow_left(n, words::flat_or_sharp(k.left)))
+        } else {
+            None
+        }
+    }
     pub fn difficult(&self) -> Vec<u8> {
-        let hard = |k: &KeyTime| k.seconds > (2.0 * self.median).max(60.0) || k.goes >= 3 || k.left.abs() > IN_TUNE;
-        self.keys.iter().filter(|(_, k)| hard(k)).map(|(n, _)| *n).collect()
+        self.keys.keys().filter(|n| self.hard(**n).is_some()).copied().collect()
     }
 }
 
@@ -120,6 +136,14 @@ impl Core {
     }
     pub(crate) fn time_words(&self) -> Say {
         let t = &self.timing.now;
-        if t.keys.is_empty() { say::tune_no_keys() } else { say::graph_time(words::how_long(t.total), say::keys(t.keys.len())) }
+        let time = if t.keys.is_empty() { say::tune_no_keys() } else { say::graph_time(words::how_long(t.total), say::keys(t.keys.len())) };
+        match self.hard_words(self.tune.key) {
+            Some(hard) => say::two_facts(time, hard),
+            None => time,
+        }
+    }
+    /// Why this key was hard at the visit before, if it was.
+    pub(crate) fn hard_words(&self, n: u8) -> Option<Say> {
+        self.timing.before.as_ref()?.hard(n)
     }
 }

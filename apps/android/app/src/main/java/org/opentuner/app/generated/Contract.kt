@@ -25,8 +25,8 @@ const val CATALOGUE_LEVEL = 1
 interface Word { val word: String }
 enum class Tone(override val word: String) : Word { Plain("plain"), Secondary("secondary"), Muted("muted"), Accent("accent"), Good("good"), Near("near"), Off("off") }
 enum class Space(override val word: String) : Word { None("none"), Xs("xs"), S("s"), M("m"), L("l"), Xl("xl") }
-enum class IconName(override val word: String) : Word { Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Mic("mic"), MicOff("micOff"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), Close("close"), Down("down"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), Plan("plan"), History("history"), Test("test"), Larger("larger"), Smaller("smaller"), Whole("whole"), Account("account") }
-enum class ScreenId(override val word: String) : Word { Check("check"), Client("client"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), News("news"), Octave("octave"), Piano("piano"), PianoSettings("pianoSettings"), PitchRaise("pitchRaise"), Plan("plan"), Recording("recording"), SelfCheck("selfCheck"), Settings("settings"), Steps("steps"), Sweep("sweep"), Temperament("temperament"), TestPiano("testPiano"), Tune("tune") }
+enum class IconName(override val word: String) : Word { Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Mic("mic"), MicOff("micOff"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), Close("close"), Down("down"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), Plan("plan"), History("history"), Test("test"), Larger("larger"), Smaller("smaller"), Whole("whole"), Gift("gift"), Account("account") }
+enum class ScreenId(override val word: String) : Word { Check("check"), Checks("checks"), Client("client"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), News("news"), Octave("octave"), Piano("piano"), PianoSettings("pianoSettings"), PitchRaise("pitchRaise"), Plan("plan"), Recording("recording"), SelfCheck("selfCheck"), Settings("settings"), Steps("steps"), Sweep("sweep"), Temperament("temperament"), TestPiano("testPiano"), Tune("tune") }
 enum class DrawingName(override val word: String) : Word { Meter("meter"), Trace("trace"), BeatWave("beatWave"), TraceBig("traceBig"), BeatWaveBig("beatWaveBig"), Stiffness("stiffness"), Keyboard("keyboard"), TuneCurve("tuneCurve"), TimeChart("timeChart"), SweepKeyboard("sweepKeyboard"), Inharmonicity("inharmonicity"), SweepCurve("sweepCurve"), CheckWave("checkWave"), CheckGauge("checkGauge"), CheckChart("checkChart"), OctaveScale("octaveScale"), OctaveWave("octaveWave"), OctaveKeys("octaveKeys"), ClientPlot("clientPlot"), ClientKeyboard("clientKeyboard"), MethodCurves("methodCurves"), TemperamentCurves("temperamentCurves"), RaiseCurves("raiseCurves"), LastTuning("lastTuning"), Level("level"), Waveform("waveform"), Filtered("filtered"), Spectrum("spectrum"), Spectrogram("spectrogram"), Partials("partials"), Onsets("onsets"), SelfCheckKeyboard("selfCheckKeyboard") }
 enum class RowAlign(override val word: String) : Word { Center("center"), Top("top"), Baseline("baseline") }
 enum class TextStyle(override val word: String) : Word { Title("title"), Headline("headline"), Body("body"), Detail("detail"), Label("label") }
@@ -42,7 +42,7 @@ data class Option(val id: String, val title: String, val detail: String?)
 /** The name of a text. What it says in the person's language comes from the core. */
 data class Named(val text: String)
 /** The texts the app itself asks for. */
-enum class AppText(override val word: String) : Word { Back("app-back"), Close("app-close"), Done("app-done"), Choose("app-choose"), Controls("app-controls"), Screens("app-screens"), More("app-more"), Larger("app-larger"), Smaller("app-smaller"), Whole("app-whole"), LargerShort("app-larger-short"), SmallerShort("app-smaller-short"), Graphs("app-graphs"), Page("app-page") }
+enum class AppText(override val word: String) : Word { Back("app-back"), Close("app-close"), Waiting("app-waiting"), Done("app-done"), Choose("app-choose"), Controls("app-controls"), Screens("app-screens"), More("app-more"), Larger("app-larger"), Smaller("app-smaller"), Whole("app-whole"), LargerShort("app-larger-short"), SmallerShort("app-smaller-short"), Graphs("app-graphs"), Page("app-page") }
 
 enum class StateKey(override val word: String) : Word {
     AppMicOn("app.micOn"),
@@ -55,6 +55,8 @@ enum class StateKey(override val word: String) : Word {
     PianoVisit("piano.visit"),
     PianoList("piano.list"),
     PianoNewName("piano.newName"),
+    PianoNewPlainLow("piano.newPlainLow"),
+    PianoNewPlainLowOptions("piano.newPlainLowOptions"),
     PianoCanAdd("piano.canAdd"),
     PianoRename("piano.rename"),
     PianoA4("piano.a4"),
@@ -115,6 +117,12 @@ enum class StateKey(override val word: String) : Word {
     TuneBannerButton("tune.bannerButton"),
     TuneBannerTone("tune.bannerTone"),
     TuneHasBanner("tune.hasBanner"),
+    TuneNeedsSweep("tune.needsSweep"),
+    TuneIsOpen("tune.isOpen"),
+    TuneSweepWhy("tune.sweepWhy"),
+    TuneSweepButton("tune.sweepButton"),
+    TuneCheckTitle("tune.checkTitle"),
+    TuneHasCheck("tune.hasCheck"),
     TuneStep("tune.step"),
     TuneHasStep("tune.hasStep"),
     TuneDecisions("tune.decisions"),
@@ -152,6 +160,7 @@ enum class StateKey(override val word: String) : Word {
     CheckVerdictTone("check.verdictTone"),
     CheckOffBy("check.offBy"),
     CheckOffByShown("check.offByShown"),
+    CheckSaved("check.saved"),
     OctaveName("octave.name"),
     OctaveWidth("octave.width"),
     OctaveWidthTone("octave.widthTone"),
@@ -195,6 +204,7 @@ enum class StateKey(override val word: String) : Word {
     ClientSelfRunning("client.selfRunning"),
     ClientSelfDone("client.selfDone"),
     ClientSelfResults("client.selfResults"),
+    ClientSelfCanSend("client.selfCanSend"),
     MethodsCurve("methods.curve"),
     MethodsCurveOptions("methods.curveOptions"),
     MethodsCurveText("methods.curveText"),
@@ -277,6 +287,7 @@ enum class StateKey(override val word: String) : Word {
     RecordingMessageTone("recording.messageTone"),
     RecordingNeedsReady("recording.needsReady"),
     RecordingNeedsDone("recording.needsDone"),
+    NewsUnread("news.unread"),
     NewsList("news.list"),
 }
 
@@ -293,6 +304,8 @@ class LiveState {
     var pianoVisit: String by mutableStateOf("")
     var pianoList: List<Row> by mutableStateOf(emptyList<Row>())
     var pianoNewName: String by mutableStateOf("")
+    var pianoNewPlainLow: String by mutableStateOf("")
+    var pianoNewPlainLowOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var pianoCanAdd: Boolean by mutableStateOf(false)
     var pianoRename: String by mutableStateOf("")
     var pianoA4: Double by mutableStateOf(0.0)
@@ -353,6 +366,12 @@ class LiveState {
     var tuneBannerButton: String by mutableStateOf("")
     var tuneBannerTone: Tone by mutableStateOf(Tone.Plain)
     var tuneHasBanner: Boolean by mutableStateOf(false)
+    var tuneNeedsSweep: Boolean by mutableStateOf(false)
+    var tuneIsOpen: Boolean by mutableStateOf(false)
+    var tuneSweepWhy: String by mutableStateOf("")
+    var tuneSweepButton: String by mutableStateOf("")
+    var tuneCheckTitle: String by mutableStateOf("")
+    var tuneHasCheck: Boolean by mutableStateOf(false)
     var tuneStep: String by mutableStateOf("")
     var tuneHasStep: Boolean by mutableStateOf(false)
     var tuneDecisions: List<Row> by mutableStateOf(emptyList<Row>())
@@ -390,6 +409,7 @@ class LiveState {
     var checkVerdictTone: Tone by mutableStateOf(Tone.Plain)
     var checkOffBy: Double by mutableStateOf(0.0)
     var checkOffByShown: String by mutableStateOf("")
+    var checkSaved: List<Row> by mutableStateOf(emptyList<Row>())
     var octaveName: String by mutableStateOf("")
     var octaveWidth: String by mutableStateOf("")
     var octaveWidthTone: Tone by mutableStateOf(Tone.Plain)
@@ -433,6 +453,7 @@ class LiveState {
     var clientSelfRunning: Boolean by mutableStateOf(false)
     var clientSelfDone: Boolean by mutableStateOf(false)
     var clientSelfResults: List<Row> by mutableStateOf(emptyList<Row>())
+    var clientSelfCanSend: Boolean by mutableStateOf(false)
     var methodsCurve: String by mutableStateOf("")
     var methodsCurveOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var methodsCurveText: String by mutableStateOf("")
@@ -515,6 +536,7 @@ class LiveState {
     var recordingMessageTone: Tone by mutableStateOf(Tone.Plain)
     var recordingNeedsReady: Boolean by mutableStateOf(false)
     var recordingNeedsDone: Boolean by mutableStateOf(false)
+    var newsUnread: Boolean by mutableStateOf(false)
     var newsList: List<Row> by mutableStateOf(emptyList<Row>())
 
     /** The language everything is worded in, which way it runs, and the texts of screens and apps in it. */
@@ -550,6 +572,8 @@ class LiveState {
             "piano.visit" -> pianoVisit = v.text()
             "piano.list" -> pianoList = v.jsonArray.map { it.row() }
             "piano.newName" -> pianoNewName = v.text()
+            "piano.newPlainLow" -> pianoNewPlainLow = v.text()
+            "piano.newPlainLowOptions" -> pianoNewPlainLowOptions = v.jsonArray.map { it.option() }
             "piano.canAdd" -> pianoCanAdd = v.bool()
             "piano.rename" -> pianoRename = v.text()
             "piano.a4" -> pianoA4 = v.number()
@@ -610,6 +634,12 @@ class LiveState {
             "tune.bannerButton" -> tuneBannerButton = v.text()
             "tune.bannerTone" -> tuneBannerTone = v.word(Tone.entries)
             "tune.hasBanner" -> tuneHasBanner = v.bool()
+            "tune.needsSweep" -> tuneNeedsSweep = v.bool()
+            "tune.isOpen" -> tuneIsOpen = v.bool()
+            "tune.sweepWhy" -> tuneSweepWhy = v.text()
+            "tune.sweepButton" -> tuneSweepButton = v.text()
+            "tune.checkTitle" -> tuneCheckTitle = v.text()
+            "tune.hasCheck" -> tuneHasCheck = v.bool()
             "tune.step" -> tuneStep = v.text()
             "tune.hasStep" -> tuneHasStep = v.bool()
             "tune.decisions" -> tuneDecisions = v.jsonArray.map { it.row() }
@@ -647,6 +677,7 @@ class LiveState {
             "check.verdictTone" -> checkVerdictTone = v.word(Tone.entries)
             "check.offBy" -> checkOffBy = v.number()
             "check.offByShown" -> checkOffByShown = v.text()
+            "check.saved" -> checkSaved = v.jsonArray.map { it.row() }
             "octave.name" -> octaveName = v.text()
             "octave.width" -> octaveWidth = v.text()
             "octave.widthTone" -> octaveWidthTone = v.word(Tone.entries)
@@ -690,6 +721,7 @@ class LiveState {
             "client.selfRunning" -> clientSelfRunning = v.bool()
             "client.selfDone" -> clientSelfDone = v.bool()
             "client.selfResults" -> clientSelfResults = v.jsonArray.map { it.row() }
+            "client.selfCanSend" -> clientSelfCanSend = v.bool()
             "methods.curve" -> methodsCurve = v.text()
             "methods.curveOptions" -> methodsCurveOptions = v.jsonArray.map { it.option() }
             "methods.curveText" -> methodsCurveText = v.text()
@@ -772,6 +804,7 @@ class LiveState {
             "recording.messageTone" -> recordingMessageTone = v.word(Tone.entries)
             "recording.needsReady" -> recordingNeedsReady = v.bool()
             "recording.needsDone" -> recordingNeedsDone = v.bool()
+            "news.unread" -> newsUnread = v.bool()
             "news.list" -> newsList = v.jsonArray.map { it.row() }
             else -> error("no live state called $key")
         }
@@ -782,6 +815,7 @@ class LiveState {
         StateKey.PianoName -> pianoName
         StateKey.PianoVisit -> pianoVisit
         StateKey.PianoNewName -> pianoNewName
+        StateKey.PianoNewPlainLow -> pianoNewPlainLow
         StateKey.PianoRename -> pianoRename
         StateKey.PianoStrings -> pianoStrings
         StateKey.PianoPlainLow -> pianoPlainLow
@@ -819,6 +853,9 @@ class LiveState {
         StateKey.TuneBeatsDetail -> tuneBeatsDetail
         StateKey.TuneBanner -> tuneBanner
         StateKey.TuneBannerButton -> tuneBannerButton
+        StateKey.TuneSweepWhy -> tuneSweepWhy
+        StateKey.TuneSweepButton -> tuneSweepButton
+        StateKey.TuneCheckTitle -> tuneCheckTitle
         StateKey.TuneStep -> tuneStep
         StateKey.SweepPass -> sweepPass
         StateKey.SweepCount -> sweepCount
@@ -932,6 +969,9 @@ class LiveState {
         StateKey.TuneLocked -> tuneLocked
         StateKey.TuneGraphBig -> tuneGraphBig
         StateKey.TuneHasBanner -> tuneHasBanner
+        StateKey.TuneNeedsSweep -> tuneNeedsSweep
+        StateKey.TuneIsOpen -> tuneIsOpen
+        StateKey.TuneHasCheck -> tuneHasCheck
         StateKey.TuneHasStep -> tuneHasStep
         StateKey.SweepLocked -> sweepLocked
         StateKey.SweepUnlocked -> sweepUnlocked
@@ -945,6 +985,7 @@ class LiveState {
         StateKey.ClientNone -> clientNone
         StateKey.ClientSelfRunning -> clientSelfRunning
         StateKey.ClientSelfDone -> clientSelfDone
+        StateKey.ClientSelfCanSend -> clientSelfCanSend
         StateKey.MethodsShowSweep -> methodsShowSweep
         StateKey.MethodsHasSweep -> methodsHasSweep
         StateKey.MethodsChanged -> methodsChanged
@@ -963,6 +1004,7 @@ class LiveState {
         StateKey.RecordingIdle -> recordingIdle
         StateKey.RecordingNeedsReady -> recordingNeedsReady
         StateKey.RecordingNeedsDone -> recordingNeedsDone
+        StateKey.NewsUnread -> newsUnread
         else -> error("${key.word} isn't bool")
     }
     fun number(key: StateKey): Double = when (key) {
@@ -1003,6 +1045,7 @@ class LiveState {
         StateKey.PianoMoveGroups -> pianoMoveGroups
         StateKey.TuneHistory -> tuneHistory
         StateKey.TuneDecisions -> tuneDecisions
+        StateKey.CheckSaved -> checkSaved
         StateKey.OctavePairs -> octavePairs
         StateKey.OctaveGuide -> octaveGuide
         StateKey.OctaveLog -> octaveLog
@@ -1014,6 +1057,7 @@ class LiveState {
         else -> error("${key.word} isn't rows")
     }
     fun options(key: StateKey): List<Option> = when (key) {
+        StateKey.PianoNewPlainLowOptions -> pianoNewPlainLowOptions
         StateKey.PianoPlainLowOptions -> pianoPlainLowOptions
         StateKey.PianoMoveToOptions -> pianoMoveToOptions
         StateKey.CheckIntervals -> checkIntervals
@@ -1041,6 +1085,7 @@ enum class ActionName(override val word: String) : Word {
     AppClearNotice("app.clearNotice"),
     PianoOpen("piano.open"),
     PianoSetNewName("piano.setNewName"),
+    PianoSetNewPlainLow("piano.setNewPlainLow"),
     PianoAdd("piano.add"),
     PianoSetName("piano.setName"),
     PianoSetPlainLow("piano.setPlainLow"),
@@ -1057,6 +1102,9 @@ enum class ActionName(override val word: String) : Word {
     TuneToggleLock("tune.toggleLock"),
     TuneStopFollowing("tune.stopFollowing"),
     TuneSetWave("tune.setWave"),
+    TuneSkipSweep("tune.skipSweep"),
+    TuneSweepFirst("tune.sweepFirst"),
+    TuneCheck("tune.check"),
     TunePickKey("tune.pickKey"),
     TuneSlideKey("tune.slideKey"),
     TunePlayStrike("tune.playStrike"),
@@ -1082,6 +1130,7 @@ enum class ActionName(override val word: String) : Word {
     CheckSetInterval("check.setInterval"),
     CheckSetOffBy("check.setOffBy"),
     CheckStrike("check.strike"),
+    CheckPlay("check.play"),
     OctaveSetTestKey("octave.setTestKey"),
     OctaveSetTestWidth("octave.setTestWidth"),
     OctaveStrike("octave.strike"),
@@ -1095,6 +1144,8 @@ enum class ActionName(override val word: String) : Word {
     ClientStartSelfCheck("client.startSelfCheck"),
     ClientStopSelfCheck("client.stopSelfCheck"),
     ClientSkipKey("client.skipKey"),
+    ClientSendSelfCheck("client.sendSelfCheck"),
+    ClientOpenSelfCheck("client.openSelfCheck"),
     MethodsSetCurve("methods.setCurve"),
     MethodsSetShowSweep("methods.setShowSweep"),
     MethodsSetKeyboardFit("methods.setKeyboardFit"),
@@ -1252,7 +1303,7 @@ sealed interface ScreenNode {
         val text: Wording?,
     ) : ScreenNode
 
-    /** Does one thing. With `iconOnly` the title is only read aloud; toolbar buttons with an icon always are. */
+    /** Does one thing. With `iconOnly` the title is only read aloud; toolbar buttons with an icon always are. A `dot` on an icon says that something waits behind it. */
     data class Button(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val title: Wording,
@@ -1263,6 +1314,7 @@ sealed interface ScreenNode {
         val active: Bind<Boolean>,
         val fill: Bind<Boolean>,
         val iconOnly: Bind<Boolean>,
+        val dot: Bind<Boolean>,
     ) : ScreenNode
 
     /** Pick one. `segmented` for two to five short words, `menu` for more, `list` where each option needs explaining. */
@@ -1463,6 +1515,7 @@ sealed interface ScreenNode {
                     active = o["active"]?.let { it.bind { v -> v.bool() } } ?: Bind.Value(false),
                     fill = o["fill"]?.let { it.bind { v -> v.bool() } } ?: Bind.Value(false),
                     iconOnly = o["iconOnly"]?.let { it.bind { v -> v.bool() } } ?: Bind.Value(false),
+                    dot = o["dot"]?.let { it.bind { v -> v.bool() } } ?: Bind.Value(false),
                 )
                 "choice" -> Choice(
                     id, visible, grow, yields,

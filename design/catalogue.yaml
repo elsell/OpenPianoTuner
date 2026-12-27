@@ -35,7 +35,7 @@ components:
   empty: { since: 1, about: "What a place says when there is nothing in it yet.", props: { icon: "icon", title: "text", text: "text?" } }
 
   # ---- controls ----
-  button: { since: 1, about: "Does one thing. With `iconOnly` the title is only read aloud; toolbar buttons with an icon always are.", props: { title: "text", icon: "icon?", role: "[primary, secondary, quiet, destructive] = secondary", action: "action", enabled: "bool = true", active: "bool = false", fill: "bool = false", iconOnly: "bool = false" } }
+  button: { since: 1, about: "Does one thing. With `iconOnly` the title is only read aloud; toolbar buttons with an icon always are. A `dot` on an icon says that something waits behind it.", props: { title: "text", icon: "icon?", role: "[primary, secondary, quiet, destructive] = secondary", action: "action", enabled: "bool = true", active: "bool = false", fill: "bool = false", iconOnly: "bool = false", dot: "bool = false" } }
   choice: { since: 1, about: "Pick one. `segmented` for two to five short words, `menu` for more, `list` where each option needs explaining.", props: { title: "text?", value: "bind:text", options: "options", style: "[segmented, menu, list] = menu", action: "action" } }
   toggle: { since: 1, about: "On or off.", props: { title: "text", detail: "text?", value: "bind:bool", action: "action" } }
   slider: { since: 1, about: "A number by feel.", props: { title: "text", value: "bind:number", shown: "text", min: "number", max: "number", step: "number", action: "action" } }

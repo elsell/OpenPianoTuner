@@ -44,6 +44,7 @@ private val IconName.drawable: Int
         IconName.Larger -> R.drawable.symbol_open_in_full
         IconName.Smaller -> R.drawable.symbol_close_fullscreen
         IconName.Whole -> R.drawable.symbol_zoom_out
+        IconName.Gift -> R.drawable.symbol_redeem
         IconName.Account -> R.drawable.symbol_account_circle
     }
 

@@ -68,7 +68,7 @@ photograph_all() { # device, its name
   photograph "$device" "$name-check" "${check[@]}"
   photograph "$device" "$name-octave" "${octave[@]}"
   photograph "$device" "$name-tune-graph" -screen tune -act '{"do":"tune.sizeGraph","value":"spectrogram"}'
-  for screen in sweep client piano pianoSettings newPiano settings methods plan pitchRaise temperament lastTuning testPiano recording selfCheck; do
+  for screen in sweep client piano pianoSettings newPiano settings methods plan pitchRaise temperament lastTuning testPiano recording selfCheck checks; do
     photograph "$device" "$name-$screen" -screen $screen
   done
   photograph "$device" "$name-methods-sweep" -screen methods -act '{"do":"methods.setShowSweep","value":true}'
@@ -129,7 +129,7 @@ P
 part="${2:-all}" failed=0
 prepare "$device" || exit 1
 if [ "$name" = iphone ] && [ $part != touches ] && [ $part != graphs ] && [ $part != languages ]; then # before anything was heard
-  for screen in tune sweep octave; do photograph "$device" "new-$screen" -screen $screen; done
+  for screen in tune sweep octave newPiano; do photograph "$device" "new-$screen" -screen $screen; done
 fi
 fill "$device"
 [[ $part = all || $part = pictures ]] && { photograph_all "$device" "$name" || failed=1; }

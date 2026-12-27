@@ -68,7 +68,7 @@ fn partials(t: OctaveType) -> (usize, usize) {
 impl Core {
     /// Takes a strike as an octave if it is one.
     pub(crate) fn octave_strike(&mut self, strike: &opentuner_dsp::Strike) -> bool {
-        if !matches!(self.tab, Screen::Tune | Screen::Octave) || self.tune.lock.is_some() {
+        if !matches!(self.tab, Screen::Tune | Screen::Octave) {
             return false;
         }
         let Some(j) = &strike.analysis.judgement else { return false };
@@ -82,6 +82,11 @@ impl Core {
             frequency: strike.analysis.reading.as_ref().map_or(j.target, |r| r.frequency),
         };
         let Some(reading) = octave::hear(&sound, Some(&self.curves.curve().inharmonicity)) else { return false };
+        // with a key locked, only one that has it and is beyond doubt: the next strike is most likely that key again
+        let locked = self.tune.lock.filter(|_| self.tab == Screen::Tune || self.tune.came_from_octave);
+        if locked.is_some_and(|n| reading.confidence < SURE || (n != reading.lower.number() as u8 && n != reading.upper.number() as u8)) {
+            return false;
+        }
         let near = (1.5 * self.ear.rate) as i64;
         let same = self.octaves.latest().is_some_and(|o| o.reading.lower == reading.lower && (info.onset - o.onset) < near);
         let first_look = info.stage == Stage::Early;

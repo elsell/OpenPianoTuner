@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Joins the core to the screens: what it says goes into `live` and `pictures`, what is touched goes back to it, and what only
 /// the app can do is done here.
@@ -92,6 +93,7 @@ import SwiftUI
             close()
             if let screen = ScreenId(rawValue: screen) { show(tab: screen) }
         case .share(let files): ShareSheet.show(files)
+        case .pickFile: FilePicker.show { [core] in core.opened($0) }
         case .stayAwake(let on): UIApplication.shared.isIdleTimerDisabled = on
         }
     }
@@ -163,13 +165,43 @@ import SwiftUI
             Log.app.error("Could not write the file to share: \(error)")
             return
         }
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        guard var top = scenes.compactMap(\.keyWindow).first?.rootViewController else { return }
-        while let next = top.presentedViewController { top = next }
+        guard let top = UIViewController.top else { return }
         let share = UIActivityViewController(activityItems: written, applicationActivities: nil)
         share.popoverPresentationController?.sourceView = top.view
         share.popoverPresentationController?.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
         share.popoverPresentationController?.permittedArrowDirections = []
         top.present(share, animated: true)
+    }
+}
+
+/// The system's own file browser, for one file that someone sent.
+@MainActor final class FilePicker: NSObject, UIDocumentPickerDelegate {
+    private static var open: FilePicker?
+    private let picked: (Data) -> Void
+    private init(_ picked: @escaping (Data) -> Void) { self.picked = picked }
+
+    static func show(_ picked: @escaping (Data) -> Void) {
+        guard let top = UIViewController.top else { return }
+        let picker = FilePicker(picked)
+        open = picker // the browser itself doesn't hold on to it
+        let browser = UIDocumentPickerViewController(forOpeningContentTypes: [.json], asCopy: true)
+        browser.delegate = picker
+        top.present(browser, animated: true)
+    }
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        Self.open = nil
+        guard let url = urls.first else { return }
+        do { picked(try Data(contentsOf: url)) } catch { Log.app.error("Could not read the file: \(error)") }
+    }
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { Self.open = nil }
+}
+
+private extension UIViewController {
+    /// What is in front now, a sheet included.
+    static var top: UIViewController? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard var top = scenes.compactMap(\.keyWindow).first?.rootViewController else { return nil }
+        while let next = top.presentedViewController { top = next }
+        return top
     }
 }

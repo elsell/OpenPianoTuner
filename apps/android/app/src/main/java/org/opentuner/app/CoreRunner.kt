@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Application
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.LocaleList
@@ -162,6 +163,7 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
             Effect.Close -> screen.close()
             is Effect.ShowTab -> screenIds[effect.screen]?.let(screen::open)
             is Effect.Share -> share(effect.files)
+            Effect.PickFile -> screen.ask(Ask.File)
             is Effect.StayAwake -> screen.stayAwake(effect.on)
         }
     }
@@ -197,6 +199,15 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
     /** The sign-in page came back to this address, or to none when the person closed it. */
     fun cameBack(address: String) {
         work.post { core.cameBack(address) }
+    }
+
+    /** The person picked this file, or none. */
+    fun opened(file: Uri?) {
+        if (file == null) return
+        records.background {
+            val data = runCatching { app.contentResolver.openInputStream(file)?.use { it.readBytes() } }.getOrNull() ?: ByteArray(0)
+            work.post { core.opened(data) }
+        }
     }
 
     private fun tellMic(mic: Mic) {

@@ -2,6 +2,13 @@
 
 ## The status line: a word, and a few words why
 
+# Why the piano is swept before anything is tuned.
+tune-sweep-why = No two pianos have the same strings. The app measures yours first and works out from them where each key belongs. That takes about four minutes.
+# $keys (Words) - 31 keys
+tune-sweep-why-some = { $keys } measured so far. Go on until the curve has settled, then lock it, and the targets here come from it.
+tune-sweep-start = Start the sweep
+tune-sweep-go-on = Go on with the sweep
+
 tune-ready = Ready
 tune-ready-why = tap Listen to start
 tune-ready-why-test = tap Listen, or try the test piano
@@ -41,6 +48,46 @@ tune-following-wait = strike it, or turn the pin while it rings
 # $give (Words) - ± 0.08 cents
 # $seconds (Number) - 0.4
 tune-following-strike = last strike { $cents } { $give }, read in { $seconds } s
+# Said of a key that was hard at the visit before.
+# $key (Key) - the key on screen
+# $times (Number) - 2.4
+slow-times = { $key } took { $times } times as long as most keys last time
+# $key (Key) - the key on screen
+# $times (Count) - how often it was gone back to
+slow-goes = { $times ->
+    [one] went back to { $key } once last time
+   *[other] went back to { $key } { $times } times last time
+}
+# $key (Key) - the key on screen
+# $off (Words) - 2.4 cents flat
+slow-left = { $key } was left { $off } last time
+
+## Checking the key just tuned against another one, by striking both together
+
+# A button, once the key is in tune.
+# $key (Key) - the other key
+tune-check-with = Check with { $key }
+tune-checking = Checking
+# $lower (Key) - the lower key
+# $upper (Key) - the upper key
+tune-checking-why = { $lower } with { $upper }, let them ring
+# $key (Key) - the other key
+# $verdict (one of right, fast, slow, none, short) - what the beats said
+tune-checked = { $verdict ->
+    [right] Right with { $key }
+    [fast] Fast with { $key }
+    [slow] Slow with { $key }
+    [none] No beat with { $key }
+   *[short] Too short
+}
+# $interval (one of third, sixth, tenth, seventeenth, fourth, fifth) - which
+# $heard (Words) - 9.0 a second
+# $expected (Words) - 8.1 a second
+tune-checked-why = { interval-inside } beats { $heard }, { $expected } expected
+# $interval (one of third, sixth, tenth, seventeenth, fourth, fifth) - which
+tune-checked-slow = the { interval-inside } hardly beats, and hardly any beat was expected
+tune-checked-again = strike both again, equally loud, and let them ring
+
 # $key (Key) - the key it may be
 # $sure (Number) - 62, a percentage
 tune-probably = Probably { $key }, { $sure }% sure. Strike it again.

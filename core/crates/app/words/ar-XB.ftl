@@ -71,6 +71,7 @@ sync-refused =
     }
 app-back = ‏‮Back‬‏
 app-close = ‏‮Close‬‏
+app-waiting = ‏‮Something‬‏ ‏‮new‬‏
 app-done = ‏‮Done‬‏
 app-choose = ‏‮Choose‬‏
 app-controls = ‏‮Controls‬‏
@@ -130,6 +131,15 @@ check-width =
         [wider] ‏‮wider‬‏
        *[narrower] ‏‮narrower‬‏
     }
+check-verdict =
+    { $verdict ->
+        [right] ‏‮Right‬‏
+        [fast] ‏‮Fast‬‏
+        [slow] ‏‮Slow‬‏
+       *[none] ‏‮No‬‏ ‏‮beat‬‏
+    }
+check-pair = { $lower } ‏‮with‬‏ { $upper }
+check-saved-detail = { interval }, { $at }, { $heard } ‏‮heard‬‏, { $expected } ‏‮expected‬‏
 check-rough = ‏‮Fewer‬‏ ‏‮than‬‏ ‏‮two‬‏ ‏‮beats‬‏ ‏‮fit‬‏ ‏‮in‬‏ ‏‮the‬‏ ‏‮ring‬‏, ‏‮so‬‏ ‏‮this‬‏ ‏‮is‬‏ ‏‮rough‬‏.
 octave-type =
     { $kind ->
@@ -223,6 +233,9 @@ self-check-moved = ‏‮Moved‬‏ ‏‮since‬‏ ‏‮the‬‏ ‏‮las
 self-check-off = ‏‮from‬‏ ‏‮its‬‏ ‏‮target‬‏
 self-check-off-moved = ‏‮from‬‏ ‏‮its‬‏ ‏‮target‬‏, { $cents } ‏‮since‬‏ ‏‮the‬‏ ‏‮last‬‏ ‏‮tuning‬‏
 self-check-moved-badge = ‏‮Moved‬‏
+self-check-opened = ‏‮Your‬‏ ‏‮client's‬‏ ‏‮self‬‏-‏‮check‬‏ ‏‮from‬‏ { $day }: { $near } ‏‮of‬‏ { $of } ‏‮keys‬‏ ‏‮are‬‏ ‏‮within‬‏ { $cents } ‏‮cents‬‏.
+self-check-here-already = ‏‮That‬‏ ‏‮self‬‏-‏‮check‬‏ ‏‮is‬‏ ‏‮here‬‏ ‏‮already‬‏.
+self-check-no-file = ‏‮That‬‏ ‏‮file‬‏ ‏‮isn't‬‏ ‏‮a‬‏ ‏‮self‬‏-‏‮check‬‏. ‏‮Ask‬‏ ‏‮for‬‏ ‏‮the‬‏ ‏‮one‬‏ ‏‮the‬‏ ‏‮app‬‏ ‏‮makes‬‏ ‏‮when‬‏ ‏‮the‬‏ ‏‮last‬‏ ‏‮key‬‏ ‏‮is‬‏ ‏‮done‬‏.
 drawing-flat = ‏‮flat‬‏
 drawing-sharp = ‏‮sharp‬‏
 drawing-now = ‏‮now‬‏
@@ -553,6 +566,7 @@ visits =
        *[other] { $count } ‏‮visits‬‏
     }
 piano-plain-low-auto = ‏‮Find‬‏ ‏‮it‬‏
+piano-plain-low-unknown = ‏‮Not‬‏ ‏‮sure‬‏
 piano-visit-info = ‏‮Visit‬‏ { $n } ‏‮began‬‏ ‏‮on‬‏ { $day } ‏‮and‬‏ ‏‮has‬‏ { $strikes }.
 piano-locked = ‏‮Curve‬‏ ‏‮locked‬‏ ‏‮on‬‏ { $day } ‏‮from‬‏ { $keys }.
 piano-not-measured = ‏‮No‬‏ ‏‮keys‬‏ ‏‮measured‬‏ ‏‮yet‬‏, ‏‮so‬‏ ‏‮targets‬‏ ‏‮are‬‏ ‏‮those‬‏ ‏‮of‬‏ ‏‮a‬‏ ‏‮typical‬‏ ‏‮piano‬‏.
@@ -712,6 +726,8 @@ sweep-curve = ‏‮Tuning‬‏ ‏‮curve‬‏
 sweep-curve-drawing = ‏‮The‬‏ ‏‮tuning‬‏ ‏‮curve‬‏ ‏‮worked‬‏ ‏‮out‬‏ ‏‮from‬‏ ‏‮this‬‏ ‏‮piano‬‏ ‏‮so‬‏ ‏‮far‬‏
 sweep-lock = ‏‮Lock‬‏ ‏‮curve‬‏
 sweep-unlock = ‏‮Unlock‬‏
+tune-sweep-first = ‏‮Sweep‬‏ ‏‮the‬‏ ‏‮piano‬‏ ‏‮first‬‏
+tune-skip-sweep = ‏‮Tune‬‏ ‏‮without‬‏ ‏‮it‬‏ ‏‮this‬‏ ‏‮visit‬‏
 tune-previous-step = ‏‮Previous‬‏ ‏‮step‬‏
 tune-next-step = ‏‮Next‬‏ ‏‮step‬‏
 tune-stop-following = ‏‮Stop‬‏ ‏‮following‬‏
@@ -764,6 +780,9 @@ check-gauge-drawing = ‏‮Heard‬‏ ‏‮beats‬‏ ‏‮against‬‏ �
 check-visit = ‏‮Checks‬‏ ‏‮this‬‏ ‏‮visit‬‏
 check-visit-detail = ‏‮Heard‬‏ ‏‮against‬‏ ‏‮expected‬‏
 check-visit-drawing = ‏‮Every‬‏ ‏‮check‬‏ ‏‮of‬‏ ‏‮this‬‏ ‏‮visit‬‏
+check-saved = ‏‮Saved‬‏ ‏‮checks‬‏
+check-saved-why = ‏‮Every‬‏ ‏‮check‬‏ ‏‮is‬‏ ‏‮saved‬‏. ‏‮Tap‬‏ ‏‮one‬‏ ‏‮to‬‏ ‏‮hear‬‏ ‏‮it‬‏.
+check-saved-empty = ‏‮No‬‏ ‏‮checks‬‏ ‏‮yet‬‏. ‏‮Strike‬‏ ‏‮two‬‏ ‏‮keys‬‏ ‏‮together‬‏ ‏‮here‬‏ ‏‮or‬‏ ‏‮on‬‏ ‏‮Tune‬‏.
 octave-question = ‏‮Is‬‏ ‏‮an‬‏ ‏‮octave‬‏ ‏‮wide‬‏ ‏‮enough‬‏?
 octave-how = ‏‮Strike‬‏ ‏‮two‬‏ ‏‮keys‬‏ ‏‮an‬‏ ‏‮octave‬‏ ‏‮apart‬‏, ‏‮both‬‏ ‏‮at‬‏ ‏‮once‬‏, ‏‮and‬‏ ‏‮let‬‏ ‏‮them‬‏ ‏‮ring‬‏. ‏‮The‬‏ ‏‮app‬‏ ‏‮hears‬‏ ‏‮which‬‏ ‏‮octave‬‏ ‏‮it‬‏ ‏‮is‬‏, ‏‮so‬‏ ‏‮there‬‏ ‏‮is‬‏ ‏‮nothing‬‏ ‏‮to‬‏ ‏‮pick‬‏ ‏‮first‬‏.
 octave-start-drawing = ‏‮A‬‏ ‏‮keyboard‬‏ ‏‮with‬‏ { KEY("A3") } ‏‮and‬‏ { KEY("A4") } ‏‮lit‬‏, ‏‮an‬‏ ‏‮octave‬‏ ‏‮to‬‏ ‏‮start‬‏ ‏‮with‬‏
@@ -795,6 +814,8 @@ self-check-drawing = ‏‮Where‬‏ ‏‮the‬‏ ‏‮key‬‏ ‏‮is�
 self-check-skip = ‏‮Skip‬‏ ‏‮this‬‏ ‏‮key‬‏
 self-check-results = ‏‮Results‬‏
 self-check-results-empty = ‏‮No‬‏ ‏‮results‬‏
+self-check-send = ‏‮Send‬‏ ‏‮it‬‏ ‏‮to‬‏ ‏‮your‬‏ ‏‮tuner‬‏
+self-check-send-why = ‏‮This‬‏ ‏‮makes‬‏ ‏‮a‬‏ ‏‮file‬‏ ‏‮with‬‏ ‏‮the‬‏ ‏‮results‬‏ ‏‮and‬‏ ‏‮the‬‏ ‏‮sound‬‏ ‏‮of‬‏ ‏‮each‬‏ ‏‮key‬‏, ‏‮to‬‏ ‏‮send‬‏ ‏‮by‬‏ ‏‮mail‬‏ ‏‮or‬‏ ‏‮in‬‏ ‏‮a‬‏ ‏‮chat‬‏.
 pianos-title = ‏‮Pianos‬‏
 pianos-new = ‏‮New‬‏ ‏‮piano‬‏
 pianos-new-visit = ‏‮Start‬‏ ‏‮a‬‏ ‏‮new‬‏ ‏‮visit‬‏
@@ -802,10 +823,11 @@ pianos-new-visit-why = ‏‮Before‬‏ ‏‮and‬‏ ‏‮after‬‏ ‏�
 pianos-start-visit = ‏‮Start‬‏ ‏‮the‬‏ ‏‮visit‬‏
 pianos-keep-visit = ‏‮Keep‬‏ ‏‮this‬‏ ‏‮visit‬‏
 pianos-settings = ‏‮Piano‬‏ ‏‮settings‬‏
+pianos-self-check = ‏‮Open‬‏ ‏‮a‬‏ ‏‮client's‬‏ ‏‮self‬‏-‏‮check‬‏
 pianos-open = ‏‮Open‬‏ ‏‮another‬‏ ‏‮piano‬‏
 pianos-empty = ‏‮No‬‏ ‏‮other‬‏ ‏‮pianos‬‏ ‏‮yet‬‏
 new-piano-title = ‏‮New‬‏ ‏‮piano‬‏
-new-piano-plain = ‏‮If‬‏ ‏‮you‬‏ ‏‮know‬‏ ‏‮its‬‏ ‏‮lowest‬‏ ‏‮plain‬‏ ‏‮string‬‏, ‏‮where‬‏ ‏‮the‬‏ ‏‮bass‬‏ ‏‮changes‬‏ ‏‮from‬‏ ‏‮copper‬‏-‏‮wound‬‏ ‏‮to‬‏ ‏‮bare‬‏ ‏‮wire‬‏, ‏‮set‬‏ ‏‮it‬‏ ‏‮in‬‏ ‏‮its‬‏ ‏‮settings‬‏ ‏‮once‬‏ ‏‮the‬‏ ‏‮piano‬‏ ‏‮is‬‏ ‏‮open‬‏.
+new-piano-plain = ‏‮The‬‏ ‏‮lowest‬‏ ‏‮string‬‏ ‏‮of‬‏ ‏‮bare‬‏ ‏‮wire‬‏, ‏‮just‬‏ ‏‮above‬‏ ‏‮the‬‏ ‏‮copper‬‏-‏‮wound‬‏ ‏‮ones‬‏. ‏‮If‬‏ ‏‮you‬‏ ‏‮aren't‬‏ ‏‮sure‬‏, ‏‮the‬‏ ‏‮app‬‏ ‏‮finds‬‏ ‏‮it‬‏ ‏‮when‬‏ ‏‮you‬‏ ‏‮sweep‬‏ ‏‮the‬‏ ‏‮piano‬‏.
 new-piano-name = ‏‮Name‬‏
 new-piano-name-example = ‏‮Client‬‏, ‏‮room‬‏, ‏‮model‬‏
 new-piano-add = ‏‮Add‬‏ ‏‮piano‬‏
@@ -974,6 +996,10 @@ sweep-curve-settling = ‏‮Settling‬‏
 sweep-curve-typical = ‏‮A‬‏ ‏‮typical‬‏ ‏‮piano‬‏ ‏‮until‬‏ ‏‮keys‬‏ ‏‮are‬‏ ‏‮read‬‏
 sweep-lock-state = ‏‮Locked‬‏ ‏‮on‬‏ { $keys }
 sweep-lock-state-none = ‏‮Not‬‏ ‏‮locked‬‏
+tune-sweep-why = ‏‮No‬‏ ‏‮two‬‏ ‏‮pianos‬‏ ‏‮have‬‏ ‏‮the‬‏ ‏‮same‬‏ ‏‮strings‬‏. ‏‮The‬‏ ‏‮app‬‏ ‏‮measures‬‏ ‏‮yours‬‏ ‏‮first‬‏ ‏‮and‬‏ ‏‮works‬‏ ‏‮out‬‏ ‏‮from‬‏ ‏‮them‬‏ ‏‮where‬‏ ‏‮each‬‏ ‏‮key‬‏ ‏‮belongs‬‏. ‏‮That‬‏ ‏‮takes‬‏ ‏‮about‬‏ ‏‮four‬‏ ‏‮minutes‬‏.
+tune-sweep-why-some = { $keys } ‏‮measured‬‏ ‏‮so‬‏ ‏‮far‬‏. ‏‮Go‬‏ ‏‮on‬‏ ‏‮until‬‏ ‏‮the‬‏ ‏‮curve‬‏ ‏‮has‬‏ ‏‮settled‬‏, ‏‮then‬‏ ‏‮lock‬‏ ‏‮it‬‏, ‏‮and‬‏ ‏‮the‬‏ ‏‮targets‬‏ ‏‮here‬‏ ‏‮come‬‏ ‏‮from‬‏ ‏‮it‬‏.
+tune-sweep-start = ‏‮Start‬‏ ‏‮the‬‏ ‏‮sweep‬‏
+tune-sweep-go-on = ‏‮Go‬‏ ‏‮on‬‏ ‏‮with‬‏ ‏‮the‬‏ ‏‮sweep‬‏
 tune-ready = ‏‮Ready‬‏
 tune-ready-why = ‏‮tap‬‏ ‏‮Listen‬‏ ‏‮to‬‏ ‏‮start‬‏
 tune-ready-why-test = ‏‮tap‬‏ ‏‮Listen‬‏, ‏‮or‬‏ ‏‮try‬‏ ‏‮the‬‏ ‏‮test‬‏ ‏‮piano‬‏
@@ -998,6 +1024,27 @@ tune-following = ‏‮Following‬‏ { $key }
 tune-following-live = ‏‮the‬‏ ‏‮number‬‏ ‏‮moves‬‏ ‏‮with‬‏ ‏‮the‬‏ ‏‮pin‬‏
 tune-following-wait = ‏‮strike‬‏ ‏‮it‬‏, ‏‮or‬‏ ‏‮turn‬‏ ‏‮the‬‏ ‏‮pin‬‏ ‏‮while‬‏ ‏‮it‬‏ ‏‮rings‬‏
 tune-following-strike = ‏‮last‬‏ ‏‮strike‬‏ { $cents } { $give }, ‏‮read‬‏ ‏‮in‬‏ { $seconds } ‏‮s‬‏
+slow-times = { $key } ‏‮took‬‏ { $times } ‏‮times‬‏ ‏‮as‬‏ ‏‮long‬‏ ‏‮as‬‏ ‏‮most‬‏ ‏‮keys‬‏ ‏‮last‬‏ ‏‮time‬‏
+slow-goes =
+    { $times ->
+        [one] ‏‮went‬‏ ‏‮back‬‏ ‏‮to‬‏ { $key } ‏‮once‬‏ ‏‮last‬‏ ‏‮time‬‏
+       *[other] ‏‮went‬‏ ‏‮back‬‏ ‏‮to‬‏ { $key } { $times } ‏‮times‬‏ ‏‮last‬‏ ‏‮time‬‏
+    }
+slow-left = { $key } ‏‮was‬‏ ‏‮left‬‏ { $off } ‏‮last‬‏ ‏‮time‬‏
+tune-check-with = ‏‮Check‬‏ ‏‮with‬‏ { $key }
+tune-checking = ‏‮Checking‬‏
+tune-checking-why = { $lower } ‏‮with‬‏ { $upper }, ‏‮let‬‏ ‏‮them‬‏ ‏‮ring‬‏
+tune-checked =
+    { $verdict ->
+        [right] ‏‮Right‬‏ ‏‮with‬‏ { $key }
+        [fast] ‏‮Fast‬‏ ‏‮with‬‏ { $key }
+        [slow] ‏‮Slow‬‏ ‏‮with‬‏ { $key }
+        [none] ‏‮No‬‏ ‏‮beat‬‏ ‏‮with‬‏ { $key }
+       *[short] ‏‮Too‬‏ ‏‮short‬‏
+    }
+tune-checked-why = { interval-inside } ‏‮beats‬‏ { $heard }, { $expected } ‏‮expected‬‏
+tune-checked-slow = ‏‮the‬‏ { interval-inside } ‏‮hardly‬‏ ‏‮beats‬‏, ‏‮and‬‏ ‏‮hardly‬‏ ‏‮any‬‏ ‏‮beat‬‏ ‏‮was‬‏ ‏‮expected‬‏
+tune-checked-again = ‏‮strike‬‏ ‏‮both‬‏ ‏‮again‬‏, ‏‮equally‬‏ ‏‮loud‬‏, ‏‮and‬‏ ‏‮let‬‏ ‏‮them‬‏ ‏‮ring‬‏
 tune-probably = ‏‮Probably‬‏ { $key }, { $sure }% ‏‮sure‬‏. ‏‮Strike‬‏ ‏‮it‬‏ ‏‮again‬‏.
 tune-pitch-moved = ‏‮The‬‏ ‏‮pitch‬‏ ‏‮moved‬‏ { $cents } ‏‮cents‬‏ ‏‮since‬‏ ‏‮the‬‏ ‏‮last‬‏ ‏‮strike‬‏. ‏‮Strike‬‏ { $key } ‏‮again‬‏.
 refused-no-partials = ‏‮it‬‏ ‏‮doesn't‬‏ ‏‮sound‬‏ ‏‮like‬‏ ‏‮a‬‏ ‏‮string‬‏

@@ -75,6 +75,10 @@ impl Core {
     pub fn came_back(&mut self, address: &str) {
         self.0.came_back(address);
     }
+    /// What is in the file the person picked.
+    pub fn opened(&mut self, data: &[u8]) {
+        self.0.opened(data);
+    }
     pub fn act(&mut self, action: &str) {
         self.0.act(action);
     }
@@ -126,6 +130,7 @@ fn effect(e: app::Effect) -> JsValue {
             let files: Array = files.iter().map(|f| object(&[("name", f.name.as_str().into()), ("data", Uint8Array::from(f.data.as_slice()).into())])).collect();
             object(&[("do", "share".into()), ("files", files.into())])
         }
+        app::Effect::PickFile => object(&[("do", "pickFile".into())]),
         app::Effect::StayAwake(on) => object(&[("do", "stayAwake".into()), ("on", on.into())]),
     }
 }

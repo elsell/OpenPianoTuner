@@ -108,6 +108,7 @@ function take(m: ToCore) {
     case 'mic': return void guard(() => c.mic(m.mic));
     case 'languages': return void guard(() => c.languages(m.languages));
     case 'cameBack': return void guard(() => c.cameBack(m.address));
+    case 'opened': return void guard(() => c.opened(new Uint8Array(m.data)));
     case 'soundEnded': return void guard(() => c.soundEnded());
     case 'sound':
       m.port.onmessage = (e: MessageEvent<Float32Array>) => { if (core) guard(() => core!.hear(e.data, m.rate)); };

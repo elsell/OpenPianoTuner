@@ -12,9 +12,10 @@ pub static LANGUAGES: [Language; 3] = [
 ];
 
 /// The texts that screens and apps show as they are, with what an app fills in. They get all of them at the start and when the language changes.
-pub static SHOWN: [(&str, &[&str]); 267] = [
+pub static SHOWN: [(&str, &[&str]); 276] = [
     ("app-back", &[]),
     ("app-close", &[]),
+    ("app-waiting", &[]),
     ("app-done", &[]),
     ("app-choose", &[]),
     ("app-controls", &[]),
@@ -67,6 +68,8 @@ pub static SHOWN: [(&str, &[&str]); 267] = [
     ("sweep-curve-drawing", &[]),
     ("sweep-lock", &[]),
     ("sweep-unlock", &[]),
+    ("tune-sweep-first", &[]),
+    ("tune-skip-sweep", &[]),
     ("tune-previous-step", &[]),
     ("tune-next-step", &[]),
     ("tune-stop-following", &[]),
@@ -119,6 +122,9 @@ pub static SHOWN: [(&str, &[&str]); 267] = [
     ("check-visit", &[]),
     ("check-visit-detail", &[]),
     ("check-visit-drawing", &[]),
+    ("check-saved", &[]),
+    ("check-saved-why", &[]),
+    ("check-saved-empty", &[]),
     ("octave-question", &[]),
     ("octave-how", &[]),
     ("octave-start-drawing", &[]),
@@ -150,6 +156,8 @@ pub static SHOWN: [(&str, &[&str]); 267] = [
     ("self-check-skip", &[]),
     ("self-check-results", &[]),
     ("self-check-results-empty", &[]),
+    ("self-check-send", &[]),
+    ("self-check-send-why", &[]),
     ("pianos-title", &[]),
     ("pianos-new", &[]),
     ("pianos-new-visit", &[]),
@@ -157,6 +165,7 @@ pub static SHOWN: [(&str, &[&str]); 267] = [
     ("pianos-start-visit", &[]),
     ("pianos-keep-visit", &[]),
     ("pianos-settings", &[]),
+    ("pianos-self-check", &[]),
     ("pianos-open", &[]),
     ("pianos-empty", &[]),
     ("new-piano-title", &[]),
@@ -515,6 +524,26 @@ pub mod say {
         Say::Message("check-off", vec![("much", Say::Word(one_of(much, &["little", "much"]))), ("speed", Say::Word(one_of(speed, &["fast", "slow"]))), ("interval", Say::Word(one_of(interval, &["third", "sixth", "tenth", "seventeenth", "fourth", "fifth"]))), ("cents", Say::Number(cents)), ("width", Say::Word(one_of(width, &["wider", "narrower"])))])
     }
 
+    // { $verdict ->
+    //         [right] Right
+    //         [fast] Fast
+    //         [slow] Slow
+    //        *[none] No beat
+    //     }
+    pub fn check_verdict(verdict: &'static str) -> Say {
+        Say::Message("check-verdict", vec![("verdict", Say::Word(one_of(verdict, &["right", "fast", "slow", "none"])))])
+    }
+
+    // { $lower } with { $upper }
+    pub fn check_pair(lower: u8, upper: u8) -> Say {
+        Say::Message("check-pair", vec![("lower", Say::Key(lower)), ("upper", Say::Key(upper))])
+    }
+
+    // { interval }, { $at }, { $heard } heard, { $expected } expected
+    pub fn check_saved_detail(interval: &'static str, at: f64, heard: Say, expected: Say) -> Say {
+        Say::Message("check-saved-detail", vec![("interval", Say::Word(one_of(interval, &["third", "sixth", "tenth", "seventeenth", "fourth", "fifth"]))), ("at", Say::Time(at)), ("heard", heard), ("expected", expected)])
+    }
+
     // Fewer than two beats fit in the ring, so this is rough.
     pub fn check_rough() -> Say {
         Say::Message("check-rough", vec![])
@@ -821,6 +850,21 @@ pub mod say {
     // Moved
     pub fn self_check_moved_badge() -> Say {
         Say::Message("self-check-moved-badge", vec![])
+    }
+
+    // Your client's self-check from { $day }: { $near } of { $of } keys are within { $cents } cents.
+    pub fn self_check_opened(day: f64, near: usize, of: usize, cents: Number) -> Say {
+        Say::Message("self-check-opened", vec![("day", Say::Day(day)), ("near", Say::Count(near)), ("of", Say::Count(of)), ("cents", Say::Number(cents))])
+    }
+
+    // That self-check is here already.
+    pub fn self_check_here_already() -> Say {
+        Say::Message("self-check-here-already", vec![])
+    }
+
+    // That file isn't a self-check. Ask for the one the app makes when the last key is done.
+    pub fn self_check_no_file() -> Say {
+        Say::Message("self-check-no-file", vec![])
     }
 
     // flat
@@ -2047,6 +2091,11 @@ pub mod say {
         Say::Message("piano-plain-low-auto", vec![])
     }
 
+    // Not sure
+    pub fn piano_plain_low_unknown() -> Say {
+        Say::Message("piano-plain-low-unknown", vec![])
+    }
+
     // Visit { $n } began on { $day } and has { $strikes }.
     pub fn piano_visit_info(n: usize, day: f64, strikes: Say) -> Say {
         Say::Message("piano-visit-info", vec![("n", Say::Count(n)), ("day", Say::Day(day)), ("strikes", strikes)])
@@ -2686,6 +2735,26 @@ pub mod say {
         Say::Message("sweep-lock-state-none", vec![])
     }
 
+    // No two pianos have the same strings. The app measures yours first and works out from them where each key belongs. That takes about four minutes.
+    pub fn tune_sweep_why() -> Say {
+        Say::Message("tune-sweep-why", vec![])
+    }
+
+    // { $keys } measured so far. Go on until the curve has settled, then lock it, and the targets here come from it.
+    pub fn tune_sweep_why_some(keys: Say) -> Say {
+        Say::Message("tune-sweep-why-some", vec![("keys", keys)])
+    }
+
+    // Start the sweep
+    pub fn tune_sweep_start() -> Say {
+        Say::Message("tune-sweep-start", vec![])
+    }
+
+    // Go on with the sweep
+    pub fn tune_sweep_go_on() -> Say {
+        Say::Message("tune-sweep-go-on", vec![])
+    }
+
     // Ready
     pub fn tune_ready() -> Say {
         Say::Message("tune-ready", vec![])
@@ -2804,6 +2873,65 @@ pub mod say {
     // last strike { $cents } { $give }, read in { $seconds } s
     pub fn tune_following_strike(cents: Number, give: Say, seconds: Number) -> Say {
         Say::Message("tune-following-strike", vec![("cents", Say::Number(cents)), ("give", give), ("seconds", Say::Number(seconds))])
+    }
+
+    // { $key } took { $times } times as long as most keys last time
+    pub fn slow_times(key: u8, times: Number) -> Say {
+        Say::Message("slow-times", vec![("key", Say::Key(key)), ("times", Say::Number(times))])
+    }
+
+    // { $times ->
+    //         [one] went back to { $key } once last time
+    //        *[other] went back to { $key } { $times } times last time
+    //     }
+    pub fn slow_goes(key: u8, times: usize) -> Say {
+        Say::Message("slow-goes", vec![("key", Say::Key(key)), ("times", Say::Count(times))])
+    }
+
+    // { $key } was left { $off } last time
+    pub fn slow_left(key: u8, off: Say) -> Say {
+        Say::Message("slow-left", vec![("key", Say::Key(key)), ("off", off)])
+    }
+
+    // Check with { $key }
+    pub fn tune_check_with(key: u8) -> Say {
+        Say::Message("tune-check-with", vec![("key", Say::Key(key))])
+    }
+
+    // Checking
+    pub fn tune_checking() -> Say {
+        Say::Message("tune-checking", vec![])
+    }
+
+    // { $lower } with { $upper }, let them ring
+    pub fn tune_checking_why(lower: u8, upper: u8) -> Say {
+        Say::Message("tune-checking-why", vec![("lower", Say::Key(lower)), ("upper", Say::Key(upper))])
+    }
+
+    // { $verdict ->
+    //         [right] Right with { $key }
+    //         [fast] Fast with { $key }
+    //         [slow] Slow with { $key }
+    //         [none] No beat with { $key }
+    //        *[short] Too short
+    //     }
+    pub fn tune_checked(key: u8, verdict: &'static str) -> Say {
+        Say::Message("tune-checked", vec![("key", Say::Key(key)), ("verdict", Say::Word(one_of(verdict, &["right", "fast", "slow", "none", "short"])))])
+    }
+
+    // { interval-inside } beats { $heard }, { $expected } expected
+    pub fn tune_checked_why(interval: &'static str, heard: Say, expected: Say) -> Say {
+        Say::Message("tune-checked-why", vec![("interval", Say::Word(one_of(interval, &["third", "sixth", "tenth", "seventeenth", "fourth", "fifth"]))), ("heard", heard), ("expected", expected)])
+    }
+
+    // the { interval-inside } hardly beats, and hardly any beat was expected
+    pub fn tune_checked_slow(interval: &'static str) -> Say {
+        Say::Message("tune-checked-slow", vec![("interval", Say::Word(one_of(interval, &["third", "sixth", "tenth", "seventeenth", "fourth", "fifth"])))])
+    }
+
+    // strike both again, equally loud, and let them ring
+    pub fn tune_checked_again() -> Say {
+        Say::Message("tune-checked-again", vec![])
     }
 
     // Probably { $key }, { $sure }% sure. Strike it again.

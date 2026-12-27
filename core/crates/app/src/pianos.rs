@@ -11,7 +11,15 @@ const PLAIN_LOW: std::ops::RangeInclusive<u8> = 10..=52;
 #[derive(Default)]
 pub struct PianoForm {
     pub new_name: String,
+    pub new_plain_low: Option<u8>,
     pub ask_new_visit: bool,
+}
+impl PianoForm {
+    /// An empty form for a new piano.
+    pub fn start(&mut self) {
+        self.new_name.clear();
+        self.new_plain_low = None;
+    }
 }
 
 impl Core {
@@ -37,7 +45,7 @@ impl Core {
         self.sweep.forget_fits();
         self.targets_changed();
         self.sweep_resume();
-        self.check.log.clear();
+        self.check.heard_at = None;
         self.check.result = None;
         self.octaves.log.clear();
         self.check_which_piano();
@@ -47,8 +55,16 @@ impl Core {
         if name.trim().is_empty() {
             return;
         }
-        let id = self.store.add_piano(name.trim(), None);
+        let plain_low = self.piano_form.new_plain_low.take().filter(|n| PLAIN_LOW.contains(n));
+        let id = self.store.add_piano(name.trim(), plain_low);
         self.open_piano(&id);
+        self.sweep_new();
+    }
+    /// A piano nobody swept yet begins with the sweep.
+    fn sweep_new(&mut self) {
+        if self.needs_sweep() {
+            self.show_tab(crate::generated::Screen::Sweep);
+        }
     }
     pub(crate) fn start_visit(&mut self) {
         self.save_times(true);
@@ -58,6 +74,7 @@ impl Core {
         self.client.visit.clear();
         self.sweep.pass = crate::store::Pass::Before;
         self.visit_changed();
+        self.sweep_new();
     }
     pub(crate) fn set_plain_low(&mut self, value: &str) {
         let low = value.parse().ok().filter(|n| PLAIN_LOW.contains(n));
@@ -94,9 +111,13 @@ impl Core {
         s.can_add = !s.new_name.trim().is_empty();
         s.rename = piano.name.clone();
         s.plain_low = piano.plain_low.map_or("auto".into(), |n| n.to_string());
-        s.plain_low_options = std::iter::once(Choice { id: "auto".into(), title: self.word(say::piano_plain_low_auto()), detail: String::new() })
-            .chain(PLAIN_LOW.map(|n| Choice { id: n.to_string(), title: self.words.key(n), detail: String::new() }))
-            .collect();
+        let plain_low_options = |unknown: Say| {
+            let keys = PLAIN_LOW.map(|n| Choice { id: n.to_string(), title: self.words.key(n), detail: String::new() });
+            std::iter::once(Choice { id: "auto".into(), title: self.word(unknown), detail: String::new() }).chain(keys).collect()
+        };
+        s.plain_low_options = plain_low_options(say::piano_plain_low_auto());
+        s.new_plain_low = self.piano_form.new_plain_low.map_or("auto".into(), |n| n.to_string());
+        s.new_plain_low_options = plain_low_options(say::piano_plain_low_unknown());
         let here = self.store.in_visit(&visit.id).count();
         s.visit_info = self.word(say::piano_visit_info(number, visit.began, say::strikes(here)));
         s.ask_new_visit = self.piano_form.ask_new_visit;
