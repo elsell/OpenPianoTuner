@@ -21,6 +21,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -60,8 +62,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import org.opentuner.app.R
+import org.opentuner.app.generated.AppText
 import org.opentuner.app.generated.ButtonRole
 import org.opentuner.app.generated.ChoiceStyle
 import org.opentuner.app.generated.IconName
@@ -174,13 +178,17 @@ fun ToolButton(node: ScreenNode.Button) {
     val p = LocalPalette.current
     val active = node.active.holds()
     val icon = node.icon?.icon() ?: return FullButton(node, null, tall = false, Modifier)
+    val waiting = if (node.dot.holds()) LocalLive.current.words(AppText.Waiting) else null
     Tip(node.title.words()) {
         IconButton(
             onClick = { act(node.action) },
-            modifier = Modifier.semantics { if (active) selected = true },
+            modifier = Modifier.semantics {
+                if (active) selected = true
+                if (waiting != null) stateDescription = waiting
+            },
             enabled = node.enabled.holds(),
             colors = IconButtonDefaults.iconButtonColors(containerColor = if (active) p.accent.wash(p.surface) else Color.Transparent, contentColor = if (active) p.accent else p.textSecondary),
-        ) { Symbol(icon, says = node.title.words()) }
+        ) { BadgedBox(badge = { if (waiting != null) Badge(containerColor = p.off) }) { Symbol(icon, says = node.title.words()) } }
     }
 }
 

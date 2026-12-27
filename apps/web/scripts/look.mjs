@@ -39,7 +39,7 @@ const home = `http://localhost:${server.address().port}/`;
 
 const sizes = [[360, 640], [390, 844], [844, 390], [820, 1180], [1180, 820], [1440, 900], [1920, 1080]];
 const tabs = ['sweep', 'tune', 'check', 'octave', 'client'];
-const sheets = ['settings', 'account', 'newPianos', 'advanced', 'methods', 'stiffness', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'moveStrikes', 'news', 'steps'];
+const sheets = ['settings', 'account', 'newPianos', 'advanced', 'methods', 'stiffness', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'checks', 'moveStrikes', 'news', 'steps'];
 /** What a button on a tab turns the screen into, and the button that ends it. */
 const modes = [['present', 'client', 'Show the client', 'Done']];
 const problems = [];
@@ -313,6 +313,7 @@ await page.setViewportSize({ width: 1180, height: 820 });
 await page.getByRole('link', { name: 'Check' }).click();
 await check('the Check tab did not open', page.evaluate(() => location.hash === '#/check'));
 await page.getByRole('link', { name: 'Tune' }).click();
+await page.getByRole('button', { name: 'Tune without it this visit' }).click(); // a new piano is swept first
 await page.locator('.segmented').getByText('Beats', { exact: true }).click();
 await page.waitForTimeout(200);
 await check('Beats was not picked', page.getByRole('radio', { name: 'Beats' }).isChecked());

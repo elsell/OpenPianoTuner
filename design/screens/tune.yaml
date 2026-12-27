@@ -4,14 +4,15 @@ titleOpens: piano
 layout: fixed # fits the window, never scrolls
 live: true # sealed into the app; never in a downloaded pack
 toolbar:
-  - { title: shared-test-piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
+  - { title: news-title, icon: gift, dot: $news.unread, action: { do: app.open, screen: news } }
   - { title: shared-tuning-plan, icon: plan, active: $plan.changed, action: { do: app.open, screen: plan } }
+  - { title: shared-test-piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
   - { title: shared-settings, icon: settings, action: { do: app.open, screen: settings } }
 bar:
-  - button: { title: shared-key-down, iconOnly: true, icon: previous, action: { do: tune.step, by: -1 } }
-  - button: { title: $tune.lockTitle, icon: $tune.lockIcon, active: $tune.locked, action: { do: tune.toggleLock }, fill: true }
-  - button: { title: $app.micTitle, icon: $app.micIcon, active: $app.micOn, role: primary, action: { do: app.toggleMic }, fill: true }
-  - button: { title: shared-key-up, iconOnly: true, icon: next, action: { do: tune.step, by: 1 } }
+  - button: { title: shared-key-down, iconOnly: true, icon: previous, visible: $tune.isOpen, action: { do: tune.step, by: -1 } }
+  - button: { title: $tune.lockTitle, icon: $tune.lockIcon, active: $tune.locked, visible: $tune.isOpen, action: { do: tune.toggleLock }, fill: true }
+  - button: { title: $app.micTitle, icon: $app.micIcon, active: $app.micOn, role: primary, visible: $tune.isOpen, action: { do: app.toggleMic }, fill: true }
+  - button: { title: shared-key-up, iconOnly: true, icon: next, visible: $tune.isOpen, action: { do: tune.step, by: 1 } }
 body:
   - banner: { text: $app.notice, tone: near, button: shared-ok, action: { do: app.clearNotice }, visible: $app.hasNotice }
   - banner: { text: $piano.wrongPiano, tone: near, button: shared-check, action: { do: app.showWrongPiano }, visible: $piano.hasWrongPiano }
@@ -22,9 +23,13 @@ body:
         - button: { title: tune-previous-step, iconOnly: true, icon: previous, role: quiet, action: { do: tune.previousStep } }
         - button: { title: $tune.step, role: quiet, fill: true, grow: 1, action: { do: app.open, screen: steps } }
         - button: { title: tune-next-step, iconOnly: true, icon: next, role: quiet, action: { do: tune.nextStep } }
+  - empty: { icon: sweep, title: tune-sweep-first, text: $tune.sweepWhy, visible: $tune.needsSweep, grow: 1 }
+  - button: { title: $tune.sweepButton, icon: sweep, role: primary, fill: true, visible: $tune.needsSweep, action: { do: tune.sweepFirst } }
+  - button: { title: tune-skip-sweep, role: quiet, fill: true, visible: $tune.needsSweep, action: { do: tune.skipSweep } }
   - split:
       grow: 1
       share: 0.55
+      visible: $tune.isOpen
       first:
         - panel:
             grow: 1
@@ -40,6 +45,7 @@ body:
                   children:
                     - choice: { value: $tune.wave, style: segmented, action: { do: tune.setWave }, options: [{ id: trace, title: tune-show-trace }, { id: beat, title: tune-show-beats }] }
                     - text: { text: $tune.waveDetail, style: label, tone: secondary, grow: 1 }
+                    - button: { title: $tune.checkTitle, icon: check, role: quiet, visible: $tune.hasCheck, action: { do: tune.check } }
               - drawing: { name: trace, height: fill, grow: 1, yields: 2, visible: $tune.isTrace, label: tune-trace-small, action: { do: tune.tapGraph, graph: trace } }
               - drawing: { name: beatWave, height: fill, grow: 1, yields: 2, visible: $tune.isBeats, label: tune-beats-small, action: { do: tune.tapGraph, graph: beats } }
               - row:

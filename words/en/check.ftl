@@ -78,6 +78,22 @@ check-width = { $width ->
     [wider] wider
    *[narrower] narrower
 }
+# The end of a row in the list of saved checks.
+# $verdict (one of right, fast, slow, none) - what the beats said
+check-verdict = { $verdict ->
+    [right] Right
+    [fast] Fast
+    [slow] Slow
+   *[none] No beat
+}
+# $lower (Key) - the lower key
+# $upper (Key) - the upper key
+check-pair = { $lower } with { $upper }
+# $interval (one of third, sixth, tenth, seventeenth, fourth, fifth) - which
+# $at (Time) - 2:16 PM
+# $heard (Words) - 9.0 a second
+# $expected (Words) - 8.1 a second
+check-saved-detail = { interval }, { $at }, { $heard } heard, { $expected } expected
 check-rough = Fewer than two beats fit in the ring, so this is rough.
 
 ## Octaves

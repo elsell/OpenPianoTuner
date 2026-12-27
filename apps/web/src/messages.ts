@@ -12,7 +12,8 @@ export type ToCore =
   | { do: 'refuseScreens' }
   | { do: 'mic'; mic: 'on' | 'off' | 'refused' }
   | { do: 'sound'; port: MessagePort; rate: number }
-  | { do: 'soundEnded' };
+  | { do: 'soundEnded' }
+  | { do: 'opened'; data: ArrayBuffer };
 
 export type Picture = { drawing: DrawingName; strokes: Float32Array; words: string[] };
 
@@ -27,6 +28,7 @@ export type Effect =
   | { do: 'close' }
   | { do: 'showTab'; screen: ScreenId }
   | { do: 'share'; files: { name: string; data: Uint8Array<ArrayBuffer> }[] }
+  | { do: 'pickFile' }
   | { do: 'stayAwake'; on: boolean }
   | { do: 'signIn'; page: string };
 

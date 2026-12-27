@@ -15,6 +15,31 @@ pub fn base64(bytes: &[u8]) -> String {
     }
     out
 }
+/// None for anything that isn't whole base64.
+pub fn from_base64(text: &str) -> Option<Vec<u8>> {
+    let (whole, letters) = (text.len() % 4 == 0, text.trim_end_matches('='));
+    if !whole || text.len() - letters.len() > 2 {
+        return None;
+    }
+    let mut out = Vec::with_capacity(letters.len() * 3 / 4);
+    for four in letters.as_bytes().chunks(4) {
+        let mut n = 0u32;
+        for b in four {
+            let v = match b {
+                b'A'..=b'Z' => b - b'A',
+                b'a'..=b'z' => b - b'a' + 26,
+                b'0'..=b'9' => b - b'0' + 52,
+                b'+' => 62,
+                b'/' => 63,
+                _ => return None,
+            };
+            n = (n << 6) | u32::from(v);
+        }
+        n <<= 6 * (4 - four.len());
+        out.extend_from_slice(&n.to_be_bytes()[1..four.len()]);
+    }
+    Some(out)
+}
 /// `opentuner-piano-church-hall-2026-12-26-14-14`.
 pub fn file_name(what: &str, piano: &str, stamp: &str) -> String {
     let words: Vec<String> = piano.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_lowercase).collect();
@@ -22,6 +47,9 @@ pub fn file_name(what: &str, piano: &str, stamp: &str) -> String {
     format!("opentuner-{what}-{}-{stamp}", if name.is_empty() { "piano" } else { &name })
 }
 
+/// How a file holds sound.
+// words-ok: for whoever reads the file
+pub const SOUND: &str = "16-bit samples, low byte first, base64, from 10 ms before the strike; rate is in each clip";
 /// The most one file holds. Mail stops at about 25 MB, chats at 30.
 const MOST: usize = 20_000_000;
 
@@ -67,15 +95,8 @@ impl Core {
     pub(crate) fn export_piano(&mut self) {
         self.save_times(true);
         let piano = self.store.piano().clone();
-        let strikes: Vec<Value> = self
-            .store
-            .strikes_of(&piano)
-            .map(|s| {
-                let mut v = serde_json::to_value(s).expect("plain data");
-                v["sound"] = self.store.clip_bytes(&s.id).map_or(Value::Null, |b| base64(b).into());
-                v
-            })
-            .collect();
+        let strikes: Vec<Value> = self.store.strikes_of(&piano).map(|s| self.with_sound(s, &s.id)).collect();
+        let checks: Vec<Value> = piano.visits.iter().flat_map(|v| self.store.checks_in(&v.id)).map(|c| self.with_sound(c, &c.id)).collect();
         let times: Vec<Value> = piano.visits.iter().filter_map(|v| Some(json!({ "visit": v.id, "log": self.store.time_log(&v.id)? }))).collect();
         let locked = piano.lock.as_ref().and_then(|l| self.store.kept(&l.id));
         // The whole piano: a piano as it is saved leaves its visits and its lock to records of their own.
@@ -83,12 +104,17 @@ impl Core {
         (whole["visits"], whole["lock"]) = (json!(piano.visits), json!(piano.lock));
         let about = json!({
             "format": "opentuner-piano", "version": 1, "app": self.device.app, "exported": self.now,
-            // words-ok: for whoever reads the file
-            "sound": "16-bit samples, low byte first, base64, from 10 ms before the strike; rate is in each strike's clip",
+            "sound": SOUND,
             "piano": whole, "lockedCurve": locked, "settings": self.store.settings,
         });
         let name = file_name("piano", &piano.name, &crate::words::stamp(self.now, self.device.minutes_from_utc));
-        self.hand_over(&name, &about, vec![("strikes", strikes), ("times", times)]);
+        self.hand_over(&name, &about, vec![("strikes", strikes), ("checks", checks), ("times", times)]);
+    }
+    /// A strike or a check as it is saved, with its sound.
+    pub(crate) fn with_sound(&self, thing: &impl serde::Serialize, id: &str) -> Value {
+        let mut v = serde_json::to_value(thing).expect("plain data");
+        v["sound"] = self.store.clip_bytes(id).map_or(Value::Null, |b| base64(b).into());
+        v
     }
 
     pub(crate) fn hand_over(&mut self, name: &str, about: &Value, lists: Vec<(&str, Vec<Value>)>) {
