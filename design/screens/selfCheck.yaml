@@ -14,7 +14,7 @@ body:
       visible: $client.selfRunning
       children:
         - button: { title: $app.micTitle, icon: $app.micIcon, active: $app.micOn, role: primary, fill: true, grow: 1, action: { do: app.toggleMic } }
-        - button: { title: self-check-skip, fill: true, grow: 1, action: { do: client.skipKey } }
+        - button: { title: self-check-skip, icon: skip, fill: true, grow: 1, action: { do: client.skipKey } }
   - button: { title: self-check-send, icon: share, role: primary, fill: true, visible: $client.selfCanSend, action: { do: client.sendSelfCheck } }
   - text: { text: self-check-send-why, style: detail, tone: secondary, align: center, visible: $client.selfCanSend }
   - section:

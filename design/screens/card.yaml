@@ -20,7 +20,7 @@ body:
       title: card-visits
       children:
         - list: { items: $card.visits, action: { do: service.open }, empty: client-info-no-visits }
-        - button: { title: pianos-self-check, icon: client, action: { do: card.openSelfCheck } }
+        - button: { title: pianos-self-check, icon: selfCheck, action: { do: card.openSelfCheck } }
   - section:
       title: card-photos
       visible: $card.hasPhotos
