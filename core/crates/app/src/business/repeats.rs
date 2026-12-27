@@ -20,9 +20,11 @@ fn day_after(first: Day, every: &str, times: i64) -> Day {
     let count = count.parse::<i64>().unwrap_or(1) * times;
     if unit == "w" { first.plus(7 * count) } else { first.plus_months(count) }
 }
+/// More of them than fit into the years that a day can have, for the shortest.
+const MOST: i64 = 60_000;
 /// The first of its days after this one.
 fn next_after(first: Day, every: &str, day: Day) -> Day {
-    (0..).map(|times| day_after(first, every, times)).find(|d| *d > day).unwrap_or(first)
+    (0..MOST).map(|times| day_after(first, every, times)).find(|d| *d > day).unwrap_or(day)
 }
 impl Repeat {
     fn first(&self) -> Day {

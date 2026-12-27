@@ -18,7 +18,7 @@ body:
       footer: payment-remove-why
       visible: $payment.isIn
       children:
-        - button: { title: refund-title, icon: restart, visible: $payment.canGiveBack, action: { do: refund.open } }
+        - button: { title: refund-title, visible: $payment.canGiveBack, action: { do: refund.open } }
         - button: { title: payment-remove, role: destructive, action: { do: payment.remove } }
   - section:
       visible: $payment.isBack

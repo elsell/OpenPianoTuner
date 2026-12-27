@@ -4,7 +4,7 @@ subtitle: $pay.subtitle
 layout: form
 opensAs: sheet
 bar:
-  - button: { title: pay-undo, icon: restart, fill: true, visible: $pay.isDone, action: { do: pay.undo } }
+  - button: { title: pay-undo, icon: undo, fill: true, visible: $pay.isDone, action: { do: pay.undo } }
   - button: { title: pay-receipt, icon: share, role: primary, fill: true, visible: $pay.isDone, action: { do: invoice.share } }
   - button: { title: $pay.doneTitle, icon: check_mark, role: primary, fill: true, visible: $pay.isOpen, enabled: $pay.canDone, action: { do: pay.done } }
 body:

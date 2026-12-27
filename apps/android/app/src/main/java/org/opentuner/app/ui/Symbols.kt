@@ -57,6 +57,17 @@ private val IconName.drawable: Int
         IconName.Invoice -> R.drawable.symbol_receipt_long
         IconName.Estimate -> R.drawable.symbol_request_quote
         IconName.Repeat -> R.drawable.symbol_repeat
+        IconName.Copy -> R.drawable.symbol_content_copy
+        IconName.Undo -> R.drawable.symbol_undo
+        IconName.Remind -> R.drawable.symbol_notifications
+        IconName.Report -> R.drawable.symbol_bar_chart
+        IconName.Price -> R.drawable.symbol_sell
+        IconName.Discount -> R.drawable.symbol_percent
+        IconName.PayPlan -> R.drawable.symbol_calendar_clock
+        IconName.Wallet -> R.drawable.symbol_account_balance_wallet
+        IconName.Shop -> R.drawable.symbol_storefront
+        IconName.Preview -> R.drawable.symbol_visibility
+        IconName.Open -> R.drawable.symbol_open_in_new
         IconName.Camera -> R.drawable.symbol_photo_camera
         IconName.Photo -> R.drawable.symbol_image
         IconName.Calendar -> R.drawable.symbol_calendar_month

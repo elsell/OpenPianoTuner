@@ -16,5 +16,5 @@ body:
         - numberField: { title: line-off, value: $line.offAmount, unit: $line.unit, min: 0, max: 10000000, step: $line.step, visible: $line.offFixed, action: { do: line.setOffAmount } }
   - section:
       children:
-        - button: { title: line-keep, icon: add, visible: $line.canKeep, action: { do: line.keep } }
+        - button: { title: line-keep, icon: price, visible: $line.canKeep, action: { do: line.keep } }
         - button: { title: line-remove, role: destructive, action: { do: line.remove } }

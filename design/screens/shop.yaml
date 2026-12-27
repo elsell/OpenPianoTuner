@@ -13,5 +13,5 @@ body:
         - textField: { title: shop-email, kind: email, value: $shop.email, action: { do: shop.setEmail } }
   - section:
       children:
-        - link: { title: prices-title, detail: $shop.pricesDetail, icon: plan, opens: prices }
-        - link: { title: paying-title, detail: $shop.paying, icon: money, opens: paying }
+        - link: { title: prices-title, detail: $shop.pricesDetail, icon: price, opens: prices }
+        - link: { title: paying-title, detail: $shop.paying, icon: wallet, opens: paying }

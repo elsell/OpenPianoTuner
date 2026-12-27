@@ -11,7 +11,7 @@ body:
         - textField: { title: shop-venmo, placeholder: shop-venmo-example, value: $shop.venmo, action: { do: shop.setVenmo } }
         - text: { text: shop-venmo-wrong, style: detail, tone: near, visible: $shop.venmoWrong }
         - toggle: { title: shop-venmo-business, detail: shop-venmo-business-why, value: $shop.venmoBusiness, visible: $shop.hasVenmo, action: { do: shop.setVenmoBusiness } }
-        - button: { title: shop-venmo-try, icon: check_mark, visible: $shop.hasVenmo, action: { do: shop.tryVenmo } }
+        - button: { title: shop-venmo-try, icon: open, visible: $shop.hasVenmo, action: { do: shop.tryVenmo } }
   - section:
       title: shop-tips-title
       footer: shop-tips-why

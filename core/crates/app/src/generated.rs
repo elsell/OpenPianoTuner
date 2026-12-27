@@ -85,11 +85,22 @@ pub enum Icon {
     Invoice,
     Estimate,
     Repeat,
+    Copy,
+    Undo,
+    Remind,
+    Report,
+    Price,
+    Discount,
+    PayPlan,
+    Wallet,
+    Shop,
+    Preview,
+    Open,
     Camera,
     Photo,
 }
 impl Icon {
-    pub const ALL: [Icon; 50] = [Icon::Home, Icon::Sweep, Icon::Tune, Icon::Check, Icon::Octave, Icon::Client, Icon::Settings, Icon::Piano, Icon::Previous, Icon::Next, Icon::Skip, Icon::Mic, Icon::Recording, Icon::Lock, Icon::Unlock, Icon::Play, Icon::Stop, Icon::Add, Icon::Share, Icon::More, Icon::Restart, Icon::Close, Icon::Down, Icon::CheckMark, Icon::Warning, Icon::Info, Icon::Methods, Icon::Plan, Icon::Move, Icon::History, Icon::Test, Icon::SelfCheck, Icon::Present, Icon::Larger, Icon::Smaller, Icon::Whole, Icon::Gift, Icon::Account, Icon::People, Icon::Person, Icon::Calendar, Icon::Activity, Icon::Note, Icon::Edit, Icon::Money, Icon::Invoice, Icon::Estimate, Icon::Repeat, Icon::Camera, Icon::Photo];
+    pub const ALL: [Icon; 61] = [Icon::Home, Icon::Sweep, Icon::Tune, Icon::Check, Icon::Octave, Icon::Client, Icon::Settings, Icon::Piano, Icon::Previous, Icon::Next, Icon::Skip, Icon::Mic, Icon::Recording, Icon::Lock, Icon::Unlock, Icon::Play, Icon::Stop, Icon::Add, Icon::Share, Icon::More, Icon::Restart, Icon::Close, Icon::Down, Icon::CheckMark, Icon::Warning, Icon::Info, Icon::Methods, Icon::Plan, Icon::Move, Icon::History, Icon::Test, Icon::SelfCheck, Icon::Present, Icon::Larger, Icon::Smaller, Icon::Whole, Icon::Gift, Icon::Account, Icon::People, Icon::Person, Icon::Calendar, Icon::Activity, Icon::Note, Icon::Edit, Icon::Money, Icon::Invoice, Icon::Estimate, Icon::Repeat, Icon::Copy, Icon::Undo, Icon::Remind, Icon::Report, Icon::Price, Icon::Discount, Icon::PayPlan, Icon::Wallet, Icon::Shop, Icon::Preview, Icon::Open, Icon::Camera, Icon::Photo];
     pub fn word(self) -> &'static str {
         match self {
             Icon::Home => "home",
@@ -140,6 +151,17 @@ impl Icon {
             Icon::Invoice => "invoice",
             Icon::Estimate => "estimate",
             Icon::Repeat => "repeat",
+            Icon::Copy => "copy",
+            Icon::Undo => "undo",
+            Icon::Remind => "remind",
+            Icon::Report => "report",
+            Icon::Price => "price",
+            Icon::Discount => "discount",
+            Icon::PayPlan => "payPlan",
+            Icon::Wallet => "wallet",
+            Icon::Shop => "shop",
+            Icon::Preview => "preview",
+            Icon::Open => "open",
             Icon::Camera => "camera",
             Icon::Photo => "photo",
         }
@@ -319,8 +341,8 @@ impl Screen {
     }
 }
 /// What a pack of newer screens has to say to be for this app, and what the screens and words are that it came with (design/src/pack.ts).
-pub const FITS: &str = "9879d8c6ac8c214a";
-pub const HASH: &str = "62d3db22a89f42ab";
+pub const FITS: &str = "cfc42fbecf8f7687";
+pub const HASH: &str = "6249b4b165fb1d78";
 /// What a screen can name: components, actions and live values, by the field that names them.
 pub const NAMES: [(&str, &[&str]); 3] = [
     ("type", &["row", "split", "panel", "section", "text", "stat", "badge", "banner", "empty", "button", "choice", "toggle", "slider", "numberField", "textField", "dateField", "link", "list", "groupedList", "photos", "status", "reading", "graphs", "graph", "drawing"]),

@@ -12,7 +12,7 @@ body:
         - stat: { label: $invoice.bigTitle, value: $invoice.big, detail: $invoice.standing, tone: $invoice.tone, large: true }
         - banner: { text: invoice-changed, tone: near, visible: $invoice.isChanged }
         - banner: { text: invoice-nameless, button: invoice-nameless-button, action: { do: app.open, screen: shop }, visible: $invoice.nameless }
-        - button: { title: nudge-title, icon: note, visible: $invoice.canRemind, action: { do: nudge.open } }
+        - button: { title: nudge-title, icon: remind, visible: $invoice.canRemind, action: { do: nudge.open } }
   - section:
       title: invoice-work
       children:
@@ -36,18 +36,18 @@ body:
   - section:
       title: invoice-details
       children:
-        - link: { title: invoice-page-title, icon: invoice, opens: invoicePage, visible: $invoice.canShare }
+        - link: { title: invoice-page-title, icon: preview, opens: invoicePage, visible: $invoice.canShare }
         - choice: { title: invoice-client, value: $invoice.client, options: $invoice.clientOptions, action: { do: invoice.setClient } }
         - dateField: { title: invoice-due-title, value: $invoice.due, empty: invoice-no-day, visible: $invoice.noPlan, action: { do: invoice.setDue } }
-        - link: { title: payplan-heading, detail: $invoice.planDetail, icon: calendar, opens: payPlan, visible: $invoice.canEdit }
+        - link: { title: payplan-heading, detail: $invoice.planDetail, icon: payPlan, opens: payPlan, visible: $invoice.canEdit }
         - dateField: { title: invoice-on, value: $invoice.on, empty: invoice-no-day, action: { do: invoice.setOn } }
         - textField: { title: invoice-number-title, kind: code, value: $invoice.number, action: { do: invoice.setNumber } }
         - textField: { title: invoice-note-title, placeholder: invoice-note-example, long: true, value: $invoice.note, action: { do: invoice.setNote } }
   - section:
       children:
-        - button: { title: invoice-copy, icon: add, action: { do: invoice.copy } }
+        - button: { title: invoice-copy, icon: copy, action: { do: invoice.copy } }
         - button: { title: $invoice.repeatTitle, icon: repeat, visible: $invoice.canRepeat, action: { do: invoice.repeat } }
-        - button: { title: invoice-restore, icon: restart, visible: $invoice.isCancelled, action: { do: invoice.restore } }
+        - button: { title: invoice-restore, icon: undo, visible: $invoice.isCancelled, action: { do: invoice.restore } }
         - button: { title: invoice-cancel, role: destructive, visible: $invoice.canCancel, action: { do: invoice.askCancel } }
         - text: { text: invoice-cancel-why, style: detail, visible: $invoice.askCancel }
         - button: { title: invoice-cancel-yes, role: destructive, visible: $invoice.askCancel, action: { do: invoice.cancel } }

@@ -10,8 +10,8 @@ body:
       footer: repeat-why
       children:
         - stat: { label: repeat-total, value: $repeat.total, detail: $repeat.standing, tone: $repeat.tone, large: true }
-        - button: { title: repeat-skip, icon: next, visible: $repeat.isReady, action: { do: repeat.skip } }
-        - button: { title: repeat-go-on, icon: restart, visible: $repeat.isStopped, action: { do: repeat.goOn } }
+        - button: { title: repeat-skip, icon: skip, visible: $repeat.isReady, action: { do: repeat.skip } }
+        - button: { title: repeat-go-on, icon: repeat, visible: $repeat.isStopped, action: { do: repeat.goOn } }
   - section:
       title: repeat-when
       children:
@@ -30,7 +30,7 @@ body:
   - section:
       title: invoice-details
       children:
-        - link: { title: invoice-page-title, icon: invoice, opens: invoicePage, visible: $invoice.canShare }
+        - link: { title: invoice-page-title, icon: preview, opens: invoicePage, visible: $invoice.canShare }
         - choice: { title: invoice-client, value: $invoice.client, options: $invoice.clientOptions, action: { do: invoice.setClient } }
         - textField: { title: invoice-note-title, placeholder: invoice-note-example, long: true, value: $invoice.note, action: { do: invoice.setNote } }
   - section:
@@ -41,7 +41,7 @@ body:
   - section:
       children:
         - button: { title: repeat-make-early, icon: invoice, visible: $repeat.canMakeEarly, action: { do: repeat.makeThis } }
-        - button: { title: repeat-stop, icon: stop, visible: $repeat.canStop, action: { do: repeat.stop } }
+        - button: { title: repeat-stop, visible: $repeat.canStop, action: { do: repeat.stop } }
         - button: { title: repeat-delete, role: destructive, visible: $repeat.canDelete, action: { do: invoice.askDelete } }
         - text: { text: repeat-delete-why, style: detail, visible: $repeat.askDelete }
         - button: { title: repeat-delete-yes, role: destructive, visible: $repeat.askDelete, action: { do: invoice.delete } }

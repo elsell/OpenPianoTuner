@@ -10,4 +10,4 @@ body:
   - section:
       children:
         - button: { title: items-own, icon: edit, action: { do: invoice.addOwn } }
-        - button: { title: items-off, icon: money, visible: $items.canTakeOff, action: { do: invoice.addOff } }
+        - button: { title: items-off, icon: discount, visible: $items.canTakeOff, action: { do: invoice.addOff } }

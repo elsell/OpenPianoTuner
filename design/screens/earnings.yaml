@@ -2,7 +2,7 @@
 title: earnings-title
 layout: form
 bar:
-  - button: { title: client-info-new-invoice, icon: invoice, fill: true, action: { do: invoice.ofNobody } }
+  - button: { title: client-info-new-invoice, icon: add, fill: true, action: { do: invoice.ofNobody } }
   - button: { title: pay-title, icon: money, role: primary, fill: true, action: { do: pay.quick } }
 body:
   - section:
@@ -23,7 +23,7 @@ body:
               - stat: { label: earnings-month, value: $earnings.month, grow: 1 }
               - stat: { label: $earnings.yearTitle, value: $earnings.year, grow: 1 }
         - drawing: { name: earnings, label: earnings-chart, height: medium, action: { do: earnings.pickMonth } }
-        - link: { title: report-title, icon: activity, opens: report }
+        - link: { title: report-title, icon: report, opens: report }
   - section:
       title: earnings-invoices
       visible: $earnings.has
@@ -37,8 +37,8 @@ body:
         - link: { title: repeats-title, detail: $repeats.summary, icon: repeat, opens: repeats }
   - section:
       children:
-        - link: { title: prices-title, detail: $shop.pricesDetail, icon: plan, opens: prices }
-        - link: { title: paying-title, detail: $shop.paying, icon: money, opens: paying }
-        - link: { title: shop-title, detail: $shop.name, icon: settings, opens: shop }
+        - link: { title: prices-title, detail: $shop.pricesDetail, icon: price, opens: prices }
+        - link: { title: paying-title, detail: $shop.paying, icon: wallet, opens: paying }
+        - link: { title: shop-title, detail: $shop.name, icon: shop, opens: shop }
         - toggle: { title: earnings-remind, detail: earnings-remind-why, value: $earnings.remind, visible: $earnings.canRemind, action: { do: earnings.setRemind } }
         - text: { text: earnings-remind-refused, style: detail, tone: near, visible: $earnings.refused }

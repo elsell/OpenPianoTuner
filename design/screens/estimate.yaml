@@ -16,7 +16,7 @@ body:
         - banner: { text: invoice-changed, tone: near, visible: $estimate.isChanged }
         - banner: { text: invoice-nameless, button: invoice-nameless-button, action: { do: app.open, screen: shop }, visible: $invoice.nameless }
         - button: { title: estimate-no, visible: $estimate.canDecline, action: { do: estimate.decline } }
-        - button: { title: estimate-reopen, icon: restart, visible: $estimate.canReopen, action: { do: estimate.reopen } }
+        - button: { title: estimate-reopen, icon: undo, visible: $estimate.canReopen, action: { do: estimate.reopen } }
   - section:
       title: invoice-work
       children:
@@ -29,17 +29,17 @@ body:
   - section:
       title: invoice-details
       children:
-        - link: { title: invoice-page-title, icon: invoice, opens: invoicePage, visible: $invoice.canShare }
+        - link: { title: invoice-page-title, icon: preview, opens: invoicePage, visible: $invoice.canShare }
         - choice: { title: invoice-client, value: $invoice.client, options: $invoice.clientOptions, action: { do: invoice.setClient } }
         - dateField: { title: estimate-until-title, value: $estimate.until, empty: invoice-no-day, action: { do: estimate.setUntil } }
-        - link: { title: payplan-heading, detail: $invoice.planDetail, icon: calendar, opens: payPlan, visible: $estimate.canEdit }
+        - link: { title: payplan-heading, detail: $invoice.planDetail, icon: payPlan, opens: payPlan, visible: $estimate.canEdit }
         - dateField: { title: invoice-on, value: $invoice.on, empty: invoice-no-day, action: { do: invoice.setOn } }
         - textField: { title: invoice-number-title, kind: code, value: $invoice.number, action: { do: invoice.setNumber } }
         - textField: { title: estimate-note, placeholder: estimate-note-example, long: true, value: $invoice.note, action: { do: invoice.setNote } }
   - section:
       children:
         - button: { title: estimate-yes, icon: check_mark, visible: $estimate.canAcceptEarly, action: { do: estimate.accept } }
-        - button: { title: estimate-copy, icon: add, visible: $invoice.canShare, action: { do: estimate.copy } }
+        - button: { title: estimate-copy, icon: copy, visible: $invoice.canShare, action: { do: estimate.copy } }
         - button: { title: estimate-delete, role: destructive, visible: $estimate.canDelete, action: { do: invoice.askDelete } }
         - text: { text: invoice-delete-why, style: detail, visible: $estimate.askDelete }
         - button: { title: estimate-delete-yes, role: destructive, visible: $estimate.askDelete, action: { do: invoice.delete } }
