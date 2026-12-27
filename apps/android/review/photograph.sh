@@ -43,6 +43,12 @@ business() {
 owner() {
   show home light -S --es sample owner; sleep 5
   for s in home ownVisits ownInvoices ownVisit ownPhoto ownInvoice hear ask ownSettings; do show $s light; shot owner-$s; done
+  if [ "$kind" = phone ]; then
+    # How far away is what they do often?
+    show home light; tap "Ask for a visit"; shot owner-touch-1-ask; tap "Send"; shot owner-touch-2-sent; see "Sent"
+    show home light; tap "Hear the difference"; shot owner-touch-3-hear
+    show home light; tap "Check my piano"; shot owner-touch-4-check
+  fi
   show home light; swipe_up; swipe_up; shot owner-home-further
   for s in home ownVisit ask; do show $s dark; shot owner-$s-dark; done
   if [ "$kind" = phone ]; then
@@ -50,15 +56,11 @@ owner() {
     show home light --es language en-US
     adb shell settings put system font_scale 1.6; sleep 3; show home light; shot owner-home-large-text
     adb shell settings put system font_scale 1.0; sleep 3
-    # How far away is what they do often?
-    show home light; tap "Ask for a visit"; shot owner-touch-1-ask; tap "Send"; shot owner-touch-2-sent; see "Sent"
-    show home light; tap "Hear the difference"; shot owner-touch-3-hear
-    show home light; tap "Check my piano"; shot owner-touch-4-check
     turn 1; show home light; shot owner-home-standing; turn 0
   fi
   show tune light -S --es sample piano,shared; sleep 5
   for s in clients clientInfo sharing; do show $s light; shot shared-$s; done
-  show clientInfo light --es act "'{\"do\":\"letter.open\",\"id\":\"my5vdms1bbhgb\"}'"; shot shared-letter
+  show clientInfo light --es act "'{\"do\":\"letter.open\",\"id\":\"my5vdm09bdzrf\"}'"; shot shared-letter
 }
 
 adb shell settings put global animator_duration_scale 0

@@ -137,7 +137,7 @@ photograph_owner() { # device, its name. A piano owner's side, and what comes fr
   fi
   fill "$1" "" piano shared
   for screen in clients clientInfo sharing; do photograph "$1" "$2-shared-$screen" -screen $screen; done
-  photograph "$1" "$2-shared-letter" -screen clientInfo -act '{"do":"letter.open","id":"my5vdms1bbhgb"}'
+  photograph "$1" "$2-shared-letter" -screen clientInfo -act '{"do":"letter.open","id":"my5vdm09bdzrf"}'
   fill "$1"
 }
 photograph_graphs() { # device, its name. Every graph of Tune: small, large and, where it zooms, closer

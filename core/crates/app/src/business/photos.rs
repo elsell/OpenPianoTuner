@@ -39,13 +39,16 @@ impl Core {
         self.log("photo", About { piano: &photo.piano, visit: &photo.visit, ..About::default() });
         self.stale = true;
     }
-    /// The most bytes a photo may have. As text it still has to fit into one change on its way to other devices.
+    /// The most bytes a photo may have. It goes to other devices over whatever connection there is.
     pub const LARGEST_PHOTO: usize = 600_000;
 
     pub(crate) fn photo_open(&mut self, id: &str) {
         self.desk.photo = id.to_owned();
         self.desk.ask_delete = false;
         self.desk_changed();
+        if self.store.sounds.fetch.contains(&format!("image/{id}")) {
+            let _ = self.fetch_now(&format!("image/{id}")); // the page shows an empty frame until it is here
+        }
         self.effects.push(Effect::Open(Screen::Photo));
     }
     fn change_photo(&mut self, change: impl FnOnce(&mut Photo)) {

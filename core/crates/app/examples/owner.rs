@@ -152,8 +152,8 @@ fn main() {
     until("And is under the right piano", &mut anna, &mut ben, |a, _| rows(a, "clients.visits").len() == 2 && rows(a, "inbox.ofClient").len() == 1);
     anna.act("letter.open", first(&anna, "inbox.ofClient"));
     check("She opens it where a tuning is looked at", anna.text("client.title") == "Hall upright" && anna.text("client.within").ends_with("of 9"));
-    println!("      {} strikes, {} sounds", anna.count("strike/"), anna.kept.keys().filter(|k| k.starts_with("clip/")).count());
-    check("With its sound", anna.kept.keys().filter(|k| k.starts_with("clip/")).count() >= 9 + 12);
+    println!("      {} strikes, {} sounds", anna.count("strike/"), anna.kept.keys().filter(|k| k.starts_with("sound/")).count());
+    check("With its sound", anna.kept.keys().filter(|k| k.starts_with("sound/")).count() >= 9 + 12);
 
     println!("-- what he sees, and what he doesn't --");
     check("The invoice isn't there before it is handed over", rows(&ben, "mine.invoices").is_empty());
@@ -166,7 +166,7 @@ fn main() {
     until("The photo she showed him too", &mut anna, &mut ben, |_, b| b.kept.keys().filter(|k| k.starts_with("image/")).count() == 1);
     ben.act("mine.openVisit", first(&ben, "mine.news"));
     println!("      {}: {} {} photo", ben.text("mine.visitTitle"), ben.text("mine.told"), rows(&ben, "mine.photos").len());
-    check("He can hear the difference", ben.state["mine.canHear"] == true && ben.kept.keys().filter(|k| k.starts_with("clip/")).count() == 9 + 6);
+    check("He can hear the difference", ben.state["mine.canHear"] == true && ben.kept.keys().filter(|k| k.starts_with("sound/")).count() == 9 + 6);
     ben.act("mine.openInvoice", first(&ben, "mine.toPay"));
     ben.go("mine.savePdf");
     check("And keep the invoice as a PDF", ben.files.last().is_some_and(|f| f.0.ends_with(".pdf") && f.1.starts_with(b"%PDF")));

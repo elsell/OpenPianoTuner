@@ -8,15 +8,12 @@ use super::books::{Card, Client, MAIN, Photo, Service, Shop};
 use super::portal::{TOO_LONG, rev};
 use crate::Core;
 use crate::export::base64;
-use crate::store::{ClipInfo, Kept, Piano, Sound, Strike, Visit, pack, write, write_book};
+use crate::store::{Kept, Piano, Strike, Visit, write, write_book};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 /// Keys whose sound an owner can hear before and after the last tuning: those it did most for.
 const HEARD: usize = 8;
-/// Seconds of each, and samples a second at least. A piano has little above half of that.
-const SECONDS: f64 = 3.0;
-const RATE: f64 = 20_000.0;
 
 fn page(records: Vec<(String, String)>) -> String {
     json!({ "records": records }).to_string()
@@ -27,14 +24,9 @@ pub(super) fn records(page: &str) -> Vec<(String, String)> {
     serde_json::from_value(page["records"].take()).unwrap_or_default()
 }
 
-/// Half the samples a second, until there are just enough.
-fn thinned(mut samples: Vec<f32>, mut rate: f64) -> (Vec<f32>, f64) {
-    samples.truncate((SECONDS * rate) as usize);
-    while rate / 2.0 >= RATE {
-        samples = samples.as_chunks::<2>().0.iter().map(|[a, b]| (a + b) / 2.0).collect();
-        rate /= 2.0;
-    }
-    (samples, rate)
+/// The page of a sound or a photo, which is the file as it is.
+pub(super) fn file_page(key: &str, file: &[u8]) -> String {
+    page(vec![(key.to_owned(), base64(file))])
 }
 
 impl Core {
@@ -49,7 +41,7 @@ impl Core {
             }
             // neither a sound nor a picture ever changes
             for s in self.heard(p) {
-                add(format!("clip/{}", s.id), "1".into());
+                add(format!("sound/{}", s.id), "1".into());
             }
         }
         for (id, _) in self.shared_photos(client) {
@@ -57,18 +49,13 @@ impl Core {
         }
         all
     }
-    /// One of them, but for pictures, which only the device has.
+    /// One of them, but for files, which only the device has.
     pub(super) fn page_body(&self, client: &str, key: &str) -> Option<String> {
         let (kind, id) = key.split_once('/').unwrap_or((key, ""));
         let pianos = self.pianos_of(client);
         match kind {
             "home" => Some(self.home_page(client)),
             "strikes" => pianos.into_iter().find_map(|p| Some(self.strikes_page(p, p.visit_by_id(id)?))),
-            "clip" => {
-                let (samples, rate) = self.store.clip(id).filter(|c| !c.0.is_empty())?;
-                let (samples, rate) = thinned(samples, rate);
-                Some(page(vec![(key.into(), write(&Sound { rate, sound: base64(&pack(samples.into_iter())), changed: 0.0 }))]))
-            }
             _ => None,
         }
     }
@@ -159,13 +146,7 @@ impl Core {
             self.store.by_key(&visit.id).into_values().flat_map(|k| [k.before, k.after]).flatten().filter(|s| s.settled).collect()
         };
         let text = |s: &Strike, whole: bool| {
-            let clip = s.clip.as_ref().filter(|_| heard.contains(&s.id.as_str())).map(|c| {
-                let mut rate = c.rate;
-                while rate / 2.0 >= RATE {
-                    rate /= 2.0;
-                }
-                ClipInfo { rate, seconds: c.seconds.min(SECONDS), ..c.clone() }
-            });
+            let clip = s.clip.clone().filter(|_| heard.contains(&s.id.as_str()));
             (format!("strike/{}", s.id), write(&Strike { clip, string: s.string.clone().filter(|_| whole), ..s.clone() }))
         };
         let whole = page(strikes.iter().map(|s| text(s, true)).collect());

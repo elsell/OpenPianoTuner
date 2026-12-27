@@ -16,7 +16,7 @@ if (!out) {
 mkdirSync(out, { recursive: true });
 
 /** A server for a tuner who is signed in and in step: it takes everything and has nothing new (core/crates/app/src/sync.rs). */
-const account = { '/accounts/token': { access_token: 'made-up', expires_in: 900 }, '/api/v1/libraries': { id: 'made-up' }, '/api/v1/libraries/made-up/changes': { items: [], next: null } };
+const account = { '/accounts/token': { access_token: 'made-up', expires_in: 900 }, '/api/v1/libraries': { id: 'made-up' }, '/api/v1/libraries/made-up/changes': { items: [], next: null }, '/api/v1/libraries/made-up/files': { id: 'made-up', content: { state: 'ready' } } };
 const signedIn = () => [
   { key: 'sync', text: JSON.stringify({ v: 1, server: new URL(home).host, library: 'made-up', looked: Date.now(), inStep: Date.now() }) },
   { key: 'sign-in', text: JSON.stringify({ pass: 'made-up' }) },

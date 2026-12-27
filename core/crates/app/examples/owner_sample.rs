@@ -69,8 +69,10 @@ fn give_sound(kept: &mut BTreeMap<String, Record>, visit: &str, now: f64) {
             let mut text = json_of(&kept[strike]);
             text["clip"] = json_of(&at("strike/"))["clip"].clone();
             kept.get_mut(strike).expect("just found").text = text.to_string();
-            let key = strike.replace("strike/", "clip/");
-            kept.insert(key.clone(), Record { key, ..at("clip/") });
+            for kind in ["sound/", "clip/"] {
+                let key = strike.replace("strike/", kind);
+                kept.insert(key.clone(), Record { key, ..at(kind) });
+            }
         }
     }
 }
@@ -111,8 +113,8 @@ fn main() {
         anna.set("photo.setNote", note);
         anna.set("photo.setShared", true);
     }
-    until("The invoice, the note and the photos came", &mut anna, &mut ruth, |_, r| rows(r, "mine.toPay").len() == 1 && rows(r, "mine.news").iter().any(|n| n["detail"].as_str().is_some_and(|d| d.starts_with("New hammer"))) && r.kept.keys().filter(|k| k.starts_with("image/")).count() == 2 && r.kept.keys().filter(|k| k.starts_with("clip/")).count() == 2 * HEARD.len());
-    let heard: Vec<String> = ruth.kept.keys().filter(|k| k.starts_with("clip/")).cloned().collect();
+    until("The invoice, the note and the photos came", &mut anna, &mut ruth, |_, r| rows(r, "mine.toPay").len() == 1 && rows(r, "mine.news").iter().any(|n| n["detail"].as_str().is_some_and(|d| d.starts_with("New hammer"))) && r.kept.keys().filter(|k| k.starts_with("image/")).count() == 2 && r.kept.keys().filter(|k| k.starts_with("sound/")).count() == 2 * HEARD.len());
+    let heard: Vec<String> = ruth.kept.keys().filter(|k| k.starts_with("sound/")).cloned().collect();
     // she checks it a day later
     for p in [&mut anna, &mut ruth] {
         p.now += 24.0 * phone::HOUR;
@@ -153,13 +155,13 @@ fn main() {
     let write = |name: &str, records: Vec<&Record>| {
         let line = |r: &Record| match r.key.split('/').next() {
             Some("image") => json!({ "key": r.key, "jpeg": base64(&r.blob) }),
-            Some("clip") => json!({ "key": r.key, "text": text(r), "sound": base64(&r.blob) }),
+            Some("sound") => json!({ "key": r.key, "sound": base64(&r.blob) }),
             _ => json!({ "key": r.key, "text": text(r) }),
         };
         let all: Vec<String> = records.into_iter().map(|r| line(r).to_string()).collect();
         std::fs::write(format!("{folder}/{name}"), format!("[\n{}\n]\n", all.join(",\n"))).expect("the folder of the samples");
     };
-    write("sample-owner.json", ruth.kept.values().filter(|r| !r.key.starts_with("clip/") || heard.contains(&r.key)).collect());
+    write("sample-owner.json", ruth.kept.values().filter(|r| !["sound/", "clip/"].iter().any(|k| r.key.starts_with(k)) || heard.contains(&r.key.replacen("clip/", "sound/", 1))).collect());
     let is_hers = |r: &&Record| ["sharing/", "letter/"].iter().any(|k| r.key.starts_with(k)) || !given.contains(&r.key) && ["visit/", "strike/"].iter().any(|k| r.key.starts_with(k));
     write("sample-shared.json", anna.kept.values().filter(is_hers).collect());
     // and it ends well, so that nothing is left on the server

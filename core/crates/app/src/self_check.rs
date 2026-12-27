@@ -2,7 +2,7 @@
 
 use crate::curves::{self, IN_TUNE};
 use crate::generated::{ClientState, Row, Screen, Tone};
-use crate::export;
+use crate::export::{self, Export};
 use crate::store::{Pass, Strike, Visit};
 use crate::words::{Say, cents as in_cents, exactly, say};
 use crate::{Core, Effect};
@@ -178,10 +178,14 @@ impl Core {
 
     /// Hands the check over as one file, with the sound of its keys.
     pub(crate) fn self_check_send(&mut self) {
-        let Some(id) = self.self_check.as_ref().map(|c| c.visit.clone()) else { return };
+        let Some(visit) = self.self_check.as_ref().map(|c| c.visit.clone()) else { return };
+        let strikes = self.store.in_visit(&visit).map(|s| s.id.clone()).collect();
+        self.gather(Export::SelfCheck { visit }, strikes);
+    }
+    pub(crate) fn hand_over_self_check(&mut self, id: &str) {
         let piano = self.store.piano();
         let Some(visit) = piano.visits.iter().find(|v| v.id == id) else { return };
-        let strikes: Vec<Value> = self.store.in_visit(&id).map(|s| self.with_sound(s, &s.id)).collect();
+        let strikes: Vec<Value> = self.store.in_visit(id).map(|s| self.with_sound(s, &s.id)).collect();
         let about = json!({ "format": FORMAT, "version": 1, "app": self.device.app, "piano": piano.name, "visit": visit, "sound": export::SOUND });
         let name = export::file_name("self-check", &piano.name, &crate::words::stamp(visit.began, self.device.minutes_from_utc));
         self.hand_over(&name, &about, vec![("strikes", strikes)]);
@@ -240,8 +244,11 @@ impl Core {
         self.strikes_changed();
     }
     /// One strike of a check with its sound, as text. A check goes to the tuner strike by strike.
-    pub(crate) fn check_part(&self, visit: &Visit, strike: &Strike) -> String {
-        json!({ "format": FORMAT, "version": 1, "visit": visit, "strikes": [self.with_sound(strike, &strike.id)] }).to_string()
+    pub(crate) fn check_part(visit: &Visit, strike: &Strike, sound: Option<&[u8]>) -> String {
+        let clip = strike.clip.clone().filter(|_| sound.is_some());
+        let mut strike = serde_json::to_value(Strike { clip, ..strike.clone() }).expect("plain data");
+        strike["sound"] = sound.map_or(Value::Null, |s| export::base64(s).into());
+        json!({ "format": FORMAT, "version": 1, "visit": visit, "strikes": [strike] }).to_string()
     }
 
     /// Every key of a check against its target and against the last tuning before it.

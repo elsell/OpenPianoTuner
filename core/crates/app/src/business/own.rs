@@ -13,6 +13,7 @@ use super::pages::records;
 use super::portal::{Mirrored, Saved};
 use super::sharing::{CHECK, CheckHead, Invitation, Wish, known_wish};
 use crate::generated::{Area, Choice, JoinState, MineState, Row, Screen, Tone, WishState};
+use crate::sounds::Found;
 use crate::store::{Piano, Visit};
 use crate::words::{Say, say};
 use crate::{Core, Effect, File};
@@ -182,15 +183,26 @@ impl Core {
     fn is_own_check(&self, visit: &Visit) -> bool {
         visit.check && !self.is_mirrored(&format!("visit/{}", visit.id))
     }
-    pub(super) fn letter_body(&self, key: &str) -> Option<String> {
+    pub(super) fn letter_body(&mut self, key: &str) -> Found<String> {
         let parts: Vec<&str> = key.split('/').collect();
+        let sound = match parts[..] {
+            ["check", _, strike] => match self.store.sound(strike) {
+                Found::Here(sound) => Some(sound),
+                Found::Coming => return Found::Coming,
+                Found::Missing => None,
+            },
+            _ => None,
+        };
+        self.letter_text(&parts, sound.as_deref()).map_or(Found::Missing, Found::Here)
+    }
+    fn letter_text(&self, parts: &[&str], sound: Option<&[u8]>) -> Option<String> {
         let visit = |id: &str| self.store.pianos.iter().find_map(|p| Some((p, p.visit_by_id(id)?)));
         match parts[..] {
             ["check", id] => {
                 let strikes = self.store.in_visit(id).map(|s| s.id.clone()).collect();
                 Some(json!(CheckHead { piano: visit(id)?.0.id.clone(), strikes }).to_string())
             }
-            ["check", id, strike] => Some(self.check_part(visit(id)?.1, self.store.strike(strike)?)),
+            ["check", id, strike] => Some(Core::check_part(visit(id)?.1, self.store.strike(strike)?, sound)),
             ["wish", id] => {
                 let l = self.store.get::<Letter>(id)?;
                 Some(json!(Wish { piano: l.piano.clone(), what: l.what.clone(), text: l.text.clone(), day: l.day, at: l.at }).to_string())

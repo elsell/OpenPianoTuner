@@ -79,7 +79,7 @@ technician have for each other goes through a second service, `portal/`, at `/po
 there, and SpiceDB alone decides who sees what. It never holds a technician's own records.
 
 - **A link** joins two people. The owner makes it, with the technician and the code from the invitation. Both see it, and either ends it.
-- **Pages** are what the technician's app made for this owner: `home`, `strikes/<visit>`, `clip/<strike>` and `image/<photo>`, each with a
+- **Pages** are what the technician's app made for this owner: `home`, `strikes/<visit>`, `sound/<strike>` and `image/<photo>`, each with a
   `rev` to tell whether it changed. Only the technician writes them.
 - **Letters** are what the owner sent: `check/<visit>` with its parts, and `wish/<id>`. Only the owner writes them. The technician's app
   takes them in and then deletes them.

@@ -64,7 +64,7 @@ impl Phone {
         let mut seed = [0; 32];
         std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut seed)).expect("random bytes");
         let mut core = Core::new(Device { app: "OpenTuner 0.1.0".into(), minutes_from_utc: 0, clock_24_hours: true, languages: Vec::new(), camera: true, reminds: true, back: BACK.into(), seed });
-        core.restore(records.values().filter(|r| !r.key.starts_with("image/")).cloned().collect());
+        core.restore(records.values().filter(|r| !r.key.starts_with("image/") && !r.key.starts_with("sound/")).cloned().collect());
         let mut p = Phone { name, core, now, state: Map::new(), kept: records, secrets: Vec::new(), online: true, sent: Vec::new(), lose_next_answer: false, spoil_next_token: false, page: None, tab: String::new(), message: String::new(), files: Vec::new() };
         p.tick(16.0);
         p
@@ -104,8 +104,11 @@ impl Phone {
     }
     pub fn fetch(&mut self, mut r: Request) {
         let path = r.url.splitn(4, '/').nth(3).unwrap_or("").split('?').next().unwrap_or("");
-        self.sent.push(format!("{} {}", r.method, path.split('/').map(|p| if p.len() < 30 { p } else { "*" }).collect::<Vec<_>>().join("/")));
-        if std::mem::take(&mut self.spoil_next_token) {
+        let is_file = path.split('/').any(|p| p == "files"); // they go beside the log, in their own time
+        if !is_file {
+            self.sent.push(format!("{} {}", r.method, path.split('/').map(|p| if p.len() < 30 { p } else { "*" }).collect::<Vec<_>>().join("/")));
+        }
+        if !is_file && std::mem::take(&mut self.spoil_next_token) {
             r.headers.iter_mut().filter(|h| h.0 == "Authorization").for_each(|h| h.1.push('x'));
         }
         let answer = if self.online { ask(&r) } else { None };
@@ -210,8 +213,9 @@ impl Phone {
         names.sort();
         names
     }
+    /// Records that wait to be sent. Files wait too as long as a server doesn't keep any.
     pub fn unsent(&self) -> usize {
-        self.kept.keys().filter(|k| k.starts_with("unsent/")).count()
+        self.kept.keys().filter(|k| k.starts_with("unsent/") && !k.starts_with("unsent/sound/") && !k.starts_with("unsent/image/")).count()
     }
     pub fn count(&self, kind: &str) -> usize {
         self.records().keys().filter(|k| k.starts_with(kind)).count()

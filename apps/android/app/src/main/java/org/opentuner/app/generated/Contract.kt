@@ -436,6 +436,10 @@ enum class StateKey(override val word: String) : Word {
     SettingsSignedOut("settings.signedOut"),
     SettingsCanSignIn("settings.canSignIn"),
     SettingsCanSync("settings.canSync"),
+    SettingsFiles("settings.files"),
+    SettingsMobileData("settings.mobileData"),
+    SettingsAsksMobileData("settings.asksMobileData"),
+    SettingsFilesOnly("settings.filesOnly"),
     TestKey("test.key"),
     TestKeyOptions("test.keyOptions"),
     TestStrings("test.strings"),
@@ -937,6 +941,10 @@ class LiveState {
     var settingsSignedOut: Boolean by mutableStateOf(false)
     var settingsCanSignIn: Boolean by mutableStateOf(false)
     var settingsCanSync: Boolean by mutableStateOf(false)
+    var settingsFiles: String by mutableStateOf("")
+    var settingsMobileData: Boolean by mutableStateOf(false)
+    var settingsAsksMobileData: Boolean by mutableStateOf(false)
+    var settingsFilesOnly: Boolean by mutableStateOf(false)
     var testKey: String by mutableStateOf("")
     var testKeyOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var testStrings: String by mutableStateOf("")
@@ -1457,6 +1465,10 @@ class LiveState {
             "settings.signedOut" -> settingsSignedOut = v.bool()
             "settings.canSignIn" -> settingsCanSignIn = v.bool()
             "settings.canSync" -> settingsCanSync = v.bool()
+            "settings.files" -> settingsFiles = v.text()
+            "settings.mobileData" -> settingsMobileData = v.bool()
+            "settings.asksMobileData" -> settingsAsksMobileData = v.bool()
+            "settings.filesOnly" -> settingsFilesOnly = v.bool()
             "test.key" -> testKey = v.text()
             "test.keyOptions" -> testKeyOptions = v.jsonArray.map { it.option() }
             "test.strings" -> testStrings = v.text()
@@ -1783,6 +1795,7 @@ class LiveState {
         StateKey.SettingsServer -> settingsServer
         StateKey.SettingsAccountTitle -> settingsAccountTitle
         StateKey.SettingsAccountText -> settingsAccountText
+        StateKey.SettingsFiles -> settingsFiles
         StateKey.TestKey -> testKey
         StateKey.TestStrings -> testStrings
         StateKey.TestOffShown -> testOffShown
@@ -1919,6 +1932,9 @@ class LiveState {
         StateKey.SettingsSignedOut -> settingsSignedOut
         StateKey.SettingsCanSignIn -> settingsCanSignIn
         StateKey.SettingsCanSync -> settingsCanSync
+        StateKey.SettingsMobileData -> settingsMobileData
+        StateKey.SettingsAsksMobileData -> settingsAsksMobileData
+        StateKey.SettingsFilesOnly -> settingsFilesOnly
         StateKey.RecordingRunning -> recordingRunning
         StateKey.RecordingIdle -> recordingIdle
         StateKey.RecordingNeedsReady -> recordingNeedsReady
@@ -2272,6 +2288,7 @@ enum class ActionName(override val word: String) : Word {
     SettingsSetKeyNames("settings.setKeyNames"),
     SettingsSetTestPiano("settings.setTestPiano"),
     SettingsSetNewDetector("settings.setNewDetector"),
+    SettingsSetMobileData("settings.setMobileData"),
     SettingsSetServer("settings.setServer"),
     SettingsSignIn("settings.signIn"),
     SettingsSignOut("settings.signOut"),

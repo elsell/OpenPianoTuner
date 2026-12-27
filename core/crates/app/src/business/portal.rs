@@ -5,9 +5,11 @@
 //! One question is under way at a time. The sign-in and its tokens are those of sync.rs.
 
 use super::books::Sharing;
+use super::pages::file_page;
 use super::sharing::Invitation;
 use crate::generated::{Area, Screen};
 use crate::sign_in::{escape, server, sha256};
+use crate::sounds::{Found, is_file};
 use crate::store::read_record;
 use crate::{Core, Effect, Record, Request};
 use serde::{Deserialize, Serialize};
@@ -114,7 +116,7 @@ struct Side {
     bodies: BTreeMap<String, String>,
     /// Letters that were taken in, to be cleared away.
     done: BTreeSet<String>,
-    /// Pages the server doesn't take, or whose picture isn't on this device.
+    /// Pages the server doesn't take, or whose file isn't on this device.
     skipped: HashSet<String>,
 }
 
@@ -129,8 +131,6 @@ pub struct Portal {
     /// The pages each client should have, by client, and the edits they were worked out from.
     wanted: BTreeMap<String, BTreeMap<String, String>>,
     wanted_of: Option<(u64, u64)>,
-    /// The picture the device was asked for.
-    picture: Option<String>,
     fails: i32,
     wait: f64,
     /// Since when the server says that it knows no such link.
@@ -423,7 +423,7 @@ impl Core {
     }
     /// Pages are made of what all of the tuner's devices have, once it is in step.
     fn may_publish(&self) -> bool {
-        self.sync.is_in_step() && self.store.unsent.is_empty() && self.now - self.store.edited > SETTLED && (self.portal.picture.is_some() || !self.store.waits_for_image())
+        self.sync.is_in_step() && self.store.unsent.is_empty() && self.now - self.store.edited > SETTLED && self.store.is_packed()
     }
 
     fn portal_request(&mut self, ask: &Ask, token: &str) -> Option<Request> {
@@ -446,9 +446,13 @@ impl Core {
             Ask::Read { link, kind, row, .. } => ("GET", format!("{at}/{link}/{}/{row}", kind.path()), String::new()),
             Ask::Put { link, kind, key, rev } => {
                 let body = if *kind == Kind::Letter { self.letter_body(key) } else { self.page_text(link, key) };
-                let Some(body) = body.filter(|b| b.len() <= TOO_LONG) else {
-                    self.give_up(link, *kind, key);
-                    return None;
+                let body = match body {
+                    Found::Here(body) if body.len() <= TOO_LONG => body,
+                    Found::Coming => return None, // the next tick asks again
+                    _ => {
+                        self.give_up(link, *kind, key);
+                        return None;
+                    }
                 };
                 let mut all = json!({ "key": key, "body": body });
                 if *kind == Kind::Page {
@@ -461,35 +465,21 @@ impl Core {
         };
         Some(Request { id: self.sync.take_id(), method: method.into(), url, headers, body: body.into_bytes() })
     }
-    /// A page for the client who has this link. None for a picture the device has yet to hand over, or hasn't got.
-    fn page_text(&mut self, link: &str, key: &str) -> Option<String> {
-        let client = self.store.books.sharings.iter().find(|(_, s)| s.link == link).map(|(id, _)| id.clone())?;
-        let Some(photo) = key.strip_prefix("image/") else { return self.page_body(&client, key) };
-        let record = format!("image/{photo}");
-        let at = self.store.version(&record)?;
-        if self.portal.picture.as_ref() == Some(&record) && self.store.waits_for_image() {
-            return None;
+    /// A page for the client who has this link. A sound or a photo is a file, which the device reads first.
+    fn page_text(&mut self, link: &str, key: &str) -> Found<String> {
+        if is_file(key) {
+            return match self.store.file(key) {
+                Found::Here(file) => Found::Here(file_page(key, &file)),
+                Found::Coming => Found::Coming,
+                Found::Missing => Found::Missing, // it is on another of the tuner's devices, which will put it there
+            };
         }
-        match self.store.image_text(&record, at.changed) {
-            Some(text) => {
-                self.portal.picture = None;
-                Some(json!({ "records": [[record, text]] }).to_string())
-            }
-            None if self.portal.picture.as_ref() == Some(&record) => {
-                self.portal.picture = None; // it was taken with another device, which will put it there
-                self.portal.side(link).skipped.insert(key.to_owned());
-                None
-            }
-            None => {
-                self.portal.picture = Some(record);
-                None
-            }
-        }
+        let client = self.store.books.sharings.iter().find(|(_, s)| s.link == link).map(|(id, _)| id.clone());
+        client.and_then(|c| self.page_body(&c, key)).map_or(Found::Missing, Found::Here)
     }
     /// The server won't have it as it is, so it must not hold up the rest.
     fn give_up(&mut self, link: &str, kind: Kind, key: &str) {
         match kind {
-            Kind::Page if self.portal.picture.is_some() => {}
             Kind::Page => drop(self.portal.side(link).skipped.insert(key.to_owned())),
             Kind::Letter => self.letter_sent(key),
         }
