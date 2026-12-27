@@ -1020,12 +1020,14 @@ enum StateKey: String, Decodable {
 
     /// The language everything is worded in, which way it runs, and the texts of screens and apps in it.
     private(set) var language = "en"
+    /// Whose rules numbers and dates follow, like es-US.
+    private(set) var rules = "en"
     private(set) var rightToLeft = false
     private var texts: [String: String] = [:]
 
     func speak(_ json: Data) throws {
         let c = try JSONDecoder().decode(Texts.self, from: json)
-        (language, rightToLeft, texts) = (c.language, c.rightToLeft, c.texts)
+        (language, rules, rightToLeft, texts) = (c.language, c.rules, c.rightToLeft, c.texts)
     }
     subscript(_ named: Named) -> String { texts[named.text] ?? "" }
     subscript(_ wording: Wording) -> String { switch wording { case .named(let n): self[n]; case .state(let key): text(key) } }
@@ -1906,7 +1908,7 @@ enum StateKey: String, Decodable {
         }
     }
 }
-private struct Texts: Decodable { let language: String; let rightToLeft: Bool; let texts: [String: String] }
+private struct Texts: Decodable { let language: String; let rules: String; let rightToLeft: Bool; let texts: [String: String] }
 private struct StateChanges: Decodable {
     let appMicOn: Bool?
     let appMicTitle: String?
