@@ -133,6 +133,8 @@ pub enum Effect {
     Remind(Vec<Reminder>),
     /// Hand finished files to the person, all of them at once.
     Share(Vec<File>),
+    /// Let the person pick a file, then call `opened` with what is in it. Nothing when they pick none.
+    PickFile,
     /// Keep the screen on, or let it sleep again.
     StayAwake(bool),
 }

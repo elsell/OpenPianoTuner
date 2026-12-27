@@ -127,6 +127,7 @@ extension IconName {
         case .larger: "arrow.up.left.and.arrow.down.right"
         case .smaller: "arrow.down.right.and.arrow.up.left"
         case .whole: "minus.magnifyingglass"
+        case .gift: "gift"
         case .account: "person.crop.circle"
         case .people: "person.2"
         case .person: "person"

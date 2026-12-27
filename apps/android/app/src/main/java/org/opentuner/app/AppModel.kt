@@ -31,6 +31,7 @@ sealed interface Ask {
     /** Pick some of the photos on the device. */
     data object Photos : Ask
     data class Share(val intent: Intent) : Ask
+    data object File : Ask
     data class SignIn(val page: String) : Ask
     data class Reach(val contact: Contact) : Ask
 }

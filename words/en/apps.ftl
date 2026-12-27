@@ -4,6 +4,8 @@
 
 app-back = Back
 app-close = Close
+# What a screen reader says of a button with a dot on it.
+app-waiting = Something new
 app-done = Done
 app-choose = Choose
 # In place of a photo that was taken on another device and isn't here yet.

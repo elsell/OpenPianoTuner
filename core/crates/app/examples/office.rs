@@ -101,6 +101,7 @@ fn main() {
     println!("\nA tuning");
     s.act("app.open", json!({ "screen": "sweep" }));
     s.act("app.tab", json!({ "tab": "tune" }));
+    s.act("tune.skipSweep", json!({}));
     for key in 30..58 {
         s.set("test.setKey", key.to_string());
         s.act("test.strike", json!({}));

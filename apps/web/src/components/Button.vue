@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { type ButtonNode, defaults } from '../generated/contract.ts';
 import { act, read } from '../live.ts';
 import { useRefit } from '../fit.ts';
+import { said } from '../words.ts';
 import Icon from './Icon.vue';
 
 const props = defineProps<{ node: ButtonNode; /** Its icon says enough here. */ compact?: boolean }>();
@@ -11,6 +12,7 @@ const icon = computed(() => (props.node.icon ? read(props.node.icon) : undefined
 const fill = computed(() => read(props.node.fill ?? defaults.button.fill));
 const bare = computed(() => !!icon.value && (props.compact || (props.node.iconOnly ?? defaults.button.iconOnly)));
 const active = computed(() => read(props.node.active ?? defaults.button.active));
+const dot = computed(() => read(props.node.dot ?? defaults.button.dot));
 /** A title that changes already says which way the button is, and a screen reader shouldn't hear it twice. */
 const pressed = computed(() => (props.node.active && 'text' in props.node.title ? active.value : undefined));
 </script>
@@ -19,10 +21,11 @@ const pressed = computed(() => (props.node.active && 'text' in props.node.title 
   <button
     type="button"
     class="button type-headline"
-    :class="[node.role ?? defaults.button.role, { bare, fill, active }]"
+    :class="[node.role ?? defaults.button.role, { bare, fill, active, waits: dot }]"
     :disabled="!read(node.enabled ?? defaults.button.enabled)"
     :aria-pressed="pressed"
     :aria-label="bare ? read(node.title) : undefined"
+    :aria-description="dot ? said('waiting') : undefined"
     :title="bare ? read(node.title) : undefined"
     @click="act(node.action)"
   >
@@ -42,6 +45,9 @@ const pressed = computed(() => (props.node.active && 'text' in props.node.title 
 .button.quiet.active { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
 /* Listening: the same button, quieter, because now the sound is what matters. */
 .button.primary.active { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--accent); }
+/* Something waits behind it. */
+.button.waits { position: relative; white-space: nowrap; }
+.button.waits::after { content: ""; position: absolute; top: var(--space-s); inset-inline-end: var(--space-s); width: var(--space-s); height: var(--space-s); border-radius: 50%; background: var(--off); }
 .button:disabled { background: var(--surface-sunken); color: var(--text-muted); }
 /* Beside the title, words join the icons when the window has room. */
 .spare { display: none; }

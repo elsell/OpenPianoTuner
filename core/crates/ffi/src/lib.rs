@@ -79,6 +79,8 @@ pub enum Effect {
     /// `app.open` of the screen `due`.
     Remind { all: Vec<Reminder> },
     Share { files: Vec<Export> },
+    /// Let the person pick a file, and pass what is in it to `opened`. Do nothing when they pick none.
+    PickFile,
     StayAwake { on: bool },
 }
 #[derive(uniffi::Record)]
@@ -198,6 +200,10 @@ impl Core {
     pub fn refuse_screens(&self) {
         self.core().refuse_screens();
     }
+    /// What is in the file the person picked after a `PickFile`.
+    pub fn opened(&self, data: Vec<u8>) {
+        self.core().opened(&data);
+    }
     pub fn act(&self, action: String) {
         self.core().act(&action);
     }
@@ -252,6 +258,7 @@ fn effect(e: app::Effect) -> Effect {
         },
         app::Effect::ShowTab(s) => Effect::ShowTab { screen: s.word().to_owned() },
         app::Effect::Share(files) => Effect::Share { files: files.into_iter().map(|f| Export { name: f.name, data: f.data }).collect() },
+        app::Effect::PickFile => Effect::PickFile,
         app::Effect::StayAwake(on) => Effect::StayAwake { on },
     }
 }

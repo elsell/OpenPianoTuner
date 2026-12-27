@@ -58,6 +58,9 @@ impl Session {
     }
 }
 
+/// Milliseconds between the two visits.
+const AGO: f64 = 300.0 * 86_400_000.0;
+
 /// The other pianos of a busy tuner, the longest ago first: a list has to be looked at with many in it.
 const OTHERS: [&str; 15] = [
     "Library, reading room", "School gym, upright", "Mill Street 4, spinet", "Theatre, rehearsal room", "Chapel, small grand", "Dance studio", "Café on the square",
@@ -104,9 +107,16 @@ fn base64(bytes: &[u8]) -> String {
     };
     bytes.chunks(3).map(four).collect()
 }
+fn tune(s: &mut Session, key: i32, off: f64, seconds: f64) {
+    s.set("test.setKey", json!(key.to_string()));
+    s.set("test.setOff", json!(off));
+    s.set("test.setSpread", json!(0.2));
+    s.go("test.strike");
+    s.wait(seconds);
+}
 
 fn main() {
-    let mut s = Session::new(Vec::new(), 1_798_290_000_000.0);
+    let mut s = Session::new(Vec::new(), 1_798_290_000_000.0 - AGO);
     s.set("piano.setName", json!("Practice piano"));
     for name in OTHERS {
         s.wait(1.0);
@@ -135,16 +145,32 @@ fn main() {
     }
     let first = s.state["piano.list"].as_array().and_then(|l| l.last()).map(|r| r["id"].clone());
     s.act("piano.open", json!({ "id": first }));
-    s.act("app.tab", json!({ "tab": "sweep" }));
+    // a visit most of a year ago, in which C5 took long
+    s.act("app.tab", json!({ "tab": "tune" }));
+    s.go("tune.skipSweep");
+    for key in [45, 47, 49, 50, 52, 54] {
+        for off in if key == 52 { vec![9.0, 7.5, 6.0, 5.0, 3.5, 2.0, 0.3] } else { vec![5.0, 0.2] } {
+            tune(&mut s, key, off, 6.0);
+        }
+    }
+    s.wait(5.0);
+    s.now += AGO;
+    s.tick();
+    s.go("piano.startVisit");
     pass(&mut s, |k| drift(k, 3), |k| 0.6 + f64::from(k % 5) * 0.7);
     s.go("sweep.lockCurve");
     s.set("sweep.setPass", json!("after"));
     pass(&mut s, |k| drift(k, 3) / 12.0, |k| 0.1 + f64::from(k % 4) * 0.12);
     s.act("app.tab", json!({ "tab": "tune" }));
     for (key, off) in [(45, 0.4), (47, -0.9), (49, 1.2)] {
-        s.set("test.setKey", json!(key.to_string()));
-        s.set("test.setOff", json!(off));
-        s.go("test.strike");
+        tune(&mut s, key, off, 3.5);
+    }
+    s.act("app.tab", json!({ "tab": "check" }));
+    for (key, off) in [(45, 0.2), (47, 1.5), (49, 0.0)] {
+        let place = (f64::from(key) - 1.0) / 87.0;
+        s.act("check.pickKey", json!({ "x": place, "y": 0.9 }));
+        s.set("check.setOffBy", json!(off));
+        s.go("check.strike");
         s.wait(3.5);
     }
     s.act("app.open", json!({ "screen": "card" }));
@@ -216,6 +242,7 @@ fn main() {
     let payment = list(&s, "invoice.payments")[0]["id"].clone();
     s.act("invoice.openPayment", json!({ "id": payment }));
     s.set("payment.setAmount", json!(100));
+    s.act("app.tab", json!({ "tab": "tune" }));
     s.wait(5.0);
     let records: Vec<Value> = s
         .kept

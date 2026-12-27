@@ -39,7 +39,7 @@ const home = `http://localhost:${server.address().port}/`;
 
 const sizes = [[360, 640], [390, 844], [844, 390], [820, 1180], [1180, 820], [1440, 900], [1920, 1080]];
 const tabs = ['sweep', 'tune', 'check', 'octave', 'client'];
-const sheets = ['settings', 'account', 'newPianos', 'advanced', 'methods', 'stiffness', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'moveStrikes', 'news', 'steps', 'clients', 'clientInfo', 'clientEdit', 'card', 'visit', 'inspection', 'part', 'photo', 'earnings', 'invoice', 'invoiceLine', 'payment', 'shop', 'price', 'due', 'reminder', 'activity'];
+const sheets = ['settings', 'account', 'newPianos', 'advanced', 'methods', 'stiffness', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'checks', 'moveStrikes', 'news', 'steps', 'clients', 'clientInfo', 'clientEdit', 'card', 'visit', 'inspection', 'part', 'photo', 'earnings', 'invoice', 'invoiceLine', 'payment', 'shop', 'price', 'due', 'reminder', 'activity'];
 /** What a button on a tab turns the screen into, and the button that ends it. */
 const modes = [['present', 'client', 'Show the client', 'Done']];
 const problems = [];
@@ -300,8 +300,8 @@ const business = async () => {
   await tap('Add a piano');
   await shot('new-piano');
   await tap('Add piano');
-  await expect('adding a piano did not go to Tune', at('#/tune'));
-  await shot('tune');
+  await expect('adding a piano did not go to its sweep', at('#/sweep'));
+  await shot('sweep');
   await tap("Ada Lindqvist's piano");
   await tap(/^This visit/);
   await page.getByLabel('Service notes').fill('Two sticking keys.\nRegulated the let-off.');
@@ -351,7 +351,7 @@ const business = async () => {
   await tap("Open this piano's page");
   await shot('card');
   await tap('Start a visit');
-  await expect('starting a visit did not go to Tune', at('#/tune'));
+  await expect('starting a visit did not go to its sweep', at('#/sweep'));
   await tap('Dance studio');
   await tap(/^Activity/);
   await shot('activity');
@@ -398,6 +398,7 @@ await page.setViewportSize({ width: 1180, height: 820 });
 await page.getByRole('link', { name: 'Check' }).click();
 await check('the Check tab did not open', page.evaluate(() => location.hash === '#/check'));
 await page.getByRole('link', { name: 'Tune' }).click();
+await page.getByRole('button', { name: 'Tune without it this visit' }).click(); // a new piano is swept first
 await page.locator('.segmented').getByText('Beats', { exact: true }).click();
 await page.waitForTimeout(200);
 await check('Beats was not picked', page.getByRole('radio', { name: 'Beats' }).isChecked());

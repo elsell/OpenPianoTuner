@@ -15,7 +15,8 @@ export type ToCore =
   | { do: 'soundEnded' }
   /** A photo as a JPEG, or that what was picked isn't one this browser can open. */
   | { do: 'photo'; jpeg: Uint8Array<ArrayBuffer> }
-  | { do: 'noPhoto' };
+  | { do: 'noPhoto' }
+  | { do: 'opened'; data: ArrayBuffer };
 
 export type Picture = { drawing: DrawingName; strokes: Float32Array; words: string[] };
 
@@ -33,6 +34,7 @@ export type Effect =
   | { do: 'showTab'; screen: ScreenId }
   | { do: 'share'; files: { name: string; data: Uint8Array<ArrayBuffer> }[] }
   | { do: 'takePhoto'; camera: boolean }
+  | { do: 'pickFile' }
   | { do: 'stayAwake'; on: boolean }
   | { do: 'signIn'; page: string };
 

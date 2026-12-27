@@ -12,6 +12,7 @@ struct ButtonView: View {
             .disabled(!live[n.enabled])
             .keyboardShortcut(shortcut)
             .accessibilityLabel(live[n.title])
+            .accessibilityValue(live[n.dot] ? live.words(.waiting) : "")
             .accessibilityAddTraits(live[n.active] ? .isSelected : [])
             .sensoryFeedback(.selection, trigger: live[n.active])
     }
@@ -19,7 +20,8 @@ struct ButtonView: View {
     @ViewBuilder private var styled: some View {
         switch place {
         case .toolbar:
-            button { label.foregroundStyle(ink) }
+            // the bar gives a symbol its own colour, but not one that carries a dot
+            button { label.foregroundStyle(live[n.dot] ? Palette.accent : ink) }
         case .bar, .side:
             let shape: ButtonBorderShape = place == .side ? .roundedRectangle(radius: Radius.panel) : iconOnly ? .circle : .capsule
             let look = button { filled }.buttonBorderShape(shape)
@@ -69,7 +71,10 @@ struct ButtonView: View {
             .lineLimit(long ? 2 : 1).multilineTextAlignment(.center).minimumScaleFactor(0.7)
         if let icon {
             let picture = Image(systemName: icon.symbol).contentTransition(.symbolEffect(.replace))
-            if iconOnly {
+            if live[n.dot] {
+                // a toolbar keeps only the symbol of a label, and all of anything else
+                ZStack(alignment: .topTrailing) { picture; Dot() }
+            } else if iconOnly {
                 Label { title } icon: { picture }.labelStyle(.iconOnly)
             } else if place == .side {
                 VStack(spacing: 0) {
@@ -94,6 +99,13 @@ struct ButtonView: View {
         case (.toolbar, .settings): KeyboardShortcut(",")
         default: nil
         }
+    }
+}
+
+/// Something waits behind a button.
+private struct Dot: View {
+    var body: some View {
+        Circle().fill(Palette.off).frame(width: Space.s.points, height: Space.s.points).offset(x: Space.xs.points, y: -Space.xs.points)
     }
 }
 

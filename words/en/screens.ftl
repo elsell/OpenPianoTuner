@@ -58,6 +58,9 @@ sweep-unlock = Unlock
 
 ## Tune
 
+# Stands in place of the note until the piano was swept or its curve is locked.
+tune-sweep-first = Sweep the piano first
+tune-skip-sweep = Tune without it this visit
 tune-previous-step = Previous step
 tune-next-step = Next step
 tune-stop-following = Stop following
@@ -115,6 +118,9 @@ check-gauge-drawing = Heard beats against expected beats
 check-visit = Checks this visit
 check-visit-detail = Heard against expected
 check-visit-drawing = Every check of this visit
+check-saved = Saved checks
+check-saved-why = Every check is saved. Tap one to hear it.
+check-saved-empty = No checks yet. Strike two keys together here or on Tune.
 
 ## Octave
 
@@ -155,6 +161,8 @@ self-check-drawing = Where the key is on the piano
 self-check-skip = Skip this key
 self-check-results = Results
 self-check-results-empty = No results
+self-check-send = Send it to your tuner
+self-check-send-why = This makes a file with the results and the sound of each key, to send by mail or in a chat.
 
 ## Pianos
 
@@ -172,13 +180,15 @@ pianos-settings = Piano settings
 pianos-business = Your business
 pianos-find = Find
 pianos-find-example = Piano or client
+# Opens a file that a client sent.
+pianos-self-check = Open a client's self-check
 pianos-open = Open another piano
 pianos-empty = No other pianos yet
 
 ## New piano
 
 new-piano-title = New piano
-new-piano-plain = If you know its lowest plain string, where the bass changes from copper-wound to bare wire, set it in its settings once the piano is open.
+new-piano-plain = The lowest string of bare wire, just above the copper-wound ones. If you aren't sure, the app finds it when you sweep the piano.
 new-piano-name = Name
 new-piano-name-example = Client, room, model
 new-piano-client = Client

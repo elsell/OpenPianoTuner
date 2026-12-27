@@ -95,14 +95,15 @@ pub fn check_chart(pen: &mut Pen, core: &Core) {
     for (v, text) in rows {
         p.mark(pen, v, text);
     }
-    if core.check.log.is_empty() {
+    let checks: Vec<_> = core.store.checks_in(&core.store.visit().id).collect();
+    if checks.is_empty() {
         return words(pen, Ink::TextMuted, (p.left + p.right) / 2.0, (p.top + p.y(0.0)) / 2.0, Place::Middle, Place::Middle, say::drawing_checks_empty());
     }
-    for c in &core.check.log {
+    for c in checks {
         // both hardly beating is a match, not a ratio of two small numbers
-        let ratio = if c.right { ((c.heard + 0.3) / (c.expected + 0.3)).log2().clamp(-0.12, 0.12) } else { ((c.heard + 0.05) / (c.expected + 0.05)).log2() };
-        let color = if c.right { Ink::Good } else { Ink::Off };
-        let x = p.x(f64::from(c.key));
+        let ratio = if c.is_right() { ((c.heard + 0.3) / (c.expected + 0.3)).log2().clamp(-0.12, 0.12) } else { ((c.heard + 0.05) / (c.expected + 0.05)).log2() };
+        let color = if c.is_right() { Ink::Good } else { Ink::Off };
+        let x = p.x(f64::from(c.upper));
         if p.holds(ratio) { pen.dot(color, x, p.y(ratio), 3.5) } else { p.beyond(pen, color, x, ratio > 0.0) }
     }
 }

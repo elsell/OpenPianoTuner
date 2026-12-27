@@ -101,6 +101,7 @@ val IconName.symbol: String get() = when (this) {
     IconName.Larger -> "open_in_full"
     IconName.Smaller -> "close_fullscreen"
     IconName.Whole -> "zoom_out"
+    IconName.Gift -> "redeem"
     IconName.Account -> "account_circle"
     IconName.People -> "group"
     IconName.Person -> "person"

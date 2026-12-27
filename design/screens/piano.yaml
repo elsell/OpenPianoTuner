@@ -15,6 +15,7 @@ body:
         - button: { title: pianos-go-on, icon: history, visible: $piano.canGoOn, action: { do: piano.goOn } }
         - link: { title: pianos-visit, detail: $service.summary, icon: note, opens: visit }
         - link: { title: pianos-card, detail: $card.subtitle, icon: person, opens: card }
+        - button: { title: pianos-self-check, icon: client, action: { do: client.openSelfCheck } }
         - link: { title: pianos-settings, icon: settings, opens: pianoSettings }
   - section:
       title: pianos-business

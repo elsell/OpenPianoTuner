@@ -223,7 +223,9 @@ impl Core {
         let tuning = matches!(self.tab, Screen::Tune | Screen::Octave | Screen::Client) && !steady;
         // training recordings are always judged the usual way
         let model = if self.store.settings.old_detector || recording { StrikeModel::Trees } else { StrikeModel::Net };
-        let listening = Listening { lock: self.tune.lock.filter(|_| tuning), follow: self.tab == Screen::Tune && !steady, first_look: tuning, short: steady, model };
+        // on Octave any octave counts, unless a locked key opened it
+        let lock = self.tune.lock.filter(|_| tuning && (self.tab != Screen::Octave || self.tune.came_from_octave));
+        let listening = Listening { lock, follow: self.tab == Screen::Tune && !steady, first_look: tuning, short: steady, model };
         self.ear.listen_for(listening, self.curves.engine(), std::mem::take(&mut self.retune));
         let expected = match self.tab {
             _ if recording => self.recording.key(),
@@ -242,7 +244,7 @@ impl Core {
                     self.stale = true;
                 }
                 Event::Needle(f) => {
-                    if self.tab == Screen::Tune && !self.recording.is_running() {
+                    if self.tab == Screen::Tune && !self.recording.is_running() && !self.needs_sweep() {
                         self.needle_frame(f);
                     }
                 }
@@ -273,6 +275,7 @@ impl Core {
         match self.tab {
             Screen::Check if info.stage == Stage::Final => self.check_heard(&strike),
             Screen::Sweep => self.sweep_strike(strike),
+            Screen::Tune if self.needs_sweep() => {}
             Screen::Tune | Screen::Octave => self.tune_strike(strike),
             Screen::Client if !self.client.presenting => self.tune_strike(strike),
             _ => {}
@@ -375,7 +378,7 @@ impl Core {
                     Screen::LastTuning => self.find_last_tuning(),
                     Screen::MoveStrikes => self.prepare_move(),
                     Screen::NewPiano => {
-                        self.piano_form.new_name.clear();
+                        self.piano_form.start();
                         self.new_piano_of(String::new());
                     }
                     Screen::Piano => {
@@ -413,9 +416,10 @@ impl Core {
                 self.effects.push(Effect::Close);
             }
             Action::PianoSetNewName { value } => self.piano_form.new_name = value,
+            Action::PianoSetNewPlainLow { value } => self.piano_form.new_plain_low = value.parse().ok(),
             Action::PianoAdd => {
-                self.add_piano();
                 self.effects.push(Effect::Close);
+                self.add_piano();
             }
             Action::PianoSetName { value } => {
                 if !value.trim().is_empty() {
@@ -426,8 +430,8 @@ impl Core {
             Action::PianoAskNewVisit => self.piano_form.ask_new_visit = true,
             Action::PianoCancelNewVisit => self.piano_form.ask_new_visit = false,
             Action::PianoStartVisit => {
-                self.start_visit();
                 self.effects.push(Effect::Close);
+                self.start_visit();
             }
             Action::PianoToggleMoveGroup { id } => self.tick_group(&id),
             Action::PianoSetMoveTo { value } => self.set_move_to(value),
@@ -548,6 +552,9 @@ impl Core {
                     self.store.save_settings();
                 }
             }
+            Action::TuneSkipSweep => self.skip_sweep(),
+            Action::TuneSweepFirst => self.sweep_first(),
+            Action::TuneCheck => self.tune_check(),
             Action::TunePickKey { x, y } => self.touch_key(x, y),
             Action::TuneSlideKey { x } => self.slide_key(x),
             Action::TunePlayStrike { id } => self.play_strike(&id),
@@ -589,6 +596,8 @@ impl Core {
                 self.check_play();
             }
 
+            Action::CheckPlay { id } => self.play_strike(&id),
+
             Action::OctaveSetTestKey { value } => self.octaves.test_key = value.parse().map_or(self.octaves.test_key, |n: u8| n.clamp(1, crate::octaves::HIGHEST)),
             Action::OctaveSetTestWidth { value } => self.octaves.test_width = value.clamp(-6.0, 6.0),
             Action::OctaveStrike => {
@@ -623,6 +632,8 @@ impl Core {
             Action::ClientStartSelfCheck => self.self_check_start(),
             Action::ClientStopSelfCheck => self.self_check_stop(true),
             Action::ClientSkipKey => self.self_check_skip(),
+            Action::ClientSendSelfCheck => self.self_check_send(),
+            Action::ClientOpenSelfCheck => self.effects.push(Effect::PickFile),
 
             Action::MethodsSetCurve { value } => self.set_curve(&value),
             Action::PlanSetTemperament { value } => self.set_temperament(&value),

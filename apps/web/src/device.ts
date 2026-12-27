@@ -123,6 +123,16 @@ export function reach({ way, to, subject, text }: { way: 'call' | 'text' | 'emai
   link.href = way === 'call' ? `tel:${number}` : way === 'text' ? `sms:${number}${text ? `?&${filled({ body: text })}` : ''}` : `mailto:${say(to)}?${filled({ subject, body: text })}`;
   link.click();
 }
+export function pickFile() {
+  const field = document.createElement('input');
+  field.type = 'file';
+  field.accept = 'application/json,.json';
+  field.onchange = async () => {
+    const data = await field.files?.[0]?.arrayBuffer();
+    if (data) toCore({ do: 'opened', data }, [data]);
+  };
+  field.click();
+}
 
 // ---- screen ----
 let awake = false;

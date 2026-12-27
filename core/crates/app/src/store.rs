@@ -21,9 +21,9 @@ const BOOKS_VERSION: u32 = 2;
 /// Most strikes kept for one key in one visit, apart from those of a sweep.
 const MOST_PER_KEY: usize = 8;
 
-/// What a tuner's devices share: pianos, their visits, strikes, locked curves, and how long each key took. Everything else stays
-/// on this device: its settings, the sound of strikes, recordings for training, and the sign-in.
-const SHARED: [&str; 5] = ["piano", "visit", "strike", "lock", "times"];
+/// What a tuner's devices share: pianos, their visits, strikes, checks, locked curves, and how long each key took. Everything else
+/// stays on this device: its settings, the sound of strikes and checks, recordings for training, and the sign-in.
+const SHARED: [&str; 6] = ["piano", "visit", "strike", "check", "lock", "times"];
 /// Whether a record with this key is shared. All of the business is (business/books.rs).
 fn is_shared(key: &str) -> bool {
     key.split_once('/').is_some_and(|k| SHARED.contains(&k.0) || Books::has(k.0))
@@ -74,6 +74,8 @@ pub struct Visit {
     /// When the before and the after pass were last started over: older strikes of a pass don't count for its progress.
     pub before_from: f64,
     pub after_from: f64,
+    /// The person chose to tune without a sweep.
+    pub unswept: bool,
     pub changed: f64,
 }
 
@@ -234,6 +236,25 @@ impl Strike {
         self.beat_share = r.unison.share;
         self.apart = crate::session::Unison::heard_apart(r);
     }
+}
+
+/// Two keys struck together, and how they beat.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Check {
+    pub id: String,
+    pub visit: String,
+    pub lower: u8,
+    pub upper: u8,
+    pub interval: String,
+    /// Beats a second the curve asked for, and those heard: 0 when none stood out.
+    pub expected: f64,
+    pub heard: f64,
+    /// right, fast, slow or none.
+    pub verdict: String,
+    pub at: f64,
+    pub clip: Option<ClipInfo>,
+    pub changed: f64,
 }
 
 /// What the saved sound of a strike is like.
@@ -479,6 +500,8 @@ pub struct Store {
     pub settings: Settings,
     /// Every piano's strikes, oldest first.
     pub strikes: Vec<Strike>,
+    /// Every piano's checks, oldest first.
+    pub checks: Vec<Check>,
     clips: HashMap<String, Vec<u8>>,
     times: HashMap<String, TimeLog>,
     locks: HashMap<String, Kept>,
@@ -542,6 +565,12 @@ impl Store {
                 }
                 self.strikes.extend(read::<Strike>(text).map(|s| Strike { settled: true, ..s }));
             }
+            "check" => {
+                if known {
+                    self.checks.retain(|c| c.id != id);
+                }
+                self.checks.extend(read::<Check>(text));
+            }
             "lock" => {
                 self.locks.remove(id);
                 self.locks.extend(read(text).map(|k| (id.to_owned(), k)));
@@ -584,6 +613,7 @@ impl Store {
         let (whole, bare) = std::mem::take(&mut self.bare).into_iter().partition(|p| !p.visits.is_empty());
         (self.pianos, self.bare) = (whole, bare);
         self.strikes.sort_by(|a, b| a.at.total_cmp(&b.at));
+        self.checks.sort_by(|a, b| a.at.total_cmp(&b.at));
         self.revision += 1;
     }
     /// Sets the clock, and makes the first piano when there is none. `mark` tells this device's ids from those of others.
@@ -862,6 +892,7 @@ impl Store {
             "piano" => self.pianos.iter().chain(&self.bare).find(|p| p.id == id).map(write),
             "visit" => self.pianos.iter().flat_map(|p| &p.visits).chain(&self.loose).find(|v| v.id == id).map(write),
             "strike" => self.strike(id).map(write),
+            "check" => self.checks.iter().find(|c| c.id == id).map(write),
             "lock" => self.locks.get(id).map(write),
             "times" => self.times.get(id).map(write),
             _ => self.books.text(kind, id),
@@ -1007,17 +1038,38 @@ impl Store {
         s.changed = now;
         let s = s.clone();
         self.put(format!("strike/{id}"), &s, Vec::new());
-        if let Some(clip) = self.clips.get(id).cloned() {
-            #[derive(Serialize)]
-            struct Sound {
-                rate: f64,
-                changed: f64,
-            }
-            self.put(format!("clip/{id}"), &Sound { rate: s.clip.as_ref().map_or(0.0, |c| c.rate), changed: now }, clip);
-        }
+        self.save_clip(id, s.clip.as_ref());
         // the piano a device starts with is the tuner's own from its first strike
         self.change_this_piano(|_| {});
         self.thin_out(s.key, &s.visit);
+    }
+    fn save_clip(&mut self, id: &str, info: Option<&ClipInfo>) {
+        #[derive(Serialize)]
+        struct Sound {
+            rate: f64,
+            changed: f64,
+        }
+        if let Some(clip) = self.clips.get(id).cloned() {
+            self.put(format!("clip/{id}"), &Sound { rate: info.map_or(0.0, |c| c.rate), changed: self.now }, clip);
+        }
+    }
+    /// Keeps a check with its sound. Of the same two keys in one visit only the newest sound stays.
+    pub fn add_check(&mut self, check: Check, clip: Vec<u8>) {
+        let older: Vec<String> = self.checks.iter().filter(|c| c.visit == check.visit && (c.lower, c.upper) == (check.lower, check.upper)).map(|c| c.id.clone()).collect();
+        for id in older {
+            self.forget_clip(&id);
+        }
+        let check = Check { changed: self.now, ..check };
+        self.put(format!("check/{}", check.id), &check, Vec::new());
+        self.bytes += clip.len();
+        self.clips.insert(check.id.clone(), clip);
+        self.save_clip(&check.id, check.clip.as_ref());
+        self.checks.push(check);
+        self.change_this_piano(|_| {});
+        self.revision += 1;
+    }
+    pub fn checks_in<'a>(&'a self, visit: &'a str) -> impl DoubleEndedIterator<Item = &'a Check> {
+        self.checks.iter().filter(move |c| c.visit == visit)
     }
     /// Strikes whose last look never came are kept as they are.
     pub fn settle_old(&mut self) {
@@ -1063,9 +1115,10 @@ impl Store {
         self.revision += 1;
     }
 
-    /// The saved sound of a strike, and its sample rate.
+    /// The saved sound of a strike or a check, and its sample rate.
     pub fn clip(&self, id: &str) -> Option<(Vec<f32>, f64)> {
-        let rate = self.strike(id)?.clip.as_ref()?.rate;
+        let check = || self.checks.iter().find(|c| c.id == id)?.clip.as_ref();
+        let rate = self.strike(id).map_or_else(check, |s| s.clip.as_ref())?.rate;
         Some((unpack(self.clips.get(id)?).collect(), rate))
     }
     pub fn clip_bytes(&self, id: &str) -> Option<&[u8]> {

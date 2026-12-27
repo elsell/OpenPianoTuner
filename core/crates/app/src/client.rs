@@ -84,7 +84,8 @@ impl Core {
         self.play_next();
     }
     pub(crate) fn play_strike(&mut self, id: &str) {
-        let Some(key) = self.store.strike(id).map(|s| s.key) else { return };
+        let check = || self.store.checks.iter().find(|c| c.id == id).map(|c| c.upper);
+        let Some(key) = self.store.strike(id).map(|s| s.key).or_else(check) else { return };
         if self.client.playing_strike() == Some(id) {
             return self.stop_clips();
         }

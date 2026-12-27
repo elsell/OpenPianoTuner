@@ -22,6 +22,7 @@ class MainActivity : ComponentActivity() {
     private val askToRemind = registerForActivityResult(ActivityResultContracts.RequestPermission()) { model.runner.mayRemind(it) }
     private val takePhoto = registerForActivityResult(ActivityResultContracts.TakePicture()) { if (it) model.runner.photos(listOf(shared(cameraFile()))) }
     private val pickPhotos = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { if (it.isNotEmpty()) model.runner.photos(it) }
+    private val askForFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { model.runner.opened(it) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before anything touches the model, which starts the core.
@@ -80,6 +81,12 @@ class MainActivity : ComponentActivity() {
             pickPhotos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
         Ask.Photos -> pickPhotos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        // Mail and chats call a JSON file many things, so any file can be picked. The core says when it is the wrong one.
+        Ask.File -> try {
+            askForFile.launch(arrayOf("*/*"))
+        } catch (_: ActivityNotFoundException) {
+            // no file browser
+        }
         is Ask.Share -> startActivity(ask.intent)
         is Ask.Reach -> try {
             startActivity(ask.contact.intent())

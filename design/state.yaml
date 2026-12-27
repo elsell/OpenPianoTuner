@@ -30,6 +30,8 @@ state:
     hasMany: bool = true # enough of them to look for one by typing
     canGoOn: bool = false # the visit is empty, and there is one before it
     newName: text = ""
+    newPlainLow: text = "auto"
+    newPlainLowOptions: { type: options, sample: [{ id: auto, title: "Not sure", detail: "" }, { id: "31", title: "D♯3", detail: "" }] }
     rename: text = "Practice piano"
     a4: number = 440
     strings: text = "31 keys measured. The lowest plain string is E3."
@@ -287,6 +289,12 @@ state:
     bannerButton: text = "Sweep"
     bannerTone: tone = accent
     hasBanner: bool = true
+    needsSweep: bool = false
+    isOpen: bool = true # nothing to do first, so there is a key to tune
+    sweepWhy: text = "The app learns this piano's strings first, and works out from them where each key belongs. It takes about four minutes."
+    sweepButton: text = "Start the sweep"
+    checkTitle: text = "Check with F3"
+    hasCheck: bool = false
     step: text = "Step 4 of 88, tune A4 to the reference."
     hasStep: bool = false
     decisions:
@@ -332,6 +340,11 @@ state:
     verdictTone: tone = near
     offBy: number = 2
     offByShown: text = "+2.0 cents"
+    saved:
+      type: rows
+      sample:
+        - { id: c2, title: "F3 with A4", detail: "Major tenth, 2:16 PM, 9.0 a second heard, 8.1 expected", trailing: "Fast", tone: near, badge: "", selected: false }
+        - { id: c1, title: "C♯4 with F4", detail: "Major third, 2:15 PM, 13.1 a second heard, 13.0 expected", trailing: "Right", tone: good, badge: "", selected: false }
 
   octave:
     name: text = "A3 to A4"
@@ -386,6 +399,7 @@ state:
     selfRunning: bool = true
     selfDone: bool = false
     selfResults: { type: rows, sample: [{ id: "28", title: "C3", detail: "since the last visit", trailing: "−2.1 c", tone: near, badge: "", selected: false }] }
+    selfCanSend: bool = false
 
   methods:
     curve: text = "blend"
@@ -485,4 +499,5 @@ state:
     needsDone: bool = false
 
   news:
+    unread: bool = true
     list: { type: rows, sample: [{ id: "0", title: "Pinch a graph to look closer.", detail: "0.1.0, Dec 26", trailing: "", tone: plain, badge: "New", selected: false }] }

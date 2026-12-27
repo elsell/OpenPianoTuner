@@ -65,6 +65,7 @@ sync-refused = [{ $count ->
     } on]
 app-back = [Ɓåçķ o]
 app-close = [Çļöšé on]
+app-waiting = [Šöḿéţĥîñĝ ñéŵ one t]
 app-done = [Ðöñé o]
 app-choose = [Çĥööšé on]
 app-photo-elsewhere = [Öñ îţš ŵåý ƒŕöḿ ýöûŕ öţĥéŕ ðéṽîçé one two thre]
@@ -323,6 +324,14 @@ check-width = [{ $width ->
         [wider] ŵîðéŕ
        *[narrower] ñåŕŕöŵéŕ
     } on]
+check-verdict = [{ $verdict ->
+        [right] Ŕîĝĥţ
+        [fast] Ƒåšţ
+        [slow] Šļöŵ
+       *[none] Ñö ƀéåţ
+    } on]
+check-pair = [{ $lower } ŵîţĥ { $upper } one tw]
+check-saved-detail = [{ interval }, { $at }, { $heard } ĥéåŕð, { $expected } éẋþéçţéð one two three fo]
 check-rough = [Ƒéŵéŕ ţĥåñ ţŵö ƀéåţš ƒîţ îñ ţĥé ŕîñĝ, šö ţĥîš îš ŕöûĝĥ. one two three four]
 octave-type = [{ $kind ->
         [two-one] 2 ţö 1
@@ -411,6 +420,9 @@ self-check-moved = [Ṁöṽéð šîñçé ţĥé ļåšţ ţûñîñĝ: { $key
 self-check-off = [ƒŕöḿ îţš ţåŕĝéţ one t]
 self-check-off-moved = [ƒŕöḿ îţš ţåŕĝéţ, { $cents } šîñçé ţĥé ļåšţ ţûñîñĝ one two three fo]
 self-check-moved-badge = [Ṁöṽéð on]
+self-check-opened = [Ýöûŕ çļîéñţ'š šéļƒ-çĥéçķ ƒŕöḿ { $day }: { $near } öƒ { $of } ķéýš åŕé ŵîţĥîñ { $cents } çéñţš. one two three four five six s]
+self-check-here-already = [Ţĥåţ šéļƒ-çĥéçķ îš ĥéŕé åļŕéåðý. one two thr]
+self-check-no-file = [Ţĥåţ ƒîļé îšñ'ţ å šéļƒ-çĥéçķ. Åšķ ƒöŕ ţĥé öñé ţĥé åþþ ḿåķéš ŵĥéñ ţĥé ļåšţ ķéý îš ðöñé. one two three four five six se]
 drawing-flat = [ƒļåţ o]
 drawing-sharp = [šĥåŕþ on]
 drawing-now = [ñöŵ o]
@@ -730,6 +742,7 @@ visits = [{ $count ->
     } on]
 piano-of-client = [{ $client }'š þîåñö one t]
 piano-plain-low-auto = [Ƒîñð îţ on]
+piano-plain-low-unknown = [Ñöţ šûŕé one]
 piano-visit-info = [Ṽîšîţ { $n } ƀéĝåñ öñ { $day } åñð ĥåš { $strikes }. one two three f]
 piano-locked = [Çûŕṽé ļöçķéð öñ { $day } ƒŕöḿ { $keys }. one two thre]
 piano-not-measured = [Ñö ķéýš ḿéåšûŕéð ýéţ, šö ţåŕĝéţš åŕé ţĥöšé öƒ å ţýþîçåļ þîåñö. one two three four fiv]
@@ -884,6 +897,8 @@ sweep-curve = [Ţûñîñĝ çûŕṽé one]
 sweep-curve-drawing = [Ţĥé ţûñîñĝ çûŕṽé ŵöŕķéð öûţ ƒŕöḿ ţĥîš þîåñö šö ƒåŕ one two three four]
 sweep-lock = [Ļöçķ çûŕṽé one]
 sweep-unlock = [Ûñļöçķ on]
+tune-sweep-first = [Šŵééþ ţĥé þîåñö ƒîŕšţ one two]
+tune-skip-sweep = [Ţûñé ŵîţĥöûţ îţ ţĥîš ṽîšîţ one two t]
 tune-previous-step = [Þŕéṽîöûš šţéþ one t]
 tune-next-step = [Ñéẋţ šţéþ one]
 tune-stop-following = [Šţöþ ƒöļļöŵîñĝ one t]
@@ -936,6 +951,9 @@ check-gauge-drawing = [Ĥéåŕð ƀéåţš åĝåîñšţ éẋþéçţéð ƀ
 check-visit = [Çĥéçķš ţĥîš ṽîšîţ one tw]
 check-visit-detail = [Ĥéåŕð åĝåîñšţ éẋþéçţéð one two]
 check-visit-drawing = [Éṽéŕý çĥéçķ öƒ ţĥîš ṽîšîţ one two t]
+check-saved = [Šåṽéð çĥéçķš one]
+check-saved-why = [Éṽéŕý çĥéçķ îš šåṽéð. Ţåþ öñé ţö ĥéåŕ îţ. one two three]
+check-saved-empty = [Ñö çĥéçķš ýéţ. Šţŕîķé ţŵö ķéýš ţöĝéţĥéŕ ĥéŕé öŕ öñ Ţûñé. one two three four f]
 octave-question = [Îš åñ öçţåṽé ŵîðé éñöûĝĥ? one two t]
 octave-how = [Šţŕîķé ţŵö ķéýš åñ öçţåṽé åþåŕţ, ƀöţĥ åţ öñçé, åñð ļéţ ţĥéḿ ŕîñĝ. Ţĥé åþþ ĥéåŕš ŵĥîçĥ öçţåṽé îţ îš, šö ţĥéŕé îš ñöţĥîñĝ ţö þîçķ ƒîŕšţ. one two three four five six seven eight nine te]
 octave-start-drawing = [Å ķéýƀöåŕð ŵîţĥ { KEY("A3") } åñð { KEY("A4") } ļîţ, åñ öçţåṽé ţö šţåŕţ ŵîţĥ one two three four fiv]
@@ -967,6 +985,8 @@ self-check-drawing = [Ŵĥéŕé ţĥé ķéý îš öñ ţĥé þîåñö one t
 self-check-skip = [Šķîþ ţĥîš ķéý one t]
 self-check-results = [Ŕéšûļţš on]
 self-check-results-empty = [Ñö ŕéšûļţš one]
+self-check-send = [Šéñð îţ ţö ýöûŕ ţûñéŕ one two]
+self-check-send-why = [Ţĥîš ḿåķéš å ƒîļé ŵîţĥ ţĥé ŕéšûļţš åñð ţĥé šöûñð öƒ éåçĥ ķéý, ţö šéñð ƀý ḿåîļ öŕ îñ å çĥåţ. one two three four five six seve]
 pianos-title = [Þîåñöš on]
 pianos-new = [Ñéŵ þîåñö one]
 pianos-new-visit = [Šţåŕţ å ñéŵ ṽîšîţ one tw]
@@ -980,10 +1000,11 @@ pianos-settings = [Þîåñö šéţţîñĝš one t]
 pianos-business = [Ýöûŕ ƀûšîñéšš one t]
 pianos-find = [Ƒîñð o]
 pianos-find-example = [Þîåñö öŕ çļîéñţ one t]
+pianos-self-check = [Öþéñ å çļîéñţ'š šéļƒ-çĥéçķ one two t]
 pianos-open = [Öþéñ åñöţĥéŕ þîåñö one tw]
 pianos-empty = [Ñö öţĥéŕ þîåñöš ýéţ one two]
 new-piano-title = [Ñéŵ þîåñö one]
-new-piano-plain = [Îƒ ýöû ķñöŵ îţš ļöŵéšţ þļåîñ šţŕîñĝ, ŵĥéŕé ţĥé ƀåšš çĥåñĝéš ƒŕöḿ çöþþéŕ-ŵöûñð ţö ƀåŕé ŵîŕé, šéţ îţ îñ îţš šéţţîñĝš öñçé ţĥé þîåñö îš öþéñ. one two three four five six seven eight nine ten]
+new-piano-plain = [Ţĥé ļöŵéšţ šţŕîñĝ öƒ ƀåŕé ŵîŕé, ĵûšţ åƀöṽé ţĥé çöþþéŕ-ŵöûñð öñéš. Îƒ ýöû åŕéñ'ţ šûŕé, ţĥé åþþ ƒîñðš îţ ŵĥéñ ýöû šŵééþ ţĥé þîåñö. one two three four five six seven eight nine]
 new-piano-name = [Ñåḿé o]
 new-piano-name-example = [Çļîéñţ, ŕööḿ, ḿöðéļ one two]
 new-piano-client = [Çļîéñţ on]
@@ -1322,6 +1343,10 @@ sweep-curve-settling = [Šéţţļîñĝ one]
 sweep-curve-typical = [Å ţýþîçåļ þîåñö ûñţîļ ķéýš åŕé ŕéåð one two thre]
 sweep-lock-state = [Ļöçķéð öñ { $keys } one tw]
 sweep-lock-state-none = [Ñöţ ļöçķéð one]
+tune-sweep-why = [Ñö ţŵö þîåñöš ĥåṽé ţĥé šåḿé šţŕîñĝš. Ţĥé åþþ ḿéåšûŕéš ýöûŕš ƒîŕšţ åñð ŵöŕķš öûţ ƒŕöḿ ţĥéḿ ŵĥéŕé éåçĥ ķéý ƀéļöñĝš. Ţĥåţ ţåķéš åƀöûţ ƒöûŕ ḿîñûţéš. one two three four five six seven eight nine ten e]
+tune-sweep-why-some = [{ $keys } ḿéåšûŕéð šö ƒåŕ. Ĝö öñ ûñţîļ ţĥé çûŕṽé ĥåš šéţţļéð, ţĥéñ ļöçķ îţ, åñð ţĥé ţåŕĝéţš ĥéŕé çöḿé ƒŕöḿ îţ. one two three four five six seven eig]
+tune-sweep-start = [Šţåŕţ ţĥé šŵééþ one t]
+tune-sweep-go-on = [Ĝö öñ ŵîţĥ ţĥé šŵééþ one two]
 tune-ready = [Ŕéåðý on]
 tune-ready-why = [ţåþ Ļîšţéñ ţö šţåŕţ one two]
 tune-ready-why-test = [ţåþ Ļîšţéñ, öŕ ţŕý ţĥé ţéšţ þîåñö one two thre]
@@ -1346,6 +1371,25 @@ tune-following = [Ƒöļļöŵîñĝ { $key } one tw]
 tune-following-live = [ţĥé ñûḿƀéŕ ḿöṽéš ŵîţĥ ţĥé þîñ one two th]
 tune-following-wait = [šţŕîķé îţ, öŕ ţûŕñ ţĥé þîñ ŵĥîļé îţ ŕîñĝš one two three]
 tune-following-strike = [ļåšţ šţŕîķé { $cents } { $give }, ŕéåð îñ { $seconds } š one two three f]
+slow-times = [{ $key } ţööķ { $times }× åš ļöñĝ åš ḿöšţ ļåšţ ţîḿé one two three fo]
+slow-goes = [{ $times ->
+        [one] ŵéñţ ƀåçķ ţö { $key } öñçé ļåšţ ţîḿé
+       *[other] ŵéñţ ƀåçķ ţö { $key } { $times } ţîḿéš ļåšţ ţîḿé
+    } on]
+slow-left = [{ $key } ŵåš ļéƒţ { $off } ļåšţ ţîḿé one two thr]
+tune-check-with = [Çĥéçķ ŵîţĥ { $key } one tw]
+tune-checking = [Çĥéçķîñĝ one]
+tune-checking-why = [{ $lower } ŵîţĥ { $upper }, ļéţ ţĥéḿ ŕîñĝ one two thre]
+tune-checked = [{ $verdict ->
+        [right] Ŕîĝĥţ ŵîţĥ { $key }
+        [fast] Ƒåšţ ŵîţĥ { $key }
+        [slow] Šļöŵ ŵîţĥ { $key }
+        [none] Ñö ƀéåţ ŵîţĥ { $key }
+       *[short] Ţöö šĥöŕţ
+    } on]
+tune-checked-why = [{ interval-inside } ƀéåţš { $heard }, { $expected } éẋþéçţéð one two three]
+tune-checked-slow = [ţĥé { interval-inside } ĥåŕðļý ƀéåţš, åñð ĥåŕðļý åñý ƀéåţ ŵåš éẋþéçţéð one two three four f]
+tune-checked-again = [šţŕîķé ƀöţĥ åĝåîñ, éǫûåļļý ļöûð, åñð ļéţ ţĥéḿ ŕîñĝ one two three four]
 tune-probably = [Þŕöƀåƀļý { $key }, { $sure }% šûŕé. Šţŕîķé îţ åĝåîñ. one two three fo]
 tune-pitch-moved = [Ţĥé þîţçĥ ḿöṽéð { $cents } çéñţš šîñçé ţĥé ļåšţ šţŕîķé. Šţŕîķé { $key } åĝåîñ. one two three four five s]
 refused-no-partials = [îţ ðöéšñ'ţ šöûñð ļîķé å šţŕîñĝ one two thr]
