@@ -21,8 +21,8 @@ your password manager, and GitHub's secrets page.
 
 ## Before you start: the app's name tag
 
-Both stores know the app by `com.jsksell.opentuner.app`. It can never change once the first build is uploaded, so check the spelling
-when you register it.
+Apple knows the app by `com.jsksell.opentuner.app`, Google Play by `com.jsksell.openpianotuner.app`. Neither can change once the first
+build is uploaded, so check the spelling when you register it.
 
 ## Part 1: Apple
 
@@ -113,7 +113,8 @@ public it needs a closed test with at least 12 people for 14 days in a row.
 
 ### 2. Create the app
 
-In Play Console press **Create app**. Name `OpenTuner`, type App, free. The declarations on that page are yours to read and tick.
+In Play Console press **Create app**. Name `Open Piano Tuner`, package name `com.jsksell.openpianotuner.app`, type App, free. The
+declarations on that page are yours to read and tick.
 
 ### 3. An upload key
 

@@ -7,7 +7,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"
 
 # show SCREEN THEME [more for am start]
-show() { adb shell "am start -W -n com.jsksell.opentuner.app/org.opentuner.app.MainActivity --es screen $1 --es theme $2 --el pace 400 ${*:3}" > /dev/null; sleep 2; }
+show() { adb shell "am start -W -n com.jsksell.openpianotuner.app/org.opentuner.app.MainActivity --es screen $1 --es theme $2 --el pace 400 ${*:3}" > /dev/null; sleep 2; }
 shot() { adb exec-out screencap -p > "$out/$1.png"; echo "$1"; }
 # A tab as it looks in use: where it listens, the test piano has just been struck.
 tab() {
@@ -77,6 +77,11 @@ if [ "$kind" = phone ]; then
 
   show tune light; tap "Tuning plan"; shot touch-11-plan; see "Pitch raise"
 
+  # What Android finds by the app's own name: the file it shares, and the way back from signing in.
+  show pianoSettings light; for i in 1 2 3; do swipe_up; done; tap "Export this piano"; shot touch-12-share
+  adb shell input keyevent BACK; sleep 1.5
+  adb shell "am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'opentuner://signed-in?error=trial'" | grep -E 'Status|Activity'; sleep 1; shot touch-13-back-from-sign-in
+
   turn 1
   for s in tune sweep check octave client; do tab $s light; shot $s-lying; done
   show methods light; shot methods-lying
@@ -92,6 +97,6 @@ else
   turn 0
 fi
 adb logcat -d > "$out/logcat.txt"
-grep -A25 -E 'Process: com.jsksell.opentuner.app|ANR in com.jsksell.opentuner.app' "$out/logcat.txt" | head -80
-adb shell dumpsys gfxinfo com.jsksell.opentuner.app | sed -n '/Total frames/,/99th/p'
+grep -A25 -E 'Process: com.jsksell.openpianotuner.app|ANR in com.jsksell.openpianotuner.app' "$out/logcat.txt" | head -80
+adb shell dumpsys gfxinfo com.jsksell.openpianotuner.app | sed -n '/Total frames/,/99th/p'
 exit 0
