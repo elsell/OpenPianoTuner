@@ -31,7 +31,7 @@ const home = `http://localhost:${server.address().port}/`;
 
 const sizes = [[360, 640], [390, 844], [844, 390], [820, 1180], [1180, 820], [1440, 900], [1920, 1080]];
 const tabs = ['sweep', 'tune', 'check', 'octave', 'client'];
-const sheets = ['settings', 'methods', 'plan', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'moveStrikes', 'news', 'steps'];
+const sheets = ['settings', 'methods', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'moveStrikes', 'news', 'steps'];
 /** What a button on a tab turns the screen into, and the button that ends it. */
 const modes = [['present', 'client', 'Show the client', 'Done']];
 const problems = [];

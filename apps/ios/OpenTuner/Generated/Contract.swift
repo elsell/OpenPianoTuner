@@ -53,12 +53,14 @@ enum ScreenId: String, Decodable, Identifiable {
     case octave = "octave"
     case piano = "piano"
     case pianoSettings = "pianoSettings"
+    case pitchRaise = "pitchRaise"
     case plan = "plan"
     case recording = "recording"
     case selfCheck = "selfCheck"
     case settings = "settings"
     case steps = "steps"
     case sweep = "sweep"
+    case temperament = "temperament"
     case testPiano = "testPiano"
     case tune = "tune"
     var id: String { rawValue }
@@ -280,13 +282,16 @@ enum StateKey: String, Decodable {
     case methodsShowSweep = "methods.showSweep"
     case methodsHasSweep = "methods.hasSweep"
     case methodsSweepDetail = "methods.sweepDetail"
-    case methodsSummary = "methods.summary"
+    case methodsCurveName = "methods.curveName"
     case methodsChanged = "methods.changed"
     case planTemperament = "plan.temperament"
     case planTemperamentOptions = "plan.temperamentOptions"
+    case planTemperamentName = "plan.temperamentName"
     case planTemperamentText = "plan.temperamentText"
+    case planTemperamentCents = "plan.temperamentCents"
     case planRaise = "plan.raise"
     case planRaiseOptions = "plan.raiseOptions"
+    case planRaiseName = "plan.raiseName"
     case planRaiseText = "plan.raiseText"
     case planRaiseOn = "plan.raiseOn"
     case planCap = "plan.cap"
@@ -307,6 +312,7 @@ enum StateKey: String, Decodable {
     case settingsA4 = "settings.a4"
     case settingsCurve = "settings.curve"
     case settingsTemperament = "settings.temperament"
+    case settingsTemperamentOptions = "settings.temperamentOptions"
     case settingsTheme = "settings.theme"
     case settingsNewDetector = "settings.newDetector"
     case settingsStorage = "settings.storage"
@@ -506,13 +512,16 @@ enum StateKey: String, Decodable {
     var methodsShowSweep: Bool = false
     var methodsHasSweep: Bool = false
     var methodsSweepDetail: String = ""
-    var methodsSummary: String = ""
+    var methodsCurveName: String = ""
     var methodsChanged: Bool = false
     var planTemperament: String = ""
     var planTemperamentOptions: [Option] = []
+    var planTemperamentName: String = ""
     var planTemperamentText: String = ""
+    var planTemperamentCents: String = ""
     var planRaise: String = ""
     var planRaiseOptions: [Option] = []
+    var planRaiseName: String = ""
     var planRaiseText: String = ""
     var planRaiseOn: Bool = false
     var planCap: String = ""
@@ -533,6 +542,7 @@ enum StateKey: String, Decodable {
     var settingsA4: Double = 0
     var settingsCurve: String = ""
     var settingsTemperament: String = ""
+    var settingsTemperamentOptions: [Option] = []
     var settingsTheme: String = ""
     var settingsNewDetector: Bool = false
     var settingsStorage: String = ""
@@ -732,13 +742,16 @@ enum StateKey: String, Decodable {
         if let v = c.methodsShowSweep { methodsShowSweep = v }
         if let v = c.methodsHasSweep { methodsHasSweep = v }
         if let v = c.methodsSweepDetail { methodsSweepDetail = v }
-        if let v = c.methodsSummary { methodsSummary = v }
+        if let v = c.methodsCurveName { methodsCurveName = v }
         if let v = c.methodsChanged { methodsChanged = v }
         if let v = c.planTemperament { planTemperament = v }
         if let v = c.planTemperamentOptions { planTemperamentOptions = v }
+        if let v = c.planTemperamentName { planTemperamentName = v }
         if let v = c.planTemperamentText { planTemperamentText = v }
+        if let v = c.planTemperamentCents { planTemperamentCents = v }
         if let v = c.planRaise { planRaise = v }
         if let v = c.planRaiseOptions { planRaiseOptions = v }
+        if let v = c.planRaiseName { planRaiseName = v }
         if let v = c.planRaiseText { planRaiseText = v }
         if let v = c.planRaiseOn { planRaiseOn = v }
         if let v = c.planCap { planCap = v }
@@ -759,6 +772,7 @@ enum StateKey: String, Decodable {
         if let v = c.settingsA4 { settingsA4 = v }
         if let v = c.settingsCurve { settingsCurve = v }
         if let v = c.settingsTemperament { settingsTemperament = v }
+        if let v = c.settingsTemperamentOptions { settingsTemperamentOptions = v }
         if let v = c.settingsTheme { settingsTheme = v }
         if let v = c.settingsNewDetector { settingsNewDetector = v }
         if let v = c.settingsStorage { settingsStorage = v }
@@ -893,10 +907,13 @@ enum StateKey: String, Decodable {
         case .methodsStringFit: methodsStringFit
         case .methodsStringFitText: methodsStringFitText
         case .methodsSweepDetail: methodsSweepDetail
-        case .methodsSummary: methodsSummary
+        case .methodsCurveName: methodsCurveName
         case .planTemperament: planTemperament
+        case .planTemperamentName: planTemperamentName
         case .planTemperamentText: planTemperamentText
+        case .planTemperamentCents: planTemperamentCents
         case .planRaise: planRaise
+        case .planRaiseName: planRaiseName
         case .planRaiseText: planRaiseText
         case .planCap: planCap
         case .planKind: planKind
@@ -1046,6 +1063,7 @@ enum StateKey: String, Decodable {
         case .planTemperamentOptions: planTemperamentOptions
         case .planRaiseOptions: planRaiseOptions
         case .planOrderOptions: planOrderOptions
+        case .settingsTemperamentOptions: settingsTemperamentOptions
         case .testKeyOptions: testKeyOptions
         default: preconditionFailure("\(key.rawValue) isn't options")
         }
@@ -1214,13 +1232,16 @@ private struct StateChanges: Decodable {
     let methodsShowSweep: Bool?
     let methodsHasSweep: Bool?
     let methodsSweepDetail: String?
-    let methodsSummary: String?
+    let methodsCurveName: String?
     let methodsChanged: Bool?
     let planTemperament: String?
     let planTemperamentOptions: [Option]?
+    let planTemperamentName: String?
     let planTemperamentText: String?
+    let planTemperamentCents: String?
     let planRaise: String?
     let planRaiseOptions: [Option]?
+    let planRaiseName: String?
     let planRaiseText: String?
     let planRaiseOn: Bool?
     let planCap: String?
@@ -1241,6 +1262,7 @@ private struct StateChanges: Decodable {
     let settingsA4: Double?
     let settingsCurve: String?
     let settingsTemperament: String?
+    let settingsTemperamentOptions: [Option]?
     let settingsTheme: String?
     let settingsNewDetector: Bool?
     let settingsStorage: String?
@@ -1437,13 +1459,16 @@ private struct StateChanges: Decodable {
         case methodsShowSweep = "methods.showSweep"
         case methodsHasSweep = "methods.hasSweep"
         case methodsSweepDetail = "methods.sweepDetail"
-        case methodsSummary = "methods.summary"
+        case methodsCurveName = "methods.curveName"
         case methodsChanged = "methods.changed"
         case planTemperament = "plan.temperament"
         case planTemperamentOptions = "plan.temperamentOptions"
+        case planTemperamentName = "plan.temperamentName"
         case planTemperamentText = "plan.temperamentText"
+        case planTemperamentCents = "plan.temperamentCents"
         case planRaise = "plan.raise"
         case planRaiseOptions = "plan.raiseOptions"
+        case planRaiseName = "plan.raiseName"
         case planRaiseText = "plan.raiseText"
         case planRaiseOn = "plan.raiseOn"
         case planCap = "plan.cap"
@@ -1464,6 +1489,7 @@ private struct StateChanges: Decodable {
         case settingsA4 = "settings.a4"
         case settingsCurve = "settings.curve"
         case settingsTemperament = "settings.temperament"
+        case settingsTemperamentOptions = "settings.temperamentOptions"
         case settingsTheme = "settings.theme"
         case settingsNewDetector = "settings.newDetector"
         case settingsStorage = "settings.storage"

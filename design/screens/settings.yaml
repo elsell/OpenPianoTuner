@@ -8,7 +8,7 @@ body:
       children:
         - numberField: { title: A4, value: $settings.a4, unit: Hz, min: 400, max: 480, step: 0.1, action: { do: settings.setA4 } }
         - choice: { title: Tuning curve, value: $settings.curve, options: $methods.curveOptions, action: { do: settings.setCurve } }
-        - choice: { title: Temperament, value: $settings.temperament, options: $plan.temperamentOptions, action: { do: settings.setTemperament } }
+        - choice: { title: Temperament, value: $settings.temperament, options: $settings.temperamentOptions, action: { do: settings.setTemperament } }
   - section:
       title: Look
       children:

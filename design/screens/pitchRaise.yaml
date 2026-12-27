@@ -1,0 +1,23 @@
+title: Pitch raise
+subtitle: $piano.name
+layout: form
+opensAs: sheet
+body:
+  - section:
+      title: Why pull past the target
+      children:
+        - text: { text: "Each string you pull up adds tension to the whole piano, so the strings you tuned before it sink again. A pitch raise aims each string a little past its target, so that it sinks to the right place.", style: detail, tone: secondary }
+        - text: { text: $plan.raiseText, style: detail, tone: secondary, visible: $plan.raiseOn }
+        - banner: { text: $plan.raiseWarning, tone: near, visible: $plan.hasRaiseWarning }
+  - section:
+      title: How to guess how far
+      footer: "All of them guess the same thing from different readings. We know of no published test that compares them, so pick the one that fits how you like to tune. In this order, they come from a CyberTuner patent, the manuals of TuneLab, Verituner and Accu-Tuner, and a model by Hinrichsen and Wick."
+      children:
+        - choice: { value: $plan.raise, style: list, options: $plan.raiseOptions, action: { do: plan.setRaise } }
+  - section:
+      title: Limits
+      visible: $plan.raiseOn
+      footer: "The limit holds for every string, whatever the guess says. Pick the lower one for old or rusty strings, which break more easily."
+      children:
+        - choice: { title: Largest pull past the target, value: $plan.cap, options: [{ id: usual, title: "20 cents wound, 35 plain" }, { id: gentle, title: "10 cents wound, 20 plain" }], action: { do: plan.setCap } }
+        - choice: { title: Kind of piano, value: $plan.kind, options: [{ id: grand, title: Grand }, { id: upright, title: Upright }], action: { do: plan.setKind } }

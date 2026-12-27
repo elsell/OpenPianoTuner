@@ -2,6 +2,7 @@
 
 use crate::generated::{Choice, PianoState, Row, SettingsState, Tone};
 use crate::{Core, wording};
+use opentuner_tuning::Temperament;
 
 /// Where a piano's lowest plain string can be.
 const PLAIN_LOW: std::ops::RangeInclusive<u8> = 10..=52;
@@ -115,6 +116,10 @@ impl Core {
         s.a4 = set.usual.a4;
         s.curve = set.usual.curve.clone();
         s.temperament = set.usual.temperament.clone();
+        if s.temperament_options.is_empty() {
+            s.temperament_options = Temperament::ALL.map(|t| Choice { id: t.id().into(), title: t.title().into(), detail: String::new() }).into();
+            crate::methods::recommend(&mut s.temperament_options, Temperament::Equal.id());
+        }
         s.theme = set.theme.clone();
         s.new_detector = set.new_detector;
         let bytes = self.store.sound_bytes() + self.recording.bytes();

@@ -26,7 +26,7 @@ interface Word { val word: String }
 enum class Tone(override val word: String) : Word { Plain("plain"), Secondary("secondary"), Muted("muted"), Accent("accent"), Good("good"), Near("near"), Off("off") }
 enum class Space(override val word: String) : Word { None("none"), Xs("xs"), S("s"), M("m"), L("l"), Xl("xl") }
 enum class IconName(override val word: String) : Word { Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Mic("mic"), MicOff("micOff"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), Close("close"), Down("down"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), Plan("plan"), History("history"), Test("test"), Larger("larger"), Smaller("smaller"), Whole("whole"), Account("account") }
-enum class ScreenId(override val word: String) : Word { Check("check"), Client("client"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), News("news"), Octave("octave"), Piano("piano"), PianoSettings("pianoSettings"), Plan("plan"), Recording("recording"), SelfCheck("selfCheck"), Settings("settings"), Steps("steps"), Sweep("sweep"), TestPiano("testPiano"), Tune("tune") }
+enum class ScreenId(override val word: String) : Word { Check("check"), Client("client"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), News("news"), Octave("octave"), Piano("piano"), PianoSettings("pianoSettings"), PitchRaise("pitchRaise"), Plan("plan"), Recording("recording"), SelfCheck("selfCheck"), Settings("settings"), Steps("steps"), Sweep("sweep"), Temperament("temperament"), TestPiano("testPiano"), Tune("tune") }
 enum class DrawingName(override val word: String) : Word { Meter("meter"), Trace("trace"), BeatWave("beatWave"), TraceBig("traceBig"), BeatWaveBig("beatWaveBig"), Stiffness("stiffness"), Keyboard("keyboard"), TuneCurve("tuneCurve"), TimeChart("timeChart"), SweepKeyboard("sweepKeyboard"), Inharmonicity("inharmonicity"), SweepCurve("sweepCurve"), CheckWave("checkWave"), CheckGauge("checkGauge"), CheckChart("checkChart"), OctaveScale("octaveScale"), OctaveWave("octaveWave"), OctaveKeys("octaveKeys"), ClientPlot("clientPlot"), ClientKeyboard("clientKeyboard"), MethodCurves("methodCurves"), LastTuning("lastTuning"), Level("level"), Waveform("waveform"), Filtered("filtered"), Spectrum("spectrum"), Spectrogram("spectrogram"), Partials("partials"), Onsets("onsets"), SelfCheckKeyboard("selfCheckKeyboard") }
 enum class RowAlign(override val word: String) : Word { Center("center"), Top("top"), Baseline("baseline") }
 enum class TextStyle(override val word: String) : Word { Title("title"), Headline("headline"), Body("body"), Detail("detail"), Label("label") }
@@ -203,13 +203,16 @@ enum class StateKey(override val word: String) : Word {
     MethodsShowSweep("methods.showSweep"),
     MethodsHasSweep("methods.hasSweep"),
     MethodsSweepDetail("methods.sweepDetail"),
-    MethodsSummary("methods.summary"),
+    MethodsCurveName("methods.curveName"),
     MethodsChanged("methods.changed"),
     PlanTemperament("plan.temperament"),
     PlanTemperamentOptions("plan.temperamentOptions"),
+    PlanTemperamentName("plan.temperamentName"),
     PlanTemperamentText("plan.temperamentText"),
+    PlanTemperamentCents("plan.temperamentCents"),
     PlanRaise("plan.raise"),
     PlanRaiseOptions("plan.raiseOptions"),
+    PlanRaiseName("plan.raiseName"),
     PlanRaiseText("plan.raiseText"),
     PlanRaiseOn("plan.raiseOn"),
     PlanCap("plan.cap"),
@@ -230,6 +233,7 @@ enum class StateKey(override val word: String) : Word {
     SettingsA4("settings.a4"),
     SettingsCurve("settings.curve"),
     SettingsTemperament("settings.temperament"),
+    SettingsTemperamentOptions("settings.temperamentOptions"),
     SettingsTheme("settings.theme"),
     SettingsNewDetector("settings.newDetector"),
     SettingsStorage("settings.storage"),
@@ -430,13 +434,16 @@ class LiveState {
     var methodsShowSweep: Boolean by mutableStateOf(false)
     var methodsHasSweep: Boolean by mutableStateOf(false)
     var methodsSweepDetail: String by mutableStateOf("")
-    var methodsSummary: String by mutableStateOf("")
+    var methodsCurveName: String by mutableStateOf("")
     var methodsChanged: Boolean by mutableStateOf(false)
     var planTemperament: String by mutableStateOf("")
     var planTemperamentOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var planTemperamentName: String by mutableStateOf("")
     var planTemperamentText: String by mutableStateOf("")
+    var planTemperamentCents: String by mutableStateOf("")
     var planRaise: String by mutableStateOf("")
     var planRaiseOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var planRaiseName: String by mutableStateOf("")
     var planRaiseText: String by mutableStateOf("")
     var planRaiseOn: Boolean by mutableStateOf(false)
     var planCap: String by mutableStateOf("")
@@ -457,6 +464,7 @@ class LiveState {
     var settingsA4: Double by mutableStateOf(0.0)
     var settingsCurve: String by mutableStateOf("")
     var settingsTemperament: String by mutableStateOf("")
+    var settingsTemperamentOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var settingsTheme: String by mutableStateOf("")
     var settingsNewDetector: Boolean by mutableStateOf(false)
     var settingsStorage: String by mutableStateOf("")
@@ -659,13 +667,16 @@ class LiveState {
             "methods.showSweep" -> methodsShowSweep = v.bool()
             "methods.hasSweep" -> methodsHasSweep = v.bool()
             "methods.sweepDetail" -> methodsSweepDetail = v.text()
-            "methods.summary" -> methodsSummary = v.text()
+            "methods.curveName" -> methodsCurveName = v.text()
             "methods.changed" -> methodsChanged = v.bool()
             "plan.temperament" -> planTemperament = v.text()
             "plan.temperamentOptions" -> planTemperamentOptions = v.jsonArray.map { it.option() }
+            "plan.temperamentName" -> planTemperamentName = v.text()
             "plan.temperamentText" -> planTemperamentText = v.text()
+            "plan.temperamentCents" -> planTemperamentCents = v.text()
             "plan.raise" -> planRaise = v.text()
             "plan.raiseOptions" -> planRaiseOptions = v.jsonArray.map { it.option() }
+            "plan.raiseName" -> planRaiseName = v.text()
             "plan.raiseText" -> planRaiseText = v.text()
             "plan.raiseOn" -> planRaiseOn = v.bool()
             "plan.cap" -> planCap = v.text()
@@ -686,6 +697,7 @@ class LiveState {
             "settings.a4" -> settingsA4 = v.number()
             "settings.curve" -> settingsCurve = v.text()
             "settings.temperament" -> settingsTemperament = v.text()
+            "settings.temperamentOptions" -> settingsTemperamentOptions = v.jsonArray.map { it.option() }
             "settings.theme" -> settingsTheme = v.text()
             "settings.newDetector" -> settingsNewDetector = v.bool()
             "settings.storage" -> settingsStorage = v.text()
@@ -821,10 +833,13 @@ class LiveState {
         StateKey.MethodsStringFit -> methodsStringFit
         StateKey.MethodsStringFitText -> methodsStringFitText
         StateKey.MethodsSweepDetail -> methodsSweepDetail
-        StateKey.MethodsSummary -> methodsSummary
+        StateKey.MethodsCurveName -> methodsCurveName
         StateKey.PlanTemperament -> planTemperament
+        StateKey.PlanTemperamentName -> planTemperamentName
         StateKey.PlanTemperamentText -> planTemperamentText
+        StateKey.PlanTemperamentCents -> planTemperamentCents
         StateKey.PlanRaise -> planRaise
+        StateKey.PlanRaiseName -> planRaiseName
         StateKey.PlanRaiseText -> planRaiseText
         StateKey.PlanCap -> planCap
         StateKey.PlanKind -> planKind
@@ -962,6 +977,7 @@ class LiveState {
         StateKey.PlanTemperamentOptions -> planTemperamentOptions
         StateKey.PlanRaiseOptions -> planRaiseOptions
         StateKey.PlanOrderOptions -> planOrderOptions
+        StateKey.SettingsTemperamentOptions -> settingsTemperamentOptions
         StateKey.TestKeyOptions -> testKeyOptions
         else -> error("${key.word} isn't options")
     }

@@ -68,7 +68,7 @@ photograph_all() { # device, its name
   photograph "$device" "$name-check" "${check[@]}"
   photograph "$device" "$name-octave" "${octave[@]}"
   photograph "$device" "$name-tune-graph" -screen tune -act '{"do":"tune.sizeGraph","value":"spectrogram"}'
-  for screen in sweep client piano pianoSettings newPiano settings methods plan lastTuning testPiano recording selfCheck; do
+  for screen in sweep client piano pianoSettings newPiano settings methods plan pitchRaise temperament lastTuning testPiano recording selfCheck; do
     photograph "$device" "$name-$screen" -screen $screen
   done
   photograph "$device" "$name-methods-sweep" -screen methods -act '{"do":"methods.setShowSweep","value":true}'
