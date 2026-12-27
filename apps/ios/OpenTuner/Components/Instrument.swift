@@ -48,7 +48,8 @@ struct ReadingView: View {
             VStack(alignment: .trailing, spacing: 0) {
                 // A dash keeps its size, so that it and the note's are a pair.
                 off.fixedSize(horizontal: false, vertical: cents.isEmpty)
-                Text(live.text(n.detail)).font(TypeRole.detail.font).monospacedDigit().foregroundStyle(Palette.textSecondary)
+                // Under a dash there is no room for it.
+                Text(live.text(n.detail)).font(TypeRole.detail.font).monospacedDigit().foregroundStyle(Palette.textSecondary).opacity(cents.isEmpty ? 0 : 1)
             }
         }
         .lineLimit(1)

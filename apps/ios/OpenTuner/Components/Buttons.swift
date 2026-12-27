@@ -63,7 +63,7 @@ struct ButtonView: View {
     }
     @ViewBuilder private var label: some View {
         // Long words in a row of buttons take two smaller lines before they are cut off.
-        let words = live[n.title], long = words.count > 12 && (place == .bar || place == .row && n.role != .quiet && live[n.fill])
+        let words = live[n.title], long = words.count > 8 && (place == .bar || place == .row && n.role != .quiet && live[n.fill])
         let title = Text(words).font(long ? TypeRole.detail.font.weight(.semibold) : nil)
             .lineLimit(long ? 2 : 1).multilineTextAlignment(.center).minimumScaleFactor(0.7)
         if let icon {
