@@ -1,0 +1,13 @@
+title: invoice-add-title
+layout: form
+opensAs: sheet
+body:
+  - section:
+      title: prices-title
+      children:
+        - textField: { title: items-search, kind: search, value: $items.search, visible: $items.hasMany, action: { do: items.setSearch } }
+        - list: { items: $items.list, action: { do: invoice.add }, empty: shop-no-prices }
+  - section:
+      children:
+        - button: { title: items-own, icon: edit, action: { do: invoice.addOwn } }
+        - button: { title: items-off, icon: money, visible: $items.canTakeOff, action: { do: invoice.addOff } }

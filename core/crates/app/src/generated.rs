@@ -173,15 +173,20 @@ pub enum Screen {
     Earnings,
     Inspection,
     Invoice,
+    InvoiceAdd,
     InvoiceLine,
+    InvoicePage,
     LastTuning,
     Methods,
     MoveStrikes,
     NewPiano,
     NewPianos,
     News,
+    Nudge,
     Octave,
     Part,
+    Pay,
+    Paying,
     Payment,
     Photo,
     Piano,
@@ -190,8 +195,11 @@ pub enum Screen {
     PitchRaise,
     Plan,
     Price,
+    Prices,
     Recording,
+    Refund,
     Reminder,
+    Report,
     SelfCheck,
     Settings,
     Shop,
@@ -205,7 +213,7 @@ pub enum Screen {
     Visit,
 }
 impl Screen {
-    pub const ALL: [Screen; 44] = [Screen::Account, Screen::Activity, Screen::Advanced, Screen::Card, Screen::Check, Screen::Checks, Screen::Client, Screen::ClientEdit, Screen::ClientInfo, Screen::Clients, Screen::Due, Screen::Earnings, Screen::Inspection, Screen::Invoice, Screen::InvoiceLine, Screen::LastTuning, Screen::Methods, Screen::MoveStrikes, Screen::NewPiano, Screen::NewPianos, Screen::News, Screen::Octave, Screen::Part, Screen::Payment, Screen::Photo, Screen::Piano, Screen::PianoSettings, Screen::Pianos, Screen::PitchRaise, Screen::Plan, Screen::Price, Screen::Recording, Screen::Reminder, Screen::SelfCheck, Screen::Settings, Screen::Shop, Screen::Steps, Screen::Stiffness, Screen::Sweep, Screen::Temperament, Screen::TestPiano, Screen::Today, Screen::Tune, Screen::Visit];
+    pub const ALL: [Screen; 52] = [Screen::Account, Screen::Activity, Screen::Advanced, Screen::Card, Screen::Check, Screen::Checks, Screen::Client, Screen::ClientEdit, Screen::ClientInfo, Screen::Clients, Screen::Due, Screen::Earnings, Screen::Inspection, Screen::Invoice, Screen::InvoiceAdd, Screen::InvoiceLine, Screen::InvoicePage, Screen::LastTuning, Screen::Methods, Screen::MoveStrikes, Screen::NewPiano, Screen::NewPianos, Screen::News, Screen::Nudge, Screen::Octave, Screen::Part, Screen::Pay, Screen::Paying, Screen::Payment, Screen::Photo, Screen::Piano, Screen::PianoSettings, Screen::Pianos, Screen::PitchRaise, Screen::Plan, Screen::Price, Screen::Prices, Screen::Recording, Screen::Refund, Screen::Reminder, Screen::Report, Screen::SelfCheck, Screen::Settings, Screen::Shop, Screen::Steps, Screen::Stiffness, Screen::Sweep, Screen::Temperament, Screen::TestPiano, Screen::Today, Screen::Tune, Screen::Visit];
     pub fn word(self) -> &'static str {
         match self {
             Screen::Account => "account",
@@ -222,15 +230,20 @@ impl Screen {
             Screen::Earnings => "earnings",
             Screen::Inspection => "inspection",
             Screen::Invoice => "invoice",
+            Screen::InvoiceAdd => "invoiceAdd",
             Screen::InvoiceLine => "invoiceLine",
+            Screen::InvoicePage => "invoicePage",
             Screen::LastTuning => "lastTuning",
             Screen::Methods => "methods",
             Screen::MoveStrikes => "moveStrikes",
             Screen::NewPiano => "newPiano",
             Screen::NewPianos => "newPianos",
             Screen::News => "news",
+            Screen::Nudge => "nudge",
             Screen::Octave => "octave",
             Screen::Part => "part",
+            Screen::Pay => "pay",
+            Screen::Paying => "paying",
             Screen::Payment => "payment",
             Screen::Photo => "photo",
             Screen::Piano => "piano",
@@ -239,8 +252,11 @@ impl Screen {
             Screen::PitchRaise => "pitchRaise",
             Screen::Plan => "plan",
             Screen::Price => "price",
+            Screen::Prices => "prices",
             Screen::Recording => "recording",
+            Screen::Refund => "refund",
             Screen::Reminder => "reminder",
+            Screen::Report => "report",
             Screen::SelfCheck => "selfCheck",
             Screen::Settings => "settings",
             Screen::Shop => "shop",
@@ -269,7 +285,7 @@ impl Screen {
     }
     /// It opens over what is there, to be closed again.
     pub fn is_sheet(self) -> bool {
-        matches!(self, Screen::Account | Screen::Advanced | Screen::Checks | Screen::ClientEdit | Screen::InvoiceLine | Screen::LastTuning | Screen::Methods | Screen::MoveStrikes | Screen::NewPiano | Screen::NewPianos | Screen::News | Screen::Part | Screen::Payment | Screen::Photo | Screen::Piano | Screen::PianoSettings | Screen::PitchRaise | Screen::Plan | Screen::Price | Screen::Recording | Screen::Reminder | Screen::SelfCheck | Screen::Settings | Screen::Steps | Screen::Stiffness | Screen::Temperament | Screen::TestPiano)
+        matches!(self, Screen::Account | Screen::Advanced | Screen::Checks | Screen::ClientEdit | Screen::InvoiceAdd | Screen::InvoiceLine | Screen::LastTuning | Screen::Methods | Screen::MoveStrikes | Screen::NewPiano | Screen::NewPianos | Screen::News | Screen::Nudge | Screen::Part | Screen::Pay | Screen::Payment | Screen::Photo | Screen::Piano | Screen::PianoSettings | Screen::PitchRaise | Screen::Plan | Screen::Price | Screen::Recording | Screen::Refund | Screen::Reminder | Screen::SelfCheck | Screen::Settings | Screen::Steps | Screen::Stiffness | Screen::Temperament | Screen::TestPiano)
     }
     /// It listens to the piano, so it only ever changes with the app.
     pub fn is_live(self) -> bool {
@@ -277,13 +293,13 @@ impl Screen {
     }
 }
 /// What a pack of newer screens has to say to be for this app, and what the screens and words are that it came with (design/src/pack.ts).
-pub const FITS: &str = "febbefa14647c401";
-pub const HASH: &str = "f658f00c6f2fdee3";
+pub const FITS: &str = "269832d5b6caceaf";
+pub const HASH: &str = "9874dbe8d0619f20";
 /// What a screen can name: components, actions and live values, by the field that names them.
 pub const NAMES: [(&str, &[&str]); 3] = [
     ("type", &["row", "split", "panel", "section", "text", "stat", "badge", "banner", "empty", "button", "choice", "toggle", "slider", "numberField", "textField", "dateField", "link", "list", "groupedList", "photos", "status", "reading", "graphs", "graph", "drawing"]),
-    ("do", &["app.open", "app.close", "app.tab", "app.leave", "app.toggleMic", "app.showWrongPiano", "app.clearNotice", "news.toggle", "today.goOn", "today.openVisit", "pianos.setSearch", "piano.open", "piano.setNewName", "piano.setNewPlainLow", "piano.add", "piano.setName", "piano.setPlainLow", "piano.setA4", "piano.export", "piano.askNewVisit", "piano.cancelNewVisit", "piano.startVisit", "piano.toggleMoveGroup", "piano.setMoveTo", "piano.move", "piano.setSearch", "piano.goOn", "piano.keepStrikes", "clients.setSearch", "clients.open", "clients.new", "clients.newForPiano", "clients.edit", "clients.setName", "clients.setPhone", "clients.setEmail", "clients.setAddress", "clients.setNote", "clients.add", "clients.askDelete", "clients.keep", "clients.delete", "clients.reach", "clients.addPiano", "card.open", "card.start", "card.visit", "card.look", "card.openSelfCheck", "card.setClient", "card.setNewClient", "card.openClient", "card.setMaker", "card.setSerial", "card.setYear", "card.setPlace", "card.setEvery", "card.setTunedBefore", "card.setNext", "service.open", "service.tune", "service.openClient", "service.setNote", "service.setTuned", "inspection.pick", "inspection.open", "inspection.restFine", "part.setHow", "part.setNote", "photo.take", "photo.choose", "photo.open", "photo.setNote", "photo.setPart", "photo.askDelete", "photo.keep", "photo.delete", "invoice.ofVisit", "invoice.ofClient", "invoice.open", "invoice.add", "invoice.openLine", "invoice.share", "invoice.pay", "invoice.openPayment", "invoice.setNumber", "invoice.setOn", "invoice.setDue", "invoice.setNote", "invoice.askDelete", "invoice.keep", "invoice.delete", "line.setText", "line.setAmount", "line.setTaxed", "line.keep", "line.remove", "payment.setAmount", "payment.setHow", "payment.setOn", "payment.remove", "earnings.show", "earnings.export", "shop.setName", "shop.setAddress", "shop.setPhone", "shop.setEmail", "shop.setTaxNumber", "shop.setTax", "shop.setTaxRate", "shop.setTerms", "shop.setHowToPay", "shop.setCurrency", "shop.openPrice", "shop.addPrice", "price.setName", "price.setAmount", "price.setTaxed", "price.remove", "due.open", "due.setLetter", "due.send", "due.later", "due.openCard", "due.setUsual", "due.setRemind", "activity.ofClient", "tune.step", "tune.toggleLock", "tune.stopFollowing", "tune.setWave", "tune.skipSweep", "tune.sweepFirst", "tune.check", "tune.pickKey", "tune.slideKey", "tune.playStrike", "tune.banner", "tune.nextStep", "tune.previousStep", "tune.showGraph", "tune.sizeGraph", "tune.tapGraph", "tune.zoomGraph", "tune.wholeGraph", "sweep.setPass", "sweep.pickKey", "sweep.slideKey", "sweep.restart", "sweep.redoWeak", "sweep.skip", "sweep.lockCurve", "sweep.unlockCurve", "check.step", "check.pickKey", "check.slideKey", "check.setInterval", "check.setOffBy", "check.strike", "check.play", "octave.setTestKey", "octave.setTestWidth", "octave.strike", "client.setVisit", "client.setView", "client.present", "client.stopPresenting", "client.pickKey", "client.pickPlot", "client.playAll", "client.startSelfCheck", "client.stopSelfCheck", "client.skipKey", "client.sendSelfCheck", "methods.setCurve", "methods.setShowSweep", "methods.setKeyboardFit", "methods.setStringFit", "methods.reset", "plan.setTemperament", "plan.setRaise", "plan.setCap", "plan.setKind", "plan.setOrder", "plan.reset", "steps.go", "settings.setA4", "settings.setCurve", "settings.setTemperament", "settings.setTheme", "settings.setLanguage", "settings.setKeyNames", "settings.setTestPiano", "settings.setNewDetector", "settings.setMobileData", "settings.setServer", "settings.signIn", "settings.signOut", "settings.sync", "test.setKey", "test.setStrings", "test.setOff", "test.setSpread", "test.strike", "test.closer", "test.next", "test.noise", "test.stop", "recording.setCondition", "recording.newSession", "recording.start", "recording.pause", "recording.ready", "recording.done", "recording.skip", "recording.export"]),
-    ("state", &["app.micOn", "app.micTitle", "app.micIcon", "app.notice", "app.hasNotice", "app.testPiano", "today.date", "today.isWorking", "today.visit", "today.struck", "today.pianos", "today.due", "today.unpaid", "today.hasUnpaid", "today.lately", "today.hasLately", "pianos.list", "pianos.search", "pianos.hasMany", "piano.name", "piano.visit", "piano.list", "piano.search", "piano.hasMany", "piano.canGoOn", "piano.newName", "piano.newPlainLow", "piano.newPlainLowOptions", "piano.rename", "piano.a4", "piano.strings", "piano.plainLow", "piano.plainLowOptions", "piano.visitInfo", "piano.askNewVisit", "piano.wrongPiano", "piano.hasWrongPiano", "piano.moveIntro", "piano.moveGroups", "piano.moveTo", "piano.moveToOptions", "piano.canMove", "clients.none", "clients.has", "clients.search", "clients.list", "clients.title", "clients.ways", "clients.note", "clients.pianos", "clients.visits", "clients.invoices", "clients.formTitle", "clients.isNew", "clients.canAdd", "clients.name", "clients.phone", "clients.email", "clients.address", "clients.formNote", "clients.canDelete", "clients.askDelete", "card.title", "card.subtitle", "card.due", "card.startTitle", "card.visitTitle", "card.canLook", "card.client", "card.clientOptions", "card.newClient", "card.hasClient", "card.maker", "card.serial", "card.year", "card.place", "card.every", "card.everyOptions", "card.tunedBefore", "card.next", "card.hasPhotos", "card.photos", "card.visits", "service.title", "service.subtitle", "service.summary", "service.struck", "service.tuneTitle", "service.canTune", "service.client", "service.hasClient", "service.note", "service.tuned", "service.photos", "service.invoiced", "service.notInvoiced", "service.invoice", "invoice.title", "invoice.subtitle", "invoice.noClient", "invoice.nameless", "invoice.lines", "invoice.add", "invoice.addOptions", "invoice.hasTax", "invoice.beforeTax", "invoice.taxName", "invoice.tax", "invoice.total", "invoice.hasPaid", "invoice.left", "invoice.standing", "invoice.tone", "invoice.canShare", "invoice.canPay", "invoice.pay", "invoice.payOptions", "invoice.payments", "invoice.number", "invoice.on", "invoice.due", "invoice.note", "invoice.askDelete", "line.text", "line.amount", "line.unit", "line.step", "line.hasTax", "line.taxed", "line.canKeep", "payment.amount", "payment.unit", "payment.step", "payment.how", "payment.howOptions", "payment.on", "earnings.summary", "earnings.none", "earnings.has", "earnings.month", "earnings.yearTitle", "earnings.year", "earnings.yearDetail", "earnings.owed", "earnings.show", "earnings.list", "earnings.canExport", "shop.name", "shop.address", "shop.phone", "shop.email", "shop.taxNumber", "shop.tax", "shop.taxRate", "shop.hasTax", "shop.terms", "shop.termsOptions", "shop.howToPay", "shop.currency", "shop.currencyOptions", "shop.prices", "shop.priceName", "shop.priceAmount", "shop.priceUnit", "shop.priceStep", "shop.priceTaxed", "inspection.summary", "inspection.finish", "inspection.canFinish", "inspection.hasMeasured", "inspection.notMeasured", "inspection.measured", "inspection.parts", "part.title", "part.subtitle", "part.how", "part.howOptions", "part.against", "part.hasAgainst", "part.note", "part.photos", "photo.camera", "photo.trouble", "photo.hasTrouble", "photo.title", "photo.subtitle", "photo.one", "photo.note", "photo.part", "photo.partOptions", "photo.askDelete", "due.summary", "due.none", "due.has", "due.list", "due.soon", "due.canRemind", "due.remind", "due.refused", "due.usual", "due.usualOptions", "due.title", "due.subtitle", "due.text", "due.letter", "due.ways", "due.laterOptions", "due.later", "activity.title", "activity.list", "tune.word", "tune.why", "tune.tone", "tune.strong", "tune.progress", "tune.letter", "tune.accidental", "tune.octave", "tune.noteTone", "tune.cents", "tune.centsTone", "tune.centsDetail", "tune.following", "tune.unison", "tune.unisonTone", "tune.target", "tune.ring", "tune.wave", "tune.waveDetail", "tune.isTrace", "tune.isBeats", "tune.locked", "tune.lockTitle", "tune.lockIcon", "tune.keysSummary", "tune.graph", "tune.graphBig", "tune.graphZoomed", "tune.curveDetail", "tune.keyDetail", "tune.timeDetail", "tune.spectrumDetail", "tune.partialsDetail", "tune.stiffnessDetail", "tune.soundDetail", "tune.filteredDetail", "tune.risesDetail", "tune.decisionsDetail", "tune.traceDetail", "tune.beatsDetail", "tune.history", "tune.banner", "tune.bannerButton", "tune.bannerTone", "tune.hasBanner", "tune.needsSweep", "tune.isOpen", "tune.sweepWhy", "tune.sweepButton", "tune.checkTitle", "tune.hasCheck", "tune.step", "tune.hasStep", "tune.decisions", "sweep.pass", "sweep.count", "sweep.time", "sweep.perKey", "sweep.key", "sweep.keyState", "sweep.keyTone", "sweep.partials", "sweep.stiffness", "sweep.fit", "sweep.tries", "sweep.message", "sweep.messageTone", "sweep.stiffnessTitle", "sweep.curveTitle", "sweep.curveState", "sweep.curveTone", "sweep.locked", "sweep.unlocked", "sweep.canLock", "sweep.hasWeak", "check.key", "check.keyDetail", "check.intervals", "check.interval", "check.title", "check.expected", "check.heard", "check.heardTone", "check.sure", "check.verdict", "check.verdictTone", "check.offBy", "check.offByShown", "check.saved", "octave.name", "octave.width", "octave.widthTone", "octave.widthDetail", "octave.stage", "octave.stageTone", "octave.verdict", "octave.pairs", "octave.guide", "octave.has", "octave.none", "octave.log", "octave.testKey", "octave.testWidth", "octave.testWidthShown", "client.title", "client.subtitle", "client.visit", "client.visits", "client.view", "client.presenting", "client.working", "client.averageTitle", "client.average", "client.averageDetail", "client.within", "client.withinDetail", "client.clean", "client.cleanDetail", "client.has", "client.none", "client.playing", "client.playTitle", "client.playIcon", "client.selfTitle", "client.selfProgress", "client.selfKey", "client.selfWhere", "client.selfMessage", "client.selfTone", "client.selfRunning", "client.selfDone", "client.selfResults", "client.selfCanSend", "methods.curve", "methods.curveOptions", "methods.curveText", "methods.keyboardFit", "methods.keyboardFitOptions", "methods.keyboardFitText", "methods.stringFit", "methods.stringFitOptions", "methods.stringFitText", "methods.showSweep", "methods.hasSweep", "methods.sweepDetail", "methods.curveName", "methods.changed", "plan.temperament", "plan.temperamentOptions", "plan.temperamentName", "plan.temperamentText", "plan.temperamentGraph", "plan.temperamentCents", "plan.raise", "plan.raiseOptions", "plan.raiseName", "plan.raiseText", "plan.raiseGraph", "plan.raiseOn", "plan.cap", "plan.kind", "plan.raiseWarning", "plan.hasRaiseWarning", "plan.order", "plan.orderOptions", "plan.orderText", "plan.changed", "steps.title", "steps.list", "last.headline", "last.summary", "last.has", "last.none", "last.methods", "settings.a4", "settings.curve", "settings.temperament", "settings.temperamentOptions", "settings.theme", "settings.language", "settings.languageOptions", "settings.hasLanguages", "settings.keyNames", "settings.keyNamesOptions", "settings.newDetector", "settings.newPianos", "settings.storage", "settings.version", "settings.screens", "settings.server", "settings.accountTitle", "settings.accountText", "settings.signedIn", "settings.signedOut", "settings.canSignIn", "settings.canSync", "settings.files", "settings.mobileData", "settings.asksMobileData", "settings.filesOnly", "test.key", "test.keyOptions", "test.strings", "test.off", "test.offShown", "test.spread", "test.spreadShown", "recording.session", "recording.condition", "recording.parts", "recording.total", "recording.running", "recording.idle", "recording.big", "recording.how", "recording.progress", "recording.message", "recording.messageTone", "recording.needsReady", "recording.needsDone", "news.unread", "news.list"]),
+    ("do", &["app.open", "app.close", "app.tab", "app.leave", "app.toggleMic", "app.showWrongPiano", "app.clearNotice", "news.toggle", "today.goOn", "today.openVisit", "pianos.setSearch", "piano.open", "piano.setNewName", "piano.setNewPlainLow", "piano.add", "piano.setName", "piano.setPlainLow", "piano.setA4", "piano.export", "piano.askNewVisit", "piano.cancelNewVisit", "piano.startVisit", "piano.toggleMoveGroup", "piano.setMoveTo", "piano.move", "piano.setSearch", "piano.goOn", "piano.keepStrikes", "clients.setSearch", "clients.open", "clients.new", "clients.newForPiano", "clients.edit", "clients.setName", "clients.setPhone", "clients.setEmail", "clients.setAddress", "clients.setNote", "clients.add", "clients.askDelete", "clients.keep", "clients.delete", "clients.reach", "clients.addPiano", "card.open", "card.start", "card.visit", "card.look", "card.openSelfCheck", "card.setClient", "card.setNewClient", "card.openClient", "card.setMaker", "card.setSerial", "card.setYear", "card.setPlace", "card.setEvery", "card.setTunedBefore", "card.setNext", "service.open", "service.tune", "service.openClient", "service.setNote", "service.setTuned", "inspection.pick", "inspection.open", "inspection.restFine", "part.setHow", "part.setNote", "photo.take", "photo.choose", "photo.open", "photo.setNote", "photo.setPart", "photo.askDelete", "photo.keep", "photo.delete", "invoice.ofVisit", "invoice.ofClient", "invoice.ofNobody", "invoice.open", "invoice.copy", "invoice.add", "invoice.addOwn", "invoice.addOff", "invoice.openLine", "invoice.share", "invoice.turnPage", "invoice.openPayment", "invoice.setClient", "invoice.setNumber", "invoice.setOn", "invoice.setDue", "invoice.setNote", "invoice.askDelete", "invoice.askCancel", "invoice.keep", "invoice.delete", "invoice.cancel", "invoice.restore", "items.setSearch", "line.setText", "line.setCount", "line.setEach", "line.setTaxed", "line.setOffKind", "line.setOffRate", "line.setOffAmount", "line.keep", "line.remove", "nudge.open", "nudge.setLetter", "nudge.send", "nudge.share", "pay.open", "pay.ofVisit", "pay.quick", "pay.for", "pay.setItem", "pay.setPrice", "pay.setClient", "pay.setAmount", "pay.setTip", "pay.setOwnTip", "pay.setHow", "pay.setGiven", "pay.setOwnGiven", "pay.setNote", "pay.sendLink", "pay.done", "pay.undo", "pay.close", "payment.setAmount", "payment.setTip", "payment.setFee", "payment.setHow", "payment.setOn", "payment.setNote", "payment.remove", "refund.open", "refund.setAmount", "refund.setHow", "refund.setNote", "refund.done", "earnings.show", "earnings.setSearch", "earnings.pickMonth", "earnings.setRemind", "report.setPeriod", "report.export", "shop.setName", "shop.setAddress", "shop.setPhone", "shop.setEmail", "shop.setTaxNumber", "shop.setTax", "shop.setTaxRate", "shop.setTerms", "shop.setHowToPay", "shop.setCurrency", "shop.setVenmo", "shop.setVenmoBusiness", "shop.tryVenmo", "shop.setTips", "shop.openPrice", "shop.addPrice", "price.setName", "price.setAmount", "price.setTaxed", "price.setUsual", "price.remove", "due.open", "due.setLetter", "due.send", "due.later", "due.openCard", "due.setUsual", "due.setRemind", "activity.ofClient", "tune.step", "tune.toggleLock", "tune.stopFollowing", "tune.setWave", "tune.skipSweep", "tune.sweepFirst", "tune.check", "tune.pickKey", "tune.slideKey", "tune.playStrike", "tune.banner", "tune.nextStep", "tune.previousStep", "tune.showGraph", "tune.sizeGraph", "tune.tapGraph", "tune.zoomGraph", "tune.wholeGraph", "sweep.setPass", "sweep.pickKey", "sweep.slideKey", "sweep.restart", "sweep.redoWeak", "sweep.skip", "sweep.lockCurve", "sweep.unlockCurve", "check.step", "check.pickKey", "check.slideKey", "check.setInterval", "check.setOffBy", "check.strike", "check.play", "octave.setTestKey", "octave.setTestWidth", "octave.strike", "client.setVisit", "client.setView", "client.present", "client.stopPresenting", "client.pickKey", "client.pickPlot", "client.playAll", "client.startSelfCheck", "client.stopSelfCheck", "client.skipKey", "client.sendSelfCheck", "methods.setCurve", "methods.setShowSweep", "methods.setKeyboardFit", "methods.setStringFit", "methods.reset", "plan.setTemperament", "plan.setRaise", "plan.setCap", "plan.setKind", "plan.setOrder", "plan.reset", "steps.go", "settings.setA4", "settings.setCurve", "settings.setTemperament", "settings.setTheme", "settings.setLanguage", "settings.setKeyNames", "settings.setTestPiano", "settings.setNewDetector", "settings.setMobileData", "settings.setServer", "settings.signIn", "settings.signOut", "settings.sync", "test.setKey", "test.setStrings", "test.setOff", "test.setSpread", "test.strike", "test.closer", "test.next", "test.noise", "test.stop", "recording.setCondition", "recording.newSession", "recording.start", "recording.pause", "recording.ready", "recording.done", "recording.skip", "recording.export"]),
+    ("state", &["app.micOn", "app.micTitle", "app.micIcon", "app.notice", "app.hasNotice", "app.testPiano", "today.date", "today.isWorking", "today.visit", "today.struck", "today.pianos", "today.due", "today.unpaid", "today.hasUnpaid", "today.lately", "today.hasLately", "pianos.list", "pianos.search", "pianos.hasMany", "piano.name", "piano.visit", "piano.list", "piano.search", "piano.hasMany", "piano.canGoOn", "piano.newName", "piano.newPlainLow", "piano.newPlainLowOptions", "piano.rename", "piano.a4", "piano.strings", "piano.plainLow", "piano.plainLowOptions", "piano.visitInfo", "piano.askNewVisit", "piano.wrongPiano", "piano.hasWrongPiano", "piano.moveIntro", "piano.moveGroups", "piano.moveTo", "piano.moveToOptions", "piano.canMove", "clients.none", "clients.has", "clients.search", "clients.list", "clients.title", "clients.ways", "clients.note", "clients.pianos", "clients.visits", "clients.invoices", "clients.formTitle", "clients.isNew", "clients.canAdd", "clients.name", "clients.phone", "clients.email", "clients.address", "clients.formNote", "clients.canDelete", "clients.askDelete", "card.title", "card.subtitle", "card.due", "card.startTitle", "card.visitTitle", "card.canLook", "card.client", "card.clientOptions", "card.newClient", "card.hasClient", "card.maker", "card.serial", "card.year", "card.place", "card.every", "card.everyOptions", "card.tunedBefore", "card.next", "card.hasPhotos", "card.photos", "card.visits", "service.title", "service.subtitle", "service.summary", "service.struck", "service.tuneTitle", "service.canTune", "service.client", "service.hasClient", "service.note", "service.tuned", "service.photos", "service.invoiced", "service.notInvoiced", "service.canPay", "service.invoice", "invoice.title", "invoice.subtitle", "invoice.client", "invoice.clientOptions", "invoice.nameless", "invoice.big", "invoice.bigTitle", "invoice.standing", "invoice.tone", "invoice.isChanged", "invoice.lines", "invoice.sums", "invoice.hasSums", "invoice.hasPaid", "invoice.payments", "invoice.canEdit", "invoice.canShare", "invoice.shareTitle", "invoice.canPay", "invoice.canRemind", "invoice.pageTitle", "invoice.number", "invoice.on", "invoice.due", "invoice.note", "invoice.canDelete", "invoice.canCancel", "invoice.askDelete", "invoice.askCancel", "invoice.isCancelled", "items.search", "items.hasMany", "items.list", "items.canTakeOff", "line.isItem", "line.isOff", "line.text", "line.count", "line.each", "line.amount", "line.unit", "line.step", "line.hasTax", "line.taxed", "line.offKind", "line.offPercent", "line.offFixed", "line.offRate", "line.offAmount", "line.canKeep", "nudge.title", "nudge.subtitle", "nudge.text", "nudge.letter", "nudge.ways", "pay.subtitle", "pay.unit", "pay.step", "pay.total", "pay.totalDetail", "pay.isOpen", "pay.isPart", "pay.isQuick", "pay.item", "pay.itemOptions", "pay.hasPrice", "pay.price", "pay.client", "pay.clientOptions", "pay.hasOpenInvoices", "pay.openInvoices", "pay.amount", "pay.rest", "pay.hasTips", "pay.tip", "pay.tipOptions", "pay.hasOwnTip", "pay.ownTip", "pay.canPickWay", "pay.how", "pay.howOptions", "pay.hasCash", "pay.given", "pay.givenOptions", "pay.hasOwnGiven", "pay.ownGiven", "pay.hasChange", "pay.change", "pay.hasCode", "pay.codeTitle", "pay.needsVenmo", "pay.hasNote", "pay.note", "pay.canDone", "pay.doneTitle", "pay.isDone", "pay.doneWord", "pay.doneText", "payment.title", "payment.isIn", "payment.isBack", "payment.amount", "payment.tip", "payment.fee", "payment.unit", "payment.step", "payment.how", "payment.howOptions", "payment.on", "payment.note", "payment.canGiveBack", "refund.amount", "refund.unit", "refund.step", "refund.how", "refund.howOptions", "refund.note", "refund.most", "refund.canDone", "refund.doneTitle", "earnings.summary", "earnings.none", "earnings.has", "earnings.month", "earnings.yearTitle", "earnings.year", "earnings.owed", "earnings.owedDetail", "earnings.owedTone", "earnings.show", "earnings.hasMany", "earnings.search", "earnings.list", "earnings.empty", "earnings.canRemind", "earnings.remind", "earnings.refused", "report.period", "report.periodOptions", "report.taken", "report.before", "report.sums", "report.ways", "report.items", "report.invoiced", "report.hasItems", "report.canExport", "shop.name", "shop.address", "shop.phone", "shop.email", "shop.taxNumber", "shop.tax", "shop.taxRate", "shop.hasTax", "shop.terms", "shop.termsOptions", "shop.howToPay", "shop.paying", "shop.canVenmo", "shop.venmo", "shop.venmoWrong", "shop.hasVenmo", "shop.venmoBusiness", "shop.tips", "shop.tipsOptions", "shop.currency", "shop.currencyOptions", "shop.prices", "shop.pricesDetail", "shop.priceName", "shop.priceAmount", "shop.priceUnit", "shop.priceStep", "shop.priceTaxed", "shop.priceUsual", "inspection.summary", "inspection.finish", "inspection.canFinish", "inspection.hasMeasured", "inspection.notMeasured", "inspection.measured", "inspection.parts", "part.title", "part.subtitle", "part.how", "part.howOptions", "part.against", "part.hasAgainst", "part.note", "part.photos", "photo.camera", "photo.trouble", "photo.hasTrouble", "photo.title", "photo.subtitle", "photo.one", "photo.note", "photo.part", "photo.partOptions", "photo.askDelete", "due.summary", "due.none", "due.has", "due.list", "due.soon", "due.canRemind", "due.remind", "due.refused", "due.usual", "due.usualOptions", "due.title", "due.subtitle", "due.text", "due.letter", "due.ways", "due.laterOptions", "due.later", "activity.title", "activity.list", "tune.word", "tune.why", "tune.tone", "tune.strong", "tune.progress", "tune.letter", "tune.accidental", "tune.octave", "tune.noteTone", "tune.cents", "tune.centsTone", "tune.centsDetail", "tune.following", "tune.unison", "tune.unisonTone", "tune.target", "tune.ring", "tune.wave", "tune.waveDetail", "tune.isTrace", "tune.isBeats", "tune.locked", "tune.lockTitle", "tune.lockIcon", "tune.keysSummary", "tune.graph", "tune.graphBig", "tune.graphZoomed", "tune.curveDetail", "tune.keyDetail", "tune.timeDetail", "tune.spectrumDetail", "tune.partialsDetail", "tune.stiffnessDetail", "tune.soundDetail", "tune.filteredDetail", "tune.risesDetail", "tune.decisionsDetail", "tune.traceDetail", "tune.beatsDetail", "tune.history", "tune.banner", "tune.bannerButton", "tune.bannerTone", "tune.hasBanner", "tune.needsSweep", "tune.isOpen", "tune.sweepWhy", "tune.sweepButton", "tune.checkTitle", "tune.hasCheck", "tune.step", "tune.hasStep", "tune.decisions", "sweep.pass", "sweep.count", "sweep.time", "sweep.perKey", "sweep.key", "sweep.keyState", "sweep.keyTone", "sweep.partials", "sweep.stiffness", "sweep.fit", "sweep.tries", "sweep.message", "sweep.messageTone", "sweep.stiffnessTitle", "sweep.curveTitle", "sweep.curveState", "sweep.curveTone", "sweep.locked", "sweep.unlocked", "sweep.canLock", "sweep.hasWeak", "check.key", "check.keyDetail", "check.intervals", "check.interval", "check.title", "check.expected", "check.heard", "check.heardTone", "check.sure", "check.verdict", "check.verdictTone", "check.offBy", "check.offByShown", "check.saved", "octave.name", "octave.width", "octave.widthTone", "octave.widthDetail", "octave.stage", "octave.stageTone", "octave.verdict", "octave.pairs", "octave.guide", "octave.has", "octave.none", "octave.log", "octave.testKey", "octave.testWidth", "octave.testWidthShown", "client.title", "client.subtitle", "client.visit", "client.visits", "client.view", "client.presenting", "client.working", "client.averageTitle", "client.average", "client.averageDetail", "client.within", "client.withinDetail", "client.clean", "client.cleanDetail", "client.has", "client.none", "client.playing", "client.playTitle", "client.playIcon", "client.selfTitle", "client.selfProgress", "client.selfKey", "client.selfWhere", "client.selfMessage", "client.selfTone", "client.selfRunning", "client.selfDone", "client.selfResults", "client.selfCanSend", "methods.curve", "methods.curveOptions", "methods.curveText", "methods.keyboardFit", "methods.keyboardFitOptions", "methods.keyboardFitText", "methods.stringFit", "methods.stringFitOptions", "methods.stringFitText", "methods.showSweep", "methods.hasSweep", "methods.sweepDetail", "methods.curveName", "methods.changed", "plan.temperament", "plan.temperamentOptions", "plan.temperamentName", "plan.temperamentText", "plan.temperamentGraph", "plan.temperamentCents", "plan.raise", "plan.raiseOptions", "plan.raiseName", "plan.raiseText", "plan.raiseGraph", "plan.raiseOn", "plan.cap", "plan.kind", "plan.raiseWarning", "plan.hasRaiseWarning", "plan.order", "plan.orderOptions", "plan.orderText", "plan.changed", "steps.title", "steps.list", "last.headline", "last.summary", "last.has", "last.none", "last.methods", "settings.a4", "settings.curve", "settings.temperament", "settings.temperamentOptions", "settings.theme", "settings.language", "settings.languageOptions", "settings.hasLanguages", "settings.keyNames", "settings.keyNamesOptions", "settings.newDetector", "settings.newPianos", "settings.storage", "settings.version", "settings.screens", "settings.server", "settings.accountTitle", "settings.accountText", "settings.signedIn", "settings.signedOut", "settings.canSignIn", "settings.canSync", "settings.files", "settings.mobileData", "settings.asksMobileData", "settings.filesOnly", "test.key", "test.keyOptions", "test.strings", "test.off", "test.offShown", "test.spread", "test.spreadShown", "recording.session", "recording.condition", "recording.parts", "recording.total", "recording.running", "recording.idle", "recording.big", "recording.how", "recording.progress", "recording.message", "recording.messageTone", "recording.needsReady", "recording.needsDone", "news.unread", "news.list"]),
 ];
 /// Every picture the core draws.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -323,9 +339,11 @@ pub enum Drawing {
     SelfCheckKeyboard,
     PianoParts,
     Earnings,
+    InvoicePage,
+    PayCode,
 }
 impl Drawing {
-    pub const ALL: [Drawing; 34] = [Drawing::Meter, Drawing::Trace, Drawing::BeatWave, Drawing::TraceBig, Drawing::BeatWaveBig, Drawing::Stiffness, Drawing::Keyboard, Drawing::TuneCurve, Drawing::TimeChart, Drawing::SweepKeyboard, Drawing::Inharmonicity, Drawing::SweepCurve, Drawing::CheckWave, Drawing::CheckGauge, Drawing::CheckChart, Drawing::OctaveScale, Drawing::OctaveWave, Drawing::OctaveKeys, Drawing::ClientPlot, Drawing::ClientKeyboard, Drawing::MethodCurves, Drawing::TemperamentCurves, Drawing::RaiseCurves, Drawing::LastTuning, Drawing::Level, Drawing::Waveform, Drawing::Filtered, Drawing::Spectrum, Drawing::Spectrogram, Drawing::Partials, Drawing::Onsets, Drawing::SelfCheckKeyboard, Drawing::PianoParts, Drawing::Earnings];
+    pub const ALL: [Drawing; 36] = [Drawing::Meter, Drawing::Trace, Drawing::BeatWave, Drawing::TraceBig, Drawing::BeatWaveBig, Drawing::Stiffness, Drawing::Keyboard, Drawing::TuneCurve, Drawing::TimeChart, Drawing::SweepKeyboard, Drawing::Inharmonicity, Drawing::SweepCurve, Drawing::CheckWave, Drawing::CheckGauge, Drawing::CheckChart, Drawing::OctaveScale, Drawing::OctaveWave, Drawing::OctaveKeys, Drawing::ClientPlot, Drawing::ClientKeyboard, Drawing::MethodCurves, Drawing::TemperamentCurves, Drawing::RaiseCurves, Drawing::LastTuning, Drawing::Level, Drawing::Waveform, Drawing::Filtered, Drawing::Spectrum, Drawing::Spectrogram, Drawing::Partials, Drawing::Onsets, Drawing::SelfCheckKeyboard, Drawing::PianoParts, Drawing::Earnings, Drawing::InvoicePage, Drawing::PayCode];
     pub fn word(self) -> &'static str {
         match self {
             Drawing::Meter => "meter",
@@ -362,6 +380,8 @@ impl Drawing {
             Drawing::SelfCheckKeyboard => "selfCheckKeyboard",
             Drawing::PianoParts => "pianoParts",
             Drawing::Earnings => "earnings",
+            Drawing::InvoicePage => "invoicePage",
+            Drawing::PayCode => "payCode",
         }
     }
     pub fn from_word(word: &str) -> Option<Drawing> {
@@ -392,9 +412,11 @@ pub enum Ink {
     Heat2,
     Heat3,
     Heat4,
+    Paper,
+    Print,
 }
 impl Ink {
-    pub const ALL: [Ink; 20] = [Ink::Background, Ink::Surface, Ink::SurfaceSunken, Ink::Line, Ink::Text, Ink::TextSecondary, Ink::TextMuted, Ink::Accent, Ink::OnAccent, Ink::Good, Ink::Near, Ink::Off, Ink::Inverse, Ink::Scrim, Ink::OnInverse, Ink::Heat0, Ink::Heat1, Ink::Heat2, Ink::Heat3, Ink::Heat4];
+    pub const ALL: [Ink; 22] = [Ink::Background, Ink::Surface, Ink::SurfaceSunken, Ink::Line, Ink::Text, Ink::TextSecondary, Ink::TextMuted, Ink::Accent, Ink::OnAccent, Ink::Good, Ink::Near, Ink::Off, Ink::Inverse, Ink::Scrim, Ink::OnInverse, Ink::Heat0, Ink::Heat1, Ink::Heat2, Ink::Heat3, Ink::Heat4, Ink::Paper, Ink::Print];
     pub fn word(self) -> &'static str {
         match self {
             Ink::Background => "background",
@@ -417,6 +439,8 @@ impl Ink {
             Ink::Heat2 => "heat2",
             Ink::Heat3 => "heat3",
             Ink::Heat4 => "heat4",
+            Ink::Paper => "paper",
+            Ink::Print => "print",
         }
     }
     pub fn from_word(word: &str) -> Option<Ink> {
@@ -429,6 +453,7 @@ pub enum TypeRole {
     #[default]
     Note,
     Reading,
+    Amount,
     Title,
     Headline,
     Value,
@@ -438,11 +463,12 @@ pub enum TypeRole {
     Chart,
 }
 impl TypeRole {
-    pub const ALL: [TypeRole; 9] = [TypeRole::Note, TypeRole::Reading, TypeRole::Title, TypeRole::Headline, TypeRole::Value, TypeRole::Body, TypeRole::Detail, TypeRole::Label, TypeRole::Chart];
+    pub const ALL: [TypeRole; 10] = [TypeRole::Note, TypeRole::Reading, TypeRole::Amount, TypeRole::Title, TypeRole::Headline, TypeRole::Value, TypeRole::Body, TypeRole::Detail, TypeRole::Label, TypeRole::Chart];
     pub fn word(self) -> &'static str {
         match self {
             TypeRole::Note => "note",
             TypeRole::Reading => "reading",
+            TypeRole::Amount => "amount",
             TypeRole::Title => "title",
             TypeRole::Headline => "headline",
             TypeRole::Value => "value",
@@ -462,6 +488,7 @@ impl TypeRole {
         match self {
             TypeRole::Note => 144.0,
             TypeRole::Reading => 96.0,
+            TypeRole::Amount => 44.0,
             TypeRole::Title => 22.0,
             TypeRole::Headline => 17.0,
             TypeRole::Value => 17.0,
@@ -609,55 +636,149 @@ pub struct ServiceState {
     pub photos: Vec<Row>,
     pub invoiced: bool,
     pub not_invoiced: bool,
+    pub can_pay: bool,
     pub invoice: Vec<Row>,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct InvoiceState {
     pub title: String,
     pub subtitle: String,
-    pub no_client: bool,
+    pub client: String,
+    pub client_options: Vec<Choice>,
     pub nameless: bool,
-    pub lines: Vec<Row>,
-    pub add: String,
-    pub add_options: Vec<Choice>,
-    pub has_tax: bool,
-    pub before_tax: String,
-    pub tax_name: String,
-    pub tax: String,
-    pub total: String,
-    pub has_paid: bool,
-    pub left: String,
+    pub big: String,
+    pub big_title: String,
     pub standing: String,
     pub tone: Tone,
-    pub can_share: bool,
-    pub can_pay: bool,
-    pub pay: String,
-    pub pay_options: Vec<Choice>,
+    pub is_changed: bool,
+    pub lines: Vec<Row>,
+    pub sums: Vec<Row>,
+    pub has_sums: bool,
+    pub has_paid: bool,
     pub payments: Vec<Row>,
+    pub can_edit: bool,
+    pub can_share: bool,
+    pub share_title: String,
+    pub can_pay: bool,
+    pub can_remind: bool,
+    pub page_title: String,
     pub number: String,
     pub on: String,
     pub due: String,
     pub note: String,
+    pub can_delete: bool,
+    pub can_cancel: bool,
     pub ask_delete: bool,
+    pub ask_cancel: bool,
+    pub is_cancelled: bool,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ItemsState {
+    pub search: String,
+    pub has_many: bool,
+    pub list: Vec<Row>,
+    pub can_take_off: bool,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LineState {
+    pub is_item: bool,
+    pub is_off: bool,
     pub text: String,
-    pub amount: f64,
+    pub count: f64,
+    pub each: f64,
+    pub amount: String,
     pub unit: String,
     pub step: f64,
     pub has_tax: bool,
     pub taxed: bool,
+    pub off_kind: String,
+    pub off_percent: bool,
+    pub off_fixed: bool,
+    pub off_rate: f64,
+    pub off_amount: f64,
     pub can_keep: bool,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct PaymentState {
+pub struct NudgeState {
+    pub title: String,
+    pub subtitle: String,
+    pub text: String,
+    pub letter: String,
+    pub ways: Vec<Row>,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PayState {
+    pub subtitle: String,
+    pub unit: String,
+    pub step: f64,
+    pub total: String,
+    pub total_detail: String,
+    pub is_open: bool,
+    pub is_part: bool,
+    pub is_quick: bool,
+    pub item: String,
+    pub item_options: Vec<Choice>,
+    pub has_price: bool,
+    pub price: f64,
+    pub client: String,
+    pub client_options: Vec<Choice>,
+    pub has_open_invoices: bool,
+    pub open_invoices: Vec<Row>,
     pub amount: f64,
+    pub rest: String,
+    pub has_tips: bool,
+    pub tip: String,
+    pub tip_options: Vec<Choice>,
+    pub has_own_tip: bool,
+    pub own_tip: f64,
+    pub can_pick_way: bool,
+    pub how: String,
+    pub how_options: Vec<Choice>,
+    pub has_cash: bool,
+    pub given: String,
+    pub given_options: Vec<Choice>,
+    pub has_own_given: bool,
+    pub own_given: f64,
+    pub has_change: bool,
+    pub change: String,
+    pub has_code: bool,
+    pub code_title: String,
+    pub needs_venmo: bool,
+    pub has_note: bool,
+    pub note: String,
+    pub can_done: bool,
+    pub done_title: String,
+    pub is_done: bool,
+    pub done_word: String,
+    pub done_text: String,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PaymentState {
+    pub title: String,
+    pub is_in: bool,
+    pub is_back: bool,
+    pub amount: f64,
+    pub tip: f64,
+    pub fee: f64,
     pub unit: String,
     pub step: f64,
     pub how: String,
     pub how_options: Vec<Choice>,
     pub on: String,
+    pub note: String,
+    pub can_give_back: bool,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct RefundState {
+    pub amount: f64,
+    pub unit: String,
+    pub step: f64,
+    pub how: String,
+    pub how_options: Vec<Choice>,
+    pub note: String,
+    pub most: String,
+    pub can_done: bool,
+    pub done_title: String,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct EarningsState {
@@ -667,10 +788,29 @@ pub struct EarningsState {
     pub month: String,
     pub year_title: String,
     pub year: String,
-    pub year_detail: String,
     pub owed: String,
+    pub owed_detail: String,
+    pub owed_tone: Tone,
     pub show: String,
+    pub has_many: bool,
+    pub search: String,
     pub list: Vec<Row>,
+    pub empty: String,
+    pub can_remind: bool,
+    pub remind: bool,
+    pub refused: bool,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ReportState {
+    pub period: String,
+    pub period_options: Vec<Choice>,
+    pub taken: String,
+    pub before: String,
+    pub sums: Vec<Row>,
+    pub ways: Vec<Row>,
+    pub items: Vec<Row>,
+    pub invoiced: String,
+    pub has_items: bool,
     pub can_export: bool,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -686,14 +826,24 @@ pub struct ShopState {
     pub terms: String,
     pub terms_options: Vec<Choice>,
     pub how_to_pay: String,
+    pub paying: String,
+    pub can_venmo: bool,
+    pub venmo: String,
+    pub venmo_wrong: bool,
+    pub has_venmo: bool,
+    pub venmo_business: bool,
+    pub tips: String,
+    pub tips_options: Vec<Choice>,
     pub currency: String,
     pub currency_options: Vec<Choice>,
     pub prices: Vec<Row>,
+    pub prices_detail: String,
     pub price_name: String,
     pub price_amount: f64,
     pub price_unit: String,
     pub price_step: f64,
     pub price_taxed: bool,
+    pub price_usual: bool,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct InspectionState {
@@ -1027,9 +1177,14 @@ pub struct State {
     pub card: CardState,
     pub service: ServiceState,
     pub invoice: InvoiceState,
+    pub items: ItemsState,
     pub line: LineState,
+    pub nudge: NudgeState,
+    pub pay: PayState,
     pub payment: PaymentState,
+    pub refund: RefundState,
     pub earnings: EarningsState,
+    pub report: ReportState,
     pub shop: ShopState,
     pub inspection: InspectionState,
     pub part: PartState,
@@ -1149,57 +1304,155 @@ impl State {
         if shown.is_none_or(|s| s.service.photos != self.service.photos) { write_value(out, "service.photos", &self.service.photos); }
         if shown.is_none_or(|s| s.service.invoiced != self.service.invoiced) { write_value(out, "service.invoiced", &self.service.invoiced); }
         if shown.is_none_or(|s| s.service.not_invoiced != self.service.not_invoiced) { write_value(out, "service.notInvoiced", &self.service.not_invoiced); }
+        if shown.is_none_or(|s| s.service.can_pay != self.service.can_pay) { write_value(out, "service.canPay", &self.service.can_pay); }
         if shown.is_none_or(|s| s.service.invoice != self.service.invoice) { write_value(out, "service.invoice", &self.service.invoice); }
         if shown.is_none_or(|s| s.invoice.title != self.invoice.title) { write_value(out, "invoice.title", &self.invoice.title); }
         if shown.is_none_or(|s| s.invoice.subtitle != self.invoice.subtitle) { write_value(out, "invoice.subtitle", &self.invoice.subtitle); }
-        if shown.is_none_or(|s| s.invoice.no_client != self.invoice.no_client) { write_value(out, "invoice.noClient", &self.invoice.no_client); }
+        if shown.is_none_or(|s| s.invoice.client != self.invoice.client) { write_value(out, "invoice.client", &self.invoice.client); }
+        if shown.is_none_or(|s| s.invoice.client_options != self.invoice.client_options) { write_value(out, "invoice.clientOptions", &self.invoice.client_options); }
         if shown.is_none_or(|s| s.invoice.nameless != self.invoice.nameless) { write_value(out, "invoice.nameless", &self.invoice.nameless); }
-        if shown.is_none_or(|s| s.invoice.lines != self.invoice.lines) { write_value(out, "invoice.lines", &self.invoice.lines); }
-        if shown.is_none_or(|s| s.invoice.add != self.invoice.add) { write_value(out, "invoice.add", &self.invoice.add); }
-        if shown.is_none_or(|s| s.invoice.add_options != self.invoice.add_options) { write_value(out, "invoice.addOptions", &self.invoice.add_options); }
-        if shown.is_none_or(|s| s.invoice.has_tax != self.invoice.has_tax) { write_value(out, "invoice.hasTax", &self.invoice.has_tax); }
-        if shown.is_none_or(|s| s.invoice.before_tax != self.invoice.before_tax) { write_value(out, "invoice.beforeTax", &self.invoice.before_tax); }
-        if shown.is_none_or(|s| s.invoice.tax_name != self.invoice.tax_name) { write_value(out, "invoice.taxName", &self.invoice.tax_name); }
-        if shown.is_none_or(|s| s.invoice.tax != self.invoice.tax) { write_value(out, "invoice.tax", &self.invoice.tax); }
-        if shown.is_none_or(|s| s.invoice.total != self.invoice.total) { write_value(out, "invoice.total", &self.invoice.total); }
-        if shown.is_none_or(|s| s.invoice.has_paid != self.invoice.has_paid) { write_value(out, "invoice.hasPaid", &self.invoice.has_paid); }
-        if shown.is_none_or(|s| s.invoice.left != self.invoice.left) { write_value(out, "invoice.left", &self.invoice.left); }
+        if shown.is_none_or(|s| s.invoice.big != self.invoice.big) { write_value(out, "invoice.big", &self.invoice.big); }
+        if shown.is_none_or(|s| s.invoice.big_title != self.invoice.big_title) { write_value(out, "invoice.bigTitle", &self.invoice.big_title); }
         if shown.is_none_or(|s| s.invoice.standing != self.invoice.standing) { write_value(out, "invoice.standing", &self.invoice.standing); }
         if shown.is_none_or(|s| s.invoice.tone != self.invoice.tone) { write_value(out, "invoice.tone", &self.invoice.tone); }
-        if shown.is_none_or(|s| s.invoice.can_share != self.invoice.can_share) { write_value(out, "invoice.canShare", &self.invoice.can_share); }
-        if shown.is_none_or(|s| s.invoice.can_pay != self.invoice.can_pay) { write_value(out, "invoice.canPay", &self.invoice.can_pay); }
-        if shown.is_none_or(|s| s.invoice.pay != self.invoice.pay) { write_value(out, "invoice.pay", &self.invoice.pay); }
-        if shown.is_none_or(|s| s.invoice.pay_options != self.invoice.pay_options) { write_value(out, "invoice.payOptions", &self.invoice.pay_options); }
+        if shown.is_none_or(|s| s.invoice.is_changed != self.invoice.is_changed) { write_value(out, "invoice.isChanged", &self.invoice.is_changed); }
+        if shown.is_none_or(|s| s.invoice.lines != self.invoice.lines) { write_value(out, "invoice.lines", &self.invoice.lines); }
+        if shown.is_none_or(|s| s.invoice.sums != self.invoice.sums) { write_value(out, "invoice.sums", &self.invoice.sums); }
+        if shown.is_none_or(|s| s.invoice.has_sums != self.invoice.has_sums) { write_value(out, "invoice.hasSums", &self.invoice.has_sums); }
+        if shown.is_none_or(|s| s.invoice.has_paid != self.invoice.has_paid) { write_value(out, "invoice.hasPaid", &self.invoice.has_paid); }
         if shown.is_none_or(|s| s.invoice.payments != self.invoice.payments) { write_value(out, "invoice.payments", &self.invoice.payments); }
+        if shown.is_none_or(|s| s.invoice.can_edit != self.invoice.can_edit) { write_value(out, "invoice.canEdit", &self.invoice.can_edit); }
+        if shown.is_none_or(|s| s.invoice.can_share != self.invoice.can_share) { write_value(out, "invoice.canShare", &self.invoice.can_share); }
+        if shown.is_none_or(|s| s.invoice.share_title != self.invoice.share_title) { write_value(out, "invoice.shareTitle", &self.invoice.share_title); }
+        if shown.is_none_or(|s| s.invoice.can_pay != self.invoice.can_pay) { write_value(out, "invoice.canPay", &self.invoice.can_pay); }
+        if shown.is_none_or(|s| s.invoice.can_remind != self.invoice.can_remind) { write_value(out, "invoice.canRemind", &self.invoice.can_remind); }
+        if shown.is_none_or(|s| s.invoice.page_title != self.invoice.page_title) { write_value(out, "invoice.pageTitle", &self.invoice.page_title); }
         if shown.is_none_or(|s| s.invoice.number != self.invoice.number) { write_value(out, "invoice.number", &self.invoice.number); }
         if shown.is_none_or(|s| s.invoice.on != self.invoice.on) { write_value(out, "invoice.on", &self.invoice.on); }
         if shown.is_none_or(|s| s.invoice.due != self.invoice.due) { write_value(out, "invoice.due", &self.invoice.due); }
         if shown.is_none_or(|s| s.invoice.note != self.invoice.note) { write_value(out, "invoice.note", &self.invoice.note); }
+        if shown.is_none_or(|s| s.invoice.can_delete != self.invoice.can_delete) { write_value(out, "invoice.canDelete", &self.invoice.can_delete); }
+        if shown.is_none_or(|s| s.invoice.can_cancel != self.invoice.can_cancel) { write_value(out, "invoice.canCancel", &self.invoice.can_cancel); }
         if shown.is_none_or(|s| s.invoice.ask_delete != self.invoice.ask_delete) { write_value(out, "invoice.askDelete", &self.invoice.ask_delete); }
+        if shown.is_none_or(|s| s.invoice.ask_cancel != self.invoice.ask_cancel) { write_value(out, "invoice.askCancel", &self.invoice.ask_cancel); }
+        if shown.is_none_or(|s| s.invoice.is_cancelled != self.invoice.is_cancelled) { write_value(out, "invoice.isCancelled", &self.invoice.is_cancelled); }
+        if shown.is_none_or(|s| s.items.search != self.items.search) { write_value(out, "items.search", &self.items.search); }
+        if shown.is_none_or(|s| s.items.has_many != self.items.has_many) { write_value(out, "items.hasMany", &self.items.has_many); }
+        if shown.is_none_or(|s| s.items.list != self.items.list) { write_value(out, "items.list", &self.items.list); }
+        if shown.is_none_or(|s| s.items.can_take_off != self.items.can_take_off) { write_value(out, "items.canTakeOff", &self.items.can_take_off); }
+        if shown.is_none_or(|s| s.line.is_item != self.line.is_item) { write_value(out, "line.isItem", &self.line.is_item); }
+        if shown.is_none_or(|s| s.line.is_off != self.line.is_off) { write_value(out, "line.isOff", &self.line.is_off); }
         if shown.is_none_or(|s| s.line.text != self.line.text) { write_value(out, "line.text", &self.line.text); }
+        if shown.is_none_or(|s| s.line.count != self.line.count) { write_value(out, "line.count", &self.line.count); }
+        if shown.is_none_or(|s| s.line.each != self.line.each) { write_value(out, "line.each", &self.line.each); }
         if shown.is_none_or(|s| s.line.amount != self.line.amount) { write_value(out, "line.amount", &self.line.amount); }
         if shown.is_none_or(|s| s.line.unit != self.line.unit) { write_value(out, "line.unit", &self.line.unit); }
         if shown.is_none_or(|s| s.line.step != self.line.step) { write_value(out, "line.step", &self.line.step); }
         if shown.is_none_or(|s| s.line.has_tax != self.line.has_tax) { write_value(out, "line.hasTax", &self.line.has_tax); }
         if shown.is_none_or(|s| s.line.taxed != self.line.taxed) { write_value(out, "line.taxed", &self.line.taxed); }
+        if shown.is_none_or(|s| s.line.off_kind != self.line.off_kind) { write_value(out, "line.offKind", &self.line.off_kind); }
+        if shown.is_none_or(|s| s.line.off_percent != self.line.off_percent) { write_value(out, "line.offPercent", &self.line.off_percent); }
+        if shown.is_none_or(|s| s.line.off_fixed != self.line.off_fixed) { write_value(out, "line.offFixed", &self.line.off_fixed); }
+        if shown.is_none_or(|s| s.line.off_rate != self.line.off_rate) { write_value(out, "line.offRate", &self.line.off_rate); }
+        if shown.is_none_or(|s| s.line.off_amount != self.line.off_amount) { write_value(out, "line.offAmount", &self.line.off_amount); }
         if shown.is_none_or(|s| s.line.can_keep != self.line.can_keep) { write_value(out, "line.canKeep", &self.line.can_keep); }
+        if shown.is_none_or(|s| s.nudge.title != self.nudge.title) { write_value(out, "nudge.title", &self.nudge.title); }
+        if shown.is_none_or(|s| s.nudge.subtitle != self.nudge.subtitle) { write_value(out, "nudge.subtitle", &self.nudge.subtitle); }
+        if shown.is_none_or(|s| s.nudge.text != self.nudge.text) { write_value(out, "nudge.text", &self.nudge.text); }
+        if shown.is_none_or(|s| s.nudge.letter != self.nudge.letter) { write_value(out, "nudge.letter", &self.nudge.letter); }
+        if shown.is_none_or(|s| s.nudge.ways != self.nudge.ways) { write_value(out, "nudge.ways", &self.nudge.ways); }
+        if shown.is_none_or(|s| s.pay.subtitle != self.pay.subtitle) { write_value(out, "pay.subtitle", &self.pay.subtitle); }
+        if shown.is_none_or(|s| s.pay.unit != self.pay.unit) { write_value(out, "pay.unit", &self.pay.unit); }
+        if shown.is_none_or(|s| s.pay.step != self.pay.step) { write_value(out, "pay.step", &self.pay.step); }
+        if shown.is_none_or(|s| s.pay.total != self.pay.total) { write_value(out, "pay.total", &self.pay.total); }
+        if shown.is_none_or(|s| s.pay.total_detail != self.pay.total_detail) { write_value(out, "pay.totalDetail", &self.pay.total_detail); }
+        if shown.is_none_or(|s| s.pay.is_open != self.pay.is_open) { write_value(out, "pay.isOpen", &self.pay.is_open); }
+        if shown.is_none_or(|s| s.pay.is_part != self.pay.is_part) { write_value(out, "pay.isPart", &self.pay.is_part); }
+        if shown.is_none_or(|s| s.pay.is_quick != self.pay.is_quick) { write_value(out, "pay.isQuick", &self.pay.is_quick); }
+        if shown.is_none_or(|s| s.pay.item != self.pay.item) { write_value(out, "pay.item", &self.pay.item); }
+        if shown.is_none_or(|s| s.pay.item_options != self.pay.item_options) { write_value(out, "pay.itemOptions", &self.pay.item_options); }
+        if shown.is_none_or(|s| s.pay.has_price != self.pay.has_price) { write_value(out, "pay.hasPrice", &self.pay.has_price); }
+        if shown.is_none_or(|s| s.pay.price != self.pay.price) { write_value(out, "pay.price", &self.pay.price); }
+        if shown.is_none_or(|s| s.pay.client != self.pay.client) { write_value(out, "pay.client", &self.pay.client); }
+        if shown.is_none_or(|s| s.pay.client_options != self.pay.client_options) { write_value(out, "pay.clientOptions", &self.pay.client_options); }
+        if shown.is_none_or(|s| s.pay.has_open_invoices != self.pay.has_open_invoices) { write_value(out, "pay.hasOpenInvoices", &self.pay.has_open_invoices); }
+        if shown.is_none_or(|s| s.pay.open_invoices != self.pay.open_invoices) { write_value(out, "pay.openInvoices", &self.pay.open_invoices); }
+        if shown.is_none_or(|s| s.pay.amount != self.pay.amount) { write_value(out, "pay.amount", &self.pay.amount); }
+        if shown.is_none_or(|s| s.pay.rest != self.pay.rest) { write_value(out, "pay.rest", &self.pay.rest); }
+        if shown.is_none_or(|s| s.pay.has_tips != self.pay.has_tips) { write_value(out, "pay.hasTips", &self.pay.has_tips); }
+        if shown.is_none_or(|s| s.pay.tip != self.pay.tip) { write_value(out, "pay.tip", &self.pay.tip); }
+        if shown.is_none_or(|s| s.pay.tip_options != self.pay.tip_options) { write_value(out, "pay.tipOptions", &self.pay.tip_options); }
+        if shown.is_none_or(|s| s.pay.has_own_tip != self.pay.has_own_tip) { write_value(out, "pay.hasOwnTip", &self.pay.has_own_tip); }
+        if shown.is_none_or(|s| s.pay.own_tip != self.pay.own_tip) { write_value(out, "pay.ownTip", &self.pay.own_tip); }
+        if shown.is_none_or(|s| s.pay.can_pick_way != self.pay.can_pick_way) { write_value(out, "pay.canPickWay", &self.pay.can_pick_way); }
+        if shown.is_none_or(|s| s.pay.how != self.pay.how) { write_value(out, "pay.how", &self.pay.how); }
+        if shown.is_none_or(|s| s.pay.how_options != self.pay.how_options) { write_value(out, "pay.howOptions", &self.pay.how_options); }
+        if shown.is_none_or(|s| s.pay.has_cash != self.pay.has_cash) { write_value(out, "pay.hasCash", &self.pay.has_cash); }
+        if shown.is_none_or(|s| s.pay.given != self.pay.given) { write_value(out, "pay.given", &self.pay.given); }
+        if shown.is_none_or(|s| s.pay.given_options != self.pay.given_options) { write_value(out, "pay.givenOptions", &self.pay.given_options); }
+        if shown.is_none_or(|s| s.pay.has_own_given != self.pay.has_own_given) { write_value(out, "pay.hasOwnGiven", &self.pay.has_own_given); }
+        if shown.is_none_or(|s| s.pay.own_given != self.pay.own_given) { write_value(out, "pay.ownGiven", &self.pay.own_given); }
+        if shown.is_none_or(|s| s.pay.has_change != self.pay.has_change) { write_value(out, "pay.hasChange", &self.pay.has_change); }
+        if shown.is_none_or(|s| s.pay.change != self.pay.change) { write_value(out, "pay.change", &self.pay.change); }
+        if shown.is_none_or(|s| s.pay.has_code != self.pay.has_code) { write_value(out, "pay.hasCode", &self.pay.has_code); }
+        if shown.is_none_or(|s| s.pay.code_title != self.pay.code_title) { write_value(out, "pay.codeTitle", &self.pay.code_title); }
+        if shown.is_none_or(|s| s.pay.needs_venmo != self.pay.needs_venmo) { write_value(out, "pay.needsVenmo", &self.pay.needs_venmo); }
+        if shown.is_none_or(|s| s.pay.has_note != self.pay.has_note) { write_value(out, "pay.hasNote", &self.pay.has_note); }
+        if shown.is_none_or(|s| s.pay.note != self.pay.note) { write_value(out, "pay.note", &self.pay.note); }
+        if shown.is_none_or(|s| s.pay.can_done != self.pay.can_done) { write_value(out, "pay.canDone", &self.pay.can_done); }
+        if shown.is_none_or(|s| s.pay.done_title != self.pay.done_title) { write_value(out, "pay.doneTitle", &self.pay.done_title); }
+        if shown.is_none_or(|s| s.pay.is_done != self.pay.is_done) { write_value(out, "pay.isDone", &self.pay.is_done); }
+        if shown.is_none_or(|s| s.pay.done_word != self.pay.done_word) { write_value(out, "pay.doneWord", &self.pay.done_word); }
+        if shown.is_none_or(|s| s.pay.done_text != self.pay.done_text) { write_value(out, "pay.doneText", &self.pay.done_text); }
+        if shown.is_none_or(|s| s.payment.title != self.payment.title) { write_value(out, "payment.title", &self.payment.title); }
+        if shown.is_none_or(|s| s.payment.is_in != self.payment.is_in) { write_value(out, "payment.isIn", &self.payment.is_in); }
+        if shown.is_none_or(|s| s.payment.is_back != self.payment.is_back) { write_value(out, "payment.isBack", &self.payment.is_back); }
         if shown.is_none_or(|s| s.payment.amount != self.payment.amount) { write_value(out, "payment.amount", &self.payment.amount); }
+        if shown.is_none_or(|s| s.payment.tip != self.payment.tip) { write_value(out, "payment.tip", &self.payment.tip); }
+        if shown.is_none_or(|s| s.payment.fee != self.payment.fee) { write_value(out, "payment.fee", &self.payment.fee); }
         if shown.is_none_or(|s| s.payment.unit != self.payment.unit) { write_value(out, "payment.unit", &self.payment.unit); }
         if shown.is_none_or(|s| s.payment.step != self.payment.step) { write_value(out, "payment.step", &self.payment.step); }
         if shown.is_none_or(|s| s.payment.how != self.payment.how) { write_value(out, "payment.how", &self.payment.how); }
         if shown.is_none_or(|s| s.payment.how_options != self.payment.how_options) { write_value(out, "payment.howOptions", &self.payment.how_options); }
         if shown.is_none_or(|s| s.payment.on != self.payment.on) { write_value(out, "payment.on", &self.payment.on); }
+        if shown.is_none_or(|s| s.payment.note != self.payment.note) { write_value(out, "payment.note", &self.payment.note); }
+        if shown.is_none_or(|s| s.payment.can_give_back != self.payment.can_give_back) { write_value(out, "payment.canGiveBack", &self.payment.can_give_back); }
+        if shown.is_none_or(|s| s.refund.amount != self.refund.amount) { write_value(out, "refund.amount", &self.refund.amount); }
+        if shown.is_none_or(|s| s.refund.unit != self.refund.unit) { write_value(out, "refund.unit", &self.refund.unit); }
+        if shown.is_none_or(|s| s.refund.step != self.refund.step) { write_value(out, "refund.step", &self.refund.step); }
+        if shown.is_none_or(|s| s.refund.how != self.refund.how) { write_value(out, "refund.how", &self.refund.how); }
+        if shown.is_none_or(|s| s.refund.how_options != self.refund.how_options) { write_value(out, "refund.howOptions", &self.refund.how_options); }
+        if shown.is_none_or(|s| s.refund.note != self.refund.note) { write_value(out, "refund.note", &self.refund.note); }
+        if shown.is_none_or(|s| s.refund.most != self.refund.most) { write_value(out, "refund.most", &self.refund.most); }
+        if shown.is_none_or(|s| s.refund.can_done != self.refund.can_done) { write_value(out, "refund.canDone", &self.refund.can_done); }
+        if shown.is_none_or(|s| s.refund.done_title != self.refund.done_title) { write_value(out, "refund.doneTitle", &self.refund.done_title); }
         if shown.is_none_or(|s| s.earnings.summary != self.earnings.summary) { write_value(out, "earnings.summary", &self.earnings.summary); }
         if shown.is_none_or(|s| s.earnings.none != self.earnings.none) { write_value(out, "earnings.none", &self.earnings.none); }
         if shown.is_none_or(|s| s.earnings.has != self.earnings.has) { write_value(out, "earnings.has", &self.earnings.has); }
         if shown.is_none_or(|s| s.earnings.month != self.earnings.month) { write_value(out, "earnings.month", &self.earnings.month); }
         if shown.is_none_or(|s| s.earnings.year_title != self.earnings.year_title) { write_value(out, "earnings.yearTitle", &self.earnings.year_title); }
         if shown.is_none_or(|s| s.earnings.year != self.earnings.year) { write_value(out, "earnings.year", &self.earnings.year); }
-        if shown.is_none_or(|s| s.earnings.year_detail != self.earnings.year_detail) { write_value(out, "earnings.yearDetail", &self.earnings.year_detail); }
         if shown.is_none_or(|s| s.earnings.owed != self.earnings.owed) { write_value(out, "earnings.owed", &self.earnings.owed); }
+        if shown.is_none_or(|s| s.earnings.owed_detail != self.earnings.owed_detail) { write_value(out, "earnings.owedDetail", &self.earnings.owed_detail); }
+        if shown.is_none_or(|s| s.earnings.owed_tone != self.earnings.owed_tone) { write_value(out, "earnings.owedTone", &self.earnings.owed_tone); }
         if shown.is_none_or(|s| s.earnings.show != self.earnings.show) { write_value(out, "earnings.show", &self.earnings.show); }
+        if shown.is_none_or(|s| s.earnings.has_many != self.earnings.has_many) { write_value(out, "earnings.hasMany", &self.earnings.has_many); }
+        if shown.is_none_or(|s| s.earnings.search != self.earnings.search) { write_value(out, "earnings.search", &self.earnings.search); }
         if shown.is_none_or(|s| s.earnings.list != self.earnings.list) { write_value(out, "earnings.list", &self.earnings.list); }
-        if shown.is_none_or(|s| s.earnings.can_export != self.earnings.can_export) { write_value(out, "earnings.canExport", &self.earnings.can_export); }
+        if shown.is_none_or(|s| s.earnings.empty != self.earnings.empty) { write_value(out, "earnings.empty", &self.earnings.empty); }
+        if shown.is_none_or(|s| s.earnings.can_remind != self.earnings.can_remind) { write_value(out, "earnings.canRemind", &self.earnings.can_remind); }
+        if shown.is_none_or(|s| s.earnings.remind != self.earnings.remind) { write_value(out, "earnings.remind", &self.earnings.remind); }
+        if shown.is_none_or(|s| s.earnings.refused != self.earnings.refused) { write_value(out, "earnings.refused", &self.earnings.refused); }
+        if shown.is_none_or(|s| s.report.period != self.report.period) { write_value(out, "report.period", &self.report.period); }
+        if shown.is_none_or(|s| s.report.period_options != self.report.period_options) { write_value(out, "report.periodOptions", &self.report.period_options); }
+        if shown.is_none_or(|s| s.report.taken != self.report.taken) { write_value(out, "report.taken", &self.report.taken); }
+        if shown.is_none_or(|s| s.report.before != self.report.before) { write_value(out, "report.before", &self.report.before); }
+        if shown.is_none_or(|s| s.report.sums != self.report.sums) { write_value(out, "report.sums", &self.report.sums); }
+        if shown.is_none_or(|s| s.report.ways != self.report.ways) { write_value(out, "report.ways", &self.report.ways); }
+        if shown.is_none_or(|s| s.report.items != self.report.items) { write_value(out, "report.items", &self.report.items); }
+        if shown.is_none_or(|s| s.report.invoiced != self.report.invoiced) { write_value(out, "report.invoiced", &self.report.invoiced); }
+        if shown.is_none_or(|s| s.report.has_items != self.report.has_items) { write_value(out, "report.hasItems", &self.report.has_items); }
+        if shown.is_none_or(|s| s.report.can_export != self.report.can_export) { write_value(out, "report.canExport", &self.report.can_export); }
         if shown.is_none_or(|s| s.shop.name != self.shop.name) { write_value(out, "shop.name", &self.shop.name); }
         if shown.is_none_or(|s| s.shop.address != self.shop.address) { write_value(out, "shop.address", &self.shop.address); }
         if shown.is_none_or(|s| s.shop.phone != self.shop.phone) { write_value(out, "shop.phone", &self.shop.phone); }
@@ -1211,14 +1464,24 @@ impl State {
         if shown.is_none_or(|s| s.shop.terms != self.shop.terms) { write_value(out, "shop.terms", &self.shop.terms); }
         if shown.is_none_or(|s| s.shop.terms_options != self.shop.terms_options) { write_value(out, "shop.termsOptions", &self.shop.terms_options); }
         if shown.is_none_or(|s| s.shop.how_to_pay != self.shop.how_to_pay) { write_value(out, "shop.howToPay", &self.shop.how_to_pay); }
+        if shown.is_none_or(|s| s.shop.paying != self.shop.paying) { write_value(out, "shop.paying", &self.shop.paying); }
+        if shown.is_none_or(|s| s.shop.can_venmo != self.shop.can_venmo) { write_value(out, "shop.canVenmo", &self.shop.can_venmo); }
+        if shown.is_none_or(|s| s.shop.venmo != self.shop.venmo) { write_value(out, "shop.venmo", &self.shop.venmo); }
+        if shown.is_none_or(|s| s.shop.venmo_wrong != self.shop.venmo_wrong) { write_value(out, "shop.venmoWrong", &self.shop.venmo_wrong); }
+        if shown.is_none_or(|s| s.shop.has_venmo != self.shop.has_venmo) { write_value(out, "shop.hasVenmo", &self.shop.has_venmo); }
+        if shown.is_none_or(|s| s.shop.venmo_business != self.shop.venmo_business) { write_value(out, "shop.venmoBusiness", &self.shop.venmo_business); }
+        if shown.is_none_or(|s| s.shop.tips != self.shop.tips) { write_value(out, "shop.tips", &self.shop.tips); }
+        if shown.is_none_or(|s| s.shop.tips_options != self.shop.tips_options) { write_value(out, "shop.tipsOptions", &self.shop.tips_options); }
         if shown.is_none_or(|s| s.shop.currency != self.shop.currency) { write_value(out, "shop.currency", &self.shop.currency); }
         if shown.is_none_or(|s| s.shop.currency_options != self.shop.currency_options) { write_value(out, "shop.currencyOptions", &self.shop.currency_options); }
         if shown.is_none_or(|s| s.shop.prices != self.shop.prices) { write_value(out, "shop.prices", &self.shop.prices); }
+        if shown.is_none_or(|s| s.shop.prices_detail != self.shop.prices_detail) { write_value(out, "shop.pricesDetail", &self.shop.prices_detail); }
         if shown.is_none_or(|s| s.shop.price_name != self.shop.price_name) { write_value(out, "shop.priceName", &self.shop.price_name); }
         if shown.is_none_or(|s| s.shop.price_amount != self.shop.price_amount) { write_value(out, "shop.priceAmount", &self.shop.price_amount); }
         if shown.is_none_or(|s| s.shop.price_unit != self.shop.price_unit) { write_value(out, "shop.priceUnit", &self.shop.price_unit); }
         if shown.is_none_or(|s| s.shop.price_step != self.shop.price_step) { write_value(out, "shop.priceStep", &self.shop.price_step); }
         if shown.is_none_or(|s| s.shop.price_taxed != self.shop.price_taxed) { write_value(out, "shop.priceTaxed", &self.shop.price_taxed); }
+        if shown.is_none_or(|s| s.shop.price_usual != self.shop.price_usual) { write_value(out, "shop.priceUsual", &self.shop.price_usual); }
         if shown.is_none_or(|s| s.inspection.summary != self.inspection.summary) { write_value(out, "inspection.summary", &self.inspection.summary); }
         if shown.is_none_or(|s| s.inspection.finish != self.inspection.finish) { write_value(out, "inspection.finish", &self.inspection.finish); }
         if shown.is_none_or(|s| s.inspection.can_finish != self.inspection.can_finish) { write_value(out, "inspection.canFinish", &self.inspection.can_finish); }
@@ -1570,30 +1833,77 @@ pub enum Action {
     PhotoDelete,
     InvoiceOfVisit,
     InvoiceOfClient,
+    InvoiceOfNobody,
     InvoiceOpen { id: String },
-    InvoiceAdd { value: String },
+    InvoiceCopy,
+    InvoiceAdd { id: String },
+    InvoiceAddOwn,
+    InvoiceAddOff,
     InvoiceOpenLine { id: String },
     InvoiceShare,
-    InvoicePay { value: String },
+    InvoiceTurnPage,
     InvoiceOpenPayment { id: String },
+    InvoiceSetClient { value: String },
     InvoiceSetNumber { value: String },
     InvoiceSetOn { value: String },
     InvoiceSetDue { value: String },
     InvoiceSetNote { value: String },
     InvoiceAskDelete,
+    InvoiceAskCancel,
     InvoiceKeep,
     InvoiceDelete,
+    InvoiceCancel,
+    InvoiceRestore,
+    ItemsSetSearch { value: String },
     LineSetText { value: String },
-    LineSetAmount { value: f64 },
+    LineSetCount { value: f64 },
+    LineSetEach { value: f64 },
     LineSetTaxed { value: bool },
+    LineSetOffKind { value: String },
+    LineSetOffRate { value: f64 },
+    LineSetOffAmount { value: f64 },
     LineKeep,
     LineRemove,
+    NudgeOpen,
+    NudgeSetLetter { value: String },
+    NudgeSend { id: String },
+    NudgeShare,
+    PayOpen,
+    PayOfVisit,
+    PayQuick,
+    PayFor { id: String },
+    PaySetItem { value: String },
+    PaySetPrice { value: f64 },
+    PaySetClient { value: String },
+    PaySetAmount { value: f64 },
+    PaySetTip { value: String },
+    PaySetOwnTip { value: f64 },
+    PaySetHow { value: String },
+    PaySetGiven { value: String },
+    PaySetOwnGiven { value: f64 },
+    PaySetNote { value: String },
+    PaySendLink,
+    PayDone,
+    PayUndo,
+    PayClose,
     PaymentSetAmount { value: f64 },
+    PaymentSetTip { value: f64 },
+    PaymentSetFee { value: f64 },
     PaymentSetHow { value: String },
     PaymentSetOn { value: String },
+    PaymentSetNote { value: String },
     PaymentRemove,
+    RefundOpen,
+    RefundSetAmount { value: f64 },
+    RefundSetHow { value: String },
+    RefundSetNote { value: String },
+    RefundDone,
     EarningsShow { value: String },
-    EarningsExport,
+    EarningsSetSearch { value: String },
+    EarningsPickMonth { x: f64, y: f64 },
+    EarningsSetRemind { value: bool },
+    ReportSetPeriod { value: String },
+    ReportExport,
     ShopSetName { value: String },
     ShopSetAddress { value: String },
     ShopSetPhone { value: String },
@@ -1604,11 +1914,16 @@ pub enum Action {
     ShopSetTerms { value: String },
     ShopSetHowToPay { value: String },
     ShopSetCurrency { value: String },
+    ShopSetVenmo { value: String },
+    ShopSetVenmoBusiness { value: bool },
+    ShopTryVenmo,
+    ShopSetTips { value: String },
     ShopOpenPrice { id: String },
     ShopAddPrice,
     PriceSetName { value: String },
     PriceSetAmount { value: f64 },
     PriceSetTaxed { value: bool },
+    PriceSetUsual { value: bool },
     PriceRemove,
     DueOpen { id: String },
     DueSetLetter { value: String },
@@ -1791,30 +2106,77 @@ impl Action {
             "photo.delete" => Action::PhotoDelete,
             "invoice.ofVisit" => Action::InvoiceOfVisit,
             "invoice.ofClient" => Action::InvoiceOfClient,
+            "invoice.ofNobody" => Action::InvoiceOfNobody,
             "invoice.open" => Action::InvoiceOpen { id: args.text("id")? },
-            "invoice.add" => Action::InvoiceAdd { value: args.text("value")? },
+            "invoice.copy" => Action::InvoiceCopy,
+            "invoice.add" => Action::InvoiceAdd { id: args.text("id")? },
+            "invoice.addOwn" => Action::InvoiceAddOwn,
+            "invoice.addOff" => Action::InvoiceAddOff,
             "invoice.openLine" => Action::InvoiceOpenLine { id: args.text("id")? },
             "invoice.share" => Action::InvoiceShare,
-            "invoice.pay" => Action::InvoicePay { value: args.text("value")? },
+            "invoice.turnPage" => Action::InvoiceTurnPage,
             "invoice.openPayment" => Action::InvoiceOpenPayment { id: args.text("id")? },
+            "invoice.setClient" => Action::InvoiceSetClient { value: args.text("value")? },
             "invoice.setNumber" => Action::InvoiceSetNumber { value: args.text("value")? },
             "invoice.setOn" => Action::InvoiceSetOn { value: args.text("value")? },
             "invoice.setDue" => Action::InvoiceSetDue { value: args.text("value")? },
             "invoice.setNote" => Action::InvoiceSetNote { value: args.text("value")? },
             "invoice.askDelete" => Action::InvoiceAskDelete,
+            "invoice.askCancel" => Action::InvoiceAskCancel,
             "invoice.keep" => Action::InvoiceKeep,
             "invoice.delete" => Action::InvoiceDelete,
+            "invoice.cancel" => Action::InvoiceCancel,
+            "invoice.restore" => Action::InvoiceRestore,
+            "items.setSearch" => Action::ItemsSetSearch { value: args.text("value")? },
             "line.setText" => Action::LineSetText { value: args.text("value")? },
-            "line.setAmount" => Action::LineSetAmount { value: args.number("value")? },
+            "line.setCount" => Action::LineSetCount { value: args.number("value")? },
+            "line.setEach" => Action::LineSetEach { value: args.number("value")? },
             "line.setTaxed" => Action::LineSetTaxed { value: args.boolean("value")? },
+            "line.setOffKind" => Action::LineSetOffKind { value: args.text("value")? },
+            "line.setOffRate" => Action::LineSetOffRate { value: args.number("value")? },
+            "line.setOffAmount" => Action::LineSetOffAmount { value: args.number("value")? },
             "line.keep" => Action::LineKeep,
             "line.remove" => Action::LineRemove,
+            "nudge.open" => Action::NudgeOpen,
+            "nudge.setLetter" => Action::NudgeSetLetter { value: args.text("value")? },
+            "nudge.send" => Action::NudgeSend { id: args.text("id")? },
+            "nudge.share" => Action::NudgeShare,
+            "pay.open" => Action::PayOpen,
+            "pay.ofVisit" => Action::PayOfVisit,
+            "pay.quick" => Action::PayQuick,
+            "pay.for" => Action::PayFor { id: args.text("id")? },
+            "pay.setItem" => Action::PaySetItem { value: args.text("value")? },
+            "pay.setPrice" => Action::PaySetPrice { value: args.number("value")? },
+            "pay.setClient" => Action::PaySetClient { value: args.text("value")? },
+            "pay.setAmount" => Action::PaySetAmount { value: args.number("value")? },
+            "pay.setTip" => Action::PaySetTip { value: args.text("value")? },
+            "pay.setOwnTip" => Action::PaySetOwnTip { value: args.number("value")? },
+            "pay.setHow" => Action::PaySetHow { value: args.text("value")? },
+            "pay.setGiven" => Action::PaySetGiven { value: args.text("value")? },
+            "pay.setOwnGiven" => Action::PaySetOwnGiven { value: args.number("value")? },
+            "pay.setNote" => Action::PaySetNote { value: args.text("value")? },
+            "pay.sendLink" => Action::PaySendLink,
+            "pay.done" => Action::PayDone,
+            "pay.undo" => Action::PayUndo,
+            "pay.close" => Action::PayClose,
             "payment.setAmount" => Action::PaymentSetAmount { value: args.number("value")? },
+            "payment.setTip" => Action::PaymentSetTip { value: args.number("value")? },
+            "payment.setFee" => Action::PaymentSetFee { value: args.number("value")? },
             "payment.setHow" => Action::PaymentSetHow { value: args.text("value")? },
             "payment.setOn" => Action::PaymentSetOn { value: args.text("value")? },
+            "payment.setNote" => Action::PaymentSetNote { value: args.text("value")? },
             "payment.remove" => Action::PaymentRemove,
+            "refund.open" => Action::RefundOpen,
+            "refund.setAmount" => Action::RefundSetAmount { value: args.number("value")? },
+            "refund.setHow" => Action::RefundSetHow { value: args.text("value")? },
+            "refund.setNote" => Action::RefundSetNote { value: args.text("value")? },
+            "refund.done" => Action::RefundDone,
             "earnings.show" => Action::EarningsShow { value: args.text("value")? },
-            "earnings.export" => Action::EarningsExport,
+            "earnings.setSearch" => Action::EarningsSetSearch { value: args.text("value")? },
+            "earnings.pickMonth" => Action::EarningsPickMonth { x: args.number("x")?, y: args.number("y")? },
+            "earnings.setRemind" => Action::EarningsSetRemind { value: args.boolean("value")? },
+            "report.setPeriod" => Action::ReportSetPeriod { value: args.text("value")? },
+            "report.export" => Action::ReportExport,
             "shop.setName" => Action::ShopSetName { value: args.text("value")? },
             "shop.setAddress" => Action::ShopSetAddress { value: args.text("value")? },
             "shop.setPhone" => Action::ShopSetPhone { value: args.text("value")? },
@@ -1825,11 +2187,16 @@ impl Action {
             "shop.setTerms" => Action::ShopSetTerms { value: args.text("value")? },
             "shop.setHowToPay" => Action::ShopSetHowToPay { value: args.text("value")? },
             "shop.setCurrency" => Action::ShopSetCurrency { value: args.text("value")? },
+            "shop.setVenmo" => Action::ShopSetVenmo { value: args.text("value")? },
+            "shop.setVenmoBusiness" => Action::ShopSetVenmoBusiness { value: args.boolean("value")? },
+            "shop.tryVenmo" => Action::ShopTryVenmo,
+            "shop.setTips" => Action::ShopSetTips { value: args.text("value")? },
             "shop.openPrice" => Action::ShopOpenPrice { id: args.text("id")? },
             "shop.addPrice" => Action::ShopAddPrice,
             "price.setName" => Action::PriceSetName { value: args.text("value")? },
             "price.setAmount" => Action::PriceSetAmount { value: args.number("value")? },
             "price.setTaxed" => Action::PriceSetTaxed { value: args.boolean("value")? },
+            "price.setUsual" => Action::PriceSetUsual { value: args.boolean("value")? },
             "price.remove" => Action::PriceRemove,
             "due.open" => Action::DueOpen { id: args.text("id")? },
             "due.setLetter" => Action::DueSetLetter { value: args.text("value")? },

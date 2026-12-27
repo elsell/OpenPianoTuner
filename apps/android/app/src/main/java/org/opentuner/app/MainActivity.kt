@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
         }
         if (savedInstanceState == null) {
             cameBack(intent)
-            openDue(intent)
+            openReminder(intent)
             review(intent)
         }
     }
@@ -64,11 +64,11 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         cameBack(intent)
-        openDue(intent)
+        openReminder(intent)
         review(intent)
     }
-    private fun openDue(intent: Intent) {
-        if (intent.getBooleanExtra(OPEN_DUE, false)) model.openDue()
+    private fun openReminder(intent: Intent) {
+        intent.getStringExtra(OPENS)?.let(model::openAbout)
     }
 
     private fun answer(ask: Ask) = when (ask) {
@@ -127,7 +127,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        /** A reminder was tapped: show who is due. */
-        const val OPEN_DUE = "openDue"
+        /** A reminder was tapped: show the screen it is about. */
+        const val OPENS = "opens"
     }
 }

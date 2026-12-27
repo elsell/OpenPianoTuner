@@ -23,13 +23,13 @@ interface Word { val word: String }
 enum class Tone(override val word: String) : Word { Plain("plain"), Secondary("secondary"), Muted("muted"), Accent("accent"), Good("good"), Near("near"), Off("off") }
 enum class Space(override val word: String) : Word { None("none"), Xs("xs"), S("s"), M("m"), L("l"), Xl("xl") }
 enum class IconName(override val word: String) : Word { Home("home"), Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Mic("mic"), MicOff("micOff"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), Close("close"), Down("down"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), Plan("plan"), History("history"), Test("test"), Larger("larger"), Smaller("smaller"), Whole("whole"), Gift("gift"), Account("account"), People("people"), Person("person"), Calendar("calendar"), Activity("activity"), Note("note"), Edit("edit"), Money("money"), Invoice("invoice"), Camera("camera"), Photo("photo") }
-enum class ScreenId(override val word: String) : Word { Account("account"), Activity("activity"), Advanced("advanced"), Card("card"), Check("check"), Checks("checks"), Client("client"), ClientEdit("clientEdit"), ClientInfo("clientInfo"), Clients("clients"), Due("due"), Earnings("earnings"), Inspection("inspection"), Invoice("invoice"), InvoiceLine("invoiceLine"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), NewPianos("newPianos"), News("news"), Octave("octave"), Part("part"), Payment("payment"), Photo("photo"), Piano("piano"), PianoSettings("pianoSettings"), Pianos("pianos"), PitchRaise("pitchRaise"), Plan("plan"), Price("price"), Recording("recording"), Reminder("reminder"), SelfCheck("selfCheck"), Settings("settings"), Shop("shop"), Steps("steps"), Stiffness("stiffness"), Sweep("sweep"), Temperament("temperament"), TestPiano("testPiano"), Today("today"), Tune("tune"), Visit("visit") }
-enum class DrawingName(override val word: String) : Word { Meter("meter"), Trace("trace"), BeatWave("beatWave"), TraceBig("traceBig"), BeatWaveBig("beatWaveBig"), Stiffness("stiffness"), Keyboard("keyboard"), TuneCurve("tuneCurve"), TimeChart("timeChart"), SweepKeyboard("sweepKeyboard"), Inharmonicity("inharmonicity"), SweepCurve("sweepCurve"), CheckWave("checkWave"), CheckGauge("checkGauge"), CheckChart("checkChart"), OctaveScale("octaveScale"), OctaveWave("octaveWave"), OctaveKeys("octaveKeys"), ClientPlot("clientPlot"), ClientKeyboard("clientKeyboard"), MethodCurves("methodCurves"), TemperamentCurves("temperamentCurves"), RaiseCurves("raiseCurves"), LastTuning("lastTuning"), Level("level"), Waveform("waveform"), Filtered("filtered"), Spectrum("spectrum"), Spectrogram("spectrogram"), Partials("partials"), Onsets("onsets"), SelfCheckKeyboard("selfCheckKeyboard"), PianoParts("pianoParts"), Earnings("earnings") }
+enum class ScreenId(override val word: String) : Word { Account("account"), Activity("activity"), Advanced("advanced"), Card("card"), Check("check"), Checks("checks"), Client("client"), ClientEdit("clientEdit"), ClientInfo("clientInfo"), Clients("clients"), Due("due"), Earnings("earnings"), Inspection("inspection"), Invoice("invoice"), InvoiceAdd("invoiceAdd"), InvoiceLine("invoiceLine"), InvoicePage("invoicePage"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), NewPianos("newPianos"), News("news"), Nudge("nudge"), Octave("octave"), Part("part"), Pay("pay"), Paying("paying"), Payment("payment"), Photo("photo"), Piano("piano"), PianoSettings("pianoSettings"), Pianos("pianos"), PitchRaise("pitchRaise"), Plan("plan"), Price("price"), Prices("prices"), Recording("recording"), Refund("refund"), Reminder("reminder"), Report("report"), SelfCheck("selfCheck"), Settings("settings"), Shop("shop"), Steps("steps"), Stiffness("stiffness"), Sweep("sweep"), Temperament("temperament"), TestPiano("testPiano"), Today("today"), Tune("tune"), Visit("visit") }
+enum class DrawingName(override val word: String) : Word { Meter("meter"), Trace("trace"), BeatWave("beatWave"), TraceBig("traceBig"), BeatWaveBig("beatWaveBig"), Stiffness("stiffness"), Keyboard("keyboard"), TuneCurve("tuneCurve"), TimeChart("timeChart"), SweepKeyboard("sweepKeyboard"), Inharmonicity("inharmonicity"), SweepCurve("sweepCurve"), CheckWave("checkWave"), CheckGauge("checkGauge"), CheckChart("checkChart"), OctaveScale("octaveScale"), OctaveWave("octaveWave"), OctaveKeys("octaveKeys"), ClientPlot("clientPlot"), ClientKeyboard("clientKeyboard"), MethodCurves("methodCurves"), TemperamentCurves("temperamentCurves"), RaiseCurves("raiseCurves"), LastTuning("lastTuning"), Level("level"), Waveform("waveform"), Filtered("filtered"), Spectrum("spectrum"), Spectrogram("spectrogram"), Partials("partials"), Onsets("onsets"), SelfCheckKeyboard("selfCheckKeyboard"), PianoParts("pianoParts"), Earnings("earnings"), InvoicePage("invoicePage"), PayCode("payCode") }
 enum class RowAlign(override val word: String) : Word { Center("center"), Top("top"), Baseline("baseline") }
 enum class TextStyle(override val word: String) : Word { Title("title"), Headline("headline"), Body("body"), Detail("detail"), Label("label") }
 enum class TextAlign(override val word: String) : Word { Start("start"), Center("center") }
 enum class ButtonRole(override val word: String) : Word { Primary("primary"), Secondary("secondary"), Quiet("quiet"), Destructive("destructive") }
-enum class ChoiceStyle(override val word: String) : Word { Segmented("segmented"), Menu("menu"), List("list") }
+enum class ChoiceStyle(override val word: String) : Word { Segmented("segmented"), Menu("menu"), List("list"), Tiles("tiles") }
 enum class TextFieldKind(override val word: String) : Word { Plain("plain"), Name("name"), Phone("phone"), Email("email"), Address("address"), Code("code"), Search("search") }
 enum class DrawingHeight(override val word: String) : Word { Strip("strip"), Short("short"), Medium("medium"), Tall("tall"), Fill("fill") }
 enum class ScreenLayout(override val word: String) : Word { Fixed("fixed"), Scroll("scroll"), Form("form") }
@@ -139,57 +139,155 @@ enum class StateKey(override val word: String) : Word {
     ServicePhotos("service.photos"),
     ServiceInvoiced("service.invoiced"),
     ServiceNotInvoiced("service.notInvoiced"),
+    ServiceCanPay("service.canPay"),
     ServiceInvoice("service.invoice"),
     InvoiceTitle("invoice.title"),
     InvoiceSubtitle("invoice.subtitle"),
-    InvoiceNoClient("invoice.noClient"),
+    InvoiceClient("invoice.client"),
+    InvoiceClientOptions("invoice.clientOptions"),
     InvoiceNameless("invoice.nameless"),
-    InvoiceLines("invoice.lines"),
-    InvoiceAdd("invoice.add"),
-    InvoiceAddOptions("invoice.addOptions"),
-    InvoiceHasTax("invoice.hasTax"),
-    InvoiceBeforeTax("invoice.beforeTax"),
-    InvoiceTaxName("invoice.taxName"),
-    InvoiceTax("invoice.tax"),
-    InvoiceTotal("invoice.total"),
-    InvoiceHasPaid("invoice.hasPaid"),
-    InvoiceLeft("invoice.left"),
+    InvoiceBig("invoice.big"),
+    InvoiceBigTitle("invoice.bigTitle"),
     InvoiceStanding("invoice.standing"),
     InvoiceTone("invoice.tone"),
-    InvoiceCanShare("invoice.canShare"),
-    InvoiceCanPay("invoice.canPay"),
-    InvoicePay("invoice.pay"),
-    InvoicePayOptions("invoice.payOptions"),
+    InvoiceIsChanged("invoice.isChanged"),
+    InvoiceLines("invoice.lines"),
+    InvoiceSums("invoice.sums"),
+    InvoiceHasSums("invoice.hasSums"),
+    InvoiceHasPaid("invoice.hasPaid"),
     InvoicePayments("invoice.payments"),
+    InvoiceCanEdit("invoice.canEdit"),
+    InvoiceCanShare("invoice.canShare"),
+    InvoiceShareTitle("invoice.shareTitle"),
+    InvoiceCanPay("invoice.canPay"),
+    InvoiceCanRemind("invoice.canRemind"),
+    InvoicePageTitle("invoice.pageTitle"),
     InvoiceNumber("invoice.number"),
     InvoiceOn("invoice.on"),
     InvoiceDue("invoice.due"),
     InvoiceNote("invoice.note"),
+    InvoiceCanDelete("invoice.canDelete"),
+    InvoiceCanCancel("invoice.canCancel"),
     InvoiceAskDelete("invoice.askDelete"),
+    InvoiceAskCancel("invoice.askCancel"),
+    InvoiceIsCancelled("invoice.isCancelled"),
+    ItemsSearch("items.search"),
+    ItemsHasMany("items.hasMany"),
+    ItemsList("items.list"),
+    ItemsCanTakeOff("items.canTakeOff"),
+    LineIsItem("line.isItem"),
+    LineIsOff("line.isOff"),
     LineText("line.text"),
+    LineCount("line.count"),
+    LineEach("line.each"),
     LineAmount("line.amount"),
     LineUnit("line.unit"),
     LineStep("line.step"),
     LineHasTax("line.hasTax"),
     LineTaxed("line.taxed"),
+    LineOffKind("line.offKind"),
+    LineOffPercent("line.offPercent"),
+    LineOffFixed("line.offFixed"),
+    LineOffRate("line.offRate"),
+    LineOffAmount("line.offAmount"),
     LineCanKeep("line.canKeep"),
+    NudgeTitle("nudge.title"),
+    NudgeSubtitle("nudge.subtitle"),
+    NudgeText("nudge.text"),
+    NudgeLetter("nudge.letter"),
+    NudgeWays("nudge.ways"),
+    PaySubtitle("pay.subtitle"),
+    PayUnit("pay.unit"),
+    PayStep("pay.step"),
+    PayTotal("pay.total"),
+    PayTotalDetail("pay.totalDetail"),
+    PayIsOpen("pay.isOpen"),
+    PayIsPart("pay.isPart"),
+    PayIsQuick("pay.isQuick"),
+    PayItem("pay.item"),
+    PayItemOptions("pay.itemOptions"),
+    PayHasPrice("pay.hasPrice"),
+    PayPrice("pay.price"),
+    PayClient("pay.client"),
+    PayClientOptions("pay.clientOptions"),
+    PayHasOpenInvoices("pay.hasOpenInvoices"),
+    PayOpenInvoices("pay.openInvoices"),
+    PayAmount("pay.amount"),
+    PayRest("pay.rest"),
+    PayHasTips("pay.hasTips"),
+    PayTip("pay.tip"),
+    PayTipOptions("pay.tipOptions"),
+    PayHasOwnTip("pay.hasOwnTip"),
+    PayOwnTip("pay.ownTip"),
+    PayCanPickWay("pay.canPickWay"),
+    PayHow("pay.how"),
+    PayHowOptions("pay.howOptions"),
+    PayHasCash("pay.hasCash"),
+    PayGiven("pay.given"),
+    PayGivenOptions("pay.givenOptions"),
+    PayHasOwnGiven("pay.hasOwnGiven"),
+    PayOwnGiven("pay.ownGiven"),
+    PayHasChange("pay.hasChange"),
+    PayChange("pay.change"),
+    PayHasCode("pay.hasCode"),
+    PayCodeTitle("pay.codeTitle"),
+    PayNeedsVenmo("pay.needsVenmo"),
+    PayHasNote("pay.hasNote"),
+    PayNote("pay.note"),
+    PayCanDone("pay.canDone"),
+    PayDoneTitle("pay.doneTitle"),
+    PayIsDone("pay.isDone"),
+    PayDoneWord("pay.doneWord"),
+    PayDoneText("pay.doneText"),
+    PaymentTitle("payment.title"),
+    PaymentIsIn("payment.isIn"),
+    PaymentIsBack("payment.isBack"),
     PaymentAmount("payment.amount"),
+    PaymentTip("payment.tip"),
+    PaymentFee("payment.fee"),
     PaymentUnit("payment.unit"),
     PaymentStep("payment.step"),
     PaymentHow("payment.how"),
     PaymentHowOptions("payment.howOptions"),
     PaymentOn("payment.on"),
+    PaymentNote("payment.note"),
+    PaymentCanGiveBack("payment.canGiveBack"),
+    RefundAmount("refund.amount"),
+    RefundUnit("refund.unit"),
+    RefundStep("refund.step"),
+    RefundHow("refund.how"),
+    RefundHowOptions("refund.howOptions"),
+    RefundNote("refund.note"),
+    RefundMost("refund.most"),
+    RefundCanDone("refund.canDone"),
+    RefundDoneTitle("refund.doneTitle"),
     EarningsSummary("earnings.summary"),
     EarningsNone("earnings.none"),
     EarningsHas("earnings.has"),
     EarningsMonth("earnings.month"),
     EarningsYearTitle("earnings.yearTitle"),
     EarningsYear("earnings.year"),
-    EarningsYearDetail("earnings.yearDetail"),
     EarningsOwed("earnings.owed"),
+    EarningsOwedDetail("earnings.owedDetail"),
+    EarningsOwedTone("earnings.owedTone"),
     EarningsShow("earnings.show"),
+    EarningsHasMany("earnings.hasMany"),
+    EarningsSearch("earnings.search"),
     EarningsList("earnings.list"),
-    EarningsCanExport("earnings.canExport"),
+    EarningsEmpty("earnings.empty"),
+    EarningsCanRemind("earnings.canRemind"),
+    EarningsRemind("earnings.remind"),
+    EarningsRefused("earnings.refused"),
+    ReportPeriod("report.period"),
+    ReportPeriodOptions("report.periodOptions"),
+    ReportTaken("report.taken"),
+    ReportBefore("report.before"),
+    ReportSums("report.sums"),
+    ReportWays("report.ways"),
+    ReportItems("report.items"),
+    ReportInvoiced("report.invoiced"),
+    ReportHasItems("report.hasItems"),
+    ReportCanExport("report.canExport"),
     ShopName("shop.name"),
     ShopAddress("shop.address"),
     ShopPhone("shop.phone"),
@@ -201,14 +299,24 @@ enum class StateKey(override val word: String) : Word {
     ShopTerms("shop.terms"),
     ShopTermsOptions("shop.termsOptions"),
     ShopHowToPay("shop.howToPay"),
+    ShopPaying("shop.paying"),
+    ShopCanVenmo("shop.canVenmo"),
+    ShopVenmo("shop.venmo"),
+    ShopVenmoWrong("shop.venmoWrong"),
+    ShopHasVenmo("shop.hasVenmo"),
+    ShopVenmoBusiness("shop.venmoBusiness"),
+    ShopTips("shop.tips"),
+    ShopTipsOptions("shop.tipsOptions"),
     ShopCurrency("shop.currency"),
     ShopCurrencyOptions("shop.currencyOptions"),
     ShopPrices("shop.prices"),
+    ShopPricesDetail("shop.pricesDetail"),
     ShopPriceName("shop.priceName"),
     ShopPriceAmount("shop.priceAmount"),
     ShopPriceUnit("shop.priceUnit"),
     ShopPriceStep("shop.priceStep"),
     ShopPriceTaxed("shop.priceTaxed"),
+    ShopPriceUsual("shop.priceUsual"),
     InspectionSummary("inspection.summary"),
     InspectionFinish("inspection.finish"),
     InspectionCanFinish("inspection.canFinish"),
@@ -576,57 +684,155 @@ class LiveState {
     var servicePhotos: List<Row> by mutableStateOf(emptyList<Row>())
     var serviceInvoiced: Boolean by mutableStateOf(false)
     var serviceNotInvoiced: Boolean by mutableStateOf(false)
+    var serviceCanPay: Boolean by mutableStateOf(false)
     var serviceInvoice: List<Row> by mutableStateOf(emptyList<Row>())
     var invoiceTitle: String by mutableStateOf("")
     var invoiceSubtitle: String by mutableStateOf("")
-    var invoiceNoClient: Boolean by mutableStateOf(false)
+    var invoiceClient: String by mutableStateOf("")
+    var invoiceClientOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var invoiceNameless: Boolean by mutableStateOf(false)
-    var invoiceLines: List<Row> by mutableStateOf(emptyList<Row>())
-    var invoiceAdd: String by mutableStateOf("")
-    var invoiceAddOptions: List<Option> by mutableStateOf(emptyList<Option>())
-    var invoiceHasTax: Boolean by mutableStateOf(false)
-    var invoiceBeforeTax: String by mutableStateOf("")
-    var invoiceTaxName: String by mutableStateOf("")
-    var invoiceTax: String by mutableStateOf("")
-    var invoiceTotal: String by mutableStateOf("")
-    var invoiceHasPaid: Boolean by mutableStateOf(false)
-    var invoiceLeft: String by mutableStateOf("")
+    var invoiceBig: String by mutableStateOf("")
+    var invoiceBigTitle: String by mutableStateOf("")
     var invoiceStanding: String by mutableStateOf("")
     var invoiceTone: Tone by mutableStateOf(Tone.Plain)
-    var invoiceCanShare: Boolean by mutableStateOf(false)
-    var invoiceCanPay: Boolean by mutableStateOf(false)
-    var invoicePay: String by mutableStateOf("")
-    var invoicePayOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var invoiceIsChanged: Boolean by mutableStateOf(false)
+    var invoiceLines: List<Row> by mutableStateOf(emptyList<Row>())
+    var invoiceSums: List<Row> by mutableStateOf(emptyList<Row>())
+    var invoiceHasSums: Boolean by mutableStateOf(false)
+    var invoiceHasPaid: Boolean by mutableStateOf(false)
     var invoicePayments: List<Row> by mutableStateOf(emptyList<Row>())
+    var invoiceCanEdit: Boolean by mutableStateOf(false)
+    var invoiceCanShare: Boolean by mutableStateOf(false)
+    var invoiceShareTitle: String by mutableStateOf("")
+    var invoiceCanPay: Boolean by mutableStateOf(false)
+    var invoiceCanRemind: Boolean by mutableStateOf(false)
+    var invoicePageTitle: String by mutableStateOf("")
     var invoiceNumber: String by mutableStateOf("")
     var invoiceOn: String by mutableStateOf("")
     var invoiceDue: String by mutableStateOf("")
     var invoiceNote: String by mutableStateOf("")
+    var invoiceCanDelete: Boolean by mutableStateOf(false)
+    var invoiceCanCancel: Boolean by mutableStateOf(false)
     var invoiceAskDelete: Boolean by mutableStateOf(false)
+    var invoiceAskCancel: Boolean by mutableStateOf(false)
+    var invoiceIsCancelled: Boolean by mutableStateOf(false)
+    var itemsSearch: String by mutableStateOf("")
+    var itemsHasMany: Boolean by mutableStateOf(false)
+    var itemsList: List<Row> by mutableStateOf(emptyList<Row>())
+    var itemsCanTakeOff: Boolean by mutableStateOf(false)
+    var lineIsItem: Boolean by mutableStateOf(false)
+    var lineIsOff: Boolean by mutableStateOf(false)
     var lineText: String by mutableStateOf("")
-    var lineAmount: Double by mutableStateOf(0.0)
+    var lineCount: Double by mutableStateOf(0.0)
+    var lineEach: Double by mutableStateOf(0.0)
+    var lineAmount: String by mutableStateOf("")
     var lineUnit: String by mutableStateOf("")
     var lineStep: Double by mutableStateOf(0.0)
     var lineHasTax: Boolean by mutableStateOf(false)
     var lineTaxed: Boolean by mutableStateOf(false)
+    var lineOffKind: String by mutableStateOf("")
+    var lineOffPercent: Boolean by mutableStateOf(false)
+    var lineOffFixed: Boolean by mutableStateOf(false)
+    var lineOffRate: Double by mutableStateOf(0.0)
+    var lineOffAmount: Double by mutableStateOf(0.0)
     var lineCanKeep: Boolean by mutableStateOf(false)
+    var nudgeTitle: String by mutableStateOf("")
+    var nudgeSubtitle: String by mutableStateOf("")
+    var nudgeText: String by mutableStateOf("")
+    var nudgeLetter: String by mutableStateOf("")
+    var nudgeWays: List<Row> by mutableStateOf(emptyList<Row>())
+    var paySubtitle: String by mutableStateOf("")
+    var payUnit: String by mutableStateOf("")
+    var payStep: Double by mutableStateOf(0.0)
+    var payTotal: String by mutableStateOf("")
+    var payTotalDetail: String by mutableStateOf("")
+    var payIsOpen: Boolean by mutableStateOf(false)
+    var payIsPart: Boolean by mutableStateOf(false)
+    var payIsQuick: Boolean by mutableStateOf(false)
+    var payItem: String by mutableStateOf("")
+    var payItemOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var payHasPrice: Boolean by mutableStateOf(false)
+    var payPrice: Double by mutableStateOf(0.0)
+    var payClient: String by mutableStateOf("")
+    var payClientOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var payHasOpenInvoices: Boolean by mutableStateOf(false)
+    var payOpenInvoices: List<Row> by mutableStateOf(emptyList<Row>())
+    var payAmount: Double by mutableStateOf(0.0)
+    var payRest: String by mutableStateOf("")
+    var payHasTips: Boolean by mutableStateOf(false)
+    var payTip: String by mutableStateOf("")
+    var payTipOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var payHasOwnTip: Boolean by mutableStateOf(false)
+    var payOwnTip: Double by mutableStateOf(0.0)
+    var payCanPickWay: Boolean by mutableStateOf(false)
+    var payHow: String by mutableStateOf("")
+    var payHowOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var payHasCash: Boolean by mutableStateOf(false)
+    var payGiven: String by mutableStateOf("")
+    var payGivenOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var payHasOwnGiven: Boolean by mutableStateOf(false)
+    var payOwnGiven: Double by mutableStateOf(0.0)
+    var payHasChange: Boolean by mutableStateOf(false)
+    var payChange: String by mutableStateOf("")
+    var payHasCode: Boolean by mutableStateOf(false)
+    var payCodeTitle: String by mutableStateOf("")
+    var payNeedsVenmo: Boolean by mutableStateOf(false)
+    var payHasNote: Boolean by mutableStateOf(false)
+    var payNote: String by mutableStateOf("")
+    var payCanDone: Boolean by mutableStateOf(false)
+    var payDoneTitle: String by mutableStateOf("")
+    var payIsDone: Boolean by mutableStateOf(false)
+    var payDoneWord: String by mutableStateOf("")
+    var payDoneText: String by mutableStateOf("")
+    var paymentTitle: String by mutableStateOf("")
+    var paymentIsIn: Boolean by mutableStateOf(false)
+    var paymentIsBack: Boolean by mutableStateOf(false)
     var paymentAmount: Double by mutableStateOf(0.0)
+    var paymentTip: Double by mutableStateOf(0.0)
+    var paymentFee: Double by mutableStateOf(0.0)
     var paymentUnit: String by mutableStateOf("")
     var paymentStep: Double by mutableStateOf(0.0)
     var paymentHow: String by mutableStateOf("")
     var paymentHowOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var paymentOn: String by mutableStateOf("")
+    var paymentNote: String by mutableStateOf("")
+    var paymentCanGiveBack: Boolean by mutableStateOf(false)
+    var refundAmount: Double by mutableStateOf(0.0)
+    var refundUnit: String by mutableStateOf("")
+    var refundStep: Double by mutableStateOf(0.0)
+    var refundHow: String by mutableStateOf("")
+    var refundHowOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var refundNote: String by mutableStateOf("")
+    var refundMost: String by mutableStateOf("")
+    var refundCanDone: Boolean by mutableStateOf(false)
+    var refundDoneTitle: String by mutableStateOf("")
     var earningsSummary: String by mutableStateOf("")
     var earningsNone: Boolean by mutableStateOf(false)
     var earningsHas: Boolean by mutableStateOf(false)
     var earningsMonth: String by mutableStateOf("")
     var earningsYearTitle: String by mutableStateOf("")
     var earningsYear: String by mutableStateOf("")
-    var earningsYearDetail: String by mutableStateOf("")
     var earningsOwed: String by mutableStateOf("")
+    var earningsOwedDetail: String by mutableStateOf("")
+    var earningsOwedTone: Tone by mutableStateOf(Tone.Plain)
     var earningsShow: String by mutableStateOf("")
+    var earningsHasMany: Boolean by mutableStateOf(false)
+    var earningsSearch: String by mutableStateOf("")
     var earningsList: List<Row> by mutableStateOf(emptyList<Row>())
-    var earningsCanExport: Boolean by mutableStateOf(false)
+    var earningsEmpty: String by mutableStateOf("")
+    var earningsCanRemind: Boolean by mutableStateOf(false)
+    var earningsRemind: Boolean by mutableStateOf(false)
+    var earningsRefused: Boolean by mutableStateOf(false)
+    var reportPeriod: String by mutableStateOf("")
+    var reportPeriodOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var reportTaken: String by mutableStateOf("")
+    var reportBefore: String by mutableStateOf("")
+    var reportSums: List<Row> by mutableStateOf(emptyList<Row>())
+    var reportWays: List<Row> by mutableStateOf(emptyList<Row>())
+    var reportItems: List<Row> by mutableStateOf(emptyList<Row>())
+    var reportInvoiced: String by mutableStateOf("")
+    var reportHasItems: Boolean by mutableStateOf(false)
+    var reportCanExport: Boolean by mutableStateOf(false)
     var shopName: String by mutableStateOf("")
     var shopAddress: String by mutableStateOf("")
     var shopPhone: String by mutableStateOf("")
@@ -638,14 +844,24 @@ class LiveState {
     var shopTerms: String by mutableStateOf("")
     var shopTermsOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var shopHowToPay: String by mutableStateOf("")
+    var shopPaying: String by mutableStateOf("")
+    var shopCanVenmo: Boolean by mutableStateOf(false)
+    var shopVenmo: String by mutableStateOf("")
+    var shopVenmoWrong: Boolean by mutableStateOf(false)
+    var shopHasVenmo: Boolean by mutableStateOf(false)
+    var shopVenmoBusiness: Boolean by mutableStateOf(false)
+    var shopTips: String by mutableStateOf("")
+    var shopTipsOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var shopCurrency: String by mutableStateOf("")
     var shopCurrencyOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var shopPrices: List<Row> by mutableStateOf(emptyList<Row>())
+    var shopPricesDetail: String by mutableStateOf("")
     var shopPriceName: String by mutableStateOf("")
     var shopPriceAmount: Double by mutableStateOf(0.0)
     var shopPriceUnit: String by mutableStateOf("")
     var shopPriceStep: Double by mutableStateOf(0.0)
     var shopPriceTaxed: Boolean by mutableStateOf(false)
+    var shopPriceUsual: Boolean by mutableStateOf(false)
     var inspectionSummary: String by mutableStateOf("")
     var inspectionFinish: String by mutableStateOf("")
     var inspectionCanFinish: Boolean by mutableStateOf(false)
@@ -1036,57 +1252,155 @@ class LiveState {
             "service.photos" -> servicePhotos = v.jsonArray.map { it.row() }
             "service.invoiced" -> serviceInvoiced = v.bool()
             "service.notInvoiced" -> serviceNotInvoiced = v.bool()
+            "service.canPay" -> serviceCanPay = v.bool()
             "service.invoice" -> serviceInvoice = v.jsonArray.map { it.row() }
             "invoice.title" -> invoiceTitle = v.text()
             "invoice.subtitle" -> invoiceSubtitle = v.text()
-            "invoice.noClient" -> invoiceNoClient = v.bool()
+            "invoice.client" -> invoiceClient = v.text()
+            "invoice.clientOptions" -> invoiceClientOptions = v.jsonArray.map { it.option() }
             "invoice.nameless" -> invoiceNameless = v.bool()
-            "invoice.lines" -> invoiceLines = v.jsonArray.map { it.row() }
-            "invoice.add" -> invoiceAdd = v.text()
-            "invoice.addOptions" -> invoiceAddOptions = v.jsonArray.map { it.option() }
-            "invoice.hasTax" -> invoiceHasTax = v.bool()
-            "invoice.beforeTax" -> invoiceBeforeTax = v.text()
-            "invoice.taxName" -> invoiceTaxName = v.text()
-            "invoice.tax" -> invoiceTax = v.text()
-            "invoice.total" -> invoiceTotal = v.text()
-            "invoice.hasPaid" -> invoiceHasPaid = v.bool()
-            "invoice.left" -> invoiceLeft = v.text()
+            "invoice.big" -> invoiceBig = v.text()
+            "invoice.bigTitle" -> invoiceBigTitle = v.text()
             "invoice.standing" -> invoiceStanding = v.text()
             "invoice.tone" -> invoiceTone = v.word(Tone.entries)
-            "invoice.canShare" -> invoiceCanShare = v.bool()
-            "invoice.canPay" -> invoiceCanPay = v.bool()
-            "invoice.pay" -> invoicePay = v.text()
-            "invoice.payOptions" -> invoicePayOptions = v.jsonArray.map { it.option() }
+            "invoice.isChanged" -> invoiceIsChanged = v.bool()
+            "invoice.lines" -> invoiceLines = v.jsonArray.map { it.row() }
+            "invoice.sums" -> invoiceSums = v.jsonArray.map { it.row() }
+            "invoice.hasSums" -> invoiceHasSums = v.bool()
+            "invoice.hasPaid" -> invoiceHasPaid = v.bool()
             "invoice.payments" -> invoicePayments = v.jsonArray.map { it.row() }
+            "invoice.canEdit" -> invoiceCanEdit = v.bool()
+            "invoice.canShare" -> invoiceCanShare = v.bool()
+            "invoice.shareTitle" -> invoiceShareTitle = v.text()
+            "invoice.canPay" -> invoiceCanPay = v.bool()
+            "invoice.canRemind" -> invoiceCanRemind = v.bool()
+            "invoice.pageTitle" -> invoicePageTitle = v.text()
             "invoice.number" -> invoiceNumber = v.text()
             "invoice.on" -> invoiceOn = v.text()
             "invoice.due" -> invoiceDue = v.text()
             "invoice.note" -> invoiceNote = v.text()
+            "invoice.canDelete" -> invoiceCanDelete = v.bool()
+            "invoice.canCancel" -> invoiceCanCancel = v.bool()
             "invoice.askDelete" -> invoiceAskDelete = v.bool()
+            "invoice.askCancel" -> invoiceAskCancel = v.bool()
+            "invoice.isCancelled" -> invoiceIsCancelled = v.bool()
+            "items.search" -> itemsSearch = v.text()
+            "items.hasMany" -> itemsHasMany = v.bool()
+            "items.list" -> itemsList = v.jsonArray.map { it.row() }
+            "items.canTakeOff" -> itemsCanTakeOff = v.bool()
+            "line.isItem" -> lineIsItem = v.bool()
+            "line.isOff" -> lineIsOff = v.bool()
             "line.text" -> lineText = v.text()
-            "line.amount" -> lineAmount = v.number()
+            "line.count" -> lineCount = v.number()
+            "line.each" -> lineEach = v.number()
+            "line.amount" -> lineAmount = v.text()
             "line.unit" -> lineUnit = v.text()
             "line.step" -> lineStep = v.number()
             "line.hasTax" -> lineHasTax = v.bool()
             "line.taxed" -> lineTaxed = v.bool()
+            "line.offKind" -> lineOffKind = v.text()
+            "line.offPercent" -> lineOffPercent = v.bool()
+            "line.offFixed" -> lineOffFixed = v.bool()
+            "line.offRate" -> lineOffRate = v.number()
+            "line.offAmount" -> lineOffAmount = v.number()
             "line.canKeep" -> lineCanKeep = v.bool()
+            "nudge.title" -> nudgeTitle = v.text()
+            "nudge.subtitle" -> nudgeSubtitle = v.text()
+            "nudge.text" -> nudgeText = v.text()
+            "nudge.letter" -> nudgeLetter = v.text()
+            "nudge.ways" -> nudgeWays = v.jsonArray.map { it.row() }
+            "pay.subtitle" -> paySubtitle = v.text()
+            "pay.unit" -> payUnit = v.text()
+            "pay.step" -> payStep = v.number()
+            "pay.total" -> payTotal = v.text()
+            "pay.totalDetail" -> payTotalDetail = v.text()
+            "pay.isOpen" -> payIsOpen = v.bool()
+            "pay.isPart" -> payIsPart = v.bool()
+            "pay.isQuick" -> payIsQuick = v.bool()
+            "pay.item" -> payItem = v.text()
+            "pay.itemOptions" -> payItemOptions = v.jsonArray.map { it.option() }
+            "pay.hasPrice" -> payHasPrice = v.bool()
+            "pay.price" -> payPrice = v.number()
+            "pay.client" -> payClient = v.text()
+            "pay.clientOptions" -> payClientOptions = v.jsonArray.map { it.option() }
+            "pay.hasOpenInvoices" -> payHasOpenInvoices = v.bool()
+            "pay.openInvoices" -> payOpenInvoices = v.jsonArray.map { it.row() }
+            "pay.amount" -> payAmount = v.number()
+            "pay.rest" -> payRest = v.text()
+            "pay.hasTips" -> payHasTips = v.bool()
+            "pay.tip" -> payTip = v.text()
+            "pay.tipOptions" -> payTipOptions = v.jsonArray.map { it.option() }
+            "pay.hasOwnTip" -> payHasOwnTip = v.bool()
+            "pay.ownTip" -> payOwnTip = v.number()
+            "pay.canPickWay" -> payCanPickWay = v.bool()
+            "pay.how" -> payHow = v.text()
+            "pay.howOptions" -> payHowOptions = v.jsonArray.map { it.option() }
+            "pay.hasCash" -> payHasCash = v.bool()
+            "pay.given" -> payGiven = v.text()
+            "pay.givenOptions" -> payGivenOptions = v.jsonArray.map { it.option() }
+            "pay.hasOwnGiven" -> payHasOwnGiven = v.bool()
+            "pay.ownGiven" -> payOwnGiven = v.number()
+            "pay.hasChange" -> payHasChange = v.bool()
+            "pay.change" -> payChange = v.text()
+            "pay.hasCode" -> payHasCode = v.bool()
+            "pay.codeTitle" -> payCodeTitle = v.text()
+            "pay.needsVenmo" -> payNeedsVenmo = v.bool()
+            "pay.hasNote" -> payHasNote = v.bool()
+            "pay.note" -> payNote = v.text()
+            "pay.canDone" -> payCanDone = v.bool()
+            "pay.doneTitle" -> payDoneTitle = v.text()
+            "pay.isDone" -> payIsDone = v.bool()
+            "pay.doneWord" -> payDoneWord = v.text()
+            "pay.doneText" -> payDoneText = v.text()
+            "payment.title" -> paymentTitle = v.text()
+            "payment.isIn" -> paymentIsIn = v.bool()
+            "payment.isBack" -> paymentIsBack = v.bool()
             "payment.amount" -> paymentAmount = v.number()
+            "payment.tip" -> paymentTip = v.number()
+            "payment.fee" -> paymentFee = v.number()
             "payment.unit" -> paymentUnit = v.text()
             "payment.step" -> paymentStep = v.number()
             "payment.how" -> paymentHow = v.text()
             "payment.howOptions" -> paymentHowOptions = v.jsonArray.map { it.option() }
             "payment.on" -> paymentOn = v.text()
+            "payment.note" -> paymentNote = v.text()
+            "payment.canGiveBack" -> paymentCanGiveBack = v.bool()
+            "refund.amount" -> refundAmount = v.number()
+            "refund.unit" -> refundUnit = v.text()
+            "refund.step" -> refundStep = v.number()
+            "refund.how" -> refundHow = v.text()
+            "refund.howOptions" -> refundHowOptions = v.jsonArray.map { it.option() }
+            "refund.note" -> refundNote = v.text()
+            "refund.most" -> refundMost = v.text()
+            "refund.canDone" -> refundCanDone = v.bool()
+            "refund.doneTitle" -> refundDoneTitle = v.text()
             "earnings.summary" -> earningsSummary = v.text()
             "earnings.none" -> earningsNone = v.bool()
             "earnings.has" -> earningsHas = v.bool()
             "earnings.month" -> earningsMonth = v.text()
             "earnings.yearTitle" -> earningsYearTitle = v.text()
             "earnings.year" -> earningsYear = v.text()
-            "earnings.yearDetail" -> earningsYearDetail = v.text()
             "earnings.owed" -> earningsOwed = v.text()
+            "earnings.owedDetail" -> earningsOwedDetail = v.text()
+            "earnings.owedTone" -> earningsOwedTone = v.word(Tone.entries)
             "earnings.show" -> earningsShow = v.text()
+            "earnings.hasMany" -> earningsHasMany = v.bool()
+            "earnings.search" -> earningsSearch = v.text()
             "earnings.list" -> earningsList = v.jsonArray.map { it.row() }
-            "earnings.canExport" -> earningsCanExport = v.bool()
+            "earnings.empty" -> earningsEmpty = v.text()
+            "earnings.canRemind" -> earningsCanRemind = v.bool()
+            "earnings.remind" -> earningsRemind = v.bool()
+            "earnings.refused" -> earningsRefused = v.bool()
+            "report.period" -> reportPeriod = v.text()
+            "report.periodOptions" -> reportPeriodOptions = v.jsonArray.map { it.option() }
+            "report.taken" -> reportTaken = v.text()
+            "report.before" -> reportBefore = v.text()
+            "report.sums" -> reportSums = v.jsonArray.map { it.row() }
+            "report.ways" -> reportWays = v.jsonArray.map { it.row() }
+            "report.items" -> reportItems = v.jsonArray.map { it.row() }
+            "report.invoiced" -> reportInvoiced = v.text()
+            "report.hasItems" -> reportHasItems = v.bool()
+            "report.canExport" -> reportCanExport = v.bool()
             "shop.name" -> shopName = v.text()
             "shop.address" -> shopAddress = v.text()
             "shop.phone" -> shopPhone = v.text()
@@ -1098,14 +1412,24 @@ class LiveState {
             "shop.terms" -> shopTerms = v.text()
             "shop.termsOptions" -> shopTermsOptions = v.jsonArray.map { it.option() }
             "shop.howToPay" -> shopHowToPay = v.text()
+            "shop.paying" -> shopPaying = v.text()
+            "shop.canVenmo" -> shopCanVenmo = v.bool()
+            "shop.venmo" -> shopVenmo = v.text()
+            "shop.venmoWrong" -> shopVenmoWrong = v.bool()
+            "shop.hasVenmo" -> shopHasVenmo = v.bool()
+            "shop.venmoBusiness" -> shopVenmoBusiness = v.bool()
+            "shop.tips" -> shopTips = v.text()
+            "shop.tipsOptions" -> shopTipsOptions = v.jsonArray.map { it.option() }
             "shop.currency" -> shopCurrency = v.text()
             "shop.currencyOptions" -> shopCurrencyOptions = v.jsonArray.map { it.option() }
             "shop.prices" -> shopPrices = v.jsonArray.map { it.row() }
+            "shop.pricesDetail" -> shopPricesDetail = v.text()
             "shop.priceName" -> shopPriceName = v.text()
             "shop.priceAmount" -> shopPriceAmount = v.number()
             "shop.priceUnit" -> shopPriceUnit = v.text()
             "shop.priceStep" -> shopPriceStep = v.number()
             "shop.priceTaxed" -> shopPriceTaxed = v.bool()
+            "shop.priceUsual" -> shopPriceUsual = v.bool()
             "inspection.summary" -> inspectionSummary = v.text()
             "inspection.finish" -> inspectionFinish = v.text()
             "inspection.canFinish" -> inspectionCanFinish = v.bool()
@@ -1426,30 +1750,64 @@ class LiveState {
         StateKey.ServiceNote -> serviceNote
         StateKey.InvoiceTitle -> invoiceTitle
         StateKey.InvoiceSubtitle -> invoiceSubtitle
-        StateKey.InvoiceAdd -> invoiceAdd
-        StateKey.InvoiceBeforeTax -> invoiceBeforeTax
-        StateKey.InvoiceTaxName -> invoiceTaxName
-        StateKey.InvoiceTax -> invoiceTax
-        StateKey.InvoiceTotal -> invoiceTotal
-        StateKey.InvoiceLeft -> invoiceLeft
+        StateKey.InvoiceClient -> invoiceClient
+        StateKey.InvoiceBig -> invoiceBig
+        StateKey.InvoiceBigTitle -> invoiceBigTitle
         StateKey.InvoiceStanding -> invoiceStanding
-        StateKey.InvoicePay -> invoicePay
+        StateKey.InvoiceShareTitle -> invoiceShareTitle
+        StateKey.InvoicePageTitle -> invoicePageTitle
         StateKey.InvoiceNumber -> invoiceNumber
         StateKey.InvoiceOn -> invoiceOn
         StateKey.InvoiceDue -> invoiceDue
         StateKey.InvoiceNote -> invoiceNote
+        StateKey.ItemsSearch -> itemsSearch
         StateKey.LineText -> lineText
+        StateKey.LineAmount -> lineAmount
         StateKey.LineUnit -> lineUnit
+        StateKey.LineOffKind -> lineOffKind
+        StateKey.NudgeTitle -> nudgeTitle
+        StateKey.NudgeSubtitle -> nudgeSubtitle
+        StateKey.NudgeText -> nudgeText
+        StateKey.NudgeLetter -> nudgeLetter
+        StateKey.PaySubtitle -> paySubtitle
+        StateKey.PayUnit -> payUnit
+        StateKey.PayTotal -> payTotal
+        StateKey.PayTotalDetail -> payTotalDetail
+        StateKey.PayItem -> payItem
+        StateKey.PayClient -> payClient
+        StateKey.PayRest -> payRest
+        StateKey.PayTip -> payTip
+        StateKey.PayHow -> payHow
+        StateKey.PayGiven -> payGiven
+        StateKey.PayChange -> payChange
+        StateKey.PayCodeTitle -> payCodeTitle
+        StateKey.PayNote -> payNote
+        StateKey.PayDoneTitle -> payDoneTitle
+        StateKey.PayDoneWord -> payDoneWord
+        StateKey.PayDoneText -> payDoneText
+        StateKey.PaymentTitle -> paymentTitle
         StateKey.PaymentUnit -> paymentUnit
         StateKey.PaymentHow -> paymentHow
         StateKey.PaymentOn -> paymentOn
+        StateKey.PaymentNote -> paymentNote
+        StateKey.RefundUnit -> refundUnit
+        StateKey.RefundHow -> refundHow
+        StateKey.RefundNote -> refundNote
+        StateKey.RefundMost -> refundMost
+        StateKey.RefundDoneTitle -> refundDoneTitle
         StateKey.EarningsSummary -> earningsSummary
         StateKey.EarningsMonth -> earningsMonth
         StateKey.EarningsYearTitle -> earningsYearTitle
         StateKey.EarningsYear -> earningsYear
-        StateKey.EarningsYearDetail -> earningsYearDetail
         StateKey.EarningsOwed -> earningsOwed
+        StateKey.EarningsOwedDetail -> earningsOwedDetail
         StateKey.EarningsShow -> earningsShow
+        StateKey.EarningsSearch -> earningsSearch
+        StateKey.EarningsEmpty -> earningsEmpty
+        StateKey.ReportPeriod -> reportPeriod
+        StateKey.ReportTaken -> reportTaken
+        StateKey.ReportBefore -> reportBefore
+        StateKey.ReportInvoiced -> reportInvoiced
         StateKey.ShopName -> shopName
         StateKey.ShopAddress -> shopAddress
         StateKey.ShopPhone -> shopPhone
@@ -1458,7 +1816,11 @@ class LiveState {
         StateKey.ShopTax -> shopTax
         StateKey.ShopTerms -> shopTerms
         StateKey.ShopHowToPay -> shopHowToPay
+        StateKey.ShopPaying -> shopPaying
+        StateKey.ShopVenmo -> shopVenmo
+        StateKey.ShopTips -> shopTips
         StateKey.ShopCurrency -> shopCurrency
+        StateKey.ShopPricesDetail -> shopPricesDetail
         StateKey.ShopPriceName -> shopPriceName
         StateKey.ShopPriceUnit -> shopPriceUnit
         StateKey.InspectionSummary -> inspectionSummary
@@ -1641,21 +2003,64 @@ class LiveState {
         StateKey.ServiceTuned -> serviceTuned
         StateKey.ServiceInvoiced -> serviceInvoiced
         StateKey.ServiceNotInvoiced -> serviceNotInvoiced
-        StateKey.InvoiceNoClient -> invoiceNoClient
+        StateKey.ServiceCanPay -> serviceCanPay
         StateKey.InvoiceNameless -> invoiceNameless
-        StateKey.InvoiceHasTax -> invoiceHasTax
+        StateKey.InvoiceIsChanged -> invoiceIsChanged
+        StateKey.InvoiceHasSums -> invoiceHasSums
         StateKey.InvoiceHasPaid -> invoiceHasPaid
+        StateKey.InvoiceCanEdit -> invoiceCanEdit
         StateKey.InvoiceCanShare -> invoiceCanShare
         StateKey.InvoiceCanPay -> invoiceCanPay
+        StateKey.InvoiceCanRemind -> invoiceCanRemind
+        StateKey.InvoiceCanDelete -> invoiceCanDelete
+        StateKey.InvoiceCanCancel -> invoiceCanCancel
         StateKey.InvoiceAskDelete -> invoiceAskDelete
+        StateKey.InvoiceAskCancel -> invoiceAskCancel
+        StateKey.InvoiceIsCancelled -> invoiceIsCancelled
+        StateKey.ItemsHasMany -> itemsHasMany
+        StateKey.ItemsCanTakeOff -> itemsCanTakeOff
+        StateKey.LineIsItem -> lineIsItem
+        StateKey.LineIsOff -> lineIsOff
         StateKey.LineHasTax -> lineHasTax
         StateKey.LineTaxed -> lineTaxed
+        StateKey.LineOffPercent -> lineOffPercent
+        StateKey.LineOffFixed -> lineOffFixed
         StateKey.LineCanKeep -> lineCanKeep
+        StateKey.PayIsOpen -> payIsOpen
+        StateKey.PayIsPart -> payIsPart
+        StateKey.PayIsQuick -> payIsQuick
+        StateKey.PayHasPrice -> payHasPrice
+        StateKey.PayHasOpenInvoices -> payHasOpenInvoices
+        StateKey.PayHasTips -> payHasTips
+        StateKey.PayHasOwnTip -> payHasOwnTip
+        StateKey.PayCanPickWay -> payCanPickWay
+        StateKey.PayHasCash -> payHasCash
+        StateKey.PayHasOwnGiven -> payHasOwnGiven
+        StateKey.PayHasChange -> payHasChange
+        StateKey.PayHasCode -> payHasCode
+        StateKey.PayNeedsVenmo -> payNeedsVenmo
+        StateKey.PayHasNote -> payHasNote
+        StateKey.PayCanDone -> payCanDone
+        StateKey.PayIsDone -> payIsDone
+        StateKey.PaymentIsIn -> paymentIsIn
+        StateKey.PaymentIsBack -> paymentIsBack
+        StateKey.PaymentCanGiveBack -> paymentCanGiveBack
+        StateKey.RefundCanDone -> refundCanDone
         StateKey.EarningsNone -> earningsNone
         StateKey.EarningsHas -> earningsHas
-        StateKey.EarningsCanExport -> earningsCanExport
+        StateKey.EarningsHasMany -> earningsHasMany
+        StateKey.EarningsCanRemind -> earningsCanRemind
+        StateKey.EarningsRemind -> earningsRemind
+        StateKey.EarningsRefused -> earningsRefused
+        StateKey.ReportHasItems -> reportHasItems
+        StateKey.ReportCanExport -> reportCanExport
         StateKey.ShopHasTax -> shopHasTax
+        StateKey.ShopCanVenmo -> shopCanVenmo
+        StateKey.ShopVenmoWrong -> shopVenmoWrong
+        StateKey.ShopHasVenmo -> shopHasVenmo
+        StateKey.ShopVenmoBusiness -> shopVenmoBusiness
         StateKey.ShopPriceTaxed -> shopPriceTaxed
+        StateKey.ShopPriceUsual -> shopPriceUsual
         StateKey.InspectionCanFinish -> inspectionCanFinish
         StateKey.InspectionHasMeasured -> inspectionHasMeasured
         StateKey.InspectionNotMeasured -> inspectionNotMeasured
@@ -1718,10 +2123,22 @@ class LiveState {
     }
     fun number(key: StateKey): Double = when (key) {
         StateKey.PianoA4 -> pianoA4
-        StateKey.LineAmount -> lineAmount
+        StateKey.LineCount -> lineCount
+        StateKey.LineEach -> lineEach
         StateKey.LineStep -> lineStep
+        StateKey.LineOffRate -> lineOffRate
+        StateKey.LineOffAmount -> lineOffAmount
+        StateKey.PayStep -> payStep
+        StateKey.PayPrice -> payPrice
+        StateKey.PayAmount -> payAmount
+        StateKey.PayOwnTip -> payOwnTip
+        StateKey.PayOwnGiven -> payOwnGiven
         StateKey.PaymentAmount -> paymentAmount
+        StateKey.PaymentTip -> paymentTip
+        StateKey.PaymentFee -> paymentFee
         StateKey.PaymentStep -> paymentStep
+        StateKey.RefundAmount -> refundAmount
+        StateKey.RefundStep -> refundStep
         StateKey.ShopTaxRate -> shopTaxRate
         StateKey.ShopPriceAmount -> shopPriceAmount
         StateKey.ShopPriceStep -> shopPriceStep
@@ -1735,6 +2152,7 @@ class LiveState {
     }
     fun tone(key: StateKey): Tone = when (key) {
         StateKey.InvoiceTone -> invoiceTone
+        StateKey.EarningsOwedTone -> earningsOwedTone
         StateKey.TuneTone -> tuneTone
         StateKey.TuneNoteTone -> tuneNoteTone
         StateKey.TuneCentsTone -> tuneCentsTone
@@ -1775,8 +2193,15 @@ class LiveState {
         StateKey.ServicePhotos -> servicePhotos
         StateKey.ServiceInvoice -> serviceInvoice
         StateKey.InvoiceLines -> invoiceLines
+        StateKey.InvoiceSums -> invoiceSums
         StateKey.InvoicePayments -> invoicePayments
+        StateKey.ItemsList -> itemsList
+        StateKey.NudgeWays -> nudgeWays
+        StateKey.PayOpenInvoices -> payOpenInvoices
         StateKey.EarningsList -> earningsList
+        StateKey.ReportSums -> reportSums
+        StateKey.ReportWays -> reportWays
+        StateKey.ReportItems -> reportItems
         StateKey.ShopPrices -> shopPrices
         StateKey.InspectionMeasured -> inspectionMeasured
         StateKey.InspectionParts -> inspectionParts
@@ -1805,10 +2230,17 @@ class LiveState {
         StateKey.PianoMoveToOptions -> pianoMoveToOptions
         StateKey.CardClientOptions -> cardClientOptions
         StateKey.CardEveryOptions -> cardEveryOptions
-        StateKey.InvoiceAddOptions -> invoiceAddOptions
-        StateKey.InvoicePayOptions -> invoicePayOptions
+        StateKey.InvoiceClientOptions -> invoiceClientOptions
+        StateKey.PayItemOptions -> payItemOptions
+        StateKey.PayClientOptions -> payClientOptions
+        StateKey.PayTipOptions -> payTipOptions
+        StateKey.PayHowOptions -> payHowOptions
+        StateKey.PayGivenOptions -> payGivenOptions
         StateKey.PaymentHowOptions -> paymentHowOptions
+        StateKey.RefundHowOptions -> refundHowOptions
+        StateKey.ReportPeriodOptions -> reportPeriodOptions
         StateKey.ShopTermsOptions -> shopTermsOptions
+        StateKey.ShopTipsOptions -> shopTipsOptions
         StateKey.ShopCurrencyOptions -> shopCurrencyOptions
         StateKey.PartHowOptions -> partHowOptions
         StateKey.PhotoPartOptions -> photoPartOptions
@@ -1910,30 +2342,77 @@ enum class ActionName(override val word: String) : Word {
     PhotoDelete("photo.delete"),
     InvoiceOfVisit("invoice.ofVisit"),
     InvoiceOfClient("invoice.ofClient"),
+    InvoiceOfNobody("invoice.ofNobody"),
     InvoiceOpen("invoice.open"),
+    InvoiceCopy("invoice.copy"),
     InvoiceAdd("invoice.add"),
+    InvoiceAddOwn("invoice.addOwn"),
+    InvoiceAddOff("invoice.addOff"),
     InvoiceOpenLine("invoice.openLine"),
     InvoiceShare("invoice.share"),
-    InvoicePay("invoice.pay"),
+    InvoiceTurnPage("invoice.turnPage"),
     InvoiceOpenPayment("invoice.openPayment"),
+    InvoiceSetClient("invoice.setClient"),
     InvoiceSetNumber("invoice.setNumber"),
     InvoiceSetOn("invoice.setOn"),
     InvoiceSetDue("invoice.setDue"),
     InvoiceSetNote("invoice.setNote"),
     InvoiceAskDelete("invoice.askDelete"),
+    InvoiceAskCancel("invoice.askCancel"),
     InvoiceKeep("invoice.keep"),
     InvoiceDelete("invoice.delete"),
+    InvoiceCancel("invoice.cancel"),
+    InvoiceRestore("invoice.restore"),
+    ItemsSetSearch("items.setSearch"),
     LineSetText("line.setText"),
-    LineSetAmount("line.setAmount"),
+    LineSetCount("line.setCount"),
+    LineSetEach("line.setEach"),
     LineSetTaxed("line.setTaxed"),
+    LineSetOffKind("line.setOffKind"),
+    LineSetOffRate("line.setOffRate"),
+    LineSetOffAmount("line.setOffAmount"),
     LineKeep("line.keep"),
     LineRemove("line.remove"),
+    NudgeOpen("nudge.open"),
+    NudgeSetLetter("nudge.setLetter"),
+    NudgeSend("nudge.send"),
+    NudgeShare("nudge.share"),
+    PayOpen("pay.open"),
+    PayOfVisit("pay.ofVisit"),
+    PayQuick("pay.quick"),
+    PayFor("pay.for"),
+    PaySetItem("pay.setItem"),
+    PaySetPrice("pay.setPrice"),
+    PaySetClient("pay.setClient"),
+    PaySetAmount("pay.setAmount"),
+    PaySetTip("pay.setTip"),
+    PaySetOwnTip("pay.setOwnTip"),
+    PaySetHow("pay.setHow"),
+    PaySetGiven("pay.setGiven"),
+    PaySetOwnGiven("pay.setOwnGiven"),
+    PaySetNote("pay.setNote"),
+    PaySendLink("pay.sendLink"),
+    PayDone("pay.done"),
+    PayUndo("pay.undo"),
+    PayClose("pay.close"),
     PaymentSetAmount("payment.setAmount"),
+    PaymentSetTip("payment.setTip"),
+    PaymentSetFee("payment.setFee"),
     PaymentSetHow("payment.setHow"),
     PaymentSetOn("payment.setOn"),
+    PaymentSetNote("payment.setNote"),
     PaymentRemove("payment.remove"),
+    RefundOpen("refund.open"),
+    RefundSetAmount("refund.setAmount"),
+    RefundSetHow("refund.setHow"),
+    RefundSetNote("refund.setNote"),
+    RefundDone("refund.done"),
     EarningsShow("earnings.show"),
-    EarningsExport("earnings.export"),
+    EarningsSetSearch("earnings.setSearch"),
+    EarningsPickMonth("earnings.pickMonth"),
+    EarningsSetRemind("earnings.setRemind"),
+    ReportSetPeriod("report.setPeriod"),
+    ReportExport("report.export"),
     ShopSetName("shop.setName"),
     ShopSetAddress("shop.setAddress"),
     ShopSetPhone("shop.setPhone"),
@@ -1944,11 +2423,16 @@ enum class ActionName(override val word: String) : Word {
     ShopSetTerms("shop.setTerms"),
     ShopSetHowToPay("shop.setHowToPay"),
     ShopSetCurrency("shop.setCurrency"),
+    ShopSetVenmo("shop.setVenmo"),
+    ShopSetVenmoBusiness("shop.setVenmoBusiness"),
+    ShopTryVenmo("shop.tryVenmo"),
+    ShopSetTips("shop.setTips"),
     ShopOpenPrice("shop.openPrice"),
     ShopAddPrice("shop.addPrice"),
     PriceSetName("price.setName"),
     PriceSetAmount("price.setAmount"),
     PriceSetTaxed("price.setTaxed"),
+    PriceSetUsual("price.setUsual"),
     PriceRemove("price.remove"),
     DueOpen("due.open"),
     DueSetLetter("due.setLetter"),
@@ -2130,13 +2614,14 @@ sealed interface ScreenNode {
         val align: TextAlign,
     ) : ScreenNode
 
-    /** A small label over a value. An empty value is drawn as a light, muted dash: nothing read yet. */
+    /** A small label over a value. An empty value is drawn as a light, muted dash: nothing read yet. The one `large` value of a screen stands in the middle, for what the screen is about; its tone colours the detail. */
     data class Stat(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val label: Wording,
         val value: Wording,
         val detail: Wording?,
         val tone: Bind<Tone>,
+        val large: Bind<Boolean>,
     ) : ScreenNode
 
     /** A short word that marks a state. */
@@ -2177,7 +2662,7 @@ sealed interface ScreenNode {
         val dot: Bind<Boolean>,
     ) : ScreenNode
 
-    /** Pick one. `segmented` for two to five short words, `menu` for more, `list` where each option needs explaining. */
+    /** Pick one. `segmented` for two to five short words, `menu` for more, `list` where each option needs explaining, `tiles` for a few to hit without looking for them, side by side with an amount under each. */
     data class Choice(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val title: Wording?,
@@ -2374,6 +2859,7 @@ sealed interface ScreenNode {
                     value = o.need("value").let { Wording.from(it) },
                     detail = o["detail"]?.let { Wording.from(it) },
                     tone = o["tone"]?.let { it.bind { v -> v.word(Tone.entries) } } ?: Bind.Value(Tone.Plain),
+                    large = o["large"]?.let { it.bind { v -> v.bool() } } ?: Bind.Value(false),
                 )
                 "badge" -> Badge(
                     id, visible, grow, yields,

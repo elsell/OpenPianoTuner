@@ -48,8 +48,10 @@ function pick(e: Event) {
         <input type="radio" class="unseen" :name="id" :value="o.id" :checked="o.id === shown" @change="pick" />
         <template v-if="style === 'segmented'">{{ o.title }}</template>
         <template v-else>
-          <span class="words"><span>{{ o.title }}</span><span v-if="o.detail" class="type-detail">{{ o.detail }}</span></span>
-          <Icon name="check_mark" />
+          <span v-if="style === 'tiles'" class="type-headline">{{ o.title }}</span>
+          <span v-if="style === 'tiles' && o.detail" class="type-detail">{{ o.detail }}</span>
+          <template v-if="style === 'list'"><span class="words"><span>{{ o.title }}</span><span v-if="o.detail" class="type-detail">{{ o.detail }}</span></span>
+          <Icon name="check_mark" /></template>
         </template>
       </label>
     </div>
@@ -76,6 +78,17 @@ function pick(e: Event) {
 .segmented.field > .options { flex: 1; margin-inline-start: auto; max-width: calc(5 * var(--touch)); }
 /* Straight on the page, not in a panel. */
 .part > .segmented .options { background: color-mix(in srgb, var(--line) 50%, var(--surface-sunken)); }
+
+/* A few to hit without looking for them. */
+.tiles .options { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(2.3 * var(--touch)), 1fr)); gap: var(--space-s); }
+.tiles > .name { display: block; margin-bottom: var(--space-s); }
+.tiles label { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: calc(1.4 * var(--touch)); padding: var(--space-s); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface-sunken); text-align: center; overflow-wrap: anywhere; cursor: pointer; }
+.tiles label > * { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.tiles .type-detail { color: var(--text-secondary); }
+.tiles label:has(:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); box-shadow: inset 0 0 0 1px var(--accent); }
+.tiles label:has(:checked) .type-headline { color: var(--accent); }
+.tiles label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (hover: hover) { .tiles label:hover { border-color: var(--text-muted); } .tiles label:has(:checked):hover { border-color: var(--accent); } }
 
 .choice.list { position: relative; }
 .choice.list .options { display: flex; flex-direction: column; }

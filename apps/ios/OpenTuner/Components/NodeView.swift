@@ -66,6 +66,8 @@ enum Place {
 }
 extension EnvironmentValues {
     @Entry var place = Place.toolbar
+    /// Keys without a modifier press the buttons of the bar. Not where words are typed, which have spaces in them.
+    @Entry var barHasKeys = true
     /// The ids of the parts that have stepped aside, on a screen that has no room for all of it.
     @Entry var aside: Set<String> = []
 }
@@ -140,6 +142,8 @@ enum Measure {
     static let side: CGFloat = 88
     /// What an iPad shows beside a screen.
     static let beside: CGFloat = 360
+    /// The least width of one of the `tiles`.
+    static let tile: CGFloat = 92
     static let ring: CGFloat = 26
     static let ringLine: CGFloat = 4
     /// The big note shrinks from its token size to this when there is little room, and further only on a phone held sideways.

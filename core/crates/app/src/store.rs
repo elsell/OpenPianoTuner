@@ -33,7 +33,7 @@ const SHARED: [&str; 8] = ["piano", "visit", "strike", "check", "lock", "times",
 /// Settings that make sense on one device only: which piano is open, how far along its order, whether the tuning was open
 /// last, the mark in ids made here, what this device may do (show reminders, use mobile data), and which news were read in the version
 /// it has.
-const LOCAL: [&str; 8] = ["piano", "step", "tuning", "device", "remind", "mobileData", "news", "changed"];
+const LOCAL: [&str; 9] = ["piano", "step", "tuning", "device", "remind", "remindMoney", "mobileData", "news", "changed"];
 /// Whether a record with this key is shared. All of the business is (business/books.rs).
 fn is_shared(key: &str) -> bool {
     key.split_once('/').is_some_and(|k| SHARED.contains(&k.0) || Books::has(k.0))
@@ -323,6 +323,8 @@ pub struct Settings {
     pub step: usize,
     /// This device says so on the day a client is due for a tuning.
     pub remind: bool,
+    /// The same for invoices that weren't paid in time.
+    pub remind_money: bool,
     /// Sounds and photos may go over mobile data on this device.
     pub mobile_data: bool,
     /// The newest version whose news were read.
@@ -351,6 +353,7 @@ impl Default for Settings {
             order: s("free"),
             step: 0,
             remind: false,
+            remind_money: false,
             mobile_data: false,
             news: String::new(),
             device: String::new(),

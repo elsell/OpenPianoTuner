@@ -127,52 +127,142 @@ state:
     photos: { type: rows, sample: [{ id: f1, title: "Hammers", detail: "", trailing: "", tone: plain, badge: "", selected: false, heading: false }] }
     invoiced: bool = true
     notInvoiced: bool = false
+    canPay: bool = true
     invoice: { type: rows, sample: [{ id: i1, title: "Invoice 1001", detail: "Due Jan 25, 2027", trailing: "$162.00", tone: plain, badge: "", selected: false, heading: false }] }
 
   invoice:
     title: text = "Invoice 1001"
     subtitle: text = "Ruth Hale"
-    noClient: bool = false
+    client: text = "c1"
+    clientOptions: { type: options, sample: [{ id: "", title: "No client", detail: "" }, { id: c1, title: "Ruth Hale", detail: "" }] }
     nameless: bool = true # the business has no name to put on it yet
-    lines: { type: rows, sample: [{ id: "0", title: "Piano tuning", detail: "", trailing: "$150.00", tone: plain, badge: "", selected: false, heading: false }] }
-    add: text = ""
-    addOptions: { type: options, sample: [{ id: "", title: "Pick something", detail: "" }, { id: own, title: "Something else", detail: "" }] }
-    hasTax: bool = true
-    beforeTax: text = "$150.00"
-    taxName: text = "Sales tax, 8%"
-    tax: text = "$12.00"
-    total: text = "$162.00"
-    hasPaid: bool = false
-    left: text = "$162.00"
+    big: text = "$162.00"
+    bigTitle: text = "Total"
     standing: text = "Not sent"
     tone: tone = plain
-    canShare: bool = false
-    canPay: bool = true
-    pay: text = ""
-    payOptions: { type: options, sample: [{ id: "", title: "Not yet", detail: "" }, { id: cash, title: "Cash", detail: "" }] }
+    isChanged: bool = false # since it was sent
+    lines: { type: rows, sample: [{ id: "0", title: "Piano tuning", detail: "", trailing: "$150.00", tone: plain, badge: "", selected: false, heading: false }] }
+    sums: { type: rows, sample: [{ id: before, title: "Before tax", detail: "", trailing: "$150.00", tone: plain, badge: "", selected: false, heading: false }, { id: tax, title: "Sales tax, 8%", detail: "", trailing: "$12.00", tone: plain, badge: "", selected: false, heading: false }, { id: total, title: "Total", detail: "", trailing: "$162.00", tone: plain, badge: "", selected: false, heading: false }] }
+    hasSums: bool = true
+    hasPaid: bool = false
     payments: { type: rows, sample: [{ id: m1, title: "Cash", detail: "Dec 26, 2026", trailing: "$162.00", tone: plain, badge: "", selected: false, heading: false }] }
+    canEdit: bool = true
+    canShare: bool = true
+    shareTitle: text = "Send"
+    canPay: bool = true
+    canRemind: bool = false
+    pageTitle: text = "Page 1 of 1"
     number: text = "1001"
     on: text = "2026-12-26"
     due: text = "2027-01-25"
     note: text = ""
+    canDelete: bool = true
+    canCancel: bool = false
     askDelete: bool = false
+    askCancel: bool = false
+    isCancelled: bool = false
+
+  items:
+    search: text = ""
+    hasMany: bool = false
+    list: { type: rows, sample: [{ id: p1, title: "Piano tuning", detail: "", trailing: "$150.00", tone: plain, badge: "", selected: false, heading: false }, { id: p2, title: "Pitch raise", detail: "", trailing: "$60.00", tone: plain, badge: "", selected: false, heading: false }] }
+    canTakeOff: bool = true
 
   line:
+    isItem: bool = true
+    isOff: bool = false
     text: text = "Piano tuning"
-    amount: number = 150
+    count: number = 1
+    each: number = 150
+    amount: text = "$150.00"
     unit: text = "USD"
     step: number = 0.01
     hasTax: bool = true
     taxed: bool = true
+    offKind: text = "percent"
+    offPercent: bool = false
+    offFixed: bool = false
+    offRate: number = 10
+    offAmount: number = 15
     canKeep: bool = true
 
+  nudge:
+    title: text = "Invoice 1001"
+    subtitle: text = "Ruth Hale"
+    text: text = "Late since Jan 25, 2027"
+    letter: text = "Hello Ruth Hale, invoice 1001 for $162.00 was due on Jan 25, 2027."
+    ways: { type: rows, sample: [{ id: text, title: "Send as a text", detail: "555 0134", trailing: "", tone: accent, badge: "", selected: false, heading: false }] }
+
+  pay:
+    subtitle: text = "Ruth Hale, invoice 1001"
+    unit: text = "USD"
+    step: number = 0.01
+    total: text = "$192.00"
+    totalDetail: text = "$162.00 and a tip of $30.00"
+    isOpen: bool = true
+    isPart: bool = true # of an invoice, so not all of it has to be paid now
+    isQuick: bool = false # work without an invoice
+    item: text = ""
+    itemOptions: { type: options, sample: [{ id: p1, title: "Piano tuning", detail: "$150.00" }, { id: own, title: "Something else", detail: "" }] }
+    hasPrice: bool = false
+    price: number = 150
+    client: text = ""
+    clientOptions: { type: options, sample: [{ id: "", title: "No client", detail: "" }] }
+    hasOpenInvoices: bool = false
+    openInvoices: { type: rows, sample: [{ id: i1, title: "Ruth Hale", detail: "Due Jan 25, 2027", trailing: "$162.00", tone: plain, badge: "", selected: false, heading: false }] }
+    amount: number = 162
+    rest: text = ""
+    hasTips: bool = true
+    tip: text = "20"
+    tipOptions: { type: options, sample: [{ id: "", title: "No tip", detail: "" }, { id: "15", title: "15%", detail: "$22.50" }, { id: "20", title: "20%", detail: "$30.00" }, { id: own, title: "Other", detail: "" }] }
+    hasOwnTip: bool = false
+    ownTip: number = 0
+    canPickWay: bool = true
+    how: text = "cash"
+    howOptions: { type: options, sample: [{ id: cash, title: "Cash", detail: "" }, { id: venmo, title: "Venmo", detail: "" }, { id: check, title: "Check", detail: "" }] }
+    hasCash: bool = true
+    given: text = "20000"
+    givenOptions: { type: options, sample: [{ id: "", title: "Exact", detail: "" }, { id: "20000", title: "$200.00", detail: "" }] }
+    hasOwnGiven: bool = false
+    ownGiven: number = 0
+    hasChange: bool = true
+    change: text = "Give back $8.00"
+    hasCode: bool = false # Venmo can be opened with the amount filled in
+    codeTitle: text = "Venmo @your-piano-service, $192.00"
+    needsVenmo: bool = false
+    hasNote: bool = false
+    note: text = ""
+    canDone: bool = true
+    doneTitle: text = "Mark $192.00 as paid"
+    isDone: bool = false
+    doneWord: text = "$192.00 paid, cash"
+    doneText: text = "Give back $8.00"
+
   payment:
+    title: text = "Payment"
+    isIn: bool = true
+    isBack: bool = false
+    amount: number = 162
+    tip: number = 0
+    fee: number = 0
+    unit: text = "USD"
+    step: number = 0.01
+    how: text = "cash"
+    howOptions: { type: options, sample: [{ id: cash, title: "Cash", detail: "" }, { id: venmo, title: "Venmo", detail: "" }, { id: check, title: "Check", detail: "" }] }
+    on: text = "2026-12-26"
+    note: text = ""
+    canGiveBack: bool = true
+
+  refund:
     amount: number = 162
     unit: text = "USD"
     step: number = 0.01
     how: text = "cash"
-    howOptions: { type: options, sample: [{ id: cash, title: "Cash", detail: "" }, { id: check, title: "Check", detail: "" }] }
-    on: text = "2026-12-26"
+    howOptions: { type: options, sample: [{ id: cash, title: "Cash", detail: "" }, { id: venmo, title: "Venmo", detail: "" }, { id: check, title: "Check", detail: "" }] }
+    note: text = ""
+    most: text = "At most $162.00"
+    canDone: bool = true
+    doneTitle: text = "Mark $162.00 as given back"
 
   earnings:
     summary: text = "$162.00 unpaid"
@@ -181,10 +271,28 @@ state:
     month: text = "$480.00"
     yearTitle: text = "2026"
     year: text = "$12,340.00"
-    yearDetail: text = "$914.00 of it is tax"
     owed: text = "$162.00"
+    owedDetail: text = "$62.00 late"
+    owedTone: tone = plain
     show: text = "open"
-    list: { type: rows, sample: [{ id: i1, title: "Invoice 1001", detail: "Due Jan 25, 2027", trailing: "$162.00", tone: plain, badge: "", selected: false, heading: false }] }
+    hasMany: bool = false
+    search: text = ""
+    list: { type: rows, sample: [{ id: i1, title: "Ruth Hale", detail: "Due Jan 25, 2027", trailing: "$162.00", tone: plain, badge: "", selected: false, heading: false }] }
+    empty: text = "Everything is paid"
+    canRemind: bool = true # this device can, with the app closed
+    remind: bool = false
+    refused: bool = false
+
+  report:
+    period: text = "month"
+    periodOptions: { type: options, sample: [{ id: month, title: "This month", detail: "" }, { id: year, title: "This year", detail: "" }] }
+    taken: text = "$480.00"
+    before: text = "$360.00 in the same days of the month before"
+    sums: { type: rows, sample: [{ id: work, title: "Work", detail: "", trailing: "$450.00", tone: plain, badge: "", selected: false, heading: false }, { id: tips, title: "Tips", detail: "", trailing: "$30.00", tone: plain, badge: "", selected: false, heading: false }] }
+    ways: { type: rows, sample: [{ id: cash, title: "Cash", detail: "2 payments", trailing: "$330.00", tone: plain, badge: "", selected: false, heading: false }, { id: venmo, title: "Venmo", detail: "1 payment", trailing: "$150.00", tone: plain, badge: "", selected: false, heading: false }] }
+    items: { type: rows, sample: [{ id: "0", title: "Piano tuning", detail: "3 times", trailing: "$450.00", tone: plain, badge: "", selected: false, heading: false }] }
+    invoiced: text = "$450.00 invoiced, before tax. Not all of it has to be paid yet."
+    hasItems: bool = true
     canExport: bool = true
 
   shop:
@@ -199,14 +307,24 @@ state:
     terms: text = "30"
     termsOptions: { type: options, sample: [{ id: "0", title: "At once", detail: "" }, { id: "30", title: "30 days", detail: "" }] }
     howToPay: text = ""
+    paying: text = "Venmo, tips"
+    canVenmo: bool = true # it is only for dollars of the United States
+    venmo: text = "@your-piano-service"
+    venmoWrong: bool = false
+    hasVenmo: bool = true
+    venmoBusiness: bool = false
+    tips: text = ""
+    tipsOptions: { type: options, sample: [{ id: "", title: "Off", detail: "" }, { id: "15 20 25", title: "15%, 20%, 25%", detail: "" }] }
     currency: text = "USD"
     currencyOptions: { type: options, sample: [{ id: USD, title: "USD", detail: "" }] }
-    prices: { type: rows, sample: [{ id: "0", title: "Piano tuning", detail: "", trailing: "$150.00", tone: plain, badge: "", selected: false, heading: false }] }
+    prices: { type: rows, sample: [{ id: p1, title: "Piano tuning", detail: "", trailing: "$150.00", tone: plain, badge: "", selected: false, heading: false }] }
+    pricesDetail: text = "3"
     priceName: text = "Piano tuning"
     priceAmount: number = 150
     priceUnit: text = "USD"
     priceStep: number = 0.01
     priceTaxed: bool = true
+    priceUsual: bool = true
 
   inspection:
     summary: text = "2 parts need work"

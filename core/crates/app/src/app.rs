@@ -1,6 +1,6 @@
 //! The whole app: takes in sound and touches, and gives back what changed.
 
-use crate::business::{Day, Desk};
+use crate::business::{Asked, Day, Desk};
 use crate::charts::Charts;
 use crate::graphs::Graphs;
 use crate::check::Checking;
@@ -403,10 +403,15 @@ impl Core {
                         self.pianos_search(String::new());
                         self.desk_to_open_piano();
                     }
-                    Screen::Visit | Screen::Inspection | Screen::Part | Screen::Photo | Screen::Invoice | Screen::InvoiceLine | Screen::Payment | Screen::Price | Screen::Card | Screen::ClientInfo | Screen::ClientEdit | Screen::Reminder => {
+                    Screen::Visit | Screen::Inspection | Screen::Part | Screen::Photo | Screen::Invoice | Screen::InvoiceAdd | Screen::InvoiceLine | Screen::InvoicePage | Screen::Payment | Screen::Pay | Screen::Refund | Screen::Nudge | Screen::Price | Screen::Card | Screen::ClientInfo | Screen::ClientEdit | Screen::Reminder => {
                         self.desk_to_something();
                         if !self.desk_has(screen) {
                             return self.effects.push(Effect::Back);
+                        }
+                        match screen {
+                            Screen::Refund => self.refund_start(),
+                            Screen::InvoiceAdd => self.items_search(String::new()),
+                            _ => {}
                         }
                     }
                     Screen::Activity => self.activity_of_all(),
@@ -523,29 +528,76 @@ impl Core {
             Action::InvoiceOfVisit => self.invoice_of_visit(),
             Action::InvoiceOfClient => self.invoice_of_client(),
             Action::InvoiceOpen { id } => self.invoice_open(&id),
-            Action::InvoiceAdd { value } => self.invoice_add(&value),
+            Action::InvoiceAdd { id } => self.invoice_add(&id),
+            Action::InvoiceAddOwn => self.invoice_add_own(),
+            Action::InvoiceAddOff => self.invoice_add_off(),
+            Action::InvoiceOfNobody => self.invoice_of_nobody(),
+            Action::InvoiceCopy => self.invoice_copy(),
+            Action::InvoiceSetClient { value } => self.invoice_client(value),
+            Action::InvoiceTurnPage => self.turn_page(),
+            Action::InvoiceAskCancel => self.invoice_ask(Asked::Cancel),
+            Action::InvoiceCancel => self.invoice_cancel(),
+            Action::InvoiceRestore => self.invoice_restore(),
+            Action::ItemsSetSearch { value } => self.items_search(value),
+            Action::NudgeOpen => self.nudge_open(),
+            Action::NudgeSetLetter { value } => self.nudge_letter(value),
+            Action::NudgeSend { id } => self.nudge_send(&id),
+            Action::NudgeShare => self.nudge_share(),
             Action::InvoiceOpenLine { id } => self.line_open(id.parse().unwrap_or(0)),
             Action::InvoiceShare => self.invoice_share(),
-            Action::InvoicePay { value } => self.invoice_pay(&value),
+            Action::PayOpen => self.pay_open(),
+            Action::PayOfVisit => self.pay_of_visit(),
+            Action::PayQuick => self.pay_quick(),
+            Action::PayFor { id } => self.pay_for(&id),
+            Action::PaySetItem { value } => self.pay_item(&value),
+            Action::PaySetPrice { value } => self.pay_price(value),
+            Action::PaySetClient { value } => self.pay_client(value),
+            Action::PaySetAmount { value } => self.pay_amount(value),
+            Action::PaySetTip { value } => self.pay_tip(value),
+            Action::PaySetOwnTip { value } => self.pay_own_tip(value),
+            Action::PaySetHow { value } => self.pay_how(&value),
+            Action::PaySetGiven { value } => self.pay_given(value),
+            Action::PaySetOwnGiven { value } => self.pay_own_given(value),
+            Action::PaySetNote { value } => self.pay_note(value),
+            Action::PaySendLink => self.pay_send_link(),
+            Action::PayDone => self.pay_done(),
+            Action::PayUndo => self.pay_undo(),
+            Action::PayClose => self.pay_close(),
             Action::InvoiceOpenPayment { id } => self.payment_open(&id),
             Action::InvoiceSetNumber { value } => self.invoice_set(|i| i.number = value),
             Action::InvoiceSetOn { value } => self.invoice_set(|i| i.on = Day::read(&value).or(i.on)),
             Action::InvoiceSetDue { value } => self.invoice_set(|i| i.due = Day::read(&value)),
             Action::InvoiceSetNote { value } => self.invoice_set(|i| i.note = value),
-            Action::InvoiceAskDelete => self.invoice_ask_delete(true),
-            Action::InvoiceKeep => self.invoice_ask_delete(false),
+            Action::InvoiceAskDelete => self.invoice_ask(Asked::Delete),
+            Action::InvoiceKeep => self.invoice_ask(Asked::Nothing),
             Action::InvoiceDelete => self.invoice_delete(),
             Action::LineSetText { value } => self.line_set(|l| l.text = value),
-            Action::LineSetAmount { value } => self.line_amount(value),
+            Action::LineSetEach { value } => self.line_each(value),
+            Action::LineSetCount { value } => self.line_count(value),
+            Action::LineSetOffKind { value } => self.line_off_kind(&value),
+            Action::LineSetOffRate { value } => self.line_off_rate(value),
+            Action::LineSetOffAmount { value } => self.line_off_amount(value),
             Action::LineSetTaxed { value } => self.line_set(|l| l.taxed = value),
             Action::LineKeep => self.line_keep(),
             Action::LineRemove => self.line_remove(),
             Action::PaymentSetAmount { value } => self.payment_amount(value),
             Action::PaymentSetHow { value } => self.payment_set(|p| p.how = value),
             Action::PaymentSetOn { value } => self.payment_set(|p| p.on = Day::read(&value).or(p.on)),
+            Action::PaymentSetTip { value } => self.payment_tip(value),
+            Action::PaymentSetFee { value } => self.payment_fee(value),
+            Action::PaymentSetNote { value } => self.payment_set(|p| p.note = value),
+            Action::RefundOpen => self.refund_open(),
+            Action::RefundSetAmount { value } => self.refund_amount(value),
+            Action::RefundSetHow { value } => self.refund_how(&value),
+            Action::RefundSetNote { value } => self.refund_note(value),
+            Action::RefundDone => self.refund_done(),
             Action::PaymentRemove => self.payment_remove(),
-            Action::EarningsShow { value } => self.earnings_show(value == "all"),
-            Action::EarningsExport => self.earnings_export(),
+            Action::EarningsShow { value } => self.earnings_show(value),
+            Action::EarningsSetSearch { value } => self.earnings_search(value),
+            Action::EarningsPickMonth { x, .. } => self.earnings_month(x),
+            Action::EarningsSetRemind { value } => self.set_remind(true, value),
+            Action::ReportSetPeriod { value } => self.report_period(value),
+            Action::ReportExport => self.report_export(),
             Action::ShopSetName { value } => self.shop_set(|s| s.name = value),
             Action::ShopSetAddress { value } => self.shop_set(|s| s.address = value),
             Action::ShopSetPhone { value } => self.shop_set(|s| s.phone = value),
@@ -556,11 +608,16 @@ impl Core {
             Action::ShopSetTerms { value } => self.shop_set(|s| s.terms = value.parse().unwrap_or(s.terms)),
             Action::ShopSetHowToPay { value } => self.shop_set(|s| s.how_to_pay = value),
             Action::ShopSetCurrency { value } => self.shop_set(|s| s.currency = value),
+            Action::ShopSetVenmo { value } => self.shop_set(|s| s.venmo = value),
+            Action::ShopSetVenmoBusiness { value } => self.shop_set(|s| s.venmo_business = value),
+            Action::ShopTryVenmo => self.venmo_try(),
+            Action::ShopSetTips { value } => self.shop_tips(&value),
             Action::ShopOpenPrice { id } => self.price_open(&id),
             Action::ShopAddPrice => self.price_add(),
             Action::PriceSetName { value } => self.price_set(|p| p.name = value),
             Action::PriceSetAmount { value } => self.price_amount(value),
             Action::PriceSetTaxed { value } => self.price_set(|p| p.taxed = value),
+            Action::PriceSetUsual { value } => self.price_usual(value),
             Action::PriceRemove => self.price_remove(),
 
             Action::DueOpen { id } => self.due_open(&id),
@@ -568,7 +625,7 @@ impl Core {
             Action::DueSetLetter { value } => self.due_letter(value),
             Action::DueSend { id } => self.due_send(&id),
             Action::DueLater { value } => self.due_later(&value),
-            Action::DueSetRemind { value } => self.due_remind(value),
+            Action::DueSetRemind { value } => self.set_remind(false, value),
             Action::DueSetUsual { value } => self.set_usual_months(&value),
 
             Action::ActivityOfClient => self.activity_of_client(),

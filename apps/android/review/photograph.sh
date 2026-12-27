@@ -31,15 +31,18 @@ turn() { adb shell settings put system user_rotation "$1"; sleep 3; }
 business() {
   for s in today clients pianos earnings; do show $s light; shot business-$s; done
   show today light
-  for s in clientInfo card visit inspection invoice shop due activity clientEdit newPiano part photo invoiceLine payment price reminder; do show $s light; shot business-$s; done
+  for s in clientInfo card visit inspection invoice report shop prices paying invoicePage due activity clientEdit newPiano part photo invoiceAdd invoiceLine nudge pay payment refund price reminder; do show $s light; shot business-$s; done
   # leaving the tuning after a strike leads to its visit, and from there to a day with work in it
   show tune light --es act "'{\"do\":\"test.strike\"}'"; sleep 2; tap "Leave the tuning"; shot business-left-tuning; see "Go on tuning"; see "Service notes"
   adb shell input keyevent BACK; sleep 1; shot business-at-work; see "Notes, photos and invoice"
   tap "Go on tuning"; shot business-back-at-work; see "Leave the tuning"
   adb shell input keyevent BACK; sleep 1; see "Go on tuning"
+  show pay light --es act "'{\"do\":\"pay.setHow\",\"value\":\"venmo\"}'"; shot business-pay-venmo; swipe_up; swipe_up; shot business-pay-venmo-further
   [ "$kind" = phone ] || return
-  for s in today clientInfo card visit earnings invoice; do show $s dark; shot business-$s-dark; done
-  for s in today clients pianos clientInfo card visit inspection part earnings invoice shop due reminder; do show $s light --es language en-XA; shot business-language-$s; done
+  show pay light; tap Cash; shot business-pay-cash; tap "20%"; shot business-pay-tip; see "Tip"
+  for s in today clientInfo card visit earnings invoice invoicePage pay; do show $s dark; shot business-$s-dark; done
+  for s in today clients pianos clientInfo card visit inspection part earnings report invoice pay paying shop due reminder; do show $s light --es language en-XA; shot business-language-$s; done
+  show earnings light --es language en-US --es act "'{\"do\":\"pay.quick\"}'"; shot business-pay-quick
   show today light --es language ar-XB; shot business-right-to-left
   show card light --es language en-US; swipe_up; swipe_up; tap "Last tuned before this app"; shot business-day; adb shell input keyevent BACK; sleep 1
   show today light; tap "Clients"; shot business-touch-1-clients; tap "Ruth Hale"; shot business-touch-2-client; see "Directions"

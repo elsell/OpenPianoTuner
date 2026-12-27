@@ -14,7 +14,7 @@ pub static LANGUAGES: [Language; 4] = [
 ];
 
 /// The texts that screens and apps show as they are, with what an app fills in. They get all of them at the start and when the language changes.
-pub static SHOWN: [(&str, &[&str]); 467] = [
+pub static SHOWN: [(&str, &[&str]); 529] = [
     ("app-back", &[]),
     ("app-close", &[]),
     ("app-waiting", &[]),
@@ -418,48 +418,96 @@ pub static SHOWN: [(&str, &[&str]); 467] = [
     ("earnings-month", &[]),
     ("earnings-owed-now", &[]),
     ("earnings-chart", &[]),
+    ("earnings-chart-why", &[]),
     ("earnings-invoices", &[]),
     ("earnings-open", &[]),
+    ("earnings-drafts", &[]),
+    ("earnings-paid", &[]),
     ("earnings-all", &[]),
-    ("earnings-none-open", &[]),
+    ("earnings-search", &[]),
     ("earnings-export", &[]),
     ("earnings-export-why", &[]),
+    ("earnings-remind", &[]),
+    ("earnings-remind-why", &[]),
+    ("earnings-remind-refused", &[]),
+    ("report-title", &[]),
+    ("report-period-title", &[]),
+    ("report-taken", &[]),
+    ("report-ways", &[]),
+    ("report-items", &[]),
+    ("report-nothing", &[]),
     ("invoice-nameless", &[]),
     ("invoice-nameless-button", &[]),
-    ("invoice-for", &[]),
-    ("invoice-no-client", &[]),
+    ("invoice-changed", &[]),
+    ("invoice-work", &[]),
     ("invoice-no-lines", &[]),
     ("invoice-add-title", &[]),
-    ("invoice-before-tax-short", &[]),
-    ("invoice-total-short", &[]),
-    ("invoice-left-short", &[]),
-    ("invoice-share", &[]),
-    ("invoice-paid-title", &[]),
+    ("invoice-payments", &[]),
     ("invoice-paid-why", &[]),
-    ("invoice-pay", &[]),
     ("invoice-details", &[]),
+    ("invoice-page-title", &[]),
+    ("invoice-client", &[]),
     ("invoice-number-title", &[]),
     ("invoice-on", &[]),
     ("invoice-due-title", &[]),
     ("invoice-no-day", &[]),
     ("invoice-note-title", &[]),
     ("invoice-note-example", &[]),
+    ("invoice-copy", &[]),
+    ("invoice-cancel", &[]),
+    ("invoice-cancel-why", &[]),
+    ("invoice-cancel-yes", &[]),
+    ("invoice-restore", &[]),
     ("invoice-delete", &[]),
     ("invoice-delete-why", &[]),
     ("invoice-delete-yes", &[]),
     ("invoice-keep", &[]),
+    ("items-search", &[]),
+    ("items-own", &[]),
+    ("items-off", &[]),
     ("line-title", &[]),
+    ("line-comes-to", &[]),
     ("line-text", &[]),
     ("line-text-example", &[]),
+    ("line-each", &[]),
+    ("line-count", &[]),
     ("line-amount", &[]),
+    ("line-off-kind", &[]),
+    ("line-off", &[]),
     ("line-taxed", &[]),
     ("line-keep", &[]),
     ("line-remove", &[]),
-    ("payment-title", &[]),
-    ("payment-why", &[]),
+    ("nudge-title", &[]),
+    ("nudge-share", &[]),
+    ("pay-title", &[]),
+    ("pay-what", &[]),
+    ("pay-open-invoices", &[]),
+    ("pay-total", &[]),
+    ("pay-now", &[]),
+    ("pay-tip", &[]),
+    ("pay-way", &[]),
+    ("pay-note", &[]),
+    ("pay-given", &[]),
+    ("pay-code", &[]),
+    ("pay-code-how", &[]),
+    ("pay-venmo-why", &[]),
+    ("pay-send-link", &[]),
+    ("pay-undo", &[]),
+    ("pay-receipt", &[]),
+    ("pay-close", &[]),
+    ("payment-fee", &[]),
+    ("payment-fee-why", &[]),
     ("payment-remove", &[]),
+    ("payment-remove-why", &[]),
+    ("refund-title", &[]),
+    ("refund-way", &[]),
+    ("refund-why", &[]),
+    ("refund-note", &[]),
+    ("refund-note-example", &[]),
+    ("prices-title", &[]),
+    ("prices-why", &[]),
+    ("paying-title", &[]),
     ("shop-title", &[]),
-    ("shop-prices", &[]),
     ("shop-no-prices", &[]),
     ("shop-add-price", &[]),
     ("shop-currency", &[]),
@@ -469,10 +517,22 @@ pub static SHOWN: [(&str, &[&str]); 467] = [
     ("shop-address", &[]),
     ("shop-phone", &[]),
     ("shop-email", &[]),
+    ("shop-venmo-title", &[]),
+    ("shop-venmo", &[]),
+    ("shop-venmo-example", &[]),
+    ("shop-venmo-why", &[]),
+    ("shop-venmo-wrong", &[]),
+    ("shop-venmo-business", &[]),
+    ("shop-venmo-business-why", &[]),
+    ("shop-venmo-try", &[]),
+    ("shop-tips-title", &[]),
+    ("shop-tips", &[]),
+    ("shop-tips-why", &[]),
     ("shop-paying", &[]),
     ("shop-terms", &[]),
     ("shop-how-to-pay", &[]),
     ("shop-how-to-pay-example", &[]),
+    ("shop-how-to-pay-why", &[]),
     ("shop-tax", &[]),
     ("shop-tax-why", &[]),
     ("shop-tax-rate", &[]),
@@ -481,6 +541,8 @@ pub static SHOWN: [(&str, &[&str]); 467] = [
     ("shop-tax-name-example", &[]),
     ("shop-tax-number", &[]),
     ("price-title", &[]),
+    ("price-usual", &[]),
+    ("price-usual-why", &[]),
     ("price-remove", &[]),
 ];
 
@@ -1083,6 +1145,11 @@ pub mod say {
         Say::Message("invoice-not-sent", vec![])
     }
 
+    // Not paid yet
+    pub fn invoice_open() -> Say {
+        Say::Message("invoice-open", vec![])
+    }
+
     // Due { $date }
     pub fn invoice_due(date: f64) -> Say {
         Say::Message("invoice-due", vec![("date", Say::Date(date))])
@@ -1098,6 +1165,16 @@ pub mod say {
         Say::Message("invoice-part-paid", vec![("money", money), ("date", Say::Date(date))])
     }
 
+    // { $money } paid
+    pub fn invoice_part_paid_no_date(money: Say) -> Say {
+        Say::Message("invoice-part-paid-no-date", vec![("money", money)])
+    }
+
+    // { $money } paid. The rest is late since { $date }.
+    pub fn invoice_part_paid_late(money: Say, date: f64) -> Say {
+        Say::Message("invoice-part-paid-late", vec![("money", money), ("date", Say::Date(date))])
+    }
+
     // Paid
     pub fn invoice_paid() -> Say {
         Say::Message("invoice-paid", vec![])
@@ -1108,14 +1185,24 @@ pub mod say {
         Say::Message("invoice-paid-on", vec![("date", Say::Date(date))])
     }
 
+    // Paid, and { $money } given back
+    pub fn invoice_some_back(money: Say) -> Say {
+        Say::Message("invoice-some-back", vec![("money", money)])
+    }
+
+    // Paid, and all of it given back
+    pub fn invoice_all_back() -> Say {
+        Say::Message("invoice-all-back", vec![])
+    }
+
+    // Cancelled { $date }
+    pub fn invoice_cancelled(date: f64) -> Say {
+        Say::Message("invoice-cancelled", vec![("date", Say::Date(date))])
+    }
+
     // Something without a name
     pub fn invoice_line_empty() -> Say {
         Say::Message("invoice-line-empty", vec![])
-    }
-
-    // Pick something
-    pub fn invoice_add() -> Say {
-        Say::Message("invoice-add", vec![])
     }
 
     // Something else
@@ -1123,25 +1210,229 @@ pub mod say {
         Say::Message("invoice-add-own", vec![])
     }
 
-    // { $name }, { $money }
-    pub fn price_and_amount(name: &str, money: Say) -> Say {
-        Say::Message("price-and-amount", vec![("name", Say::Text(name.to_owned())), ("money", money)])
+    // Discount
+    pub fn invoice_discount() -> Say {
+        Say::Message("invoice-discount", vec![])
     }
 
-    // Not yet
-    pub fn pay_not_yet() -> Say {
-        Say::Message("pay-not-yet", vec![])
+    // { $n } × { $money }
+    pub fn line_times(n: Number, money: Say) -> Say {
+        Say::Message("line-times", vec![("n", Say::Number(n)), ("money", money)])
+    }
+
+    // Send
+    pub fn invoice_send() -> Say {
+        Say::Message("invoice-send", vec![])
+    }
+
+    // Send again
+    pub fn invoice_send_again() -> Say {
+        Say::Message("invoice-send-again", vec![])
+    }
+
+    // Send receipt
+    pub fn invoice_send_receipt() -> Say {
+        Say::Message("invoice-send-receipt", vec![])
+    }
+
+    // Page { $n } of { $all }. Tap it to turn.
+    pub fn invoice_page(n: usize, all: usize) -> Say {
+        Say::Message("invoice-page", vec![("n", Say::Count(n)), ("all", Say::Count(all))])
     }
 
     // { $how ->
     //         [cash] Cash
+    //         [venmo] Venmo
     //         [check] Check
     //         [card] Card
     //         [transfer] Bank transfer
     //        *[other] Another way
     //     }
     pub fn paid_how(how: &'static str) -> Say {
-        Say::Message("paid-how", vec![("how", Say::Word(one_of(how, &["cash", "check", "card", "transfer", "other"])))])
+        Say::Message("paid-how", vec![("how", Say::Word(one_of(how, &["cash", "venmo", "check", "card", "transfer", "other"])))])
+    }
+
+    // { $n ->
+    //         [one] { $n } payment
+    //        *[other] { $n } payments
+    //     }
+    pub fn payments(n: usize) -> Say {
+        Say::Message("payments", vec![("n", Say::Count(n))])
+    }
+
+    // Piano work
+    pub fn pay_work() -> Say {
+        Say::Message("pay-work", vec![])
+    }
+
+    // { $money } and a tip of { $tip }
+    pub fn pay_with_tip(money: Say, tip: Say) -> Say {
+        Say::Message("pay-with-tip", vec![("money", money), ("tip", tip)])
+    }
+
+    // { $money } of it is tax
+    pub fn pay_with_tax(money: Say) -> Say {
+        Say::Message("pay-with-tax", vec![("money", money)])
+    }
+
+    // { $money } is still to pay after this.
+    pub fn pay_rest(money: Say) -> Say {
+        Say::Message("pay-rest", vec![("money", money)])
+    }
+
+    // That is { $money } more than is left.
+    pub fn pay_too_much(money: Say) -> Say {
+        Say::Message("pay-too-much", vec![("money", money)])
+    }
+
+    // No tip
+    pub fn tip_none() -> Say {
+        Say::Message("tip-none", vec![])
+    }
+
+    // Other
+    pub fn tip_own() -> Say {
+        Say::Message("tip-own", vec![])
+    }
+
+    // Don't ask
+    pub fn tips_off() -> Say {
+        Say::Message("tips-off", vec![])
+    }
+
+    // Tips
+    pub fn tips_on() -> Say {
+        Say::Message("tips-on", vec![])
+    }
+
+    // Exact
+    pub fn cash_exact() -> Say {
+        Say::Message("cash-exact", vec![])
+    }
+
+    // Give back { $money }
+    pub fn cash_change(money: Say) -> Say {
+        Say::Message("cash-change", vec![("money", money)])
+    }
+
+    // Venmo @{ $name }, { $money }
+    pub fn venmo_to(name: &str, money: Say) -> Say {
+        Say::Message("venmo-to", vec![("name", Say::Text(name.to_owned())), ("money", money)])
+    }
+
+    // Point your phone's camera here, or tap. Venmo opens with the amount filled in.
+    pub fn venmo_scan() -> Say {
+        Say::Message("venmo-scan", vec![])
+    }
+
+    // Please mark it as a purchase in Venmo.
+    pub fn venmo_mark() -> Say {
+        Say::Message("venmo-mark", vec![])
+    }
+
+    // Pay with Venmo:
+    pub fn venmo_pay() -> Say {
+        Say::Message("venmo-pay", vec![])
+    }
+
+    // Pay with Venmo, and please mark it as a purchase there:
+    pub fn venmo_pay_marked() -> Say {
+        Say::Message("venmo-pay-marked", vec![])
+    }
+
+    // Mark { $money } as paid
+    pub fn pay_mark(money: Say) -> Say {
+        Say::Message("pay-mark", vec![("money", money)])
+    }
+
+    // { $how }, { $money }
+    pub fn pay_marked(money: Say, how: Say) -> Say {
+        Say::Message("pay-marked", vec![("money", money), ("how", how)])
+    }
+
+    // Everything on this invoice is paid.
+    pub fn pay_all_paid() -> Say {
+        Say::Message("pay-all-paid", vec![])
+    }
+
+    // Given back, { $how }
+    pub fn given_back(how: Say) -> Say {
+        Say::Message("given-back", vec![("how", how)])
+    }
+
+    // tip of { $money }
+    pub fn with_tip(money: Say) -> Say {
+        Say::Message("with-tip", vec![("money", money)])
+    }
+
+    // Payment
+    pub fn payment_in() -> Say {
+        Say::Message("payment-in", vec![])
+    }
+
+    // Money given back
+    pub fn payment_back() -> Say {
+        Say::Message("payment-back", vec![])
+    }
+
+    // At most { $money }.
+    pub fn refund_most(money: Say) -> Say {
+        Say::Message("refund-most", vec![("money", money)])
+    }
+
+    // Mark { $money } as given back
+    pub fn refund_mark(money: Say) -> Say {
+        Say::Message("refund-mark", vec![("money", money)])
+    }
+
+    // Hello
+    pub fn letter_hello() -> Say {
+        Say::Message("letter-hello", vec![])
+    }
+
+    // Hello { $name }
+    pub fn letter_hello_name(name: &str) -> Say {
+        Say::Message("letter-hello-name", vec![("name", Say::Text(name.to_owned()))])
+    }
+
+    // { $hello }, here is invoice { $number } for { $money }, due on { $date }. Thank you!
+    pub fn invoice_letter(hello: Say, number: &str, money: Say, date: f64) -> Say {
+        Say::Message("invoice-letter", vec![("hello", hello), ("number", Say::Text(number.to_owned())), ("money", money), ("date", Say::Date(date))])
+    }
+
+    // { $hello }, here is invoice { $number } for { $money }. Thank you!
+    pub fn invoice_letter_no_date(hello: Say, number: &str, money: Say) -> Say {
+        Say::Message("invoice-letter-no-date", vec![("hello", hello), ("number", Say::Text(number.to_owned())), ("money", money)])
+    }
+
+    // { $hello }, here is your receipt for invoice { $number }, { $money } paid. Thank you!
+    pub fn receipt_letter(hello: Say, number: &str, money: Say) -> Say {
+        Say::Message("receipt-letter", vec![("hello", hello), ("number", Say::Text(number.to_owned())), ("money", money)])
+    }
+
+    // Invoice { $number } from { $shop }
+    pub fn invoice_subject(number: &str, shop: &str) -> Say {
+        Say::Message("invoice-subject", vec![("number", Say::Text(number.to_owned())), ("shop", Say::Text(shop.to_owned()))])
+    }
+
+    // { $hello }, a short reminder that invoice { $number } for { $money } is due on { $date }.
+    pub fn nudge_letter(hello: Say, number: &str, money: Say, date: f64) -> Say {
+        Say::Message("nudge-letter", vec![("hello", hello), ("number", Say::Text(number.to_owned())), ("money", money), ("date", Say::Date(date))])
+    }
+
+    // { $hello }, a short reminder that invoice { $number } for { $money } was due on { $date }.
+    pub fn nudge_letter_late(hello: Say, number: &str, money: Say, date: f64) -> Say {
+        Say::Message("nudge-letter-late", vec![("hello", hello), ("number", Say::Text(number.to_owned())), ("money", money), ("date", Say::Date(date))])
+    }
+
+    // { $hello }, a short reminder that invoice { $number } for { $money } is still open.
+    pub fn nudge_letter_no_date(hello: Say, number: &str, money: Say) -> Say {
+        Say::Message("nudge-letter-no-date", vec![("hello", hello), ("number", Say::Text(number.to_owned())), ("money", money)])
+    }
+
+    // { $standing }. You wrote on { $asked }.
+    pub fn nudge_asked(standing: Say, asked: f64) -> Say {
+        Say::Message("nudge-asked", vec![("standing", standing), ("asked", Say::Date(asked))])
     }
 
     // At once
@@ -1162,9 +1453,104 @@ pub mod say {
         Say::Message("earnings-year", vec![("year", Say::Text(year.to_owned()))])
     }
 
-    // { $money } of it is tax
-    pub fn earnings_of_which_tax(money: Say) -> Say {
-        Say::Message("earnings-of-which-tax", vec![("money", money)])
+    // { $money } late
+    pub fn earnings_of_which_late(money: Say) -> Say {
+        Say::Message("earnings-of-which-late", vec![("money", money)])
+    }
+
+    // Everything is paid
+    pub fn earnings_none_open() -> Say {
+        Say::Message("earnings-none-open", vec![])
+    }
+
+    // None
+    pub fn earnings_none_here() -> Say {
+        Say::Message("earnings-none-here", vec![])
+    }
+
+    // Nothing found
+    pub fn earnings_none_found() -> Say {
+        Say::Message("earnings-none-found", vec![])
+    }
+
+    // Not paid yet
+    pub fn money_reminder() -> Say {
+        Say::Message("money-reminder", vec![])
+    }
+
+    // Tuning
+    pub fn price_usual_badge() -> Say {
+        Say::Message("price-usual-badge", vec![])
+    }
+
+    // { $period ->
+    //         [month] This month
+    //         [lastMonth] Last month
+    //         [quarter] This quarter
+    //         [year] This year
+    //         [lastYear] Last year
+    //        *[all] All of it
+    //     }
+    pub fn report_period(period: &'static str) -> Say {
+        Say::Message("report-period", vec![("period", Say::Word(one_of(period, &["month", "lastMonth", "quarter", "year", "lastYear", "all"])))])
+    }
+
+    // { $month } { $year }
+    pub fn report_month(month: Say, year: &str) -> Say {
+        Say::Message("report-month", vec![("month", month), ("year", Say::Text(year.to_owned()))])
+    }
+
+    // { $period ->
+    //         [month] { $money } the month before
+    //         [quarter] { $money } the quarter before
+    //        *[year] { $money } the year before
+    //     }
+    pub fn report_before(money: Say, period: &'static str) -> Say {
+        Say::Message("report-before", vec![("money", money), ("period", Say::Word(one_of(period, &["month", "quarter", "year"])))])
+    }
+
+    // { $period ->
+    //         [month] { $money } by this day a month before
+    //         [quarter] { $money } by this day a quarter before
+    //        *[year] { $money } by this day a year before
+    //     }
+    pub fn report_before_so_far(money: Say, period: &'static str) -> Say {
+        Say::Message("report-before-so-far", vec![("money", money), ("period", Say::Word(one_of(period, &["month", "quarter", "year"])))])
+    }
+
+    // Work
+    pub fn report_work() -> Say {
+        Say::Message("report-work", vec![])
+    }
+
+    // Tips
+    pub fn report_tips() -> Say {
+        Say::Message("report-tips", vec![])
+    }
+
+    // Fees
+    pub fn report_fees() -> Say {
+        Say::Message("report-fees", vec![])
+    }
+
+    // Left after fees
+    pub fn report_kept() -> Say {
+        Say::Message("report-kept", vec![])
+    }
+
+    // Tax in it
+    pub fn report_tax() -> Say {
+        Say::Message("report-tax", vec![])
+    }
+
+    // { $n } ×
+    pub fn report_count(n: Number) -> Say {
+        Say::Message("report-count", vec![("n", Say::Number(n))])
+    }
+
+    // { $money } before tax, paid or not.
+    pub fn report_invoiced(money: Say) -> Say {
+        Say::Message("report-invoiced", vec![("money", money)])
     }
 
     // { $money } unpaid
@@ -1175,6 +1561,16 @@ pub mod say {
     // Invoice
     pub fn invoice_word() -> Say {
         Say::Message("invoice-word", vec![])
+    }
+
+    // Receipt
+    pub fn receipt_word() -> Say {
+        Say::Message("receipt-word", vec![])
+    }
+
+    // Cancelled
+    pub fn invoice_word_cancelled() -> Say {
+        Say::Message("invoice-word-cancelled", vec![])
     }
 
     // Number
@@ -1242,6 +1638,21 @@ pub mod say {
         Say::Message("invoice-left", vec![])
     }
 
+    // Paid too much
+    pub fn invoice_too_much() -> Say {
+        Say::Message("invoice-too-much", vec![])
+    }
+
+    // Given back
+    pub fn invoice_given_back() -> Say {
+        Say::Message("invoice-given-back", vec![])
+    }
+
+    // Tip, thank you
+    pub fn tip_received() -> Say {
+        Say::Message("tip-received", vec![])
+    }
+
     // How to pay
     pub fn invoice_how_to_pay() -> Say {
         Say::Message("invoice-how-to-pay", vec![])
@@ -1292,9 +1703,34 @@ pub mod say {
         Say::Message("csv-currency", vec![])
     }
 
+    // Tip
+    pub fn csv_tip() -> Say {
+        Say::Message("csv-tip", vec![])
+    }
+
+    // Fee
+    pub fn csv_fee() -> Say {
+        Say::Message("csv-fee", vec![])
+    }
+
+    // For
+    pub fn csv_what() -> Say {
+        Say::Message("csv-what", vec![])
+    }
+
+    // Note
+    pub fn csv_note() -> Say {
+        Say::Message("csv-note", vec![])
+    }
+
     // Payments until { $day }
     pub fn csv_file(day: &str) -> Say {
         Say::Message("csv-file", vec![("day", Say::Text(day.to_owned()))])
+    }
+
+    // Payments { $first } to { $last }
+    pub fn csv_file_span(first: &str, last: &str) -> Say {
+        Say::Message("csv-file-span", vec![("first", Say::Text(first.to_owned())), ("last", Say::Text(last.to_owned()))])
     }
 
     // { $piano }. Tuned { $date }.
@@ -1438,6 +1874,21 @@ pub mod say {
     // { $client } paid
     pub fn did_pay(client: &str) -> Say {
         Say::Message("did-pay", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // Cancelled an invoice to { $client }
+    pub fn did_cancel(client: &str) -> Say {
+        Say::Message("did-cancel", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // Asked { $client } for a payment
+    pub fn did_ask_to_pay(client: &str) -> Say {
+        Say::Message("did-ask-to-pay", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // Gave money back to { $client }
+    pub fn did_give_back(client: &str) -> Say {
+        Say::Message("did-give-back", vec![("client", Say::Text(client.to_owned()))])
     }
 
     // Looked over { $piano }

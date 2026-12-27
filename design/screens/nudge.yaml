@@ -1,0 +1,13 @@
+# Asks a client for the money again, with a message ready to send from the device's own apps.
+title: nudge-title
+subtitle: $nudge.subtitle
+layout: form
+opensAs: sheet
+body:
+  - section:
+      title: $nudge.title
+      footer: $nudge.text
+      children:
+        - textField: { title: reminder-letter, long: true, value: $nudge.letter, action: { do: nudge.setLetter } }
+        - list: { items: $nudge.ways, action: { do: nudge.send }, empty: reminder-no-ways }
+        - button: { title: nudge-share, icon: share, action: { do: nudge.share } }

@@ -259,24 +259,74 @@ money-below = −{ $money }
 invoice-tuning = Afinación de piano
 invoice-number = Factura { $number }
 invoice-not-sent = Sin enviar
+invoice-open = Sin pagar todavía
 invoice-due = Vence el { $date }
 invoice-late = Venció el { $date }
 invoice-part-paid = { $money } pagados. El resto vence el { $date }.
+invoice-part-paid-no-date = { $money } pagados
+invoice-part-paid-late = { $money } pagados. El resto venció el { $date }.
 invoice-paid = Pagada
 invoice-paid-on = Pagada el { $date }
+invoice-some-back = Pagada, con { $money } devueltos
+invoice-all-back = Pagada y devuelta por completo
+invoice-cancelled = Anulada el { $date }
 invoice-line-empty = Algo sin nombre
-invoice-add = Elegir algo
 invoice-add-own = Otra cosa
-price-and-amount = { $name }, { $money }
-pay-not-yet = Aún no
+invoice-discount = Descuento
+line-times = { $n } × { $money }
+invoice-send = Enviar
+invoice-send-again = Enviar de nuevo
+invoice-send-receipt = Enviar recibo
+invoice-page = Página { $n } de { $all }. Púlsala para pasar.
 paid-how =
     { $how ->
         [cash] Efectivo
+        [venmo] Venmo
         [check] Cheque
         [card] Tarjeta
         [transfer] Transferencia
        *[other] De otra forma
     }
+payments =
+    { $n ->
+        [one] { $n } pago
+       *[other] { $n } pagos
+    }
+pay-work = Trabajo de piano
+pay-with-tip = { $money } y { $tip } de propina
+pay-with-tax = { $money } son impuestos
+pay-rest = Quedan { $money } por pagar después de esto.
+pay-too-much = Son { $money } más de lo que queda.
+tip-none = Sin propina
+tip-own = Otra
+tips-off = No preguntar
+tips-on = Propinas
+cash-exact = Justo
+cash-change = Devuelve { $money }
+venmo-to = Venmo @{ $name }, { $money }
+venmo-scan = Apunte aquí con la cámara del teléfono, o pulse. Venmo se abre con el importe puesto.
+venmo-mark = Por favor, márquelo como compra en Venmo.
+venmo-pay = Pagar con Venmo:
+venmo-pay-marked = Pagar con Venmo, y por favor márquelo allí como compra:
+pay-mark = Marcar { $money } como pagado
+pay-marked = { $how }, { $money }
+pay-all-paid = Esta factura está pagada por completo.
+given-back = Devolución, { $how }
+with-tip = propina de { $money }
+payment-in = Pago
+payment-back = Dinero devuelto
+refund-most = Como mucho { $money }.
+refund-mark = Marcar { $money } como devuelto
+letter-hello = Hola
+letter-hello-name = Hola, { $name }
+invoice-letter = { $hello }: aquí tiene la factura { $number } de { $money }, que vence el { $date }. ¡Gracias!
+invoice-letter-no-date = { $hello }: aquí tiene la factura { $number } de { $money }. ¡Gracias!
+receipt-letter = { $hello }: aquí tiene el recibo de la factura { $number }, { $money } pagados. ¡Gracias!
+invoice-subject = Factura { $number } de { $shop }
+nudge-letter = { $hello }: le recuerdo que la factura { $number } de { $money } vence el { $date }.
+nudge-letter-late = { $hello }: le recuerdo que la factura { $number } de { $money } venció el { $date }.
+nudge-letter-no-date = { $hello }: le recuerdo que la factura { $number } de { $money } sigue pendiente.
+nudge-asked = { $standing }. Le escribiste el { $asked }.
 terms-at-once = En el momento
 terms-days =
     { $n ->
@@ -284,9 +334,45 @@ terms-days =
        *[other] { $n } días
     }
 earnings-year = { $year }
-earnings-of-which-tax = { $money } son impuestos
+earnings-of-which-late = { $money } con retraso
+earnings-none-open = Todo está pagado
+earnings-none-here = Ninguna
+earnings-none-found = No se encontró nada
+money-reminder = Sin pagar todavía
+price-usual-badge = Afinación
+report-period =
+    { $period ->
+        [month] Este mes
+        [lastMonth] El mes pasado
+        [quarter] Este trimestre
+        [year] Este año
+        [lastYear] El año pasado
+       *[all] Todo
+    }
+report-month = { $month } { $year }
+report-before =
+    { $period ->
+        [month] { $money } el mes anterior
+        [quarter] { $money } el trimestre anterior
+       *[year] { $money } el año anterior
+    }
+report-before-so-far =
+    { $period ->
+        [month] { $money } a estas alturas del mes anterior
+        [quarter] { $money } a estas alturas del trimestre anterior
+       *[year] { $money } a estas alturas del año anterior
+    }
+report-work = Trabajo
+report-tips = Propinas
+report-fees = Comisiones
+report-kept = Queda después de comisiones
+report-tax = Impuestos incluidos
+report-count = { $n } ×
+report-invoiced = { $money } antes de impuestos, pagados o no.
 earnings-owed = { $money } sin pagar
 invoice-word = Factura
+receipt-word = Recibo
+invoice-word-cancelled = Anulada
 invoice-fact-number = Número
 invoice-fact-date = Fecha
 invoice-fact-due = Vence el
@@ -300,6 +386,9 @@ invoice-tax = Impuesto, { $rate }
 invoice-total = Total
 invoice-paid-so-far = Pagado
 invoice-left = Por pagar
+invoice-too-much = Pagado de más
+invoice-given-back = Devuelto
+tip-received = Propina, gracias
 invoice-how-to-pay = Cómo pagar
 invoice-note = Nota
 invoice-file = Factura { $number } { $client }
@@ -310,7 +399,12 @@ csv-how = Forma de pago
 csv-amount = Importe
 csv-tax = Impuesto incluido
 csv-currency = Moneda
+csv-tip = Propina
+csv-fee = Comisión
+csv-what = Concepto
+csv-note = Nota
 csv-file = Pagos hasta { $day }
+csv-file-span = Pagos del { $first } al { $last }
 due-line = { $piano }. Afinado el { $date }.
 due-letter = Hola, { $name }: su piano se afinó por última vez el { $date }, así que ya le toca otra vez. ¿Quiere que busquemos un día?
 due-letter-no-date = Hola, { $name }: a su piano ya le toca una afinación. ¿Quiere que busquemos un día?
@@ -343,6 +437,9 @@ did-remind = Avisaste a { $client } de una afinación
 did-put-off = Aplazaste el aviso de { $piano }
 did-invoice = Enviaste una factura a { $client }
 did-pay = Pago de { $client }
+did-cancel = Anulaste una factura de { $client }
+did-ask-to-pay = Le recordaste un pago a { $client }
+did-give-back = Devolviste dinero a { $client }
 did-inspect = Revisaste { $piano }
 did-photo = Hiciste fotos de { $piano }
 someone-deleted = un cliente eliminado
@@ -1337,52 +1434,100 @@ visit-invoice = Factura
 visit-make-invoice = Crear una factura
 earnings-title = Ingresos
 earnings-empty = Aún no hay facturas
-earnings-empty-why = Crea una desde una visita o desde la página de un cliente. Lo cobrado aparece aquí, mes a mes.
+earnings-empty-why = Crea una desde una visita o aquí. Lo cobrado aparece mes a mes.
 earnings-month = Este mes
 earnings-owed-now = Sin pagar
 earnings-chart = Lo cobrado cada mes
+earnings-chart-why = Pulsa un mes para ver su informe.
 earnings-invoices = Facturas
 earnings-open = Sin pagar
+earnings-drafts = Sin enviar
+earnings-paid = Pagadas
 earnings-all = Todas
-earnings-none-open = Todo está pagado
+earnings-search = Cliente o número
 earnings-export = Exportar pagos
-earnings-export-why = Una tabla con todos los pagos, para una hoja de cálculo o para quien lleve tus impuestos.
+earnings-export-why = Una tabla con todos los pagos de este periodo, para una hoja de cálculo o para quien lleve tus impuestos.
+earnings-remind = Avisarme de las facturas sin pagar
+earnings-remind-why = En este dispositivo, la mañana después del último día de pago.
+earnings-remind-refused = Esta app no tiene permiso para avisarte. Activa sus notificaciones en los ajustes del dispositivo.
+report-title = Informe
+report-period-title = Periodo
+report-taken = Cobrado
+report-ways = Cómo pagaron los clientes
+report-items = Lo que facturaste
+report-nothing = No entró nada
 invoice-nameless = Aún faltan tu nombre y tu dirección.
 invoice-nameless-button = Añadirlos
-invoice-for = Para
-invoice-no-client = Este piano aún no tiene cliente, así que la factura no lleva nombre. Ponle uno en la página del piano.
+invoice-changed = Ha cambiado desde que la enviaste. Envíala de nuevo.
+invoice-work = Trabajo
 invoice-no-lines = Aún no hay nada en ella
-invoice-add-title = Añadir
-invoice-before-tax-short = Antes de impuestos
-invoice-total-short = Total
-invoice-left-short = Por pagar
-invoice-share = Compartir factura
-invoice-paid-title = Pago
-invoice-paid-why = Esto solo anota lo que te han pagado. La app no mueve dinero.
-invoice-pay = Forma de pago
+invoice-add-title = Añadir a la factura
+invoice-payments = Pagos
+invoice-paid-why = Pulsa un pago para corregirlo o para devolver dinero.
 invoice-details = Detalles
+invoice-page-title = Como la recibe tu cliente
+invoice-client = Cliente
 invoice-number-title = Número
 invoice-on = Fecha
 invoice-due-title = Vence el
 invoice-no-day = Sin fecha
 invoice-note-title = Nota en la factura
 invoice-note-example = Gracias. Hasta el año que viene.
+invoice-copy = Factura nueva como esta
+invoice-cancel = Anular factura
+invoice-cancel-why = Ya nadie debe nada por ella. Sigue en tu lista con su número y sus pagos.
+invoice-cancel-yes = Anular factura
+invoice-restore = Sí que cuenta
 invoice-delete = Eliminar factura
-invoice-delete-why = La factura y sus pagos se borran de todos tus dispositivos y no se pueden recuperar.
+invoice-delete-why = Se borra de todos tus dispositivos y no se puede recuperar.
 invoice-delete-yes = Eliminar factura
 invoice-keep = Conservarla
+items-search = Buscar
+items-own = Otra cosa
+items-off = Descuento
 line-title = En la factura
+line-comes-to = Son
 line-text = Concepto
 line-text-example = Afinación de piano
+line-each = Precio
+line-count = Cuántos
 line-amount = Importe
+line-off-kind = Descontar
+line-off = Descuento
 line-taxed = Con impuesto
 line-keep = Añadir a tus precios
 line-remove = Quitarlo
-payment-title = Pago
-payment-why = Si solo pagaron una parte, cambia el importe. El resto queda pendiente.
+nudge-title = Pedir el pago
+nudge-share = Enviarlo con la factura
+pay-title = Cobrar
+pay-what = Por qué trabajo
+pay-open-invoices = O por una de estas
+pay-total = A pagar
+pay-now = Paga ahora
+pay-tip = Propina
+pay-way = Forma de pago
+pay-note = Nota, como el número del cheque
+pay-given = Efectivo que te dieron
+pay-code = Código que abre Venmo con el importe puesto
+pay-code-how = Tu cliente apunta aquí con la cámara de su teléfono. Venmo se abre con el importe puesto.
+pay-venmo-why = Esta app no puede ver tu cuenta de Venmo. Comprueba allí que el dinero ha llegado antes de marcarlo como pagado.
+pay-send-link = Enviar un enlace
+pay-undo = Deshacer
+pay-receipt = Enviar recibo
+pay-close = Listo
+payment-fee = Comisión
+payment-fee-why = Lo que se quedó Venmo o tu lector de tarjetas, para tus informes.
 payment-remove = Quitar este pago
+payment-remove-why = Quita uno que nunca llegó, como un cheque sin fondos. La factura vuelve a estar sin pagar.
+refund-title = Devolver dinero
+refund-way = Devuelto por
+refund-why = Esto solo lo anota. Devuelve el dinero tú, en mano o en la app por la que llegó.
+refund-note = Por qué
+refund-note-example = La cuerda se rompió otra vez
+prices-title = Tus precios
+prices-why = Con un toque pasan a una factura.
+paying-title = Cómo cobras
 shop-title = Tu negocio
-shop-prices = Lo que cobras
 shop-no-prices = Aún no hay precios
 shop-add-price = Añadir un precio
 shop-currency = Moneda
@@ -1392,10 +1537,22 @@ shop-name = Nombre
 shop-address = Dirección
 shop-phone = Teléfono
 shop-email = Correo
-shop-paying = Pago
+shop-venmo-title = Venmo
+shop-venmo = Tu nombre en Venmo
+shop-venmo-example = @your-piano-service
+shop-venmo-why = Tus facturas llevan un código y un enlace que abren Venmo con el importe puesto. Venmo se queda una comisión de los pagos por trabajo.
+shop-venmo-wrong = Los nombres de Venmo solo llevan letras, cifras, guiones y guiones bajos.
+shop-venmo-business = Es un perfil de negocio
+shop-venmo-business-why = Venmo acepta pagos por trabajo en un perfil de negocio. En uno personal, tu cliente tiene que marcarlo como compra, así que tus facturas se lo piden.
+shop-venmo-try = Comprobar que abre tu perfil
+shop-tips-title = Propinas
+shop-tips = Ofrecer
+shop-tips-why = Aparecen cuando cobras. Se calculan antes de impuestos y no forman parte de la factura.
+shop-paying = En tus facturas
 shop-terms = Plazo de pago
-shop-how-to-pay = Cómo pueden pagar los clientes
+shop-how-to-pay = Otras formas de pagar
 shop-how-to-pay-example = Por transferencia, o en efectivo en la visita
+shop-how-to-pay-why = Aparece en cada factura con tus palabras.
 shop-tax = Impuesto
 shop-tax-why = Déjalo en 0 si no cobras impuestos. Se suma a tus precios, y un cambio vale para las facturas nuevas.
 shop-tax-rate = Porcentaje
@@ -1404,6 +1561,8 @@ shop-tax-name = Cómo se llama
 shop-tax-name-example = IVA
 shop-tax-number = Tu número fiscal
 price-title = Precio
+price-usual = Esto es lo que cuesta una afinación
+price-usual-why = La factura de una afinación empieza con este precio.
 price-remove = Quitar este precio
 sweep-first = Toca cada tecla una vez desde { KEY("A0") } hacia arriba, con firmeza, y déjala sonar unos 2 segundos.
 sweep-first-after = Toca otra vez cada tecla desde { KEY("A0") } hacia arriba, ahora que el piano está afinado.

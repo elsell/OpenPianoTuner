@@ -21,6 +21,8 @@
   --heat2: #1E9696;
   --heat3: #E6C35C;
   --heat4: #FFFFF0;
+  --paper: #FFFFFF;
+  --print: #0E1011;
   --space-none: 0px;
   --space-xs: 4px;
   --space-s: 8px;
@@ -33,6 +35,7 @@
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --type-note: 700 9rem/1 var(--font);
   --type-reading: 600 6rem/1 var(--font);
+  --type-amount: 700 2.75rem/1.35 var(--font);
   --type-title: 700 1.375rem/1.35 var(--font);
   --type-headline: 600 1.0625rem/1.35 var(--font);
   --type-value: 600 1.0625rem/1.35 var(--font);
@@ -63,6 +66,8 @@
   --heat2: #1E9696;
   --heat3: #E6C35C;
   --heat4: #FFFFF0;
+  --paper: #FFFFFF;
+  --print: #0E1011;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
@@ -87,10 +92,13 @@
     --heat2: #1E9696;
     --heat3: #E6C35C;
     --heat4: #FFFFF0;
+    --paper: #FFFFFF;
+    --print: #0E1011;
   }
 }
 .type-note { font: var(--type-note); }
 .type-reading { font: var(--type-reading); font-variant-numeric: tabular-nums; }
+.type-amount { font: var(--type-amount); font-variant-numeric: tabular-nums; }
 .type-title { font: var(--type-title); }
 .type-headline { font: var(--type-headline); }
 .type-value { font: var(--type-value); font-variant-numeric: tabular-nums; }

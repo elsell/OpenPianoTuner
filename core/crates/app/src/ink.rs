@@ -15,6 +15,7 @@
 //! | 8 | heat map | x, y, w, h, columns, rows, then columns x rows heats 0 to 1, column by column from the bottom; along the tokens' own ramp of heat colours |
 //! | 9 | what follows stays inside | x, y, w, h |
 //! | 10 | no longer | |
+//! | 11 | words on a printed page | colour, alpha, size, bold (0 or 1), x, y, width, word. In Helvetica or what is nearest to it, from the left, with their foot at y. The size counts as it is, whatever text size the person likes, and the words are drawn no wider than width |
 
 use crate::generated::{Drawing, Ink, TypeRole};
 use crate::words::{Say, Words};
@@ -105,6 +106,12 @@ impl Pen {
     #[allow(clippy::too_many_arguments)]
     pub fn words(&mut self, ink: Ink, role: TypeRole, x: f32, y: f32, across: Place, down: Place, words: String) {
         self.strokes.extend([6.0, ink as u8 as f32, self.alpha, role as u8 as f32, role.points(), x, y, across.number(), down.number(), self.words.len() as f32]);
+        self.words.push(words);
+    }
+    /// Words on a printed page, no wider than `wide`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn print(&mut self, ink: Ink, size: f32, bold: bool, x: f32, y: f32, wide: f32, words: String) {
+        self.strokes.extend([11.0, ink as u8 as f32, self.alpha, size, f32::from(u8::from(bold)), x, y, wide, self.words.len() as f32]);
         self.words.push(words);
     }
     pub fn shape(&mut self, ink: Ink, points: &[(f32, f32)]) {

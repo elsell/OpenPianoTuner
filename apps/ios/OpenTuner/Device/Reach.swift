@@ -21,6 +21,8 @@ extension Contact {
             address.host = "maps.apple.com"
             address.path = "/"
             address.queryItems = [URLQueryItem(name: "q", value: to)]
+        case .web(let to):
+            return Self.show(URL(string: to))
         }
         Self.show(address.url)
     }

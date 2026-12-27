@@ -1,0 +1,16 @@
+title: refund-title
+layout: form
+opensAs: sheet
+bar:
+  - button: { title: $refund.doneTitle, icon: check_mark, role: primary, fill: true, enabled: $refund.canDone, action: { do: refund.done } }
+body:
+  - section:
+      footer: $refund.most
+      children:
+        - numberField: { title: line-amount, value: $refund.amount, unit: $refund.unit, min: 0, max: 10000000, step: $refund.step, action: { do: refund.setAmount } }
+  - section:
+      title: refund-way
+      footer: refund-why
+      children:
+        - choice: { value: $refund.how, style: tiles, options: $refund.howOptions, action: { do: refund.setHow } }
+        - textField: { title: refund-note, placeholder: refund-note-example, value: $refund.note, action: { do: refund.setNote } }

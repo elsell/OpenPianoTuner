@@ -23,6 +23,9 @@ colors: # role: [light, dark]
   heat2: ["#1E9696", "#1E9696"]
   heat3: ["#E6C35C", "#E6C35C"]
   heat4: ["#FFFFF0", "#FFFFF0"]
+  # A printed page, and a code for a camera: white in both themes.
+  paper: ["#FFFFFF", "#FFFFFF"]
+  print: ["#0E1011", "#0E1011"]
 
 # A tone is what a value means. It is the only way a screen can ask for a colour.
 tones: { plain: text, secondary: textSecondary, muted: textMuted, accent: accent, good: good, near: near, off: off }
@@ -36,6 +39,7 @@ touch: 44 # smallest thing a finger has to hit
 type:
   note: { size: 144, weight: 700, ios: largeTitle, android: displayLarge, fits: true }
   reading: { size: 96, weight: 600, ios: largeTitle, android: displayMedium, digits: true, fits: true }
+  amount: { size: 44, weight: 700, ios: largeTitle, android: displaySmall, digits: true }
   title: { size: 22, weight: 700, ios: title2, android: titleLarge }
   headline: { size: 17, weight: 600, ios: headline, android: titleMedium }
   value: { size: 17, weight: 600, ios: headline, android: titleMedium, digits: true }

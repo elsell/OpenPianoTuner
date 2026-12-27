@@ -45,9 +45,22 @@ struct StatView: View {
     @Environment(LiveState.self) private var live
 
     var body: some View {
+        if live[n.large] { large } else { small }
+    }
+    private var large: some View {
+        VStack(spacing: Space.xs.points) {
+            Text(live[n.label]).font(TypeRole.label.font).foregroundStyle(Palette.textMuted)
+            Text(live[n.value]).font(TypeRole.amount.font).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.5)
+            if let detail = n.detail, !live[detail].isEmpty { Text(live[detail]).font(TypeRole.detail.font).foregroundStyle(live[n.tone].color).multilineTextAlignment(.center) }
+        }
+        .frame(maxWidth: .infinity)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 } // the line under it begins where the others do, not at the words
+        .accessibilityElement(children: .combine)
+    }
+    private var small: some View {
         let value = live[n.value]
         let shown: Text = value.isEmpty ? TypeRole.value.nothing : Text(value).font(TypeRole.value.font).foregroundStyle(live[n.tone].color)
-        VStack(alignment: .leading, spacing: 0) {
+        return VStack(alignment: .leading, spacing: 0) {
             Text(live[n.label]).font(TypeRole.label.font).foregroundStyle(Palette.textMuted)
             shown.accessibilityHidden(value.isEmpty)
             if let detail = n.detail { Text(live[detail]).font(TypeRole.detail.font).foregroundStyle(Palette.textSecondary) }

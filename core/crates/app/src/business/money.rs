@@ -80,6 +80,12 @@ pub fn share(amount: i64, rate: u32) -> i64 {
     let all = i128::from(amount) * i128::from(rate);
     ((all.abs() + 50_000) / 100_000) as i64 * all.signum() as i64
 }
+/// This much of an amount as one number is of another, rounded to the nearest coin.
+pub fn part(amount: i64, of: i64, all: i64) -> i64 {
+    let (top, all) = (i128::from(amount) * i128::from(of), i128::from(all));
+    let size = (2 * top.abs() + all.abs()) / (2 * all.abs());
+    (size * top.signum() * all.signum()) as i64
+}
 /// `8.875%`.
 pub fn percent(rate: u32) -> Say {
     say::percent(exactly(f64::from(rate) / 1000.0))
