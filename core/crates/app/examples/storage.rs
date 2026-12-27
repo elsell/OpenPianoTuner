@@ -66,11 +66,16 @@ impl Service {
             ("GET", [.., "changes"]) => {
                 let from: usize = query.split('&').find_map(|q| q.strip_prefix("cursor=")).map_or(0, |c| c.parse().expect("ours"));
                 let at = |i: usize| format!("2026-12-27T{:02}:{:02}:{:02}.000Z", i / 3600, i / 60 % 60, i % 60);
-                let items: Vec<Value> = self.changes.iter().enumerate().skip(from).take(200).map(|(i, c)| json!({ "id": c.0, "change_id": c.1, "received_at": at(i) })).collect();
-                let next = (from + items.len() < self.changes.len()).then(|| (from + items.len()).to_string());
+                let items: Vec<Value> = self.changes.iter().enumerate().skip(from).take(200).filter(|(_, c)| !c.0.is_empty()).map(|(i, c)| json!({ "id": c.0, "change_id": c.1, "received_at": at(i), "record": c.2["record"], "deleted": c.2["deleted"], "changed_at": c.2["changed_at"] })).collect();
+                let next = (from + 200 < self.changes.len()).then(|| (from + 200).to_string());
                 json(200, json!({ "items": items, "next": next }))
             }
             ("GET", [.., "changes", row]) => self.changes.iter().find(|c| c.0 == *row).map_or((Some(404), Vec::new()), |c| json(200, c.2.clone())),
+            // its place in the order stays empty
+            ("DELETE", [.., "changes", row]) => {
+                self.changes.iter_mut().filter(|c| c.0 == *row).for_each(|c| c.0.clear());
+                (Some(204), Vec::new())
+            }
             (_, [_, _, _, _, "files", ..]) if !self.keeps_files => (Some(404), Vec::new()),
             ("GET", [.., "files"]) => json(200, json!({ "items": [] })),
             ("PUT", [.., "files"]) => {

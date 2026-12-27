@@ -16,7 +16,8 @@ use crate::{Core, Effect, Record, Request};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use std::collections::HashSet;
+use std::cmp::Ordering;
+use std::collections::{HashMap, HashSet};
 
 /// The server the app offers by itself. Empty: only people who type an address have an account side.
 const SERVER: &str = "";
@@ -90,6 +91,8 @@ enum Ask {
     Send,
     Page,
     Change(String),
+    /// Has an older version of a record go for good.
+    Drop(String),
 }
 struct Asked {
     id: u64,
@@ -133,6 +136,9 @@ pub struct Sync {
     newest: f64,
     from_start: bool,
     unread: Vec<String>,
+    /// The version of each record that counts, among the changes seen in this round, and the changes that hold older ones.
+    counts: HashMap<String, Counts>,
+    outdated: Vec<String>,
     arrived: Vec<Arrived>,
     asked: Vec<Asked>,
     last_id: u64,
@@ -174,6 +180,8 @@ impl Sync {
             newest: 0.0,
             from_start: false,
             unread: Vec::new(),
+            counts: HashMap::new(),
+            outdated: Vec::new(),
             arrived: Vec::new(),
             asked: Vec::new(),
             last_id: 0,
@@ -238,7 +246,7 @@ impl Sync {
         store.send_everything();
     }
     fn stop_reading(&mut self) {
-        (self.unread, self.arrived, self.places, self.page) = Default::default();
+        (self.unread, self.arrived, self.places, self.page, self.counts, self.outdated) = Default::default();
         self.round = Round::Over;
     }
     fn forget_sign_in(&mut self, store: &mut Store) {
@@ -321,8 +329,26 @@ impl Sync {
         if self.page.is_some() {
             return Some(Ask::Page);
         }
+        if let Some(row) = self.outdated.pop() {
+            return Some(Ask::Drop(row));
+        }
         self.end_round(now, store);
         None
+    }
+    /// Finds changes that nobody needs any more, because a newer one holds the same record, by the rule that every device goes by. So what
+    /// was deleted or written over doesn't stay on the server.
+    fn weigh(&mut self, record: String, deleted: bool, changed: f64, row: Option<String>) {
+        if record.is_empty() || record.starts_with("strikes/") {
+            return; // each of those is a record of its own
+        }
+        let new = Counts { deleted, changed, row };
+        let Some(best) = self.counts.get_mut(&record) else { return drop(self.counts.insert(record, new)) };
+        match (new.deleted, new.changed).partial_cmp(&(best.deleted, best.changed)) {
+            Some(Ordering::Greater) => self.outdated.extend(std::mem::replace(best, new).row),
+            Some(Ordering::Less) => self.outdated.extend(new.row),
+            _ if best.row.is_none() => best.row = new.row,
+            _ => {}
+        }
     }
     /// Puts what waits into one change: one record, or many strikes.
     fn pack(&mut self, store: &mut Store) -> bool {
@@ -378,6 +404,7 @@ impl Sync {
             }
         }
         self.places.clear();
+        self.counts.clear();
         if self.saved.everything {
             self.saved.everything = false;
             store.note_each();
@@ -405,9 +432,10 @@ impl Sync {
             Ask::Send => ("PUT", changes, vec![api, kind("application/json")], self.sending.as_ref()?.body.clone()),
             Ask::Page => {
                 let from = self.page.as_ref().filter(|p| !p.is_empty()).map_or(String::new(), |p| format!("&cursor={}", escape(p)));
-                ("GET", format!("{changes}?orderBy=received_at&pageSize=200&fields=change_id,received_at{from}"), vec![api], String::new())
+                ("GET", format!("{changes}?orderBy=received_at&pageSize=200&fields=change_id,received_at,record,deleted,changed_at{from}"), vec![api], String::new())
             }
             Ask::Change(row) => ("GET", format!("{changes}/{row}"), vec![api], String::new()),
+            Ask::Drop(row) => ("DELETE", format!("{changes}/{row}"), vec![api], String::new()),
         };
         Some(Request { id: self.next_id(), method: method.into(), url, headers, body: body.into_bytes() })
     }
@@ -468,7 +496,8 @@ impl Sync {
             }
             // the server doesn't know the library, or not yet
             (Ask::Send | Ask::Page, Some(404)) => self.ready = false,
-            (Ask::Change(_), Some(404)) => {} // the next look finds it again
+            // another device had it go, since a newer one holds the same record, or the next look finds it again
+            (Ask::Change(_), Some(404)) => return,
             (Ask::Change(row), _) => self.unread.push(row.clone()),
             _ => {}
         }
@@ -512,7 +541,15 @@ impl Sync {
                 }
                 self.know(vec![sent.id], store);
                 store.delete_record("sending".into());
+                if let Some(c) = json::<Change>(sent.body.as_bytes()) {
+                    if c.deleted {
+                        // looks at all changes at once, for those that hold what was deleted
+                        (self.from_start, self.page) = (true, Some(String::new()));
+                    }
+                    self.weigh(c.record, c.deleted, from_iso(&c.changed_at)?, None);
+                }
             }
+            (Ask::Drop(_), 200 | 204 | 404 | 405) => {}
             (Ask::Page, 200) => {
                 let page: Page = json(body)?;
                 let new = |c: &&Row| !self.known.contains(&c.change_id) && !self.arrived.iter().any(|a| a.id == c.change_id);
@@ -522,6 +559,10 @@ impl Sync {
                     self.places.extend(page.next.iter().map(|next| (last, next.clone())));
                 }
                 self.page = page.next;
+                for c in page.items {
+                    self.weigh(c.record, c.deleted, from_iso(&c.changed_at).unwrap_or(0.0), Some(c.id));
+                }
+                self.unread.retain(|row| !self.outdated.contains(row));
             }
             (Ask::Change(_), 200) => {
                 let change: Change = json(body)?;
@@ -783,6 +824,15 @@ struct Row {
     id: String,
     change_id: String,
     received_at: String,
+    record: String,
+    #[serde(default)]
+    deleted: bool,
+    changed_at: String,
+}
+struct Counts {
+    deleted: bool,
+    changed: f64,
+    row: Option<String>,
 }
 #[derive(Deserialize)]
 struct Change {

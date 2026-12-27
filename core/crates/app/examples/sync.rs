@@ -44,6 +44,8 @@ struct Phone {
     /// The next request carries a token the server refuses.
     spoil_next_token: bool,
     page: Option<String>,
+    /// Where the server keeps the changes, and what lets this device in.
+    changes: Option<Request>,
 }
 impl Phone {
     fn new(name: &'static str, records: BTreeMap<String, Record>, now: f64) -> Phone {
@@ -52,7 +54,7 @@ impl Phone {
         std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut seed)).expect("random bytes");
         let mut core = Core::new(Device { app: "Open Piano Tuner 0.1.0".into(), minutes_from_utc: 0, clock_24_hours: true, languages: Vec::new(), camera: true, reminds: true, back: BACK.into(), seed });
         core.restore(records.values().cloned().collect());
-        let mut p = Phone { name, core, now, state: Map::new(), kept: records, secrets: Vec::new(), online: true, sent: Vec::new(), lose_next_answer: false, spoil_next_token: false, page: None };
+        let mut p = Phone { name, core, now, state: Map::new(), kept: records, secrets: Vec::new(), online: true, sent: Vec::new(), lose_next_answer: false, spoil_next_token: false, page: None, changes: None };
         p.tick(16.0);
         p.act("app.tab", json!({ "tab": "tune" }));
         p.act("app.tab", json!({ "tab": "tune" }));
@@ -86,6 +88,9 @@ impl Phone {
     fn fetch(&mut self, mut r: Request) {
         let path = r.url.splitn(4, '/').nth(3).unwrap_or("").split('?').next().unwrap_or("");
         self.sent.push(format!("{} {}", r.method, path.split('/').map(|p| if p.len() < 30 { p } else { "*" }).collect::<Vec<_>>().join("/")));
+        if r.url.contains("/changes?") {
+            self.changes = Some(r.clone());
+        }
         if std::mem::take(&mut self.spoil_next_token) {
             r.headers.iter_mut().filter(|h| h.0 == "Authorization").for_each(|h| h.1.push('x'));
         }
@@ -161,6 +166,23 @@ impl Phone {
         self.restart();
         self.core.came_back(String::from_utf8_lossy(&back).trim());
         self.tick(16.0);
+    }
+
+    /// Every change the server holds, as text, straight from its own answers.
+    fn on_server(&self) -> Vec<String> {
+        let mut list = self.changes.clone().expect("a look at the changes");
+        let all = list.url.split('?').next().expect("an address").to_owned();
+        let (mut texts, mut from) = (Vec::new(), String::new());
+        loop {
+            list.url = format!("{all}?pageSize=200&fields=change_id{from}");
+            let page: Value = serde_json::from_slice(&ask(&list).expect("an answer").1).expect("JSON");
+            for row in page["items"].as_array().expect("rows") {
+                let one = Request { url: format!("{all}/{}", row["id"].as_str().expect("an id")), ..list.clone() };
+                texts.push(String::from_utf8(ask(&one).expect("an answer").1).expect("text"));
+            }
+            let Some(next) = page["next"].as_str() else { return texts };
+            from = format!("&cursor={}", next.replace('+', "%2B").replace('=', "%3D").replace('/', "%2F"));
+        }
     }
 
     // ---- what is stored ----
@@ -341,6 +363,29 @@ fn main() {
     phone.sync();
     tablet.sync_until("The newest name arrives, and nothing is refused", |t| t.names().contains(&format!("{church}, tuned well")));
     check("Nothing waits on the phone", !phone.kept.contains_key("sending") && phone.unsent() == 0 && phone.line().starts_with("In step"));
+
+    println!("-- what is deleted --");
+    let (name, wrong) = (format!("Mx Quill {run}"), format!("Mx Quil {run}"));
+    for typed in [&wrong, &name] {
+        phone.go(if typed == &wrong { "clients.new" } else { "clients.edit" });
+        phone.set("clients.setName", typed.as_str());
+        if typed == &wrong {
+            phone.go("clients.add");
+        }
+        phone.sync();
+    }
+    let has = |t: &[String], what: &str| t.iter().filter(|t| t.contains(what)).count();
+    tablet.sync_until("A new client is on both", |t| t.kept.values().any(|r| r.text.contains(&name)));
+    check("The server has the client", has(&phone.on_server(), &name) >= 1);
+    phone.go("clients.askDelete");
+    phone.go("clients.delete");
+    for _ in 0..4 {
+        phone.sync();
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    tablet.sync_until("Deleted on the phone, the client is gone from the tablet", |t| !t.kept.values().any(|r| r.text.contains(&name)));
+    let left = phone.on_server();
+    check("And neither the name nor an earlier spelling of it is left on the server", has(&left, &name) + has(&left, &wrong) == 0 && left.iter().any(|t| t.contains("\"deleted\":true")));
 
     println!("-- tokens --");
     phone.sent.clear();
