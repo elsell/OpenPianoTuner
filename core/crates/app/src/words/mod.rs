@@ -15,7 +15,7 @@ use fluent_bundle::types::FluentNumberOptions;
 use fluent_bundle::{FluentArgs, FluentResource, FluentValue};
 use fluent_syntax::ast::Entry;
 use icu_calendar::{Date, Gregorian};
-use icu_datetime::fieldsets::{MD, T, YMD};
+use icu_datetime::fieldsets::{M, MD, T, YMD};
 use icu_datetime::input::Time;
 use icu_datetime::preferences::HourCycle;
 use icu_datetime::{DateTimeFormatterPreferences, FixedCalendarDateTimeFormatter, NoCalendarFormatter};
@@ -100,6 +100,10 @@ pub enum Say {
     Note(u8),
     Count(usize),
     Number(Number),
+    /// A number with a mark between its thousands: `1,234.50`.
+    Amount(Number),
+    /// `Dec`, in milliseconds since 1970 like the others.
+    Month(f64),
     /// `A4, C5 and D5`.
     List(Vec<Say>),
     /// `A4, C5, D5`.
@@ -396,6 +400,7 @@ pub struct Words {
     digits: Digits,
     list: ListFormatter,
     series: ListFormatter,
+    month: FixedCalendarDateTimeFormatter<Gregorian, M>,
     day: FixedCalendarDateTimeFormatter<Gregorian, MD>,
     date: FixedCalendarDateTimeFormatter<Gregorian, YMD>,
     time: NoCalendarFormatter<T>,
@@ -423,6 +428,7 @@ impl Words {
             digits: Digits::new(&language.tag),
             list: ListFormatter::try_new_and(lists().into(), short).expect("rules for every language"),
             series: ListFormatter::try_new_unit(lists().into(), short).expect("rules for every language"),
+            month: FixedCalendarDateTimeFormatter::try_new(of().into(), M::medium()).expect("rules for every language"),
             day: FixedCalendarDateTimeFormatter::try_new(of().into(), MD::medium()).expect("rules for every language"),
             date: FixedCalendarDateTimeFormatter::try_new(of().into(), YMD::medium()).expect("rules for every language"),
             time: NoCalendarFormatter::try_new(clock(hours), T::hm()).expect("rules for every language"),
@@ -479,6 +485,8 @@ impl Words {
             }
             Say::Count(n) => self.left_to_right(self.digits.write(number(*n as f64, 0), true)),
             Say::Number(n) => self.left_to_right(self.digits.write(*n, false)),
+            Say::Amount(n) => self.left_to_right(self.digits.write(*n, true)),
+            Say::Month(ms) => self.month.format(&self.local(*ms).0).to_string(),
             Say::List(all) => self.list.format(all.iter().map(|s| self.say(s))).to_string(),
             Say::Series(all) => self.series.format(all.iter().map(|s| self.say(s))).to_string(),
             Say::Day(ms) => self.day.format(&self.local(*ms).0).to_string(),

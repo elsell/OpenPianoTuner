@@ -12,6 +12,8 @@ import UniformTypeIdentifiers
     @ObservationIgnored private let core: CoreRunner
     @ObservationIgnored private let sound: Sound
     @ObservationIgnored private let signInPage = SignInPage()
+    @ObservationIgnored private let photos = PhotoAsker()
+    @ObservationIgnored private let reminders = Reminders()
     @ObservationIgnored private let knock = UIImpactFeedbackGenerator(style: .rigid)
 
     /// Nothing is drawn until the core has said what there is to show.
@@ -22,6 +24,8 @@ import UniformTypeIdentifiers
     /// The half sheet among them. It stays until another sheet opens, so it has something to show while it slides away.
     private(set) var halfSheet: ScreenId?
     var path: [ScreenId] = []
+    /// Goes up when new pictures of photos were saved, for whoever waits for one.
+    private(set) var photosKept = 0
 
     init() {
         guard let url = Bundle.main.url(forResource: "screens", withExtension: "json"), let pack = try? JSONDecoder().decode(Pack.self, from: Data(contentsOf: url)) else {
@@ -39,6 +43,7 @@ import UniformTypeIdentifiers
         #endif
         core.start(hearing: sound) { [weak self] in self?.take($0) }
         show(tab: tab)
+        reminders.begin { [weak self] in self?.act(ActionCall(.appOpen, ["screen": .text(ScreenId.due.rawValue)])) }
     }
 
     func act(_ action: ActionCall) { core.act(action.json) }
@@ -85,7 +90,11 @@ import UniformTypeIdentifiers
 
     private func perform(_ effect: Effect) {
         switch effect {
-        case .save(let record): core.records.save(record)
+        case .save(let record): core.records.save(record) { @Sendable [weak self] in Task { @MainActor [weak self] in self?.photosKept += 1 } }
+        case .load(let key): core.load(key)
+        case .askToRemind: reminders.ask { [core] yes in core.mayRemind(yes) }
+        case .remind(let all): reminders.set(all)
+        case .takePhoto(let camera): photos.ask(camera: camera) { [core] in core.photo($0) }
         case .delete(let key): core.records.delete(key)
         case .saveSecret(let key, let text): Secrets.save(key, text)
         case .deleteSecret(let key): Secrets.delete(key)
@@ -98,6 +107,8 @@ import UniformTypeIdentifiers
         case .knock: knock.impactOccurred()
         case .open(let screen): if let screen = ScreenId(rawValue: screen) { open(screen) }
         case .close: close()
+        case .back: if path.popLast() == nil { close() }
+        case .reach(let contact): contact.open()
         case .showTab(let screen):
             close()
             if let screen = ScreenId(rawValue: screen) { show(tab: screen) }
@@ -132,7 +143,10 @@ import UniformTypeIdentifiers
     /// Several go on lines of their own. `-every 5` does the first again every five seconds, and `-sample records.json` replaces everything saved with what is in that file.
     private func review() async {
         try? await Task.sleep(for: .milliseconds(500)) // a sheet asked for before its window is there may never open
-        if let screen = Self.argument("screen").flatMap({ ScreenId(rawValue: $0) }) { open(screen) }
+        if let screen = Self.argument("screen").flatMap({ ScreenId(rawValue: $0) }) {
+            // the core says what a sheet is about, as when it is opened by hand
+            if pack.screen(screen).opensAs == .tab { open(screen) } else { act(ActionCall(.appOpen, ["screen": .text(screen.rawValue)])) }
+        }
         guard let action = Self.argument("act") else { return isReady() }
         let actions = action.components(separatedBy: "\n")
         for (i, action) in actions.enumerated() {
@@ -174,7 +188,7 @@ import UniformTypeIdentifiers
             Log.app.error("Could not write the file to share: \(error)")
             return
         }
-        guard let top = UIViewController.top else { return }
+        guard let top = UIViewController.inFront else { return }
         let share = UIActivityViewController(activityItems: written, applicationActivities: nil)
         share.popoverPresentationController?.sourceView = top.view
         share.popoverPresentationController?.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
@@ -190,7 +204,7 @@ import UniformTypeIdentifiers
     private init(_ picked: @escaping (Data) -> Void) { self.picked = picked }
 
     static func show(_ picked: @escaping (Data) -> Void) {
-        guard let top = UIViewController.top else { return }
+        guard let top = UIViewController.inFront else { return }
         let picker = FilePicker(picked)
         open = picker // the browser itself doesn't hold on to it
         let browser = UIDocumentPickerViewController(forOpeningContentTypes: [.json], asCopy: true)
@@ -203,14 +217,4 @@ import UniformTypeIdentifiers
         do { picked(try Data(contentsOf: url)) } catch { Log.app.error("Could not read the file: \(error)") }
     }
     func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { Self.open = nil }
-}
-
-private extension UIViewController {
-    /// What is in front now, a sheet included.
-    static var top: UIViewController? {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        guard var top = scenes.compactMap(\.keyWindow).first?.rootViewController else { return nil }
-        while let next = top.presentedViewController { top = next }
-        return top
-    }
 }

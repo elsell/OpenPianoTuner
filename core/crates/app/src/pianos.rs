@@ -1,6 +1,6 @@
-//! The list of pianos, their visits, and the settings.
+//! The open piano, its visits, and the settings. The list of pianos is in business/, beside whose they are.
 
-use crate::generated::{Choice, PianoState, Row, SettingsState, Tone};
+use crate::generated::{Choice, PianoState, SettingsState};
 use crate::Core;
 use crate::words::{KeyNames, Say, number, say};
 use crate::curves::Table;
@@ -53,12 +53,11 @@ impl Core {
         self.check_which_piano();
     }
     pub(crate) fn add_piano(&mut self) {
-        let name = std::mem::take(&mut self.piano_form.new_name);
-        if name.trim().is_empty() {
-            return;
-        }
+        let typed = std::mem::take(&mut self.piano_form.new_name);
+        let name = if typed.trim().is_empty() { self.name_for_new_piano() } else { typed.trim().to_owned() };
         let plain_low = self.piano_form.new_plain_low.take().filter(|n| PLAIN_LOW.contains(n));
-        let id = self.store.add_piano(name.trim(), plain_low);
+        let id = self.store.add_piano(&name, plain_low);
+        self.piano_added(&id);
         self.open_piano(&id);
         self.sweep_new();
     }
@@ -88,29 +87,10 @@ impl Core {
     pub(crate) fn view_piano(&self, s: &mut PianoState) {
         let piano = self.store.piano();
         let visit = self.store.visit();
-        let tunings = |p: &crate::store::Piano| p.visits.iter().filter(|v| !v.check).count();
         s.name = piano.name.clone();
         let number = piano.visits.iter().filter(|v| !v.check).position(|v| v.id == visit.id).map_or(1, |i| i + 1);
         s.visit = self.word(say::piano_visit(number, visit.began));
-        // the ones used last first; the open one has a place of its own
-        let used = self.store.used();
-        let mut pianos: Vec<_> = self.store.pianos.iter().zip(&used).filter(|(p, _)| p.id != piano.id).collect();
-        pianos.sort_by(|(_, a), (_, b)| b.0.total_cmp(&a.0));
-        s.list = pianos
-            .into_iter()
-            .map(|(p, &(_, strikes))| {
-                let (visits, strikes) = (say::visits(tunings(p)), say::strikes(strikes));
-                Row {
-                    id: p.id.clone(),
-                    title: p.name.clone(),
-                    detail: self.word(if p.lock.is_some() { say::piano_summary_locked(visits, strikes) } else { say::piano_summary(visits, strikes) }),
-                    tone: Tone::Plain,
-                    ..Row::default()
-                }
-            })
-            .collect();
         s.new_name = self.piano_form.new_name.clone();
-        s.can_add = !s.new_name.trim().is_empty();
         s.rename = piano.name.clone();
         s.plain_low = piano.plain_low.map_or("auto".into(), |n| n.to_string());
         let plain_low_options = |unknown: Say| {

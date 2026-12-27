@@ -4,8 +4,10 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,6 +19,9 @@ import org.opentuner.app.ui.Shell
 class MainActivity : ComponentActivity() {
     private val model: AppModel by viewModels()
     private val askForMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { model.runner.micAnswered(it) }
+    private val askToRemind = registerForActivityResult(ActivityResultContracts.RequestPermission()) { model.runner.mayRemind(it) }
+    private val takePhoto = registerForActivityResult(ActivityResultContracts.TakePicture()) { if (it) model.runner.photos(listOf(shared(cameraFile()))) }
+    private val pickPhotos = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { if (it.isNotEmpty()) model.runner.photos(it) }
     private val askForFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { model.runner.opened(it) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,6 +46,7 @@ class MainActivity : ComponentActivity() {
         }
         if (savedInstanceState == null) {
             cameBack(intent)
+            openDue(intent)
             review(intent)
         }
     }
@@ -58,11 +64,23 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         cameBack(intent)
+        openDue(intent)
         review(intent)
+    }
+    private fun openDue(intent: Intent) {
+        if (intent.getBooleanExtra(OPEN_DUE, false)) model.openDue()
     }
 
     private fun answer(ask: Ask) = when (ask) {
         Ask.Microphone -> askForMic.launch(Manifest.permission.RECORD_AUDIO)
+        Ask.Reminders -> if (Build.VERSION.SDK_INT >= 33) askToRemind.launch(Manifest.permission.POST_NOTIFICATIONS) else Unit
+        Ask.Camera -> try {
+            takePhoto.launch(shared(cameraFile()))
+        } catch (_: ActivityNotFoundException) {
+            // There is a camera, but no app for it.
+            pickPhotos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+        Ask.Photos -> pickPhotos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         // Mail and chats call a JSON file many things, so any file can be picked. The core says when it is the wrong one.
         Ask.File -> try {
             askForFile.launch(arrayOf("*/*"))
@@ -70,6 +88,11 @@ class MainActivity : ComponentActivity() {
             // no file browser
         }
         is Ask.Share -> startActivity(ask.intent)
+        is Ask.Reach -> try {
+            startActivity(ask.contact.intent())
+        } catch (_: ActivityNotFoundException) {
+            // A tablet may have no phone, and then there is nothing to open.
+        }
         is Ask.SignIn -> try {
             startActivity(signInPage(ask.page))
             signingIn = true
@@ -101,5 +124,10 @@ class MainActivity : ComponentActivity() {
      */
     private fun review(intent: Intent) {
         if (reviewing) model.review(intent.getStringExtra("language"), intent.getStringExtra("screen"), intent.getStringExtra("theme"), intent.getStringExtra("act"), intent.getLongExtra("pace", 16))
+    }
+
+    companion object {
+        /** A reminder was tapped: show who is due. */
+        const val OPEN_DUE = "openDue"
     }
 }

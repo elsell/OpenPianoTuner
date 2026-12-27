@@ -1,6 +1,6 @@
 #!/bin/bash
 # Photographs the app on an iPhone or an iPad simulator into build/review, so that it can be looked at without a Mac.
-# review.sh iphone|ipad [pictures|graphs|touches|languages], or all of them when it isn't said
+# review.sh iphone|ipad [pictures|graphs|touches|languages|business], or all of them when it isn't said
 # Run build-core.sh first. Whatever goes wrong on the way, the pictures taken so far stay there.
 set -uo pipefail
 cd "$(dirname "$0")"
@@ -107,6 +107,17 @@ photograph_languages() { # device, its name. The made-up languages of words/READ
     done
   done
 }
+photograph_business() { # device, its name. Clients, visits and the rest of the business side
+  local screen language
+  for screen in piano newPiano clients clientInfo clientEdit card visit inspection part photo earnings invoice invoiceLine payment shop price due reminder activity; do
+    photograph "$1" "$2-business-$screen" -screen $screen
+    [ "$2" = ipad ] || photograph "$1" "$2-business-language-$screen" -screen $screen -AppleLanguages "(en-XA)"
+  done
+  xcrun simctl ui "$1" appearance dark
+  for screen in clientInfo card visit earnings invoice; do photograph "$1" "$2-business-$screen-dark" -screen $screen; done
+  xcrun simctl ui "$1" appearance light
+  photograph "$1" "$2-business-card-right-to-left" -screen card -AppleLanguages "(ar-XB)"
+}
 photograph_graphs() { # device, its name. Every graph of Tune: small, large and, where it zooms, closer
   local device="$1" name="$2" strike='{"do":"test.strike"}' n=0 graph as
   for graph in curve key time spectrum spectrogram partials stiffness sound filtered rises decisions trace beats; do
@@ -139,12 +150,13 @@ P
 }
 part="${2:-all}" failed=0
 prepare "$device" || exit 1
-if [ "$name" = iphone ] && [ $part != touches ] && [ $part != graphs ] && [ $part != languages ]; then # before anything was heard
+if [ "$name" = iphone ] && [[ $part = all || $part = pictures ]]; then # before anything was heard
   for screen in tune sweep octave newPiano; do photograph "$device" "new-$screen" -screen $screen; done
 fi
 fill "$device"
 [[ $part = all || $part = pictures ]] && { photograph_all "$device" "$name" || failed=1; }
 [[ $part = all || $part = languages ]] && { photograph_languages "$device" "$name" || failed=1; }
+[[ $part = all || $part = business ]] && { photograph_business "$device" "$name" || failed=1; }
 [[ $part = all || $part = touches ]] && { touch_it "$device" "$name" "${touches[@]/#/-only-testing:Review/Review/}" || failed=1; }
 [[ $part = all || $part = graphs ]] && { photograph_graphs "$device" "$name" || failed=1; }
 exit $failed

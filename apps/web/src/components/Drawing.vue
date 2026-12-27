@@ -130,6 +130,7 @@ function press(e: KeyboardEvent) {
 .drawing.strip { height: var(--touch); }
 .drawing.short { height: calc(2 * var(--touch)); }
 .drawing.medium { height: calc(5 * var(--touch)); }
+.drawing.tall { height: calc(6.5 * var(--touch)); }
 .drawing.fill { min-height: calc(2 * var(--touch)); }
 .cursor { position: absolute; inset-block: 0; border-left: 2px solid var(--accent); translate: -1px; pointer-events: none; }
 @media (min-width: 700px) and (min-height: 700px) { .drawing.strip { height: calc(1.25 * var(--touch)); } .drawing.short { height: calc(3 * var(--touch)); } }

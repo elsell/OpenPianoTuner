@@ -1,0 +1,20 @@
+# A new client, or the details of one there is. What is typed for one there is counts at once.
+title: $clients.formTitle
+layout: form
+opensAs: sheet
+body:
+  - section:
+      children:
+        - textField: { title: client-edit-name, kind: name, value: $clients.name, action: { do: clients.setName } }
+        - textField: { title: client-edit-phone, kind: phone, value: $clients.phone, action: { do: clients.setPhone } }
+        - textField: { title: client-edit-email, kind: email, value: $clients.email, action: { do: clients.setEmail } }
+        - textField: { title: client-edit-address, kind: address, long: true, value: $clients.address, action: { do: clients.setAddress } }
+        - textField: { title: client-edit-note, placeholder: client-edit-note-example, long: true, value: $clients.formNote, action: { do: clients.setNote } }
+        - button: { title: client-edit-add, role: primary, visible: $clients.isNew, enabled: $clients.canAdd, action: { do: clients.add } }
+  - section:
+      visible: $clients.canDelete
+      children:
+        - button: { title: client-edit-delete, role: destructive, visible: "!$clients.askDelete", action: { do: clients.askDelete } }
+        - text: { text: client-edit-delete-why, style: detail, visible: $clients.askDelete }
+        - button: { title: client-edit-delete-yes, role: destructive, visible: $clients.askDelete, action: { do: clients.delete } }
+        - button: { title: client-edit-keep, visible: $clients.askDelete, action: { do: clients.keep } }

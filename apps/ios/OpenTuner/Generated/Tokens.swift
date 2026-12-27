@@ -129,6 +129,16 @@ extension IconName {
         case .whole: "minus.magnifyingglass"
         case .gift: "gift"
         case .account: "person.crop.circle"
+        case .people: "person.2"
+        case .person: "person"
+        case .calendar: "calendar"
+        case .activity: "list.bullet.clipboard"
+        case .note: "square.and.pencil"
+        case .edit: "pencil"
+        case .money: "banknote"
+        case .invoice: "doc.text"
+        case .camera: "camera"
+        case .photo: "photo.on.rectangle"
         }
     }
 }

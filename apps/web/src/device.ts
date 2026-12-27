@@ -91,8 +91,9 @@ export function stopSound() {
 export const knock = () => void navigator.vibrate?.(12);
 
 // ---- files ----
+const KINDS: Record<string, string> = { json: 'application/json', pdf: 'application/pdf', csv: 'text/csv' };
 export async function share(made: { name: string; data: Uint8Array<ArrayBuffer> }[]) {
-  const files = made.map((f) => new File([f.data], f.name, { type: 'application/json' }));
+  const files = made.map((f) => new File([f.data], f.name, { type: KINDS[f.name.split('.').pop()!] ?? 'application/octet-stream' }));
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files })) {
     try {
       return await navigator.share({ files });
@@ -111,6 +112,17 @@ export async function share(made: { name: string; data: Uint8Array<ArrayBuffer> 
   }
 }
 
+// ---- the device's own apps ----
+/** Opens the phone, messages, mail or a map with this filled in. The person decides there whether anything goes out. */
+export function reach({ way, to, subject, text }: { way: 'call' | 'text' | 'email' | 'map'; to: string; subject: string; text: string }) {
+  const number = to.replace(/[^\d+*#,;]/g, ''), say = encodeURIComponent;
+  const filled = (parts: Record<string, string>) => Object.entries(parts).filter(([, v]) => v).map(([k, v]) => `${k}=${say(v)}`).join('&');
+  if (way === 'map') return void window.open(`https://www.google.com/maps/search/?api=1&query=${say(to)}`, '_blank', 'noopener');
+  const link = document.createElement('a');
+  // `?&` is what both iPhones and Android phones understand.
+  link.href = way === 'call' ? `tel:${number}` : way === 'text' ? `sms:${number}${text ? `?&${filled({ body: text })}` : ''}` : `mailto:${say(to)}?${filled({ subject, body: text })}`;
+  link.click();
+}
 export function pickFile() {
   const field = document.createElement('input');
   field.type = 'file';

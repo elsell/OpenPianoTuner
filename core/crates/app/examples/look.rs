@@ -1,6 +1,7 @@
 //! Writes every drawing as SVG at three sizes, light and dark, from a made-up session, to look at them.
 //! `cargo run --release -p opentuner-app --example look -- <folder>`, or with `graphs` after the folder for Tune's graphs alone,
-//! as they are on a phone and on a tablet, whole and zoomed.
+//! as they are on a phone and on a tablet, whole and zoomed, or with `business` for the piano with its
+//! parts and the earnings.
 
 use opentuner_app::generated::{Ink, TypeRole};
 use opentuner_app::{Core, Device, Drawing, Picture, Record};
@@ -71,7 +72,7 @@ impl Session {
 }
 
 fn session() -> Vec<Shot> {
-    let core = Core::new(Device { app: "OpenTuner".into(), minutes_from_utc: 0, clock_24_hours: false, languages: Vec::new(), back: "opentuner://signed-in".into(), seed: [7; 32] });
+    let core = Core::new(Device { app: "OpenTuner".into(), minutes_from_utc: 0, clock_24_hours: false, languages: Vec::new(), camera: true, reminds: true, back: "opentuner://signed-in".into(), seed: [7; 32] });
     let mut s = Session { core, now: 1_798_300_000_000.0, state: serde_json::Map::new(), shots: Vec::new() };
     s.tick(1.0);
     use Drawing::*;
@@ -173,7 +174,7 @@ fn session() -> Vec<Shot> {
 }
 /// The graphs of Tune with the made-up piano of the review pictures.
 fn graphs() -> Vec<Shot> {
-    let mut core = Core::new(Device { app: "OpenTuner".into(), minutes_from_utc: 0, clock_24_hours: false, languages: Vec::new(), back: String::new(), seed: [7; 32] });
+    let mut core = Core::new(Device { app: "OpenTuner".into(), minutes_from_utc: 0, clock_24_hours: false, languages: Vec::new(), camera: true, reminds: true, back: String::new(), seed: [7; 32] });
     let sample: Vec<Value> = serde_json::from_str(include_str!("../../../../review/sample-piano.json")).expect("the sample piano");
     let word = |r: &Value, k: &str| r[k].as_str().unwrap_or_default().to_owned();
     core.restore(sample.iter().map(|r| Record { key: word(r, "key"), text: word(r, "text"), blob: Vec::new() }).collect());
@@ -206,6 +207,32 @@ fn graphs() -> Vec<Shot> {
     }
     println!("{}", serde_json::to_string_pretty(&s.state.iter().filter(|(k, _)| k.starts_with("tune.") && (k.ends_with("Detail") || k.contains("graph") || k.contains("decisions"))).collect::<Vec<_>>()).unwrap_or_default());
     s.shots
+}
+/// The piano with its parts, a grand and an upright, with what was found, and the earnings.
+fn business() -> Vec<Shot> {
+    let mut shots = Vec::new();
+    for kind in ["grand", "upright"] {
+        let mut core = Core::new(Device { app: "OpenTuner".into(), minutes_from_utc: 0, clock_24_hours: false, languages: Vec::new(), camera: true, reminds: true, back: String::new(), seed: [7; 32] });
+        let sample: Vec<Value> = serde_json::from_str(include_str!("../../../../review/sample-piano.json")).expect("the sample piano");
+        let word = |r: &Value, k: &str| r[k].as_str().unwrap_or_default().replace("\"kind\":\"grand\"", &format!("\"kind\":\"{kind}\""));
+        core.restore(sample.iter().map(|r| Record { key: word(r, "key"), text: word(r, "text"), blob: Vec::new() }).collect());
+        let mut s = Session { core, now: 1_798_300_000_000.0, state: serde_json::Map::new(), shots: Vec::new() };
+        s.tick(1.0);
+        s.act("app.open", json!({ "screen": "visit" }));
+        for size in [(328.0, 270.0), (328.0, 220.0), (560.0, 300.0)] {
+            s.core.place(Drawing::PianoParts, size.0, size.1);
+            let picture = s.tick(1.0).into_iter().rfind(|p| p.drawing == Drawing::PianoParts);
+            shots.extend(picture.map(|picture| Shot { title: kind.into(), size, picture }));
+        }
+        if kind == "grand" {
+            for size in [(328.0, 180.0), (600.0, 220.0)] {
+                s.core.place(Drawing::Earnings, size.0, size.1);
+                let picture = s.tick(1.0).into_iter().rfind(|p| p.drawing == Drawing::Earnings);
+                shots.extend(picture.map(|picture| Shot { title: "earnings".into(), size, picture }));
+            }
+        }
+    }
+    shots
 }
 impl Session {
     fn key_of(&self, name: &str) -> i64 {
@@ -302,7 +329,11 @@ fn main() {
     let folder = std::env::args().nth(1).unwrap_or_else(|| "target/look".into());
     let folder = Path::new(&folder);
     std::fs::create_dir_all(folder).expect("a folder to write to");
-    let shots = if std::env::args().nth(2).is_some_and(|a| a == "graphs") { graphs() } else { session() };
+    let shots = match std::env::args().nth(2).as_deref() {
+        Some("graphs") => graphs(),
+        Some("business") => business(),
+        _ => session(),
+    };
     for dark in [false, true] {
         let colors = colors(dark);
         let theme = if dark { "dark" } else { "light" };

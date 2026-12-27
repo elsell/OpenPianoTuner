@@ -32,8 +32,8 @@ pub struct Core(app::Core);
 #[wasm_bindgen]
 impl Core {
     #[wasm_bindgen(constructor)]
-    pub fn new(name: String, minutes_from_utc: i32, clock_24_hours: bool, languages: Vec<String>, back: String) -> Core {
-        Core(app::Core::new(app::Device { app: name, minutes_from_utc, clock_24_hours, languages, back, seed: seed() }))
+    pub fn new(name: String, minutes_from_utc: i32, clock_24_hours: bool, languages: Vec<String>, camera: bool, back: String) -> Core {
+        Core(app::Core::new(app::Device { app: name, minutes_from_utc, clock_24_hours, languages, camera, reminds: false, back, seed: seed() }))
     }
     /// An array of `{ key, text, blob }`.
     pub fn restore(&mut self, records: Array) {
@@ -74,6 +74,18 @@ impl Core {
     #[wasm_bindgen(js_name = cameBack)]
     pub fn came_back(&mut self, address: &str) {
         self.0.came_back(address);
+    }
+    /// What was kept under a key the core asked for, if there is anything.
+    pub fn loaded(&mut self, key: &str, blob: Option<Vec<u8>>) {
+        self.0.loaded(key, blob);
+    }
+    /// A photo as a JPEG, small enough and without the place it was taken at.
+    pub fn photo(&mut self, jpeg: Vec<u8>) {
+        self.0.photo(jpeg);
+    }
+    #[wasm_bindgen(js_name = noPhoto)]
+    pub fn no_photo(&mut self, camera_refused: bool) {
+        self.0.no_photo(camera_refused);
     }
     /// The window can't show the screens it was told.
     #[wasm_bindgen(js_name = refuseScreens)]
@@ -116,6 +128,10 @@ fn effect(e: app::Effect) -> JsValue {
     match e {
         app::Effect::Save(r) => object(&[("do", "save".into()), ("key", r.key.into()), ("text", r.text.into()), ("blob", Uint8Array::from(r.blob.as_slice()).into())]),
         app::Effect::Delete { key } => object(&[("do", "delete".into()), ("key", key.into())]),
+        // a web page can't remind anyone once it is closed, and says so in Device
+        app::Effect::AskToRemind | app::Effect::Remind(_) => object(&[("do", "nothing".into())]),
+        app::Effect::Load { key } => object(&[("do", "load".into()), ("key", key.into())]),
+        app::Effect::TakePhoto { camera } => object(&[("do", "takePhoto".into()), ("camera", camera.into())]),
         // this browser's own database is the safest place a web page has, and the records are there too
         app::Effect::SaveSecret { key, text } => object(&[("do", "save".into()), ("key", key.into()), ("text", text.into()), ("blob", Uint8Array::new_with_length(0).into())]),
         app::Effect::DeleteSecret { key } => object(&[("do", "delete".into()), ("key", key.into())]),
@@ -131,6 +147,16 @@ fn effect(e: app::Effect) -> JsValue {
         app::Effect::Knock => object(&[("do", "knock".into())]),
         app::Effect::Open(s) => object(&[("do", "open".into()), ("screen", s.word().into())]),
         app::Effect::Close => object(&[("do", "close".into())]),
+        app::Effect::Back => object(&[("do", "back".into())]),
+        app::Effect::Reach(c) => {
+            let (way, to, subject, text) = match c {
+                app::Contact::Call { to } => ("call", to, String::new(), String::new()),
+                app::Contact::Text { to, text } => ("text", to, String::new(), text),
+                app::Contact::Email { to, subject, text } => ("email", to, subject, text),
+                app::Contact::Map { to } => ("map", to, String::new(), String::new()),
+            };
+            object(&[("do", "reach".into()), ("way", way.into()), ("to", to.into()), ("subject", subject.into()), ("text", text.into())])
+        }
         app::Effect::ShowTab(s) => object(&[("do", "showTab".into()), ("screen", s.word().into())]),
         app::Effect::Share(files) => {
             let files: Array = files.iter().map(|f| object(&[("name", f.name.as_str().into()), ("data", Uint8Array::from(f.data.as_slice()).into())])).collect();

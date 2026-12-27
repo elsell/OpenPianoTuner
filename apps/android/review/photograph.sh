@@ -27,6 +27,18 @@ words() { echo "words on $1"; dump; }
 swipe_up() { local s; s=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'); adb shell input swipe $((${s%x*} / 2)) $((${s#*x} * 4 / 5)) $((${s%x*} / 2)) $((${s#*x} * 3 / 5)) 300; sleep 1; }
 turn() { adb shell settings put system user_rotation "$1"; sleep 3; }
 
+# Clients, visits and the rest of the business side.
+business() {
+  for s in piano newPiano clients clientInfo clientEdit card visit inspection part photo earnings invoice invoiceLine payment shop price due reminder activity; do show $s light; shot business-$s; done
+  [ "$kind" = phone ] || return
+  for s in clientInfo card visit earnings invoice; do show $s dark; shot business-$s-dark; done
+  for s in clientInfo card visit inspection part earnings invoice shop due reminder; do show $s light --es language en-XA; shot business-language-$s; done
+  show card light --es language en-US; swipe_up; swipe_up; tap "Last tuned before this app"; shot business-day; adb shell input keyevent BACK; sleep 1
+  show piano light; tap "Clients"; tap "Ruth Hale"; shot business-touch-1-client; see "Directions"
+  tap "Practice piano"; shot business-touch-2-card; tap "Start a visit"; shot business-touch-3-visit; see "Test piano"
+  show visit light; swipe_up; swipe_up; shot business-visit-photos; show part light; tap "Choose photos"; sleep 2; shot business-choose; adb shell input keyevent BACK; sleep 1
+}
+
 adb shell settings put global animator_duration_scale 0
 adb shell settings put system accelerometer_rotation 0
 adb logcat -c
@@ -36,6 +48,8 @@ show tune light; sleep 5
 if [ "$kind" = phone ]; then for s in tune sweep check octave client; do show $s light; shot new-$s; done; fi
 show tune light -S --ez sample true; sleep 5
 
+if [ "${ONLY:-}" = business ]; then business; else
+business
 for t in light dark; do for s in tune sweep check octave client; do tab $s $t; shot $s-$t; done; done
 if [ "$kind" = phone ]; then
   tab tune light
@@ -110,6 +124,7 @@ else
 fi
 show tune light -S --ez sample true --ez signedIn true; sleep 5
 for s in settings account; do show $s light; shot $s-signed-in; done
+fi
 adb logcat -d > "$out/logcat.txt"
 grep -A25 -E 'Process: com.jsksell.openpianotuner.app|ANR in com.jsksell.openpianotuner.app' "$out/logcat.txt" | head -80
 adb shell dumpsys gfxinfo com.jsksell.openpianotuner.app | sed -n '/Total frames/,/99th/p'

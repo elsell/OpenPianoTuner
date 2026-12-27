@@ -2,6 +2,7 @@ package org.opentuner.app
 
 import android.content.Context
 import android.util.AtomicFile
+import android.util.Base64
 import android.util.Log
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -18,6 +19,7 @@ import java.util.concurrent.Executors
 /** The core's saved things, one file each. A write either happens whole or not at all. */
 class RecordStore(context: Context) {
     private val folder = File(context.filesDir, "records")
+    val photos = PhotoFiles(context)
     private val disk = Executors.newSingleThreadExecutor()
 
     fun all(): List<SavedRecord> {
@@ -36,12 +38,20 @@ class RecordStore(context: Context) {
     }
 
     fun save(record: SavedRecord) = background { write(record) }
+    /** Saves the picture of a photo, and says when it can be looked at. */
+    fun savePhoto(record: SavedRecord, done: () -> Unit) = background {
+        photos.write(record.key.removePrefix(PhotoFiles.KEY), record.blob)
+        done()
+    }
+    fun readPhoto(key: String, done: (ByteArray?) -> Unit) = background { done(photos.read(key.removePrefix(PhotoFiles.KEY))) }
 
     /** The review's made-up piano, in place of everything saved. Written before it returns, because the core reads it next. */
     fun replace(json: String, more: Map<String, String>) {
         folder.deleteRecursively()
         for (r in Json.parseToJsonElement(json).jsonArray.map { it.jsonObject }) {
-            write(SavedRecord(key = r.getValue("key").jsonPrimitive.content, text = r.getValue("text").jsonPrimitive.content, blob = ByteArray(0)))
+            val key = r.getValue("key").jsonPrimitive.content
+            r["jpeg"]?.let { photos.write(key.removePrefix(PhotoFiles.KEY), Base64.decode(it.jsonPrimitive.content, Base64.DEFAULT)) }
+                ?: write(SavedRecord(key = key, text = r.getValue("text").jsonPrimitive.content, blob = ByteArray(0)))
         }
         for ((key, text) in more) write(SavedRecord(key, text, ByteArray(0)))
     }
@@ -63,7 +73,7 @@ class RecordStore(context: Context) {
         }
     }
 
-    fun delete(key: String) = background { AtomicFile(place(key)).delete() }
+    fun delete(key: String) = background { if (key.startsWith(PhotoFiles.KEY)) photos.delete(key.removePrefix(PhotoFiles.KEY)) else AtomicFile(place(key)).delete() }
 
     /** Runs in turn with the writes, so a later one is never overtaken. */
     fun background(job: () -> Unit) {

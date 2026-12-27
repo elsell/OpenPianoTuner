@@ -17,15 +17,23 @@ import org.opentuner.app.generated.LiveState
 import org.opentuner.app.generated.Pack
 import org.opentuner.app.generated.ScreenId
 import org.opentuner.app.generated.ScreenOpening
+import org.opentuner.app.ui.Album
 import org.opentuner.app.ui.Stage
 import org.opentuner.app.ui.opening
+import uniffi.opentuner.Contact
 
 /** Something only the activity can ask Android for. */
 sealed interface Ask {
     data object Microphone : Ask
+    data object Camera : Ask
+    /** Whether the app may show notifications. */
+    data object Reminders : Ask
+    /** Pick some of the photos on the device. */
+    data object Photos : Ask
     data class Share(val intent: Intent) : Ask
     data object File : Ask
     data class SignIn(val page: String) : Ask
+    data class Reach(val contact: Contact) : Ask
 }
 
 /** What is on screen, and the core behind it. Outlives rotation. */
@@ -46,6 +54,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** Goes up each time a key settles; the shell answers with a knock. */
     var knocks by mutableIntStateOf(0)
         private set
+
+    /** Goes up each time photos were written to the disk. */
+    private var kept by mutableIntStateOf(0)
 
     private val asking = Channel<Ask>(Channel.BUFFERED)
     val asks = asking.receiveAsFlow()
@@ -68,10 +79,17 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         override fun picture(picture: Picture) = stage.show(picture)
         override fun open(screen: ScreenId) = this@AppModel.open(screen)
         override fun close() = sheets.clear()
+        override fun back() { sheets.removeLastOrNull() }
         override fun knock() { knocks++ }
         override fun stayAwake(on: Boolean) { stayAwake = on }
         override fun ask(ask: Ask) { asking.trySend(ask) }
+        override fun photosKept() { kept++ }
     })
+    /** The pictures of photos, which stay on the disk until one is looked at. */
+    val album: Album = object : Album {
+        override val kept get() = this@AppModel.kept
+        override fun open(id: String, pixels: Int) = runner.openPhoto(id, pixels)
+    }
     init {
         stage.placed = runner::place
     }
@@ -105,10 +123,15 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             ScreenOpening.Sheet, ScreenOpening.HalfSheet -> {
                 // The screen behind a half sheet can be touched, and what is opened there takes the half sheet's place.
                 if (sheets.lastOrNull()?.let { pack.screen(it).opensAs } == ScreenOpening.HalfSheet) sheets.clear()
-                if (sheets.lastOrNull() != screen) sheets.add(screen)
+                // One that is open further back comes to the front, and those over it go.
+                val at = sheets.indexOf(screen)
+                if (at >= 0) sheets.removeRange(at + 1, sheets.size) else sheets.add(screen)
             }
         }
     }
+
+    /** A reminder was tapped. */
+    fun openDue() = act(opening(ScreenId.Due))
 
     fun review(language: String?, screen: String?, theme: String?, action: String?, pace: Long) {
         language?.let { runner.languages(listOf(it)) }

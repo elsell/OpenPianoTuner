@@ -5,10 +5,11 @@ body:
   - section:
       children:
         - textField: { title: new-piano-name, placeholder: new-piano-name-example, value: $piano.newName, action: { do: piano.setNewName } }
+        - choice: { title: new-piano-client, value: $card.newClient, options: $card.clientOptions, visible: $clients.has, action: { do: card.setNewClient } }
   - section:
       footer: new-piano-plain
       children:
         - choice: { title: piano-settings-lowest-plain, value: $piano.newPlainLow, options: $piano.newPlainLowOptions, action: { do: piano.setNewPlainLow } }
   - section:
       children:
-        - button: { title: new-piano-add, role: primary, enabled: $piano.canAdd, action: { do: piano.add } }
+        - button: { title: new-piano-add, role: primary, action: { do: piano.add } }

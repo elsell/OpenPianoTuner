@@ -4,6 +4,8 @@
 //! by record (sync.rs). What a strike measured never changes once its last look is done: a strike can only be filed under another
 //! visit or deleted. What is deleted leaves its key behind, marked as deleted.
 
+use crate::business::books::{Books, Photo, Thing};
+use crate::export::base64;
 use crate::curves::Table;
 use crate::{Effect, Record};
 use opentuner_dsp::{Key, StrikeReading};
@@ -14,12 +16,18 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 /// Version of the record format. Records of a newer version are left alone.
 const VERSION: u32 = 1;
+/// The records of the business came later. An app from before them leaves them on the server until it is updated.
+const BOOKS_VERSION: u32 = 2;
 /// Most strikes kept for one key in one visit, apart from those of a sweep.
 const MOST_PER_KEY: usize = 8;
 
 /// What a tuner's devices share: pianos, their visits, strikes, checks, locked curves, and how long each key took. Everything else
 /// stays on this device: its settings, the sound of strikes and checks, recordings for training, and the sign-in.
 const SHARED: [&str; 6] = ["piano", "visit", "strike", "check", "lock", "times"];
+/// Whether a record with this key is shared. All of the business is (business/books.rs).
+fn is_shared(key: &str) -> bool {
+    key.split_once('/').is_some_and(|k| SHARED.contains(&k.0) || Books::has(k.0))
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -69,6 +77,12 @@ pub struct Visit {
     /// The person chose to tune without a sweep.
     pub unswept: bool,
     pub changed: f64,
+}
+
+impl Piano {
+    pub fn visit_by_id(&self, id: &str) -> Option<&Visit> {
+        self.visits.iter().find(|v| v.id == id)
+    }
 }
 
 /// What a piano says of its locked tuning curve.
@@ -295,6 +309,8 @@ pub struct Settings {
     pub sweep_on_curves: bool,
     pub order: String,
     pub step: usize,
+    /// This device says so on the day a client is due for a tuning.
+    pub remind: bool,
     /// The newest version whose news were read.
     pub news: String,
     /// Marks ids made on this device.
@@ -319,6 +335,7 @@ impl Default for Settings {
             sweep_on_curves: false,
             order: s("free"),
             step: 0,
+            remind: false,
             news: String::new(),
             device: String::new(),
             changed: 0.0,
@@ -392,9 +409,12 @@ struct Gone<'a> {
 fn write(thing: &impl Serialize) -> String {
     serde_json::to_string(&Envelope { v: VERSION, thing }).expect("plain data")
 }
+pub fn write_book(thing: &impl Serialize) -> String {
+    serde_json::to_string(&Envelope { v: BOOKS_VERSION, thing }).expect("plain data")
+}
 /// Whether only a newer version of the app can read a record.
 pub fn is_newer(text: &str) -> bool {
-    serde_json::from_str::<Head>(text).is_ok_and(|h| h.v > VERSION)
+    serde_json::from_str::<Head>(text).is_ok_and(|h| h.v > BOOKS_VERSION)
 }
 pub fn gone(id: &str, changed: f64) -> String {
     write(&Gone { id, deleted: true, changed })
@@ -416,6 +436,30 @@ impl Version {
     }
 }
 
+/// A picture as other devices get it.
+#[derive(Default, Serialize, Deserialize)]
+struct Image {
+    jpeg: String,
+    changed: f64,
+}
+fn unbase64(text: &str) -> Option<Vec<u8>> {
+    let value = |b: u8| match b {
+        b'A'..=b'Z' => Some(b - b'A'),
+        b'a'..=b'z' => Some(b - b'a' + 26),
+        b'0'..=b'9' => Some(b - b'0' + 52),
+        b'+' => Some(62),
+        b'/' => Some(63),
+        _ => None,
+    };
+    let text = text.trim_end_matches('=').as_bytes();
+    let mut out = Vec::with_capacity(text.len() / 4 * 3 + 2);
+    for four in text.chunks(4) {
+        let bits = four.iter().try_fold(0u32, |all, b| Some(all << 6 | u32::from(value(*b)?)))? << (6 * (4 - four.len()));
+        out.extend(&bits.to_be_bytes()[1..four.len()]);
+    }
+    Some(out)
+}
+
 /// How the store notes what still has to be sent.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Noting {
@@ -430,7 +474,7 @@ pub enum Noting {
 
 fn read<T: DeserializeOwned>(text: &str) -> Option<T> {
     let head: Head = serde_json::from_str(text).ok()?;
-    if head.v > VERSION || head.deleted { None } else { serde_json::from_str(text).ok() }
+    if head.v > BOOKS_VERSION || head.deleted { None } else { serde_json::from_str(text).ok() }
 }
 
 /// Sound as 16-bit samples, low byte first.
@@ -467,6 +511,8 @@ pub struct Store {
     clips: HashMap<String, Vec<u8>>,
     times: HashMap<String, TimeLog>,
     locks: HashMap<String, Kept>,
+    /// Clients, service notes and the rest of the business.
+    pub books: Books,
     /// Pianos that have no visit yet and visits whose piano isn't here yet: the rest may still arrive from another device.
     bare: Vec<Piano>,
     loose: Vec<Visit>,
@@ -479,6 +525,9 @@ pub struct Store {
     /// Goes up with every change to pianos or strikes, for whatever is worked out from them.
     pub revision: u64,
     outbox: Vec<Effect>,
+    /// The picture the device was asked for, and the one it handed over.
+    image_asked: Option<String>,
+    image: Option<(String, Vec<u8>)>,
     /// What the first piano is called until the person names it.
     first_piano: String,
     made: u32,
@@ -504,7 +553,7 @@ impl Store {
     }
     /// Takes in a shared record in place of the one with the same key. `gather` has to follow.
     fn take_in(&mut self, key: &str, text: &str) {
-        let Some((kind, id)) = key.split_once('/').filter(|k| SHARED.contains(&k.0)) else { return };
+        let Some((kind, id)) = key.split_once('/').filter(|_| is_shared(key)) else { return };
         let Some(version) = Version::of(text) else { return };
         let known = self.versions.insert(key.to_owned(), version).is_some();
         match kind {
@@ -532,10 +581,11 @@ impl Store {
                 self.locks.remove(id);
                 self.locks.extend(read(text).map(|k| (id.to_owned(), k)));
             }
-            _ => {
+            "times" => {
                 self.times.remove(id);
                 self.times.extend(read(text).map(|t| (id.to_owned(), t)));
             }
+            _ => self.books.take_in(kind, id, text),
         }
     }
     /// Takes every piano apart again, for `take_in`.
@@ -647,8 +697,9 @@ impl Store {
     }
 
     fn put(&mut self, key: String, thing: &impl Serialize, blob: Vec<u8>) {
-        let text = write(thing);
-        if key.split_once('/').is_some_and(|k| SHARED.contains(&k.0)) {
+        let is_book = key.split_once('/').is_some_and(|k| Books::has(k.0));
+        let text = if is_book { write_book(thing) } else { write(thing) };
+        if is_shared(&key) {
             let version = Version::of(&text).expect("just written");
             self.versions.insert(key.clone(), version);
             if version.changed > 0.0 {
@@ -718,6 +769,87 @@ impl Store {
         id
     }
 
+    // ---- the business ----
+
+    pub fn get<T: Thing>(&self, id: &str) -> Option<&T> {
+        T::all(&self.books).get(id)
+    }
+    /// Changes a record of the business, or makes it when there is none yet, and saves it if it is different then.
+    pub fn change<T: Thing>(&mut self, id: &str, change: impl FnOnce(&mut T)) -> bool {
+        let old = self.get::<T>(id);
+        let mut new = old.cloned().unwrap_or_default();
+        change(&mut new);
+        if old == Some(&new) {
+            return false;
+        }
+        let key = format!("{}/{id}", T::KIND);
+        *new.changed() = self.stamp(&key);
+        self.put(key, &new, Vec::new());
+        T::all_mut(&mut self.books).insert(id.to_owned(), new);
+        self.books.revision += 1;
+        true
+    }
+    pub fn remove<T: Thing>(&mut self, id: &str) {
+        if T::all_mut(&mut self.books).remove(id).is_some() {
+            self.bury(format!("{}/{id}", T::KIND));
+            self.books.revision += 1;
+        }
+    }
+    /// Lets go of the newest visit of the open piano when nothing was done at it, and there is another to go back to.
+    pub fn drop_empty_visit(&mut self) -> bool {
+        let (piano, visit) = (self.piano(), self.visit());
+        let is_empty = self.in_visit(&visit.id).next().is_none() && !self.times.contains_key(&visit.id) && self.books.is_untouched(&visit.id);
+        if !is_empty || piano.visits.iter().filter(|v| !v.check).count() < 2 {
+            return false;
+        }
+        let id = visit.id.clone();
+        self.change_this_piano(|p| p.visits.retain(|v| v.id != id));
+        true
+    }
+
+    // ---- pictures of photos: kept by the device, sent and read one at a time ----
+
+    pub fn keep_image(&mut self, id: &str, jpeg: Vec<u8>) {
+        let key = format!("image/{id}");
+        self.wait_to_send(&key);
+        self.outbox.push(Effect::Save(Record { key, text: String::new(), blob: jpeg }));
+    }
+    /// Lets go of a photo and its picture.
+    pub fn remove_photo(&mut self, id: &str) {
+        self.remove::<Photo>(id);
+        self.forget_image(id);
+    }
+    fn forget_image(&mut self, id: &str) {
+        let key = format!("image/{id}");
+        self.is_sent(&key);
+        self.outbox.push(Effect::Delete { key });
+    }
+    /// The device handed over a picture, or has none.
+    pub fn image_loaded(&mut self, key: &str, jpeg: Option<Vec<u8>>) {
+        if self.image_asked.take_if(|k| k == key).is_none() {
+            return;
+        }
+        match jpeg.filter(|j| !j.is_empty()) {
+            Some(jpeg) => self.image = Some((key.to_owned(), jpeg)),
+            None => self.is_sent(key), // it is on the device it was taken with
+        }
+    }
+    /// A picture on its way to other devices. None while the device is still asked for it.
+    fn image_text(&mut self, key: &str, changed: f64) -> Option<String> {
+        if let Some((_, jpeg)) = self.image.take_if(|i| i.0 == key) {
+            return Some(write_book(&Image { jpeg: base64(&jpeg), changed }));
+        }
+        if self.image_asked.as_deref() != Some(key) {
+            self.image_asked = Some(key.to_owned());
+            self.outbox.push(Effect::Load { key: key.to_owned() });
+        }
+        None
+    }
+    /// Whether something waits for a picture the device was asked for.
+    pub fn waits_for_image(&self) -> bool {
+        self.image_asked.is_some()
+    }
+
     // ---- what other devices get, and what comes from them ----
 
     fn wait_to_send(&mut self, key: &str) {
@@ -739,6 +871,7 @@ impl Store {
         }
         self.noting = Noting::Everything;
         self.unsent = self.versions.iter().filter(|(_, v)| v.changed > 0.0).map(|(k, _)| k.clone()).collect();
+        self.unsent.extend(self.books.photos.keys().map(|id| format!("image/{id}")));
     }
     /// From now on, each record that waits has its own note.
     pub fn note_each(&mut self) {
@@ -746,22 +879,29 @@ impl Store {
         self.outbox.extend(self.unsent.iter().map(|key| Effect::Save(Record { key: format!("unsent/{key}"), ..Record::default() })));
     }
     pub fn version(&self, key: &str) -> Option<Version> {
+        // a picture never changes, so it is as old as its photo
+        if let Some(id) = key.strip_prefix("image/") {
+            return self.books.photos.get(id).map(|p| Version { changed: p.at, ..Version::default() });
+        }
         self.versions.get(key).copied()
     }
     /// A shared record as it is now. None for one that only a newer app can read.
-    pub fn text(&self, key: &str) -> Option<String> {
+    /// For a picture, also None until the device has handed it over.
+    pub fn text(&mut self, key: &str) -> Option<String> {
         let (kind, id) = key.split_once('/')?;
         let version = self.version(key)?;
         if version.deleted {
             return Some(gone(id, version.changed));
         }
         match kind {
+            "image" => self.image_text(key, version.changed),
             "piano" => self.pianos.iter().chain(&self.bare).find(|p| p.id == id).map(write),
             "visit" => self.pianos.iter().flat_map(|p| &p.visits).chain(&self.loose).find(|v| v.id == id).map(write),
             "strike" => self.strike(id).map(write),
             "check" => self.checks.iter().find(|c| c.id == id).map(write),
             "lock" => self.locks.get(id).map(write),
-            _ => self.times.get(id).map(write),
+            "times" => self.times.get(id).map(write),
+            _ => self.books.text(kind, id),
         }
     }
     /// Whether a record belongs to the piano that is open.
@@ -776,13 +916,23 @@ impl Store {
     pub fn arrive(&mut self, records: Vec<(String, String)>) {
         self.scatter();
         for (key, text) in records {
-            let Some(new) = Version::of(&text).filter(|_| key.split_once('/').is_some_and(|k| SHARED.contains(&k.0))) else { continue };
+            if let Some(id) = key.strip_prefix("image/") {
+                let is_deleted = self.version(&format!("photo/{id}")).is_some_and(|v| v.deleted);
+                if let Some(jpeg) = read::<Image>(&text).and_then(|i| unbase64(&i.jpeg)).filter(|_| !is_deleted) {
+                    self.outbox.push(Effect::Save(Record { key, text: String::new(), blob: jpeg }));
+                }
+                continue;
+            }
+            let Some(new) = Version::of(&text).filter(|_| is_shared(&key)) else { continue };
             match self.version(&key) {
                 Some(here) if here >= new => {}
                 _ => {
                     self.take_in(&key, &text);
                     if let Some(id) = key.strip_prefix("strike/").filter(|_| new.deleted) {
                         self.forget_clip(id);
+                    }
+                    if let Some(id) = key.strip_prefix("photo/").filter(|_| new.deleted) {
+                        self.forget_image(id);
                     }
                     self.outbox.push(Effect::Save(Record { key, text, blob: Vec::new() }));
                 }

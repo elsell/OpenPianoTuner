@@ -26,7 +26,7 @@ struct Phone {
 }
 impl Phone {
     fn new(app: &'static str, server: Option<BTreeMap<String, Vec<u8>>>, kept: BTreeMap<String, Record>, now: f64) -> Phone {
-        let mut core = Core::new(Device { app: app.into(), minutes_from_utc: 0, clock_24_hours: true, languages: Vec::new(), back: String::new(), seed: [7; 32] });
+        let mut core = Core::new(Device { app: app.into(), minutes_from_utc: 0, clock_24_hours: true, languages: Vec::new(), camera: true, reminds: true, back: String::new(), seed: [7; 32] });
         core.restore(kept.values().cloned().collect());
         let mut p = Phone { app, core, now, kept, state: Map::new(), texts: Value::Null, screens: json!([]), asked: Vec::new(), longest: 0.0, server };
         p.wait(1.0);
@@ -179,7 +179,7 @@ fn main() {
         ("made for another app", signed(&key, &|b| b["fits"] = "0000000000000000".into())),
         ("made for the version before", signed(&key, &|b| b["from"] = "0.0.9".into())),
         ("with a live screen", signed(&key, &|b| b["screens"][0]["id"] = "tune".into())),
-        ("with a screen there isn't", signed(&key, &|b| b["screens"][0]["id"] = "shop".into())),
+        ("with a screen there isn't", signed(&key, &|b| b["screens"][0]["id"] = "market".into())),
         ("with a control the app hasn't got", signed(&key, &|b| b["screens"][0]["body"][0]["type"] = "carousel".into())),
         ("with an action it hasn't got", signed(&key, &|b| b["screens"][0]["titleOpens"] = json!({ "do": "app.sell" }))),
         ("without English", signed(&key, &|b| b["languages"][0]["tag"] = "fr".into())),

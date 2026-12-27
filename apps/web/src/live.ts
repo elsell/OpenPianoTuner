@@ -3,6 +3,7 @@ import { ref, shallowReactive } from 'vue';
 import { cameBack, home, signIn } from './sign-in.ts'; // first: it puts the address right before route.ts reads it
 import type { ActionCall, Bind, FixedOption, LiveState, Named, Option, Wording } from './generated/contract.ts';
 import * as device from './device.ts';
+import { imagesKept, takePhoto } from './images.ts';
 import { show as showPicture } from './drawings.ts';
 import type { Effect, FromCore, ToCore, Trouble } from './messages.ts';
 import * as route from './route.ts';
@@ -44,8 +45,11 @@ function perform(e: Effect): void {
     case 'knock': return device.knock();
     case 'open': return route.coreOpens(e.screen);
     case 'close': return route.coreCloses();
+    case 'back': return route.coreGoesBack();
+    case 'reach': return device.reach(e);
     case 'showTab': return route.show(e.screen);
     case 'share': return void device.share(e.files);
+    case 'takePhoto': return takePhoto(e.camera);
     case 'pickFile': return device.pickFile();
     case 'stayAwake': return void device.stayAwake(e.on);
     case 'signIn': return signIn(e.page);
@@ -68,6 +72,7 @@ function hear(m: FromCore) {
     // Ask once for storage the browser won't clear on its own.
     if (!kept) void navigator.storage?.persist?.();
     kept = true;
+    if (m.pictures) imagesKept.value++;
   } else trouble.value = m.what;
 }
 
@@ -95,7 +100,7 @@ export function startCore() {
   worker.onerror = e => { console.error(e.message); trouble.value = 'broken'; };
   toCore({
     do: 'start', app: `OpenTuner ${__VERSION__}`, minutesFromUtc: -new Date().getTimezoneOffset(),
-    clock24: Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle?.startsWith('h2') ?? false, languages: [...navigator.languages], back: home, takeOver,
+    clock24: Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle?.startsWith('h2') ?? false, languages: [...navigator.languages], camera: matchMedia('(pointer: coarse)').matches, back: home, takeOver,
   });
   addEventListener('languagechange', () => toCore({ do: 'languages', languages: [...navigator.languages] }));
   if (cameBack) toCore({ do: 'cameBack', address: cameBack });

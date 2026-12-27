@@ -1,0 +1,7 @@
+title: $activity.title
+layout: form
+opensAs: sheet
+body:
+  - section:
+      children:
+        - list: { items: $activity.list, empty: activity-empty }
