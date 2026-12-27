@@ -307,7 +307,7 @@ pub struct Settings {
     pub client_view: String,
     /// The readings of the sweep lie over the methods' curves.
     pub sweep_on_curves: bool,
-    /// The tuning was open last, not the business around it.
+    /// The tuning was open last on this device, not the business around it.
     pub tuning: bool,
     pub order: String,
     pub step: usize,

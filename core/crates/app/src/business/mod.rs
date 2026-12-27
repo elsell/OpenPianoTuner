@@ -17,7 +17,7 @@ mod today;
 mod visits;
 
 use crate::{Core, Reminder};
-use crate::generated::State;
+use crate::generated::{Screen, State};
 use crate::store::{Pass, Piano, Visit};
 use crate::words::Say;
 pub use photos::known as known_part;
@@ -175,6 +175,15 @@ impl Core {
     pub(crate) fn desk_to_something(&mut self) {
         if self.desk.visit.is_empty() {
             self.desk_to_open_piano();
+        }
+    }
+
+    /// Whether there is something for this screen to show. A browser can come back to the address of a client that is unknown by now.
+    pub(crate) fn desk_has(&self, screen: Screen) -> bool {
+        match screen {
+            Screen::ClientInfo => self.store.books.clients.contains_key(&self.desk.client),
+            Screen::Invoice => self.store.books.invoices.contains_key(&self.desk.invoice),
+            _ => true,
         }
     }
 

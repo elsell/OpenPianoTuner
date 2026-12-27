@@ -400,7 +400,12 @@ impl Core {
                         self.pianos_search(String::new());
                         self.desk_to_open_piano();
                     }
-                    Screen::Visit | Screen::Inspection | Screen::Part | Screen::Photo | Screen::Invoice | Screen::InvoiceLine | Screen::Payment | Screen::Price | Screen::Card | Screen::ClientInfo | Screen::ClientEdit | Screen::Reminder => self.desk_to_something(),
+                    Screen::Visit | Screen::Inspection | Screen::Part | Screen::Photo | Screen::Invoice | Screen::InvoiceLine | Screen::Payment | Screen::Price | Screen::Card | Screen::ClientInfo | Screen::ClientEdit | Screen::Reminder => {
+                        self.desk_to_something();
+                        if !self.desk_has(screen) {
+                            return self.effects.push(Effect::Back);
+                        }
+                    }
                     Screen::Activity => self.activity_of_all(),
                     Screen::News => self.read_news(),
                     _ => {}
