@@ -2,6 +2,7 @@
 import { nextTick, ref, watch } from 'vue';
 import { read } from '../live.ts';
 import { close, screens, sheets } from '../route.ts';
+import { said } from '../words.ts';
 import Icon from './Icon.vue';
 import ScreenView from './ScreenView.vue';
 
@@ -28,8 +29,8 @@ const press = (e: MouseEvent) => { if (e.target === dialog.value) closeAll(); };
   <!-- A second Escape closes the dialog without asking, and then `close` is all we hear of it. -->
   <dialog ref="dialog" class="sheet" :class="{ half: sheets.length && screens[sheets.at(-1)!].opensAs === 'halfSheet' }" tabindex="-1" :aria-label="sheets.length ? read(screens[sheets.at(-1)!].title) : undefined" @cancel.prevent="close()" @close="closeAll" @click="press">
     <ScreenView v-for="(id, i) in sheets" v-show="i === sheets.length - 1" :key="id" :screen="screens[id]" heading="h1">
-      <template v-if="i" #start><button type="button" class="button quiet bare" aria-label="Back" title="Back" @click="close()"><Icon name="previous" /></button></template>
-      <template #end><button type="button" class="button quiet bare" aria-label="Close" title="Close" @click="closeAll"><Icon name="close" /></button></template>
+      <template v-if="i" #start><button type="button" class="button quiet bare" :aria-label="said('back')" :title="said('back')" @click="close()"><Icon name="previous" /></button></template>
+      <template #end><button type="button" class="button quiet bare" :aria-label="said('close')" :title="said('close')" @click="closeAll"><Icon name="close" /></button></template>
     </ScreenView>
   </dialog>
 </template>
@@ -48,7 +49,7 @@ const press = (e: MouseEvent) => { if (e.target === dialog.value) closeAll(); };
 .sheet.half { height: 55dvh; }
 .sheet.half::backdrop { background: none; }
 .sheet.half { box-shadow: 0 0 var(--space-xl) color-mix(in srgb, var(--scrim) 30%, transparent); }
-@media (min-width: 700px) { .sheet.half { width: calc(9 * var(--touch)); height: min(calc(15 * var(--touch)), 100dvh - 2 * var(--space-l)); margin: auto var(--space-l) var(--space-l) auto; } }
+@media (min-width: 700px) { .sheet.half { width: calc(9 * var(--touch)); height: min(calc(15 * var(--touch)), 100dvh - 2 * var(--space-l)); margin-block: auto var(--space-l); margin-inline: auto var(--space-l); } }
 @media (prefers-reduced-motion: no-preference) {
   .sheet[open] { animation: rise .22s cubic-bezier(.2, .8, .2, 1); }
   .sheet[open]::backdrop { animation: dim .22s; }

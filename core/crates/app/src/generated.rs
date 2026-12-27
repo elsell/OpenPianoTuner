@@ -601,6 +601,11 @@ pub struct SettingsState {
     pub temperament: String,
     pub temperament_options: Vec<Choice>,
     pub theme: String,
+    pub language: String,
+    pub language_options: Vec<Choice>,
+    pub has_languages: bool,
+    pub key_names: String,
+    pub key_names_options: Vec<Choice>,
     pub new_detector: bool,
     pub storage: String,
     pub version: String,
@@ -862,6 +867,11 @@ impl State {
         if shown.is_none_or(|s| s.settings.temperament != self.settings.temperament) { write_value(out, "settings.temperament", &self.settings.temperament); }
         if shown.is_none_or(|s| s.settings.temperament_options != self.settings.temperament_options) { write_value(out, "settings.temperamentOptions", &self.settings.temperament_options); }
         if shown.is_none_or(|s| s.settings.theme != self.settings.theme) { write_value(out, "settings.theme", &self.settings.theme); }
+        if shown.is_none_or(|s| s.settings.language != self.settings.language) { write_value(out, "settings.language", &self.settings.language); }
+        if shown.is_none_or(|s| s.settings.language_options != self.settings.language_options) { write_value(out, "settings.languageOptions", &self.settings.language_options); }
+        if shown.is_none_or(|s| s.settings.has_languages != self.settings.has_languages) { write_value(out, "settings.hasLanguages", &self.settings.has_languages); }
+        if shown.is_none_or(|s| s.settings.key_names != self.settings.key_names) { write_value(out, "settings.keyNames", &self.settings.key_names); }
+        if shown.is_none_or(|s| s.settings.key_names_options != self.settings.key_names_options) { write_value(out, "settings.keyNamesOptions", &self.settings.key_names_options); }
         if shown.is_none_or(|s| s.settings.new_detector != self.settings.new_detector) { write_value(out, "settings.newDetector", &self.settings.new_detector); }
         if shown.is_none_or(|s| s.settings.storage != self.settings.storage) { write_value(out, "settings.storage", &self.settings.storage); }
         if shown.is_none_or(|s| s.settings.version != self.settings.version) { write_value(out, "settings.version", &self.settings.version); }
@@ -978,6 +988,8 @@ pub enum Action {
     SettingsSetCurve { value: String },
     SettingsSetTemperament { value: String },
     SettingsSetTheme { value: String },
+    SettingsSetLanguage { value: String },
+    SettingsSetKeyNames { value: String },
     SettingsSetTestPiano { value: bool },
     SettingsSetNewDetector { value: bool },
     SettingsSetServer { value: String },
@@ -1084,6 +1096,8 @@ impl Action {
             "settings.setCurve" => Action::SettingsSetCurve { value: args.text("value")? },
             "settings.setTemperament" => Action::SettingsSetTemperament { value: args.text("value")? },
             "settings.setTheme" => Action::SettingsSetTheme { value: args.text("value")? },
+            "settings.setLanguage" => Action::SettingsSetLanguage { value: args.text("value")? },
+            "settings.setKeyNames" => Action::SettingsSetKeyNames { value: args.text("value")? },
             "settings.setTestPiano" => Action::SettingsSetTestPiano { value: args.boolean("value")? },
             "settings.setNewDetector" => Action::SettingsSetNewDetector { value: args.boolean("value")? },
             "settings.setServer" => Action::SettingsSetServer { value: args.text("value")? },

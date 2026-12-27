@@ -26,7 +26,7 @@ const rows = computed(() => read<Row[]>(props.node.items) ?? []);
 <style>
 .list { min-width: 0; }
 .item { position: relative; display: flex; align-items: center; gap: var(--space-m); width: 100%; min-height: calc(var(--touch) + var(--space-s)); padding: var(--space-s) var(--space-l); text-align: start; outline-offset: -3px; }
-.item-of + .item-of .item::before { content: ''; position: absolute; top: 0; left: var(--space-l); right: 0; border-top: 1px solid var(--line); }
+.item-of + .item-of .item::before { content: ''; position: absolute; top: 0; inset-inline: var(--space-l) 0; border-top: 1px solid var(--line); }
 .item .words { flex: 1; }
 .item > .icon { color: var(--accent); }
 .item .trailing { flex: none; color: var(--text-secondary); }
@@ -37,6 +37,6 @@ const rows = computed(() => read<Row[]>(props.node.items) ?? []);
 /* In a panel the panel has the margin, and a long list moves inside its own room. */
 .panel > .list { min-height: calc(var(--touch) + 2 * var(--space-l)); overflow-y: auto; margin-inline: calc(-1 * var(--space-s)); scrollbar-width: thin; }
 .panel > .list .item { padding-inline: var(--space-s); }
-.panel > .list .item::before { left: var(--space-s) !important; right: var(--space-s) !important; }
+.panel > .list .item::before { inset-inline: var(--space-s) !important; }
 .panel > .list.none { padding-block-start: 0; padding-inline: var(--space-s); }
 </style>

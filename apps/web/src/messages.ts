@@ -1,8 +1,10 @@
 import type { DrawingName, LiveState, ScreenId } from './generated/contract.ts';
+import type { Texts } from './words.ts';
 
 /** What the window tells the worker that runs the core. */
 export type ToCore =
-  | { do: 'start'; app: string; minutesFromUtc: number; clock24: boolean; back: string; takeOver: boolean }
+  | { do: 'start'; app: string; minutesFromUtc: number; clock24: boolean; languages: string[]; back: string; takeOver: boolean }
+  | { do: 'languages'; languages: string[] }
   | { do: 'cameBack'; address: string }
   | { do: 'act'; action: string }
   | { do: 'place'; drawing: DrawingName; width: number; height: number }
@@ -28,7 +30,7 @@ export type Effect =
   | { do: 'signIn'; page: string };
 
 export type FromCore =
-  | { do: 'tick'; state?: Partial<LiveState>; pictures: Picture[]; effects: Effect[] }
+  | { do: 'tick'; words?: Texts; state?: Partial<LiveState>; pictures: Picture[]; effects: Effect[] }
   | { do: 'saved' }
   | { do: 'trouble'; what: Trouble };
 

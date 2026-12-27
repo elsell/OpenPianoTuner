@@ -15,6 +15,11 @@ export type DrawingHeight = 'strip' | 'short' | 'medium' | 'fill';
 
 export type Row = { id: string; title: string; detail: string; trailing: string; tone: Tone; badge: string; selected: boolean };
 export type Option = { id: string; title: string; detail?: string };
+/** The name of a text. What it says in the person's language comes from the core. */
+export type Named = { text: string };
+export type FixedOption = { id: string; title: Named; detail?: Named };
+/** The texts the app itself asks for. */
+export type AppText = 'back' | 'close' | 'done' | 'choose' | 'controls' | 'screens' | 'more' | 'larger' | 'smaller' | 'whole' | 'larger-short' | 'smaller-short' | 'graphs' | 'page';
 
 /** Everything the core can show. */
 export type LiveState = {
@@ -214,6 +219,11 @@ export type LiveState = {
   'settings.temperament': string;
   'settings.temperamentOptions': Option[];
   'settings.theme': string;
+  'settings.language': string;
+  'settings.languageOptions': Option[];
+  'settings.hasLanguages': boolean;
+  'settings.keyNames': string;
+  'settings.keyNamesOptions': Option[];
   'settings.newDetector': boolean;
   'settings.storage': string;
   'settings.version': string;
@@ -249,8 +259,9 @@ export type LiveState = {
 };
 export type StateKey = keyof LiveState;
 export type Bind = { state: StateKey; not?: boolean };
+export type Wording = Bind | Named;
 
-export type ActionName = 'app.open' | 'app.close' | 'app.tab' | 'app.toggleMic' | 'app.showWrongPiano' | 'app.clearNotice' | 'piano.open' | 'piano.setNewName' | 'piano.add' | 'piano.setName' | 'piano.setPlainLow' | 'piano.setA4' | 'piano.export' | 'piano.askNewVisit' | 'piano.cancelNewVisit' | 'piano.startVisit' | 'piano.toggleMoveGroup' | 'piano.setMoveTo' | 'piano.move' | 'piano.keepStrikes' | 'tune.step' | 'tune.toggleLock' | 'tune.stopFollowing' | 'tune.setWave' | 'tune.pickKey' | 'tune.slideKey' | 'tune.playStrike' | 'tune.banner' | 'tune.nextStep' | 'tune.previousStep' | 'tune.showGraph' | 'tune.sizeGraph' | 'tune.tapGraph' | 'tune.zoomGraph' | 'tune.wholeGraph' | 'sweep.setPass' | 'sweep.pickKey' | 'sweep.slideKey' | 'sweep.restart' | 'sweep.redoWeak' | 'sweep.skip' | 'sweep.lockCurve' | 'sweep.unlockCurve' | 'check.step' | 'check.pickKey' | 'check.slideKey' | 'check.setInterval' | 'check.setOffBy' | 'check.strike' | 'octave.setTestKey' | 'octave.setTestWidth' | 'octave.strike' | 'client.setVisit' | 'client.setView' | 'client.present' | 'client.stopPresenting' | 'client.pickKey' | 'client.pickPlot' | 'client.playAll' | 'client.startSelfCheck' | 'client.stopSelfCheck' | 'client.skipKey' | 'methods.setCurve' | 'methods.setShowSweep' | 'methods.setKeyboardFit' | 'methods.setStringFit' | 'methods.reset' | 'plan.setTemperament' | 'plan.setRaise' | 'plan.setCap' | 'plan.setKind' | 'plan.setOrder' | 'plan.reset' | 'steps.go' | 'settings.setA4' | 'settings.setCurve' | 'settings.setTemperament' | 'settings.setTheme' | 'settings.setTestPiano' | 'settings.setNewDetector' | 'settings.setServer' | 'settings.signIn' | 'settings.signOut' | 'settings.sync' | 'test.setKey' | 'test.setStrings' | 'test.setOff' | 'test.setSpread' | 'test.strike' | 'test.closer' | 'test.next' | 'test.noise' | 'test.stop' | 'recording.setCondition' | 'recording.newSession' | 'recording.start' | 'recording.pause' | 'recording.ready' | 'recording.done' | 'recording.skip' | 'recording.export';
+export type ActionName = 'app.open' | 'app.close' | 'app.tab' | 'app.toggleMic' | 'app.showWrongPiano' | 'app.clearNotice' | 'piano.open' | 'piano.setNewName' | 'piano.add' | 'piano.setName' | 'piano.setPlainLow' | 'piano.setA4' | 'piano.export' | 'piano.askNewVisit' | 'piano.cancelNewVisit' | 'piano.startVisit' | 'piano.toggleMoveGroup' | 'piano.setMoveTo' | 'piano.move' | 'piano.keepStrikes' | 'tune.step' | 'tune.toggleLock' | 'tune.stopFollowing' | 'tune.setWave' | 'tune.pickKey' | 'tune.slideKey' | 'tune.playStrike' | 'tune.banner' | 'tune.nextStep' | 'tune.previousStep' | 'tune.showGraph' | 'tune.sizeGraph' | 'tune.tapGraph' | 'tune.zoomGraph' | 'tune.wholeGraph' | 'sweep.setPass' | 'sweep.pickKey' | 'sweep.slideKey' | 'sweep.restart' | 'sweep.redoWeak' | 'sweep.skip' | 'sweep.lockCurve' | 'sweep.unlockCurve' | 'check.step' | 'check.pickKey' | 'check.slideKey' | 'check.setInterval' | 'check.setOffBy' | 'check.strike' | 'octave.setTestKey' | 'octave.setTestWidth' | 'octave.strike' | 'client.setVisit' | 'client.setView' | 'client.present' | 'client.stopPresenting' | 'client.pickKey' | 'client.pickPlot' | 'client.playAll' | 'client.startSelfCheck' | 'client.stopSelfCheck' | 'client.skipKey' | 'methods.setCurve' | 'methods.setShowSweep' | 'methods.setKeyboardFit' | 'methods.setStringFit' | 'methods.reset' | 'plan.setTemperament' | 'plan.setRaise' | 'plan.setCap' | 'plan.setKind' | 'plan.setOrder' | 'plan.reset' | 'steps.go' | 'settings.setA4' | 'settings.setCurve' | 'settings.setTemperament' | 'settings.setTheme' | 'settings.setLanguage' | 'settings.setKeyNames' | 'settings.setTestPiano' | 'settings.setNewDetector' | 'settings.setServer' | 'settings.signIn' | 'settings.signOut' | 'settings.sync' | 'test.setKey' | 'test.setStrings' | 'test.setOff' | 'test.setSpread' | 'test.strike' | 'test.closer' | 'test.next' | 'test.noise' | 'test.stop' | 'recording.setCondition' | 'recording.newSession' | 'recording.start' | 'recording.pause' | 'recording.ready' | 'recording.done' | 'recording.skip' | 'recording.export';
 export type ActionCall = { do: ActionName; [argument: string]: unknown };
 
 type Base = { id: string; visible?: Bind; grow?: number; yields?: number };
@@ -259,35 +270,35 @@ export type RowNode = Base & { type: 'row'; gap?: Space; align?: RowAlign; wrap?
 /** Two parts: side by side where the window is wide or short, one above the other where it is narrow. */
 export type SplitNode = Base & { type: 'split'; share?: Bind | number; first: ScreenNode[]; second: ScreenNode[] };
 /** A surface with an optional heading. */
-export type PanelNode = Base & { type: 'panel'; title?: Bind | string; detail?: Bind | string; children: ScreenNode[] };
+export type PanelNode = Base & { type: 'panel'; title?: Wording; detail?: Wording; children: ScreenNode[] };
 /** A group in a form or settings page, drawn as the platform's own grouped list. */
-export type SectionNode = Base & { type: 'section'; title?: Bind | string; footer?: Bind | string; children: ScreenNode[] };
+export type SectionNode = Base & { type: 'section'; title?: Wording; footer?: Wording; children: ScreenNode[] };
 /** Words. */
-export type TextNode = Base & { type: 'text'; text: Bind | string; style?: TextStyle; tone?: Bind | Tone; align?: TextAlign };
+export type TextNode = Base & { type: 'text'; text: Wording; style?: TextStyle; tone?: Bind | Tone; align?: TextAlign };
 /** A small label over a value. An empty value is drawn as a light, muted dash: nothing read yet. */
-export type StatNode = Base & { type: 'stat'; label: Bind | string; value: Bind | string; detail?: Bind | string; tone?: Bind | Tone };
+export type StatNode = Base & { type: 'stat'; label: Wording; value: Wording; detail?: Wording; tone?: Bind | Tone };
 /** A short word that marks a state. */
-export type BadgeNode = Base & { type: 'badge'; text: Bind | string; tone?: Bind | Tone };
+export type BadgeNode = Base & { type: 'badge'; text: Wording; tone?: Bind | Tone };
 /** Something to know now, with at most one thing to do about it. */
-export type BannerNode = Base & { type: 'banner'; text: Bind | string; tone?: Bind | Tone; button?: Bind | string; action?: ActionCall };
+export type BannerNode = Base & { type: 'banner'; text: Wording; tone?: Bind | Tone; button?: Wording; action?: ActionCall };
 /** What a place says when there is nothing in it yet. */
-export type EmptyNode = Base & { type: 'empty'; icon: Bind | IconName; title: Bind | string; text?: Bind | string };
+export type EmptyNode = Base & { type: 'empty'; icon: Bind | IconName; title: Wording; text?: Wording };
 /** Does one thing. With `iconOnly` the title is only read aloud; toolbar buttons with an icon always are. */
-export type ButtonNode = Base & { type: 'button'; title: Bind | string; icon?: Bind | IconName; role?: ButtonRole; action: ActionCall; enabled?: Bind | boolean; active?: Bind | boolean; fill?: Bind | boolean; iconOnly?: Bind | boolean };
+export type ButtonNode = Base & { type: 'button'; title: Wording; icon?: Bind | IconName; role?: ButtonRole; action: ActionCall; enabled?: Bind | boolean; active?: Bind | boolean; fill?: Bind | boolean; iconOnly?: Bind | boolean };
 /** Pick one. `segmented` for two to five short words, `menu` for more, `list` where each option needs explaining. */
-export type ChoiceNode = Base & { type: 'choice'; title?: Bind | string; value: Bind; options: Bind | Option[]; style?: ChoiceStyle; action: ActionCall };
+export type ChoiceNode = Base & { type: 'choice'; title?: Wording; value: Bind; options: Bind | FixedOption[]; style?: ChoiceStyle; action: ActionCall };
 /** On or off. */
-export type ToggleNode = Base & { type: 'toggle'; title: Bind | string; detail?: Bind | string; value: Bind; action: ActionCall };
+export type ToggleNode = Base & { type: 'toggle'; title: Wording; detail?: Wording; value: Bind; action: ActionCall };
 /** A number by feel. */
-export type SliderNode = Base & { type: 'slider'; title: Bind | string; value: Bind; shown: Bind | string; min: Bind | number; max: Bind | number; step: Bind | number; action: ActionCall };
+export type SliderNode = Base & { type: 'slider'; title: Wording; value: Bind; shown: Wording; min: Bind | number; max: Bind | number; step: Bind | number; action: ActionCall };
 /** A number by typing. */
-export type NumberFieldNode = Base & { type: 'numberField'; title: Bind | string; value: Bind; unit?: Bind | string; min: Bind | number; max: Bind | number; step: Bind | number; action: ActionCall };
+export type NumberFieldNode = Base & { type: 'numberField'; title: Wording; value: Bind; unit?: Wording; min: Bind | number; max: Bind | number; step: Bind | number; action: ActionCall };
 /** A line of words. */
-export type TextFieldNode = Base & { type: 'textField'; title: Bind | string; placeholder?: Bind | string; value: Bind; action: ActionCall };
+export type TextFieldNode = Base & { type: 'textField'; title: Wording; placeholder?: Wording; value: Bind; action: ActionCall };
 /** A row that opens another screen. */
-export type LinkNode = Base & { type: 'link'; title: Bind | string; detail?: Bind | string; icon?: Bind | IconName; opens: ScreenId };
+export type LinkNode = Base & { type: 'link'; title: Wording; detail?: Wording; icon?: Bind | IconName; opens: ScreenId };
 /** Rows from live state. Tapping a row does `action` with that row. A row's tone colours its trailing words, or its title when it has none. */
-export type ListNode = Base & { type: 'list'; items: Bind; action?: ActionCall; empty?: Bind | string };
+export type ListNode = Base & { type: 'list'; items: Bind; action?: ActionCall; empty?: Wording };
 /** What the tuner is doing now, with a ring that fills while it measures. */
 export type StatusNode = Base & { type: 'status'; word: Bind; detail: Bind; tone: Bind; progress: Bind; strong: Bind };
 /** The big note and how many cents it is off. An empty letter or cents is drawn as a light, muted dash: nothing read yet. */
@@ -295,17 +306,17 @@ export type ReadingNode = Base & { type: 'reading'; letter: Bind; accidental: Bi
 /** Graphs to swipe through, under a row of their names that slides along and can be tapped. As many show at once as the room takes: one on a phone, more on a tablet or a desk. Each has its name, what it says now, and a button to make it larger. When `big`, one graph fills this place, swiping goes on to the next, and every part of the same column that `yields` steps aside. While one is zoomed in (`zoomed` names it), a drag moves the picture instead of turning the page, and a button shows it whole. */
 export type GraphsNode = Base & { type: 'graphs'; value: Bind; big: Bind; zoomed: Bind; show: ActionCall; size: ActionCall; whole: ActionCall; children: ScreenNode[] };
 /** One of the `graphs`: a drawing or a list. */
-export type GraphNode = Base & { type: 'graph'; name: Bind | string; title: Bind | string; detail?: Bind | string; children: ScreenNode[] };
+export type GraphNode = Base & { type: 'graph'; name: string; title: Wording; detail?: Wording; children: ScreenNode[] };
 /** A picture the core draws, line by line, so it is the same picture in every app. `action` gets where it was tapped (x, y). With `slide`, `action` is done as soon as a finger lands, and `slide` whenever it moves on, also when it has left the picture above or below, with where it is from left to right (x): so something small can be picked with a whole finger. With `zoom`, a pinch or the wheel does that action with how much closer (by), around where (x, y), and how far it was dragged (dx, dy), all as shares of its size; the core draws it again closer up. */
-export type DrawingNode = Base & { type: 'drawing'; name: DrawingName; label: Bind | string; height?: DrawingHeight; action?: ActionCall; slide?: ActionCall; zoom?: ActionCall };
+export type DrawingNode = Base & { type: 'drawing'; name: DrawingName; label: Wording; height?: DrawingHeight; action?: ActionCall; slide?: ActionCall; zoom?: ActionCall };
 export type ScreenNode = RowNode | SplitNode | PanelNode | SectionNode | TextNode | StatNode | BadgeNode | BannerNode | EmptyNode | ButtonNode | ChoiceNode | ToggleNode | SliderNode | NumberFieldNode | TextFieldNode | LinkNode | ListNode | StatusNode | ReadingNode | GraphsNode | GraphNode | DrawingNode;
 export type NodeType = ScreenNode['type'];
 
 export type Screen = {
-  id: ScreenId; title: Bind | string; subtitle?: Bind | string; titleOpens?: ScreenId; layout: 'fixed' | 'scroll' | 'form'; live: boolean; opensAs: 'tab' | 'sheet' | 'halfSheet';
+  id: ScreenId; title: Wording; subtitle?: Wording; titleOpens?: ScreenId; layout: 'fixed' | 'scroll' | 'form'; live: boolean; opensAs: 'tab' | 'sheet' | 'halfSheet';
   toolbar: ButtonNode[]; bar: ScreenNode[]; top: ScreenNode[]; body: ScreenNode[];
 };
-export type Pack = { format: 1; level: number; number: number; hash: string; app: { start: ScreenId; tabs: { screen: ScreenId; title: string; icon: IconName }[] }; screens: Screen[] };
+export type Pack = { format: 1; level: number; number: number; hash: string; app: { start: ScreenId; tabs: { screen: ScreenId; title: Named; icon: IconName }[] }; screens: Screen[] };
 
 /** What a property is when a screen leaves it out. */
 export const defaults = {

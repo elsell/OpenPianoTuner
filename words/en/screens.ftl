@@ -259,6 +259,9 @@ settings-theme = Theme
 settings-theme-device = Follow the device
 settings-theme-light = Light
 settings-theme-dark = Dark
+settings-language = Language
+# How the keys of the piano are called: C D E, or do re mi.
+settings-key-names = Key names
 settings-test-piano-why = Plays made-up strikes so you can try the app without a piano
 settings-server = Server address
 settings-server-example = tuning.example.com

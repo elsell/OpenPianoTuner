@@ -23,7 +23,7 @@ const id = useId();
 .group > * { position: relative; }
 .group > :where(:not(.list, .choice.list)) { padding: var(--space-m) var(--space-l); }
 /* A hairline between rows, starting where the words start. */
-.group > * + *::before, .group .item + .item::before { content: ''; position: absolute; top: 0; left: var(--space-l); right: 0; border-top: 1px solid var(--line); pointer-events: none; }
+.group > * + *::before, .group .item + .item::before { content: ''; position: absolute; top: 0; inset-inline: var(--space-l) 0; border-top: 1px solid var(--line); pointer-events: none; }
 /* Buttons that aren't the main thing to do are rows of the group. */
 .group > .button { justify-content: flex-start; width: 100%; min-height: calc(var(--touch) + var(--space-s)); border-radius: 0; background: none; color: var(--accent); font: var(--type-body); outline-offset: -3px; }
 .group > .button.destructive { color: var(--off); }

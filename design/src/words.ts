@@ -109,6 +109,8 @@ export function loadWords(root: string, fail: (where: string, what: string) => v
 
   for (const t of en.texts.values()) if ([...SHOWN, DEVICE].includes(t.file) && t.args.some(a => a.type !== 'Text')) fail(`words/en/${t.file}`, `${t.id} can only be given Text, since an app fills it in`);
 
+  for (const t of en.texts.values()) if (t.file === 'apps.ftl' && !t.id.startsWith('app-')) fail('words/en/apps.ftl', `${t.id} has to start with app-`);
+
   const language = (tag: string, texts: Map<string, Text>, entries: any[], test = false): Language => ({
     tag, test, texts, rightToLeft: RIGHT_TO_LEFT.test(tag), missing: [...en.texts.keys()].filter(id => !texts.has(id)),
     ftl: new FluentSerializer().serialize(new Resource(entries.filter(e => e.type === 'Term' || en.texts.get(e.id.name)?.file !== DEVICE).map(e => Object.assign(e.clone(), { comment: null })))),
@@ -185,7 +187,7 @@ use super::{Language, Number, Say};
 
 /// Every language there is, English first. Those for tests are only for a device that asks for them.
 pub static LANGUAGES: [Language; ${w.languages.length}] = [
-${w.languages.map(l => `    Language { tag: "${l.tag}", test: ${l.test}, right_to_left: ${l.rightToLeft}, texts: include_str!("../../words/${l.tag}.ftl") },`).join('\n')}
+${w.languages.map(l => `    Language { tag: "${l.tag}", name: "${flat(l.texts.get('language-name')!.pattern)}", test: ${l.test}, right_to_left: ${l.rightToLeft}, texts: include_str!("../../words/${l.tag}.ftl") },`).join('\n')}
 ];
 
 /// The texts that screens and apps show as they are, with what an app fills in. They get all of them at the start and when the language changes.
@@ -217,6 +219,10 @@ ${quoted(inEnglish(t))}
 /** The texts the device needs without the core, for every language: `{ en: { "web-stopped": "OpenTuner stopped" } }`. */
 export const deviceWords = (w: Words, part: string): Record<string, Record<string, string>> => Object.fromEntries(w.languages.map(l => [l.tag, Object.fromEntries(
   [...w.english.texts.values()].filter(t => t.file === DEVICE && t.id.startsWith(part)).map(t => {
-    const text = (l.texts.get(t.id) ?? t).pattern.elements.map((e: any) => (e.type === 'TextElement' ? e.value : e.expression.value)).join('');
-    return [t.id, text];
+    return [t.id, flat((l.texts.get(t.id) ?? t).pattern)];
   }))]));
+/** A text that is given nothing. */
+const flat = (p: Pattern) => p.elements.map((e: any) => (e.type === 'TextElement' ? e.value : e.expression.value)).join('');
+
+/** The texts app code asks for by name, all but the "app-". */
+export const appTexts = (w: Words): string[] => [...w.english.texts.values()].filter(t => t.file === 'apps.ftl').map(t => t.id.replace(/^app-/, ''));

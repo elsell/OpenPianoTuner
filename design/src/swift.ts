@@ -17,6 +17,7 @@ function propType(p: Prop): string {
       case 'drawing': return 'DrawingName';
       case 'rows': return 'StateKey';
       case 'options': return 'Options';
+      case 'text': return p.code ? 'String' : p.bound ? 'StateKey' : 'Wording';
       default: return p.bound ? 'StateKey' : `Bind<${scalar[p.kind]}>`;
     }
   })();
@@ -32,7 +33,7 @@ function decode(p: Prop): string {
   return `${get} ?? .value(${JSON.stringify(p.fallback)})`;
 }
 
-export function swift(d: Design): string {
+export function swift(d: Design, appTexts: string[]): string {
   const words = d.components.flatMap(c => c.props.filter(p => p.kind === 'words'));
   const prop = (path: string) => camel(path);
   return `${HEAD}
@@ -64,6 +65,12 @@ struct Option: Decodable, Identifiable, Equatable {
     let title: String
     let detail: String?
 }
+/// The name of a text. What it says in the person's language comes from the core.
+struct Named: Decodable { let text: String }
+/// The texts the app itself asks for.
+enum AppText: String {
+${appTexts.map(t => `    case ${id(camel(t))} = "app-${t}"`).join('\n')}
+}
 
 enum StateKey: String, Decodable {
 ${d.state.map(s => `    case ${prop(s.path)} = "${s.path}"`).join('\n')}
@@ -72,6 +79,22 @@ ${d.state.map(s => `    case ${prop(s.path)} = "${s.path}"`).join('\n')}
 /// Everything the core can show. One property for each value, so a view redraws only for what it reads.
 @MainActor @Observable final class LiveState {
 ${d.state.map(s => `    var ${prop(s.path)}: ${stateType(s.type)} = ${{ text: '""', bool: 'false', int: '0', number: '0', tone: '.plain', icon: '.info', rows: '[]', options: '[]' }[s.type]}`).join('\n')}
+
+    /// The language everything is worded in, which way it runs, and the texts of screens and apps in it.
+    private(set) var language = "en"
+    private(set) var rightToLeft = false
+    private var texts: [String: String] = [:]
+
+    func speak(_ json: Data) throws {
+        let c = try JSONDecoder().decode(Texts.self, from: json)
+        (language, rightToLeft, texts) = (c.language, c.rightToLeft, c.texts)
+    }
+    subscript(_ named: Named) -> String { texts[named.text] ?? "" }
+    subscript(_ wording: Wording) -> String { switch wording { case .named(let n): self[n]; case .state(let key): text(key) } }
+    /// One of the app's own, with what goes in the place of \`{graph}\`.
+    func words(_ text: AppText, _ given: [String: String] = [:]) -> String {
+        given.reduce(texts[text.rawValue] ?? "") { $0.replacingOccurrences(of: "{\\($1.key)}", with: $1.value) }
+    }
 
     /// Takes the core's changes: a JSON object holding only the values that differ.
     func apply(_ json: Data) throws {
@@ -88,6 +111,7 @@ ${list.map(s => `        case .${prop(s.path)}: ${prop(s.path)}`).join('\n')}
     }`;
   }).join('\n')}
 }
+private struct Texts: Decodable { let language: String; let rightToLeft: Bool; let texts: [String: String] }
 private struct StateChanges: Decodable {
 ${d.state.map(s => `    let ${prop(s.path)}: ${stateType(s.type)}?`).join('\n')}
     enum CodingKeys: String, CodingKey {
@@ -135,14 +159,23 @@ enum Bind<Value: Decodable>: Decodable {
         else { self = .value(try decoder.singleValueContainer().decode(Value.self)) }
     }
 }
+/// Words: a fixed text of the screen, or live state.
+enum Wording: Decodable {
+    case named(Named), state(StateKey)
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        self = c.contains(.init("state")) ? .state(try c.decode(StateKey.self, forKey: .init("state"))) : .named(try Named(from: decoder))
+    }
+}
 struct Condition: Decodable { let state: StateKey; let not: Bool?
     @MainActor func holds(_ live: LiveState) -> Bool { live.bool(state) != (not ?? false) }
 }
 enum Options: Decodable {
-    case fixed([Option]), state(StateKey)
+    struct Fixed: Decodable { let id: String; let title: Named; let detail: Named? }
+    case fixed([Fixed]), state(StateKey)
     init(from decoder: Decoder) throws {
         if let c = try? decoder.container(keyedBy: AnyKey.self) { self = .state(try c.decode(StateKey.self, forKey: .init("state"))) }
-        else { self = .fixed(try decoder.singleValueContainer().decode([Option].self)) }
+        else { self = .fixed(try decoder.singleValueContainer().decode([Fixed].self)) }
     }
 }
 struct AnyKey: CodingKey {
@@ -192,8 +225,8 @@ enum ScreenLayout: String, Decodable { case fixed, scroll, form }
 enum ScreenOpening: String, Decodable { case tab, sheet, halfSheet }
 struct Screen: Decodable, Identifiable {
     let id: ScreenId
-    let title: Bind<String>
-    let subtitle: Bind<String>?
+    let title: Wording
+    let subtitle: Wording?
     let titleOpens: ScreenId?
     let layout: ScreenLayout
     let live: Bool
@@ -204,7 +237,7 @@ struct Screen: Decodable, Identifiable {
     let top: [ScreenNode]
     let body: [ScreenNode]
 }
-struct AppTab: Decodable, Identifiable { let screen: ScreenId; let title: String; let icon: IconName; var id: String { screen.rawValue } }
+struct AppTab: Decodable, Identifiable { let screen: ScreenId; let title: Named; let icon: IconName; var id: String { screen.rawValue } }
 struct AppMap: Decodable { let start: ScreenId; let tabs: [AppTab] }
 struct Pack: Decodable {
     let format: Int, level: Int, number: Int, hash: String, app: AppMap, screens: [Screen]

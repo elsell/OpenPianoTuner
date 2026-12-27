@@ -11,7 +11,7 @@ export type Prop = {
   kind: Scalar | 'words' | 'space' | 'action' | 'options' | 'screen' | 'drawing' | 'rows';
   words?: string[];
   type?: string; // the enum's name when kind is words
-  code?: boolean; // a name only code reads, never shown
+  code?: boolean; // text only code reads, never shown
   bound: boolean; // must be live state
   bindable: boolean; // may be live state
   optional: boolean;
@@ -33,7 +33,7 @@ export type Tokens = {
 };
 export type Design = {
   level: number; tokens: Tokens; components: Component[]; drawings: string[]; state: StateKey[]; actions: ActionDef[]; screens: Screen[];
-  app: { start: string; tabs: { screen: string; title: string; icon: string }[] };
+  app: { start: string; tabs: { screen: string; title: { text: string }; icon: string }[] };
   rowFields: Record<string, string>;
 };
 
@@ -53,12 +53,12 @@ export function load(root: string, words: Words): Design {
 
   const usedTexts = new Set<string>();
   /** A fixed text of a screen: the name of one in words/en/screens.ftl. */
-  const textOf = (where: string, v: unknown): unknown => {
+  const textOf = (where: string, v: unknown): { text: unknown } => {
     const text = typeof v === 'string' ? words.english.texts.get(v) : undefined;
     if (!text) fail(where, `${JSON.stringify(v)} isn't a text. Give it a name in words/en/${SHOWN[0]} and use that here`);
     else if (text.file !== SHOWN[0]) fail(where, `${v} is in words/en/${text.file}, and the texts of screens are in ${SHOWN[0]}`);
     else usedTexts.add(text.id);
-    return v;
+    return { text: v };
   };
 
   const components: Component[] = Object.entries<any>(cat.components).map(([name, c]) => ({
@@ -88,7 +88,7 @@ export function load(root: string, words: Words): Design {
   const ids = new Set(files.map(f => f.replace('.yaml', '')));
   const app = read('screens/app.yaml');
   const tabs = new Set(app.tabs.map((t: any) => t.screen));
-  for (const t of app.tabs) { if (!ids.has(t.screen)) fail('app.yaml', `no screen ${t.screen}`); if (!tokens.icons[t.icon]) fail('app.yaml', `no icon ${t.icon}`); textOf('app.yaml', t.title); }
+  for (const t of app.tabs) { if (!ids.has(t.screen)) fail('app.yaml', `no screen ${t.screen}`); if (!tokens.icons[t.icon]) fail('app.yaml', `no icon ${t.icon}`); t.title = textOf('app.yaml', t.title); }
 
   const bindOf = (where: string, v: unknown, want: StateType[]): Bind | undefined => {
     if (typeof v !== 'string') return undefined;
@@ -118,10 +118,11 @@ export function load(root: string, words: Words): Design {
       if (p.kind === 'drawing') { if (!cat.drawings.includes(v)) fail(where, `no drawing ${v}`); return v; }
       if (p.kind === 'space') { if (!(String(v) in tokens.space)) fail(where, `no space ${v}`); return v; }
       if (p.kind === 'words') { if (!p.words!.includes(String(v))) fail(where, `"${v}" isn't one of ${p.words!.join(', ')}`); return v; }
+      if (p.code) { if (typeof v !== 'string') fail(where, `${JSON.stringify(v)} isn't a word`); return v; }
       const b = bindOf(where, v, p.kind === 'number' ? ['number', 'int'] : [p.kind]);
       if (b) return b;
       if (p.bound) fail(where, 'must be bound to live state');
-      if (p.kind === 'text' && !p.code) return textOf(where, v);
+      if (p.kind === 'text') return textOf(where, v);
       if (p.kind === 'bool' && typeof v !== 'boolean') fail(where, `${v} isn't true or false`);
       if ((p.kind === 'number' || p.kind === 'int') && typeof v !== 'number') fail(where, `${v} isn't a number`);
       if (p.kind === 'tone' && !(String(v) in tokens.tones)) fail(where, `no tone ${v}`);
@@ -209,7 +210,7 @@ export function load(root: string, words: Words): Design {
     const optional = s.endsWith('?'); if (optional) s = s.slice(0, -1);
     const bound = s.startsWith('bind:'); if (bound) s = s.slice(5);
     if (s.startsWith('[')) return { name, kind: 'words', words: s.slice(1, -1).split(',').map(w => w.trim()), type: pascal(component) + pascal(name), bound: false, bindable: false, optional, fallback };
-    if (s === 'code') return { name, kind: 'text', code: true, bound: false, bindable: true, optional, fallback };
+    if (s === 'code') return { name, kind: 'text', code: true, bound: false, bindable: false, optional, fallback };
     const kind = s as Prop['kind'];
     return { name, kind, bound, bindable: bound || ['text', 'bool', 'number', 'int', 'tone', 'icon'].includes(kind), optional, fallback };
   }

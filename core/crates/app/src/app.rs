@@ -43,6 +43,8 @@ pub struct Core {
     pub(crate) tab_since: f64,
     /// The language everything is worded in. Nothing that is kept or compared goes through it.
     pub(crate) words: Arc<Words>,
+    /// The app has its texts in this language.
+    is_told: bool,
     pub(crate) notice: Option<Say>,
     pub(crate) tune: Tune,
     pub(crate) sweep: Sweep,
@@ -77,9 +79,10 @@ pub struct Core {
 
 impl Core {
     pub fn new(device: Device) -> Core {
-        let words = Arc::new(Words::new(Choice { device: device.languages.clone(), minutes_from_utc: device.minutes_from_utc, clock_24_hours: device.clock_24_hours, ..Choice::default() }));
+        let words = Arc::new(Words::new(Core::spoken(&device, &Store::default())));
         Core {
             words,
+            is_told: false,
             sync: Sync::new(device.seed),
             device,
             now: 0.0,
@@ -124,6 +127,28 @@ impl Core {
             self.sync.restore(r);
         }
         self.store.restore(records);
+    }
+    /// What the device and the settings say about language.
+    fn spoken(device: &Device, store: &Store) -> Choice {
+        let set = &store.settings;
+        Choice { language: set.language.clone(), key_names: set.key_names.clone(), device: device.languages.clone(), minutes_from_utc: device.minutes_from_utc, clock_24_hours: device.clock_24_hours }
+    }
+    /// Words everything again if the language, the key names or the clock changed.
+    fn choose_words(&mut self) {
+        let choice = Core::spoken(&self.device, &self.store);
+        if choice == *self.words.choice() {
+            return;
+        }
+        self.words = Arc::new(Words::new(choice));
+        self.is_told = false;
+        self.state = State::default();
+        self.charts.all_again();
+        self.stale = true;
+    }
+    /// The person changed the device's languages while the app was running.
+    pub fn languages(&mut self, languages: Vec<String>) {
+        self.device.languages = languages;
+        self.choose_words();
     }
     /// In the person's language.
     pub(crate) fn word(&self, what: Say) -> String {
@@ -508,6 +533,16 @@ impl Core {
                 self.store.settings.theme = value;
                 self.store.save_settings();
             }
+            Action::SettingsSetLanguage { value } => {
+                self.store.settings.language = value;
+                self.store.save_settings();
+                self.choose_words();
+            }
+            Action::SettingsSetKeyNames { value } => {
+                self.store.settings.key_names = value;
+                self.store.save_settings();
+                self.choose_words();
+            }
             Action::SettingsSetTestPiano { value } => {
                 self.store.settings.test_piano = value;
                 self.store.save_settings();
@@ -566,9 +601,11 @@ impl Core {
         }
         let pictures = charts::draw(self);
         self.effects.append(&mut self.store.take_outbox());
-        Tick { state: (!changes.is_empty()).then(|| Value::Object(changes).to_string()), pictures, effects: std::mem::take(&mut self.effects) }
+        let words = (!std::mem::replace(&mut self.is_told, true)).then(|| self.words.shown().to_string());
+        Tick { words, state: (!changes.is_empty()).then(|| Value::Object(changes).to_string()), pictures, effects: std::mem::take(&mut self.effects) }
     }
     fn begin(&mut self) {
+        self.choose_words();
         self.store.begin(self.now, self.sync.mark(), self.words.say(&say::piano_practice()));
         self.sync_begin();
         self.targets_changed();

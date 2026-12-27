@@ -120,6 +120,25 @@ struct Option: Decodable, Identifiable, Equatable {
     let title: String
     let detail: String?
 }
+/// The name of a text. What it says in the person's language comes from the core.
+struct Named: Decodable { let text: String }
+/// The texts the app itself asks for.
+enum AppText: String {
+    case back = "app-back"
+    case close = "app-close"
+    case done = "app-done"
+    case choose = "app-choose"
+    case controls = "app-controls"
+    case screens = "app-screens"
+    case more = "app-more"
+    case larger = "app-larger"
+    case smaller = "app-smaller"
+    case whole = "app-whole"
+    case largerShort = "app-larger-short"
+    case smallerShort = "app-smaller-short"
+    case graphs = "app-graphs"
+    case page = "app-page"
+}
 
 enum StateKey: String, Decodable {
     case appMicOn = "app.micOn"
@@ -318,6 +337,11 @@ enum StateKey: String, Decodable {
     case settingsTemperament = "settings.temperament"
     case settingsTemperamentOptions = "settings.temperamentOptions"
     case settingsTheme = "settings.theme"
+    case settingsLanguage = "settings.language"
+    case settingsLanguageOptions = "settings.languageOptions"
+    case settingsHasLanguages = "settings.hasLanguages"
+    case settingsKeyNames = "settings.keyNames"
+    case settingsKeyNamesOptions = "settings.keyNamesOptions"
     case settingsNewDetector = "settings.newDetector"
     case settingsStorage = "settings.storage"
     case settingsVersion = "settings.version"
@@ -550,6 +574,11 @@ enum StateKey: String, Decodable {
     var settingsTemperament: String = ""
     var settingsTemperamentOptions: [Option] = []
     var settingsTheme: String = ""
+    var settingsLanguage: String = ""
+    var settingsLanguageOptions: [Option] = []
+    var settingsHasLanguages: Bool = false
+    var settingsKeyNames: String = ""
+    var settingsKeyNamesOptions: [Option] = []
     var settingsNewDetector: Bool = false
     var settingsStorage: String = ""
     var settingsVersion: String = ""
@@ -582,6 +611,22 @@ enum StateKey: String, Decodable {
     var recordingNeedsReady: Bool = false
     var recordingNeedsDone: Bool = false
     var newsList: [Row] = []
+
+    /// The language everything is worded in, which way it runs, and the texts of screens and apps in it.
+    private(set) var language = "en"
+    private(set) var rightToLeft = false
+    private var texts: [String: String] = [:]
+
+    func speak(_ json: Data) throws {
+        let c = try JSONDecoder().decode(Texts.self, from: json)
+        (language, rightToLeft, texts) = (c.language, c.rightToLeft, c.texts)
+    }
+    subscript(_ named: Named) -> String { texts[named.text] ?? "" }
+    subscript(_ wording: Wording) -> String { switch wording { case .named(let n): self[n]; case .state(let key): text(key) } }
+    /// One of the app's own, with what goes in the place of `{graph}`.
+    func words(_ text: AppText, _ given: [String: String] = [:]) -> String {
+        given.reduce(texts[text.rawValue] ?? "") { $0.replacingOccurrences(of: "{\($1.key)}", with: $1.value) }
+    }
 
     /// Takes the core's changes: a JSON object holding only the values that differ.
     func apply(_ json: Data) throws {
@@ -782,6 +827,11 @@ enum StateKey: String, Decodable {
         if let v = c.settingsTemperament { settingsTemperament = v }
         if let v = c.settingsTemperamentOptions { settingsTemperamentOptions = v }
         if let v = c.settingsTheme { settingsTheme = v }
+        if let v = c.settingsLanguage { settingsLanguage = v }
+        if let v = c.settingsLanguageOptions { settingsLanguageOptions = v }
+        if let v = c.settingsHasLanguages { settingsHasLanguages = v }
+        if let v = c.settingsKeyNames { settingsKeyNames = v }
+        if let v = c.settingsKeyNamesOptions { settingsKeyNamesOptions = v }
         if let v = c.settingsNewDetector { settingsNewDetector = v }
         if let v = c.settingsStorage { settingsStorage = v }
         if let v = c.settingsVersion { settingsVersion = v }
@@ -936,6 +986,8 @@ enum StateKey: String, Decodable {
         case .settingsCurve: settingsCurve
         case .settingsTemperament: settingsTemperament
         case .settingsTheme: settingsTheme
+        case .settingsLanguage: settingsLanguage
+        case .settingsKeyNames: settingsKeyNames
         case .settingsStorage: settingsStorage
         case .settingsVersion: settingsVersion
         case .settingsScreens: settingsScreens
@@ -993,6 +1045,7 @@ enum StateKey: String, Decodable {
         case .planChanged: planChanged
         case .lastHas: lastHas
         case .lastNone: lastNone
+        case .settingsHasLanguages: settingsHasLanguages
         case .settingsNewDetector: settingsNewDetector
         case .settingsSignedIn: settingsSignedIn
         case .settingsSignedOut: settingsSignedOut
@@ -1074,11 +1127,14 @@ enum StateKey: String, Decodable {
         case .planRaiseOptions: planRaiseOptions
         case .planOrderOptions: planOrderOptions
         case .settingsTemperamentOptions: settingsTemperamentOptions
+        case .settingsLanguageOptions: settingsLanguageOptions
+        case .settingsKeyNamesOptions: settingsKeyNamesOptions
         case .testKeyOptions: testKeyOptions
         default: preconditionFailure("\(key.rawValue) isn't options")
         }
     }
 }
+private struct Texts: Decodable { let language: String; let rightToLeft: Bool; let texts: [String: String] }
 private struct StateChanges: Decodable {
     let appMicOn: Bool?
     let appMicTitle: String?
@@ -1276,6 +1332,11 @@ private struct StateChanges: Decodable {
     let settingsTemperament: String?
     let settingsTemperamentOptions: [Option]?
     let settingsTheme: String?
+    let settingsLanguage: String?
+    let settingsLanguageOptions: [Option]?
+    let settingsHasLanguages: Bool?
+    let settingsKeyNames: String?
+    let settingsKeyNamesOptions: [Option]?
     let settingsNewDetector: Bool?
     let settingsStorage: String?
     let settingsVersion: String?
@@ -1505,6 +1566,11 @@ private struct StateChanges: Decodable {
         case settingsTemperament = "settings.temperament"
         case settingsTemperamentOptions = "settings.temperamentOptions"
         case settingsTheme = "settings.theme"
+        case settingsLanguage = "settings.language"
+        case settingsLanguageOptions = "settings.languageOptions"
+        case settingsHasLanguages = "settings.hasLanguages"
+        case settingsKeyNames = "settings.keyNames"
+        case settingsKeyNamesOptions = "settings.keyNamesOptions"
         case settingsNewDetector = "settings.newDetector"
         case settingsStorage = "settings.storage"
         case settingsVersion = "settings.version"
@@ -1619,6 +1685,8 @@ enum ActionName: String, Codable {
     case settingsSetCurve = "settings.setCurve"
     case settingsSetTemperament = "settings.setTemperament"
     case settingsSetTheme = "settings.setTheme"
+    case settingsSetLanguage = "settings.setLanguage"
+    case settingsSetKeyNames = "settings.setKeyNames"
     case settingsSetTestPiano = "settings.setTestPiano"
     case settingsSetNewDetector = "settings.setNewDetector"
     case settingsSetServer = "settings.setServer"
@@ -1680,14 +1748,23 @@ enum Bind<Value: Decodable>: Decodable {
         else { self = .value(try decoder.singleValueContainer().decode(Value.self)) }
     }
 }
+/// Words: a fixed text of the screen, or live state.
+enum Wording: Decodable {
+    case named(Named), state(StateKey)
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        self = c.contains(.init("state")) ? .state(try c.decode(StateKey.self, forKey: .init("state"))) : .named(try Named(from: decoder))
+    }
+}
 struct Condition: Decodable { let state: StateKey; let not: Bool?
     @MainActor func holds(_ live: LiveState) -> Bool { live.bool(state) != (not ?? false) }
 }
 enum Options: Decodable {
-    case fixed([Option]), state(StateKey)
+    struct Fixed: Decodable { let id: String; let title: Named; let detail: Named? }
+    case fixed([Fixed]), state(StateKey)
     init(from decoder: Decoder) throws {
         if let c = try? decoder.container(keyedBy: AnyKey.self) { self = .state(try c.decode(StateKey.self, forKey: .init("state"))) }
-        else { self = .fixed(try decoder.singleValueContainer().decode([Option].self)) }
+        else { self = .fixed(try decoder.singleValueContainer().decode([Fixed].self)) }
     }
 }
 struct AnyKey: CodingKey {
@@ -1737,42 +1814,42 @@ struct SplitNode: Decodable {
 /// A surface with an optional heading.
 struct PanelNode: Decodable {
     let base: NodeBase
-    let title: Bind<String>?
-    let detail: Bind<String>?
+    let title: Wording?
+    let detail: Wording?
     let children: [ScreenNode]
     init(from decoder: Decoder) throws {
         base = try NodeBase(from: decoder)
         let c = try decoder.container(keyedBy: AnyKey.self)
-        title = try c.decodeIfPresent(Bind<String>.self, forKey: .init("title"))
-        detail = try c.decodeIfPresent(Bind<String>.self, forKey: .init("detail"))
+        title = try c.decodeIfPresent(Wording.self, forKey: .init("title"))
+        detail = try c.decodeIfPresent(Wording.self, forKey: .init("detail"))
         children = try c.decode([ScreenNode].self, forKey: .init("children"))
     }
 }
 /// A group in a form or settings page, drawn as the platform's own grouped list.
 struct SectionNode: Decodable {
     let base: NodeBase
-    let title: Bind<String>?
-    let footer: Bind<String>?
+    let title: Wording?
+    let footer: Wording?
     let children: [ScreenNode]
     init(from decoder: Decoder) throws {
         base = try NodeBase(from: decoder)
         let c = try decoder.container(keyedBy: AnyKey.self)
-        title = try c.decodeIfPresent(Bind<String>.self, forKey: .init("title"))
-        footer = try c.decodeIfPresent(Bind<String>.self, forKey: .init("footer"))
+        title = try c.decodeIfPresent(Wording.self, forKey: .init("title"))
+        footer = try c.decodeIfPresent(Wording.self, forKey: .init("footer"))
         children = try c.decode([ScreenNode].self, forKey: .init("children"))
     }
 }
 /// Words.
 struct TextNode: Decodable {
     let base: NodeBase
-    let text: Bind<String>
+    let text: Wording
     let style: TextStyle
     let tone: Bind<Tone>
     let align: TextAlign
     init(from decoder: Decoder) throws {
         base = try NodeBase(from: decoder)
         let c = try decoder.container(keyedBy: AnyKey.self)
-        text = try c.decode(Bind<String>.self, forKey: .init("text"))
+        text = try c.decode(Wording.self, forKey: .init("text"))
         style = try c.decodeIfPresent(TextStyle.self, forKey: .init("style")) ?? .body
         tone = try c.decodeIfPresent(Bind<Tone>.self, forKey: .init("tone")) ?? .value(.plain)
         align = try c.decodeIfPresent(TextAlign.self, forKey: .init("align")) ?? .start
@@ -1781,44 +1858,44 @@ struct TextNode: Decodable {
 /// A small label over a value. An empty value is drawn as a light, muted dash: nothing read yet.
 struct StatNode: Decodable {
     let base: NodeBase
-    let label: Bind<String>
-    let value: Bind<String>
-    let detail: Bind<String>?
+    let label: Wording
+    let value: Wording
+    let detail: Wording?
     let tone: Bind<Tone>
     init(from decoder: Decoder) throws {
         base = try NodeBase(from: decoder)
         let c = try decoder.container(keyedBy: AnyKey.self)
-        label = try c.decode(Bind<String>.self, forKey: .init("label"))
-        value = try c.decode(Bind<String>.self, forKey: .init("value"))
-        detail = try c.decodeIfPresent(Bind<String>.self, forKey: .init("detail"))
+        label = try c.decode(Wording.self, forKey: .init("label"))
+        value = try c.decode(Wording.self, forKey: .init("value"))
+        detail = try c.decodeIfPresent(Wording.self, forKey: .init("detail"))
         tone = try c.decodeIfPresent(Bind<Tone>.self, forKey: .init("tone")) ?? .value(.plain)
     }
 }
 /// A short word that marks a state.
 struct BadgeNode: Decodable {
     let base: NodeBase
-    let text: Bind<String>
+    let text: Wording
     let tone: Bind<Tone>
     init(from decoder: Decoder) throws {
         base = try NodeBase(from: decoder)
         let c = try decoder.container(keyedBy: AnyKey.self)
-        text = try c.decode(Bind<String>.self, forKey: .init("text"))
+        text = try c.decode(Wording.self, forKey: .init("text"))
         tone = try c.decodeIfPresent(Bind<Tone>.self, forKey: .init("tone")) ?? .value(.plain)
     }
 }
 /// Something to know now, with at most one thing to do about it.
 struct BannerNode: Decodable {
     let base: NodeBase
-    let text: Bind<String>
+    let text: Wording
     let tone: Bind<Tone>
-    let button: Bind<String>?
+    let button: Wording?
     let action: ActionCall?
     init(from decoder: Decoder) throws {
         base = try NodeBase(from: decoder)
         let c = try decoder.container(keyedBy: AnyKey.self)
-        text = try c.decode(Bind<String>.self, forKey: .init("text"))
+        text = try c.decode(Wording.self, forKey: .init("text"))
         tone = try c.decodeIfPresent(Bind<Tone>.self, forKey: .init("tone")) ?? .value(.accent)
-        button = try c.decodeIfPresent(Bind<String>.self, forKey: .init("button"))
+        button = try c.decodeIfPresent(Wording.self, forKey: .init("button"))
         action = try c.decodeIfPresent(ActionCall.self, forKey: .init("action"))
     }
 }
@@ -1826,20 +1903,20 @@ struct BannerNode: Decodable {
 struct EmptyNode: Decodable {
     let base: NodeBase
     let icon: Bind<IconName>
-    let title: Bind<String>
-    let text: Bind<String>?
+    let title: Wording
+    let text: Wording?
     init(from decoder: Decoder) throws {
         base = try NodeBase(from: decoder)
         let c = try decoder.container(keyedBy: AnyKey.self)
         icon = try c.decode(Bind<IconName>.self, forKey: .init("icon"))
-        title = try c.decode(Bind<String>.self, forKey: .init("title"))
-        text = try c.decodeIfPresent(Bind<String>.self, forKey: .init("text"))
+        title = try c.decode(Wording.self, forKey: .init("title"))
+        text = try c.decodeIfPresent(Wording.self, forKey: .init("text"))
     }
 }
 /// Does one thing. With `iconOnly` the title is only read aloud; toolbar buttons with an icon always are.
 struct ButtonNode: Decodable {
     let base: NodeBase
-    let title: Bind<String>
+    let title: Wording
     let icon: Bind<IconName>?
     let role: ButtonRole
     let action: ActionCall
@@ -1850,7 +1927,7 @@ struct ButtonNode: Decodable {
     init(from decoder: Decoder) throws {
         base = try NodeBase(from: decoder)
         let c = try decoder.container(keyedBy: AnyKey.self)
-        title = try c.decode(Bind<String>.self, forKey: .init("title"))
+        title = try c.decode(Wording.self, forKey: .init("title"))
         icon = try c.decodeIfPresent(Bind<IconName>.self, forKey: .init("icon"))
         role = try c.decodeIfPresent(ButtonRole.self, forKey: .init("role")) ?? .secondary
         action = try c.decode(ActionCall.self, forKey: .init("action"))
@@ -1863,7 +1940,7 @@ struct ButtonNode: Decodable {
 /// Pick one. `segmented` for two to five short words, `menu` for more, `list` where each option needs explaining.
 struct ChoiceNode: Decodable {
     let base: NodeBase
-    let title: Bind<String>?
+    let title: Wording?
     let value: StateKey
     let options: Options
     let style: ChoiceStyle
@@ -1871,7 +1948,7 @@ struct ChoiceNode: Decodable {
     init(from decoder: Decoder) throws {
         base = try NodeBase(from: decoder)
         let c = try decoder.container(keyedBy: AnyKey.self)
-        title = try c.decodeIfPresent(Bind<String>.self, forKey: .init("title"))
+        title = try c.decodeIfPresent(Wording.self, forKey: .init("title"))
         value = try c.state("value")
         options = try c.decode(Options.self, forKey: .init("options"))
         style = try c.decodeIfPresent(ChoiceStyle.self, forKey: .init("style")) ?? .menu
@@ -1881,15 +1958,15 @@ struct ChoiceNode: Decodable {
 /// On or off.
 struct ToggleNode: Decodable {
     let base: NodeBase
-    let title: Bind<String>
-    let detail: Bind<String>?
+    let title: Wording
+    let detail: Wording?
     let value: StateKey
     let action: ActionCall
     init(from decoder: Decoder) throws {
         base = try NodeBase(from: decoder)
         let c = try decoder.container(keyedBy: AnyKey.self)
-        title = try c.decode(Bind<String>.self, forKey: .init("title"))
-        detail = try c.decodeIfPresent(Bind<String>.self, forKey: .init("detail"))
+        title = try c.decode(Wording.self, forKey: .init("title"))
+        detail = try c.decodeIfPresent(Wording.self, forKey: .init("detail"))
         value = try c.state("value")
         action = try c.decode(ActionCall.self, forKey: .init("action"))
     }
@@ -1897,9 +1974,9 @@ struct ToggleNode: Decodable {
 /// A number by feel.
 struct SliderNode: Decodable {
     let base: NodeBase
-    let title: Bind<String>
+    let title: Wording
     let value: StateKey
-    let shown: Bind<String>
+    let shown: Wording
     let min: Bind<Double>
     let max: Bind<Double>
     let step: Bind<Double>
@@ -1907,9 +1984,9 @@ struct SliderNode: Decodable {
     init(from decoder: Decoder) throws {
         base = try NodeBase(from: decoder)
         let c = try decoder.container(keyedBy: AnyKey.self)
-        title = try c.decode(Bind<String>.self, forKey: .init("title"))
+        title = try c.decode(Wording.self, forKey: .init("title"))
         value = try c.state("value")
-        shown = try c.decode(Bind<String>.self, forKey: .init("shown"))
+        shown = try c.decode(Wording.self, forKey: .init("shown"))
         min = try c.decode(Bind<Double>.self, forKey: .init("min"))
         max = try c.decode(Bind<Double>.self, forKey: .init("max"))
         step = try c.decode(Bind<Double>.self, forKey: .init("step"))
@@ -1919,9 +1996,9 @@ struct SliderNode: Decodable {
 /// A number by typing.
 struct NumberFieldNode: Decodable {
     let base: NodeBase
-    let title: Bind<String>
+    let title: Wording
     let value: StateKey
-    let unit: Bind<String>?
+    let unit: Wording?
     let min: Bind<Double>
     let max: Bind<Double>
     let step: Bind<Double>
@@ -1929,9 +2006,9 @@ struct NumberFieldNode: Decodable {
     init(from decoder: Decoder) throws {
         base = try NodeBase(from: decoder)
         let c = try decoder.container(keyedBy: AnyKey.self)
-        title = try c.decode(Bind<String>.self, forKey: .init("title"))
+        title = try c.decode(Wording.self, forKey: .init("title"))
         value = try c.state("value")
-        unit = try c.decodeIfPresent(Bind<String>.self, forKey: .init("unit"))
+        unit = try c.decodeIfPresent(Wording.self, forKey: .init("unit"))
         min = try c.decode(Bind<Double>.self, forKey: .init("min"))
         max = try c.decode(Bind<Double>.self, forKey: .init("max"))
         step = try c.decode(Bind<Double>.self, forKey: .init("step"))
@@ -1941,15 +2018,15 @@ struct NumberFieldNode: Decodable {
 /// A line of words.
 struct TextFieldNode: Decodable {
     let base: NodeBase
-    let title: Bind<String>
-    let placeholder: Bind<String>?
+    let title: Wording
+    let placeholder: Wording?
     let value: StateKey
     let action: ActionCall
     init(from decoder: Decoder) throws {
         base = try NodeBase(from: decoder)
         let c = try decoder.container(keyedBy: AnyKey.self)
-        title = try c.decode(Bind<String>.self, forKey: .init("title"))
-        placeholder = try c.decodeIfPresent(Bind<String>.self, forKey: .init("placeholder"))
+        title = try c.decode(Wording.self, forKey: .init("title"))
+        placeholder = try c.decodeIfPresent(Wording.self, forKey: .init("placeholder"))
         value = try c.state("value")
         action = try c.decode(ActionCall.self, forKey: .init("action"))
     }
@@ -1957,15 +2034,15 @@ struct TextFieldNode: Decodable {
 /// A row that opens another screen.
 struct LinkNode: Decodable {
     let base: NodeBase
-    let title: Bind<String>
-    let detail: Bind<String>?
+    let title: Wording
+    let detail: Wording?
     let icon: Bind<IconName>?
     let opens: ScreenId
     init(from decoder: Decoder) throws {
         base = try NodeBase(from: decoder)
         let c = try decoder.container(keyedBy: AnyKey.self)
-        title = try c.decode(Bind<String>.self, forKey: .init("title"))
-        detail = try c.decodeIfPresent(Bind<String>.self, forKey: .init("detail"))
+        title = try c.decode(Wording.self, forKey: .init("title"))
+        detail = try c.decodeIfPresent(Wording.self, forKey: .init("detail"))
         icon = try c.decodeIfPresent(Bind<IconName>.self, forKey: .init("icon"))
         opens = try c.decode(ScreenId.self, forKey: .init("opens"))
     }
@@ -1975,13 +2052,13 @@ struct ListNode: Decodable {
     let base: NodeBase
     let items: StateKey
     let action: ActionCall?
-    let empty: Bind<String>?
+    let empty: Wording?
     init(from decoder: Decoder) throws {
         base = try NodeBase(from: decoder)
         let c = try decoder.container(keyedBy: AnyKey.self)
         items = try c.state("items")
         action = try c.decodeIfPresent(ActionCall.self, forKey: .init("action"))
-        empty = try c.decodeIfPresent(Bind<String>.self, forKey: .init("empty"))
+        empty = try c.decodeIfPresent(Wording.self, forKey: .init("empty"))
     }
 }
 /// What the tuner is doing now, with a ring that fills while it measures.
@@ -2049,16 +2126,16 @@ struct GraphsNode: Decodable {
 /// One of the `graphs`: a drawing or a list.
 struct GraphNode: Decodable {
     let base: NodeBase
-    let name: Bind<String>
-    let title: Bind<String>
-    let detail: Bind<String>?
+    let name: String
+    let title: Wording
+    let detail: Wording?
     let children: [ScreenNode]
     init(from decoder: Decoder) throws {
         base = try NodeBase(from: decoder)
         let c = try decoder.container(keyedBy: AnyKey.self)
-        name = try c.decode(Bind<String>.self, forKey: .init("name"))
-        title = try c.decode(Bind<String>.self, forKey: .init("title"))
-        detail = try c.decodeIfPresent(Bind<String>.self, forKey: .init("detail"))
+        name = try c.decode(String.self, forKey: .init("name"))
+        title = try c.decode(Wording.self, forKey: .init("title"))
+        detail = try c.decodeIfPresent(Wording.self, forKey: .init("detail"))
         children = try c.decode([ScreenNode].self, forKey: .init("children"))
     }
 }
@@ -2066,7 +2143,7 @@ struct GraphNode: Decodable {
 struct DrawingNode: Decodable {
     let base: NodeBase
     let name: DrawingName
-    let label: Bind<String>
+    let label: Wording
     let height: DrawingHeight
     let action: ActionCall?
     let slide: ActionCall?
@@ -2075,7 +2152,7 @@ struct DrawingNode: Decodable {
         base = try NodeBase(from: decoder)
         let c = try decoder.container(keyedBy: AnyKey.self)
         name = try c.decode(DrawingName.self, forKey: .init("name"))
-        label = try c.decode(Bind<String>.self, forKey: .init("label"))
+        label = try c.decode(Wording.self, forKey: .init("label"))
         height = try c.decodeIfPresent(DrawingHeight.self, forKey: .init("height")) ?? .medium
         action = try c.decodeIfPresent(ActionCall.self, forKey: .init("action"))
         slide = try c.decodeIfPresent(ActionCall.self, forKey: .init("slide"))
@@ -2168,8 +2245,8 @@ enum ScreenLayout: String, Decodable { case fixed, scroll, form }
 enum ScreenOpening: String, Decodable { case tab, sheet, halfSheet }
 struct Screen: Decodable, Identifiable {
     let id: ScreenId
-    let title: Bind<String>
-    let subtitle: Bind<String>?
+    let title: Wording
+    let subtitle: Wording?
     let titleOpens: ScreenId?
     let layout: ScreenLayout
     let live: Bool
@@ -2180,7 +2257,7 @@ struct Screen: Decodable, Identifiable {
     let top: [ScreenNode]
     let body: [ScreenNode]
 }
-struct AppTab: Decodable, Identifiable { let screen: ScreenId; let title: String; let icon: IconName; var id: String { screen.rawValue } }
+struct AppTab: Decodable, Identifiable { let screen: ScreenId; let title: Named; let icon: IconName; var id: String { screen.rawValue } }
 struct AppMap: Decodable { let start: ScreenId; let tabs: [AppTab] }
 struct Pack: Decodable {
     let format: Int, level: Int, number: Int, hash: String, app: AppMap, screens: [Screen]

@@ -5,7 +5,7 @@ import type { Effect, FromCore, Picture, ToCore } from './messages.ts';
 import * as records from './records.ts';
 
 type Request = { id: number; method: string; url: string; headers: Record<string, string>; body: Uint8Array<ArrayBuffer> };
-type Tick = { state?: string; pictures: Picture[]; effects: (Effect | { do: 'save' } & records.Saved | { do: 'delete'; key: string } | { do: 'fetch' } & Request)[] };
+type Tick = { words?: string; state?: string; pictures: Picture[]; effects: (Effect | { do: 'save' } & records.Saved | { do: 'delete'; key: string } | { do: 'fetch' } & Request)[] };
 
 let core: Core | undefined;
 let lastTick = 0;
@@ -61,14 +61,14 @@ function tick() {
   }, e => { console.error(e); tell({ do: 'trouble', what: 'unsaved' }); });
   const pictures = t.pictures.filter(p => !same(sent.get(p.drawing), p));
   for (const p of pictures) sent.set(p.drawing, p);
-  tell({ do: 'tick', state: t.state === undefined ? undefined : JSON.parse(t.state), pictures, effects });
+  tell({ do: 'tick', words: t.words === undefined ? undefined : JSON.parse(t.words), state: t.state === undefined ? undefined : JSON.parse(t.state), pictures, effects });
 }
 
 async function start(m: ToCore & { do: 'start' }) {
   if (!(await holdPianos(m.takeOver))) return tell({ do: 'trouble', what: 'elsewhere' });
   try {
     const [saved] = await Promise.all([records.readAll(), load()]);
-    core = new Core(m.app, m.minutesFromUtc, m.clock24, m.back);
+    core = new Core(m.app, m.minutesFromUtc, m.clock24, m.languages, m.back);
     core.restore(saved);
   } catch (e) {
     console.error(e);
@@ -106,6 +106,7 @@ function take(m: ToCore) {
       return void guard(() => c.place(m.drawing, m.width, m.height));
     case 'frame': return tick();
     case 'mic': return void guard(() => c.mic(m.mic));
+    case 'languages': return void guard(() => c.languages(m.languages));
     case 'cameBack': return void guard(() => c.cameBack(m.address));
     case 'soundEnded': return void guard(() => c.soundEnded());
     case 'sound':

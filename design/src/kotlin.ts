@@ -16,6 +16,7 @@ function propType(p: Prop): string {
       case 'drawing': return 'DrawingName';
       case 'rows': return 'StateKey';
       case 'options': return 'Options';
+      case 'text': return p.code ? 'String' : p.bound ? 'StateKey' : 'Wording';
       default: return p.bound ? 'StateKey' : `Bind<${scalar[p.kind]}>`;
     }
   })();
@@ -31,6 +32,7 @@ function decode(p: Prop): string {
       case 'drawing': return 'it.word(DrawingName.entries)';
       case 'rows': return 'it.key()';
       case 'options': return 'Options.from(it)';
+      case 'text': return p.code ? 'it.text()' : p.bound ? 'it.key()' : 'Wording.from(it)';
       default: return p.bound ? 'it.key()' : `it.bind { v -> v.${read[p.kind].includes('(') ? read[p.kind] : read[p.kind] + '()'} }`;
     }
   })();
@@ -43,7 +45,7 @@ function decode(p: Prop): string {
   return `${get} ?: Bind.Value(${p.kind === 'number' ? Number(p.fallback).toFixed(3) : JSON.stringify(p.fallback)})`;
 }
 
-export function kotlin(d: Design): string {
+export function kotlin(d: Design, appTexts: string[]): string {
   const words = d.components.flatMap(c => c.props.filter(p => p.kind === 'words'));
   const slots = (c: Design['components'][0]) => [...c.slots, ...(c.children ? ['children'] : [])];
   const zero = { text: '""', bool: 'false', int: '0', number: '0.0', tone: 'Tone.Plain', icon: 'IconName.Info', rows: 'emptyList<Row>()', options: 'emptyList<Option>()' };
@@ -82,6 +84,10 @@ enum class ScreenOpening(override val word: String) : Word { Tab("tab"), Sheet("
 
 data class Row(${Object.entries(d.rowFields).map(([k, t]) => `val ${k}: ${scalar[t]}`).join(', ')})
 data class Option(val id: String, val title: String, val detail: String?)
+/** The name of a text. What it says in the person's language comes from the core. */
+data class Named(val text: String)
+/** The texts the app itself asks for. */
+enum class AppText(override val word: String) : Word { ${appTexts.map(t => `${pascal(t)}("app-${t}")`).join(', ')} }
 
 enum class StateKey(override val word: String) : Word {
 ${d.state.map(s => `    ${pascal(s.path)}("${s.path}"),`).join('\n')}
@@ -91,6 +97,23 @@ ${d.state.map(s => `    ${pascal(s.path)}("${s.path}"),`).join('\n')}
 @Stable
 class LiveState {
 ${d.state.map(s => `    var ${camel(s.path)}: ${stateType(s.type)} by mutableStateOf(${zero[s.type]})`).join('\n')}
+
+    /** The language everything is worded in, which way it runs, and the texts of screens and apps in it. */
+    var language by mutableStateOf("en")
+        private set
+    var rightToLeft by mutableStateOf(false)
+        private set
+    private var texts by mutableStateOf(emptyMap<String, String>())
+
+    fun speak(json: String) {
+        val o = Json.parseToJsonElement(json).jsonObject
+        language = o.need("language").text()
+        rightToLeft = o.need("rightToLeft").bool()
+        texts = o.need("texts").jsonObject.mapValues { it.value.text() }
+    }
+    fun words(named: Named): String = texts[named.text].orEmpty()
+    /** One of the app's own, with what goes in the place of \`{graph}\`. */
+    fun words(text: AppText, vararg given: Pair<String, String>): String = given.fold(texts[text.word].orEmpty()) { t, (name, value) -> t.replace("{$name}", value) }
 
     /** Takes the core's changes: a JSON object holding only the values that differ. */
     fun apply(json: String) {
@@ -132,11 +155,18 @@ sealed interface Bind<out T> {
     data class Value<T>(val value: T) : Bind<T>
     data class State(val key: StateKey) : Bind<Nothing>
 }
+/** Words: a fixed text of the screen, or live state. */
+sealed interface Wording {
+    data class Fixed(val named: Named) : Wording
+    data class State(val key: StateKey) : Wording
+    companion object { fun from(e: JsonElement): Wording = if ("state" in e.jsonObject) State(e.key()) else Fixed(e.named()) }
+}
 data class Condition(val key: StateKey, val not: Boolean) { fun holds(live: LiveState) = live.bool(key) != not }
 sealed interface Options {
-    data class Fixed(val list: List<Option>) : Options
+    data class One(val id: String, val title: Named, val detail: Named?)
+    data class Fixed(val list: List<One>) : Options
     data class State(val key: StateKey) : Options
-    companion object { fun from(e: JsonElement): Options = if (e is JsonArray) Fixed(e.map { it.option() }) else State(e.key()) }
+    companion object { fun from(e: JsonElement): Options = if (e is JsonArray) Fixed(e.map { it.jsonObject.let { o -> One(o.need("id").text(), o.need("title").named(), o["detail"]?.named()) } }) else State(e.key()) }
 }
 
 /** Anything a screen can hold. Draw it with a \`when\` that has no \`else\`, so a new component stops the build until it is drawn. */
@@ -172,10 +202,10 @@ ${[...c.props.map(p => `                    ${p.name} = ${decode(p)},`), ...slot
 }
 
 data class Screen(
-    val id: ScreenId, val title: Bind<String>, val subtitle: Bind<String>?, val titleOpens: ScreenId?, val layout: ScreenLayout, val live: Boolean,
+    val id: ScreenId, val title: Wording, val subtitle: Wording?, val titleOpens: ScreenId?, val layout: ScreenLayout, val live: Boolean,
     val opensAs: ScreenOpening, val toolbar: List<ScreenNode.Button>, val bar: List<ScreenNode>, val top: List<ScreenNode>, val body: List<ScreenNode>,
 )
-data class AppTab(val screen: ScreenId, val title: String, val icon: IconName)
+data class AppTab(val screen: ScreenId, val title: Named, val icon: IconName)
 data class Pack(val format: Int, val level: Int, val number: Int, val hash: String, val start: ScreenId, val tabs: List<AppTab>, val screens: List<Screen>) {
     fun screen(id: ScreenId) = screens.first { it.id == id }
     companion object {
@@ -185,10 +215,10 @@ data class Pack(val format: Int, val level: Int, val number: Int, val hash: Stri
             val app = o.need("app").jsonObject
             return Pack(
                 o.need("format").int(), o.need("level").int(), o.need("number").int(), o.need("hash").text(), app.need("start").word(ScreenId.entries),
-                app.need("tabs").jsonArray.map { it.jsonObject }.map { AppTab(it.need("screen").word(ScreenId.entries), it.need("title").text(), it.need("icon").word(IconName.entries)) },
+                app.need("tabs").jsonArray.map { it.jsonObject }.map { AppTab(it.need("screen").word(ScreenId.entries), it.need("title").named(), it.need("icon").word(IconName.entries)) },
                 o.need("screens").jsonArray.map { it.jsonObject }.map { s ->
                     Screen(
-                        s.need("id").word(ScreenId.entries), s.need("title").bind { it.text() }, s["subtitle"]?.bind { it.text() }, s["titleOpens"]?.word(ScreenId.entries),
+                        s.need("id").word(ScreenId.entries), Wording.from(s.need("title")), s["subtitle"]?.let(Wording::from), s["titleOpens"]?.word(ScreenId.entries),
                         s.need("layout").word(ScreenLayout.entries), s.need("live").bool(), s.need("opensAs").word(ScreenOpening.entries),
                         s.need("toolbar").jsonArray.map { ScreenNode.from(it) as ScreenNode.Button }, s.need("bar").jsonArray.map(ScreenNode::from), s.need("top").jsonArray.map(ScreenNode::from), s.need("body").jsonArray.map(ScreenNode::from),
                     )
@@ -204,6 +234,7 @@ private fun JsonElement.bool() = jsonPrimitive.boolean
 private fun JsonElement.int() = jsonPrimitive.int
 private fun JsonElement.number() = jsonPrimitive.double
 private fun <T : Word> JsonElement.word(all: List<T>): T = text().let { w -> all.firstOrNull { it.word == w } ?: error("no word $w") }
+private fun JsonElement.named() = Named(jsonObject.need("text").text())
 private fun JsonElement.key(): StateKey = jsonObject.need("state").word(StateKey.entries)
 private fun <T> JsonElement.bind(value: (JsonElement) -> T): Bind<T> = if (this is JsonObject) Bind.State(key()) else Bind.Value(value(this))
 private fun JsonElement.option() = jsonObject.let { Option(it.need("id").text(), it.need("title").text(), it["detail"]?.text()) }

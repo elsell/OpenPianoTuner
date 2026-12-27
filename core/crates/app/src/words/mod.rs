@@ -29,6 +29,8 @@ use serde_json::{Value, json};
 
 pub struct Language {
     pub tag: &'static str,
+    /// What it calls itself.
+    pub name: &'static str,
     /// Made up to try the app with, and offered to nobody else.
     pub test: bool,
     pub right_to_left: bool,
@@ -478,12 +480,6 @@ impl Words {
         }
         let [c, d, e, f, g, a, b] = &all;
         self.say(&say::key_names_row(c, d, e, f, g, a, b))
-    }
-    /// What a language calls itself.
-    pub fn own_name(l: &Language) -> String {
-        let texts = read(l);
-        let pattern = texts.get_message("language-name").and_then(|m| m.value());
-        pattern.map_or(l.tag.into(), |p| texts.format_pattern(p, None, &mut Vec::new()).into_owned())
     }
     /// The texts that screens and apps show as they are, for the app to look up by name.
     pub fn shown(&self) -> Value {

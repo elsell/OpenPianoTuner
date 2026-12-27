@@ -2,7 +2,7 @@
 
 use crate::generated::{Choice, PianoState, Row, SettingsState, Tone};
 use crate::Core;
-use crate::words::{Say, number, say};
+use crate::words::{KeyNames, Say, number, say};
 use opentuner_tuning::Temperament;
 
 /// Where a piano's lowest plain string can be.
@@ -123,6 +123,14 @@ impl Core {
         s.temperament = set.usual.temperament.clone();
         s.temperament_options = Temperament::ALL.map(|t| Choice { id: t.id().into(), title: self.word(crate::names::temperament_in_list(t)), detail: String::new() }).into();
         s.theme = set.theme.clone();
+        let option = |id: &str, title: String| Choice { id: id.into(), title, detail: String::new() };
+        s.language = set.language.clone();
+        s.language_options = vec![option("auto", self.word(say::language_auto()))];
+        s.language_options.extend(self.words.choice().languages().map(|l| option(l.tag, l.name.into())));
+        s.has_languages = s.language_options.len() > 2;
+        s.key_names = set.key_names.clone();
+        s.key_names_options = vec![option("auto", self.word(say::key_names_auto()))];
+        s.key_names_options.extend(KeyNames::ALL.map(|k| option(k.id(), self.words.key_names(k))));
         s.new_detector = set.new_detector;
         let bytes = self.store.sound_bytes() + self.recording.bytes();
         s.storage = self.word(say::settings_storage(say::pianos(self.store.pianos.len()), say::strikes(self.store.strikes.len()), megabytes(bytes)));

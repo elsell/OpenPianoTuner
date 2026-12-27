@@ -6,13 +6,13 @@ use super::{Language, Number, Say};
 
 /// Every language there is, English first. Those for tests are only for a device that asks for them.
 pub static LANGUAGES: [Language; 3] = [
-    Language { tag: "en", test: false, right_to_left: false, texts: include_str!("../../words/en.ftl") },
-    Language { tag: "en-XA", test: true, right_to_left: false, texts: include_str!("../../words/en-XA.ftl") },
-    Language { tag: "ar-XB", test: true, right_to_left: true, texts: include_str!("../../words/ar-XB.ftl") },
+    Language { tag: "en", name: "English", test: false, right_to_left: false, texts: include_str!("../../words/en.ftl") },
+    Language { tag: "en-XA", name: "Test: long words", test: true, right_to_left: false, texts: include_str!("../../words/en-XA.ftl") },
+    Language { tag: "ar-XB", name: "Test: right to left", test: true, right_to_left: true, texts: include_str!("../../words/ar-XB.ftl") },
 ];
 
 /// The texts that screens and apps show as they are, with what an app fills in. They get all of them at the start and when the language changes.
-pub static SHOWN: [(&str, &[&str]); 265] = [
+pub static SHOWN: [(&str, &[&str]); 267] = [
     ("app-back", &[]),
     ("app-close", &[]),
     ("app-done", &[]),
@@ -225,6 +225,8 @@ pub static SHOWN: [(&str, &[&str]); 265] = [
     ("settings-theme-device", &[]),
     ("settings-theme-light", &[]),
     ("settings-theme-dark", &[]),
+    ("settings-language", &[]),
+    ("settings-key-names", &[]),
     ("settings-test-piano-why", &[]),
     ("settings-server", &[]),
     ("settings-server-example", &[]),

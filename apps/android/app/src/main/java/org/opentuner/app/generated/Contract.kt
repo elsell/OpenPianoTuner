@@ -39,6 +39,10 @@ enum class ScreenOpening(override val word: String) : Word { Tab("tab"), Sheet("
 
 data class Row(val id: String, val title: String, val detail: String, val trailing: String, val tone: Tone, val badge: String, val selected: Boolean)
 data class Option(val id: String, val title: String, val detail: String?)
+/** The name of a text. What it says in the person's language comes from the core. */
+data class Named(val text: String)
+/** The texts the app itself asks for. */
+enum class AppText(override val word: String) : Word { Back("app-back"), Close("app-close"), Done("app-done"), Choose("app-choose"), Controls("app-controls"), Screens("app-screens"), More("app-more"), Larger("app-larger"), Smaller("app-smaller"), Whole("app-whole"), LargerShort("app-larger-short"), SmallerShort("app-smaller-short"), Graphs("app-graphs"), Page("app-page") }
 
 enum class StateKey(override val word: String) : Word {
     AppMicOn("app.micOn"),
@@ -237,6 +241,11 @@ enum class StateKey(override val word: String) : Word {
     SettingsTemperament("settings.temperament"),
     SettingsTemperamentOptions("settings.temperamentOptions"),
     SettingsTheme("settings.theme"),
+    SettingsLanguage("settings.language"),
+    SettingsLanguageOptions("settings.languageOptions"),
+    SettingsHasLanguages("settings.hasLanguages"),
+    SettingsKeyNames("settings.keyNames"),
+    SettingsKeyNamesOptions("settings.keyNamesOptions"),
     SettingsNewDetector("settings.newDetector"),
     SettingsStorage("settings.storage"),
     SettingsVersion("settings.version"),
@@ -470,6 +479,11 @@ class LiveState {
     var settingsTemperament: String by mutableStateOf("")
     var settingsTemperamentOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var settingsTheme: String by mutableStateOf("")
+    var settingsLanguage: String by mutableStateOf("")
+    var settingsLanguageOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var settingsHasLanguages: Boolean by mutableStateOf(false)
+    var settingsKeyNames: String by mutableStateOf("")
+    var settingsKeyNamesOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var settingsNewDetector: Boolean by mutableStateOf(false)
     var settingsStorage: String by mutableStateOf("")
     var settingsVersion: String by mutableStateOf("")
@@ -502,6 +516,23 @@ class LiveState {
     var recordingNeedsReady: Boolean by mutableStateOf(false)
     var recordingNeedsDone: Boolean by mutableStateOf(false)
     var newsList: List<Row> by mutableStateOf(emptyList<Row>())
+
+    /** The language everything is worded in, which way it runs, and the texts of screens and apps in it. */
+    var language by mutableStateOf("en")
+        private set
+    var rightToLeft by mutableStateOf(false)
+        private set
+    private var texts by mutableStateOf(emptyMap<String, String>())
+
+    fun speak(json: String) {
+        val o = Json.parseToJsonElement(json).jsonObject
+        language = o.need("language").text()
+        rightToLeft = o.need("rightToLeft").bool()
+        texts = o.need("texts").jsonObject.mapValues { it.value.text() }
+    }
+    fun words(named: Named): String = texts[named.text].orEmpty()
+    /** One of the app's own, with what goes in the place of `{graph}`. */
+    fun words(text: AppText, vararg given: Pair<String, String>): String = given.fold(texts[text.word].orEmpty()) { t, (name, value) -> t.replace("{$name}", value) }
 
     /** Takes the core's changes: a JSON object holding only the values that differ. */
     fun apply(json: String) {
@@ -705,6 +736,11 @@ class LiveState {
             "settings.temperament" -> settingsTemperament = v.text()
             "settings.temperamentOptions" -> settingsTemperamentOptions = v.jsonArray.map { it.option() }
             "settings.theme" -> settingsTheme = v.text()
+            "settings.language" -> settingsLanguage = v.text()
+            "settings.languageOptions" -> settingsLanguageOptions = v.jsonArray.map { it.option() }
+            "settings.hasLanguages" -> settingsHasLanguages = v.bool()
+            "settings.keyNames" -> settingsKeyNames = v.text()
+            "settings.keyNamesOptions" -> settingsKeyNamesOptions = v.jsonArray.map { it.option() }
             "settings.newDetector" -> settingsNewDetector = v.bool()
             "settings.storage" -> settingsStorage = v.text()
             "settings.version" -> settingsVersion = v.text()
@@ -860,6 +896,8 @@ class LiveState {
         StateKey.SettingsCurve -> settingsCurve
         StateKey.SettingsTemperament -> settingsTemperament
         StateKey.SettingsTheme -> settingsTheme
+        StateKey.SettingsLanguage -> settingsLanguage
+        StateKey.SettingsKeyNames -> settingsKeyNames
         StateKey.SettingsStorage -> settingsStorage
         StateKey.SettingsVersion -> settingsVersion
         StateKey.SettingsScreens -> settingsScreens
@@ -915,6 +953,7 @@ class LiveState {
         StateKey.PlanChanged -> planChanged
         StateKey.LastHas -> lastHas
         StateKey.LastNone -> lastNone
+        StateKey.SettingsHasLanguages -> settingsHasLanguages
         StateKey.SettingsNewDetector -> settingsNewDetector
         StateKey.SettingsSignedIn -> settingsSignedIn
         StateKey.SettingsSignedOut -> settingsSignedOut
@@ -986,6 +1025,8 @@ class LiveState {
         StateKey.PlanRaiseOptions -> planRaiseOptions
         StateKey.PlanOrderOptions -> planOrderOptions
         StateKey.SettingsTemperamentOptions -> settingsTemperamentOptions
+        StateKey.SettingsLanguageOptions -> settingsLanguageOptions
+        StateKey.SettingsKeyNamesOptions -> settingsKeyNamesOptions
         StateKey.TestKeyOptions -> testKeyOptions
         else -> error("${key.word} isn't options")
     }
@@ -1070,6 +1111,8 @@ enum class ActionName(override val word: String) : Word {
     SettingsSetCurve("settings.setCurve"),
     SettingsSetTemperament("settings.setTemperament"),
     SettingsSetTheme("settings.setTheme"),
+    SettingsSetLanguage("settings.setLanguage"),
+    SettingsSetKeyNames("settings.setKeyNames"),
     SettingsSetTestPiano("settings.setTestPiano"),
     SettingsSetNewDetector("settings.setNewDetector"),
     SettingsSetServer("settings.setServer"),
@@ -1112,11 +1155,18 @@ sealed interface Bind<out T> {
     data class Value<T>(val value: T) : Bind<T>
     data class State(val key: StateKey) : Bind<Nothing>
 }
+/** Words: a fixed text of the screen, or live state. */
+sealed interface Wording {
+    data class Fixed(val named: Named) : Wording
+    data class State(val key: StateKey) : Wording
+    companion object { fun from(e: JsonElement): Wording = if ("state" in e.jsonObject) State(e.key()) else Fixed(e.named()) }
+}
 data class Condition(val key: StateKey, val not: Boolean) { fun holds(live: LiveState) = live.bool(key) != not }
 sealed interface Options {
-    data class Fixed(val list: List<Option>) : Options
+    data class One(val id: String, val title: Named, val detail: Named?)
+    data class Fixed(val list: List<One>) : Options
     data class State(val key: StateKey) : Options
-    companion object { fun from(e: JsonElement): Options = if (e is JsonArray) Fixed(e.map { it.option() }) else State(e.key()) }
+    companion object { fun from(e: JsonElement): Options = if (e is JsonArray) Fixed(e.map { it.jsonObject.let { o -> One(o.need("id").text(), o.need("title").named(), o["detail"]?.named()) } }) else State(e.key()) }
 }
 
 /** Anything a screen can hold. Draw it with a `when` that has no `else`, so a new component stops the build until it is drawn. */
@@ -1147,23 +1197,23 @@ sealed interface ScreenNode {
     /** A surface with an optional heading. */
     data class Panel(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
-        val title: Bind<String>?,
-        val detail: Bind<String>?,
+        val title: Wording?,
+        val detail: Wording?,
         val children: kotlin.collections.List<ScreenNode>,
     ) : ScreenNode
 
     /** A group in a form or settings page, drawn as the platform's own grouped list. */
     data class Section(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
-        val title: Bind<String>?,
-        val footer: Bind<String>?,
+        val title: Wording?,
+        val footer: Wording?,
         val children: kotlin.collections.List<ScreenNode>,
     ) : ScreenNode
 
     /** Words. */
     data class Text(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
-        val text: Bind<String>,
+        val text: Wording,
         val style: TextStyle,
         val tone: Bind<Tone>,
         val align: TextAlign,
@@ -1172,25 +1222,25 @@ sealed interface ScreenNode {
     /** A small label over a value. An empty value is drawn as a light, muted dash: nothing read yet. */
     data class Stat(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
-        val label: Bind<String>,
-        val value: Bind<String>,
-        val detail: Bind<String>?,
+        val label: Wording,
+        val value: Wording,
+        val detail: Wording?,
         val tone: Bind<Tone>,
     ) : ScreenNode
 
     /** A short word that marks a state. */
     data class Badge(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
-        val text: Bind<String>,
+        val text: Wording,
         val tone: Bind<Tone>,
     ) : ScreenNode
 
     /** Something to know now, with at most one thing to do about it. */
     data class Banner(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
-        val text: Bind<String>,
+        val text: Wording,
         val tone: Bind<Tone>,
-        val button: Bind<String>?,
+        val button: Wording?,
         val action: ActionCall?,
     ) : ScreenNode
 
@@ -1198,14 +1248,14 @@ sealed interface ScreenNode {
     data class Empty(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val icon: Bind<IconName>,
-        val title: Bind<String>,
-        val text: Bind<String>?,
+        val title: Wording,
+        val text: Wording?,
     ) : ScreenNode
 
     /** Does one thing. With `iconOnly` the title is only read aloud; toolbar buttons with an icon always are. */
     data class Button(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
-        val title: Bind<String>,
+        val title: Wording,
         val icon: Bind<IconName>?,
         val role: ButtonRole,
         val action: ActionCall,
@@ -1218,7 +1268,7 @@ sealed interface ScreenNode {
     /** Pick one. `segmented` for two to five short words, `menu` for more, `list` where each option needs explaining. */
     data class Choice(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
-        val title: Bind<String>?,
+        val title: Wording?,
         val value: StateKey,
         val options: Options,
         val style: ChoiceStyle,
@@ -1228,8 +1278,8 @@ sealed interface ScreenNode {
     /** On or off. */
     data class Toggle(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
-        val title: Bind<String>,
-        val detail: Bind<String>?,
+        val title: Wording,
+        val detail: Wording?,
         val value: StateKey,
         val action: ActionCall,
     ) : ScreenNode
@@ -1237,9 +1287,9 @@ sealed interface ScreenNode {
     /** A number by feel. */
     data class Slider(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
-        val title: Bind<String>,
+        val title: Wording,
         val value: StateKey,
-        val shown: Bind<String>,
+        val shown: Wording,
         val min: Bind<Double>,
         val max: Bind<Double>,
         val step: Bind<Double>,
@@ -1249,9 +1299,9 @@ sealed interface ScreenNode {
     /** A number by typing. */
     data class NumberField(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
-        val title: Bind<String>,
+        val title: Wording,
         val value: StateKey,
-        val unit: Bind<String>?,
+        val unit: Wording?,
         val min: Bind<Double>,
         val max: Bind<Double>,
         val step: Bind<Double>,
@@ -1261,8 +1311,8 @@ sealed interface ScreenNode {
     /** A line of words. */
     data class TextField(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
-        val title: Bind<String>,
-        val placeholder: Bind<String>?,
+        val title: Wording,
+        val placeholder: Wording?,
         val value: StateKey,
         val action: ActionCall,
     ) : ScreenNode
@@ -1270,8 +1320,8 @@ sealed interface ScreenNode {
     /** A row that opens another screen. */
     data class Link(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
-        val title: Bind<String>,
-        val detail: Bind<String>?,
+        val title: Wording,
+        val detail: Wording?,
         val icon: Bind<IconName>?,
         val opens: ScreenId,
     ) : ScreenNode
@@ -1281,7 +1331,7 @@ sealed interface ScreenNode {
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val items: StateKey,
         val action: ActionCall?,
-        val empty: Bind<String>?,
+        val empty: Wording?,
     ) : ScreenNode
 
     /** What the tuner is doing now, with a ring that fills while it measures. */
@@ -1321,9 +1371,9 @@ sealed interface ScreenNode {
     /** One of the `graphs`: a drawing or a list. */
     data class Graph(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
-        val name: Bind<String>,
-        val title: Bind<String>,
-        val detail: Bind<String>?,
+        val name: String,
+        val title: Wording,
+        val detail: Wording?,
         val children: kotlin.collections.List<ScreenNode>,
     ) : ScreenNode
 
@@ -1331,7 +1381,7 @@ sealed interface ScreenNode {
     data class Drawing(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val name: DrawingName,
-        val label: Bind<String>,
+        val label: Wording,
         val height: DrawingHeight,
         val action: ActionCall?,
         val slide: ActionCall?,
@@ -1361,51 +1411,51 @@ sealed interface ScreenNode {
                 )
                 "panel" -> Panel(
                     id, visible, grow, yields,
-                    title = o["title"]?.let { it.bind { v -> v.text() } },
-                    detail = o["detail"]?.let { it.bind { v -> v.text() } },
+                    title = o["title"]?.let { Wording.from(it) },
+                    detail = o["detail"]?.let { Wording.from(it) },
                     children = o.need("children").jsonArray.map(::from),
                 )
                 "section" -> Section(
                     id, visible, grow, yields,
-                    title = o["title"]?.let { it.bind { v -> v.text() } },
-                    footer = o["footer"]?.let { it.bind { v -> v.text() } },
+                    title = o["title"]?.let { Wording.from(it) },
+                    footer = o["footer"]?.let { Wording.from(it) },
                     children = o.need("children").jsonArray.map(::from),
                 )
                 "text" -> Text(
                     id, visible, grow, yields,
-                    text = o.need("text").let { it.bind { v -> v.text() } },
+                    text = o.need("text").let { Wording.from(it) },
                     style = o["style"]?.let { it.word(TextStyle.entries) } ?: TextStyle.Body,
                     tone = o["tone"]?.let { it.bind { v -> v.word(Tone.entries) } } ?: Bind.Value(Tone.Plain),
                     align = o["align"]?.let { it.word(TextAlign.entries) } ?: TextAlign.Start,
                 )
                 "stat" -> Stat(
                     id, visible, grow, yields,
-                    label = o.need("label").let { it.bind { v -> v.text() } },
-                    value = o.need("value").let { it.bind { v -> v.text() } },
-                    detail = o["detail"]?.let { it.bind { v -> v.text() } },
+                    label = o.need("label").let { Wording.from(it) },
+                    value = o.need("value").let { Wording.from(it) },
+                    detail = o["detail"]?.let { Wording.from(it) },
                     tone = o["tone"]?.let { it.bind { v -> v.word(Tone.entries) } } ?: Bind.Value(Tone.Plain),
                 )
                 "badge" -> Badge(
                     id, visible, grow, yields,
-                    text = o.need("text").let { it.bind { v -> v.text() } },
+                    text = o.need("text").let { Wording.from(it) },
                     tone = o["tone"]?.let { it.bind { v -> v.word(Tone.entries) } } ?: Bind.Value(Tone.Plain),
                 )
                 "banner" -> Banner(
                     id, visible, grow, yields,
-                    text = o.need("text").let { it.bind { v -> v.text() } },
+                    text = o.need("text").let { Wording.from(it) },
                     tone = o["tone"]?.let { it.bind { v -> v.word(Tone.entries) } } ?: Bind.Value(Tone.Accent),
-                    button = o["button"]?.let { it.bind { v -> v.text() } },
+                    button = o["button"]?.let { Wording.from(it) },
                     action = o["action"]?.let { ActionCall.from(it) },
                 )
                 "empty" -> Empty(
                     id, visible, grow, yields,
                     icon = o.need("icon").let { it.bind { v -> v.word(IconName.entries) } },
-                    title = o.need("title").let { it.bind { v -> v.text() } },
-                    text = o["text"]?.let { it.bind { v -> v.text() } },
+                    title = o.need("title").let { Wording.from(it) },
+                    text = o["text"]?.let { Wording.from(it) },
                 )
                 "button" -> Button(
                     id, visible, grow, yields,
-                    title = o.need("title").let { it.bind { v -> v.text() } },
+                    title = o.need("title").let { Wording.from(it) },
                     icon = o["icon"]?.let { it.bind { v -> v.word(IconName.entries) } },
                     role = o["role"]?.let { it.word(ButtonRole.entries) } ?: ButtonRole.Secondary,
                     action = o.need("action").let { ActionCall.from(it) },
@@ -1416,7 +1466,7 @@ sealed interface ScreenNode {
                 )
                 "choice" -> Choice(
                     id, visible, grow, yields,
-                    title = o["title"]?.let { it.bind { v -> v.text() } },
+                    title = o["title"]?.let { Wording.from(it) },
                     value = o.need("value").let { it.key() },
                     options = o.need("options").let { Options.from(it) },
                     style = o["style"]?.let { it.word(ChoiceStyle.entries) } ?: ChoiceStyle.Menu,
@@ -1424,16 +1474,16 @@ sealed interface ScreenNode {
                 )
                 "toggle" -> Toggle(
                     id, visible, grow, yields,
-                    title = o.need("title").let { it.bind { v -> v.text() } },
-                    detail = o["detail"]?.let { it.bind { v -> v.text() } },
+                    title = o.need("title").let { Wording.from(it) },
+                    detail = o["detail"]?.let { Wording.from(it) },
                     value = o.need("value").let { it.key() },
                     action = o.need("action").let { ActionCall.from(it) },
                 )
                 "slider" -> Slider(
                     id, visible, grow, yields,
-                    title = o.need("title").let { it.bind { v -> v.text() } },
+                    title = o.need("title").let { Wording.from(it) },
                     value = o.need("value").let { it.key() },
-                    shown = o.need("shown").let { it.bind { v -> v.text() } },
+                    shown = o.need("shown").let { Wording.from(it) },
                     min = o.need("min").let { it.bind { v -> v.number() } },
                     max = o.need("max").let { it.bind { v -> v.number() } },
                     step = o.need("step").let { it.bind { v -> v.number() } },
@@ -1441,9 +1491,9 @@ sealed interface ScreenNode {
                 )
                 "numberField" -> NumberField(
                     id, visible, grow, yields,
-                    title = o.need("title").let { it.bind { v -> v.text() } },
+                    title = o.need("title").let { Wording.from(it) },
                     value = o.need("value").let { it.key() },
-                    unit = o["unit"]?.let { it.bind { v -> v.text() } },
+                    unit = o["unit"]?.let { Wording.from(it) },
                     min = o.need("min").let { it.bind { v -> v.number() } },
                     max = o.need("max").let { it.bind { v -> v.number() } },
                     step = o.need("step").let { it.bind { v -> v.number() } },
@@ -1451,15 +1501,15 @@ sealed interface ScreenNode {
                 )
                 "textField" -> TextField(
                     id, visible, grow, yields,
-                    title = o.need("title").let { it.bind { v -> v.text() } },
-                    placeholder = o["placeholder"]?.let { it.bind { v -> v.text() } },
+                    title = o.need("title").let { Wording.from(it) },
+                    placeholder = o["placeholder"]?.let { Wording.from(it) },
                     value = o.need("value").let { it.key() },
                     action = o.need("action").let { ActionCall.from(it) },
                 )
                 "link" -> Link(
                     id, visible, grow, yields,
-                    title = o.need("title").let { it.bind { v -> v.text() } },
-                    detail = o["detail"]?.let { it.bind { v -> v.text() } },
+                    title = o.need("title").let { Wording.from(it) },
+                    detail = o["detail"]?.let { Wording.from(it) },
                     icon = o["icon"]?.let { it.bind { v -> v.word(IconName.entries) } },
                     opens = o.need("opens").let { it.word(ScreenId.entries) },
                 )
@@ -1467,7 +1517,7 @@ sealed interface ScreenNode {
                     id, visible, grow, yields,
                     items = o.need("items").let { it.key() },
                     action = o["action"]?.let { ActionCall.from(it) },
-                    empty = o["empty"]?.let { it.bind { v -> v.text() } },
+                    empty = o["empty"]?.let { Wording.from(it) },
                 )
                 "status" -> Status(
                     id, visible, grow, yields,
@@ -1499,15 +1549,15 @@ sealed interface ScreenNode {
                 )
                 "graph" -> Graph(
                     id, visible, grow, yields,
-                    name = o.need("name").let { it.bind { v -> v.text() } },
-                    title = o.need("title").let { it.bind { v -> v.text() } },
-                    detail = o["detail"]?.let { it.bind { v -> v.text() } },
+                    name = o.need("name").let { it.text() },
+                    title = o.need("title").let { Wording.from(it) },
+                    detail = o["detail"]?.let { Wording.from(it) },
                     children = o.need("children").jsonArray.map(::from),
                 )
                 "drawing" -> Drawing(
                     id, visible, grow, yields,
                     name = o.need("name").let { it.word(DrawingName.entries) },
-                    label = o.need("label").let { it.bind { v -> v.text() } },
+                    label = o.need("label").let { Wording.from(it) },
                     height = o["height"]?.let { it.word(DrawingHeight.entries) } ?: DrawingHeight.Medium,
                     action = o["action"]?.let { ActionCall.from(it) },
                     slide = o["slide"]?.let { ActionCall.from(it) },
@@ -1520,10 +1570,10 @@ sealed interface ScreenNode {
 }
 
 data class Screen(
-    val id: ScreenId, val title: Bind<String>, val subtitle: Bind<String>?, val titleOpens: ScreenId?, val layout: ScreenLayout, val live: Boolean,
+    val id: ScreenId, val title: Wording, val subtitle: Wording?, val titleOpens: ScreenId?, val layout: ScreenLayout, val live: Boolean,
     val opensAs: ScreenOpening, val toolbar: List<ScreenNode.Button>, val bar: List<ScreenNode>, val top: List<ScreenNode>, val body: List<ScreenNode>,
 )
-data class AppTab(val screen: ScreenId, val title: String, val icon: IconName)
+data class AppTab(val screen: ScreenId, val title: Named, val icon: IconName)
 data class Pack(val format: Int, val level: Int, val number: Int, val hash: String, val start: ScreenId, val tabs: List<AppTab>, val screens: List<Screen>) {
     fun screen(id: ScreenId) = screens.first { it.id == id }
     companion object {
@@ -1533,10 +1583,10 @@ data class Pack(val format: Int, val level: Int, val number: Int, val hash: Stri
             val app = o.need("app").jsonObject
             return Pack(
                 o.need("format").int(), o.need("level").int(), o.need("number").int(), o.need("hash").text(), app.need("start").word(ScreenId.entries),
-                app.need("tabs").jsonArray.map { it.jsonObject }.map { AppTab(it.need("screen").word(ScreenId.entries), it.need("title").text(), it.need("icon").word(IconName.entries)) },
+                app.need("tabs").jsonArray.map { it.jsonObject }.map { AppTab(it.need("screen").word(ScreenId.entries), it.need("title").named(), it.need("icon").word(IconName.entries)) },
                 o.need("screens").jsonArray.map { it.jsonObject }.map { s ->
                     Screen(
-                        s.need("id").word(ScreenId.entries), s.need("title").bind { it.text() }, s["subtitle"]?.bind { it.text() }, s["titleOpens"]?.word(ScreenId.entries),
+                        s.need("id").word(ScreenId.entries), Wording.from(s.need("title")), s["subtitle"]?.let(Wording::from), s["titleOpens"]?.word(ScreenId.entries),
                         s.need("layout").word(ScreenLayout.entries), s.need("live").bool(), s.need("opensAs").word(ScreenOpening.entries),
                         s.need("toolbar").jsonArray.map { ScreenNode.from(it) as ScreenNode.Button }, s.need("bar").jsonArray.map(ScreenNode::from), s.need("top").jsonArray.map(ScreenNode::from), s.need("body").jsonArray.map(ScreenNode::from),
                     )
@@ -1552,6 +1602,7 @@ private fun JsonElement.bool() = jsonPrimitive.boolean
 private fun JsonElement.int() = jsonPrimitive.int
 private fun JsonElement.number() = jsonPrimitive.double
 private fun <T : Word> JsonElement.word(all: List<T>): T = text().let { w -> all.firstOrNull { it.word == w } ?: error("no word $w") }
+private fun JsonElement.named() = Named(jsonObject.need("text").text())
 private fun JsonElement.key(): StateKey = jsonObject.need("state").word(StateKey.entries)
 private fun <T> JsonElement.bind(value: (JsonElement) -> T): Bind<T> = if (this is JsonObject) Bind.State(key()) else Bind.Value(value(this))
 private fun JsonElement.option() = jsonObject.let { Option(it.need("id").text(), it.need("title").text(), it["detail"]?.text()) }

@@ -4,10 +4,11 @@ import { useRefit } from '../fit.ts';
 import type { GraphNode, GraphsNode } from '../generated/contract.ts';
 import { graphsKey } from '../graphs.ts';
 import { act, read } from '../live.ts';
+import { said } from '../words.ts';
 import Node from './Node.vue';
 
 const props = defineProps<{ node: GraphsNode }>();
-const graphs = computed(() => props.node.children.filter((n): n is GraphNode => n.type === 'graph').map(n => ({ node: n, name: read(n.name) })));
+const graphs = computed(() => props.node.children.filter((n): n is GraphNode => n.type === 'graph').map(n => ({ node: n, name: n.name })));
 const value = computed(() => read<string>(props.node.value));
 const big = computed(() => !!read<unknown>(props.node.big));
 const at = computed(() => Math.max(0, graphs.value.findIndex(g => g.name === value.value)));
@@ -30,12 +31,13 @@ function reveal(behavior: ScrollBehavior) {
   if (!p?.clientWidth) return;
   const c = Math.floor(at.value / rows.value);
   const to = Math.min(c, Math.max(first.value, c - columns.value + 1));
-  p.scrollTo({ left: to * step(), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : behavior });
+  // where words run from right to left, the browser counts the other way
+  p.scrollTo({ left: (getComputedStyle(p).direction === 'rtl' ? -1 : 1) * to * step(), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : behavior });
   if (behavior === 'instant') first.value = to;
 }
 let settling = 0;
 function scrolled() {
-  first.value = Math.max(0, Math.round(pages.value!.scrollLeft / step()));
+  first.value = Math.max(0, Math.round(Math.abs(pages.value!.scrollLeft) / step()));
   clearTimeout(settling);
   settling = window.setTimeout(() => {
     const front = graphs.value[first.value * rows.value];
@@ -67,7 +69,7 @@ useRefit();
 
 <template>
   <div class="graphs" :data-big="big || undefined">
-    <div ref="names" class="graph-names" role="group" aria-label="Graphs">
+    <div ref="names" class="graph-names" role="group" :aria-label="said('graphs')">
       <button v-for="(g, i) in graphs" :key="g.name" type="button" class="type-label" :aria-current="shows(i) || undefined" @click="act(node.show, { value: g.name })">{{ read(g.node.title) }}</button>
     </div>
     <div ref="pages" class="graph-pages" :style="{ '--columns': columns, '--rows': rows }" @scroll.passive="scrolled">
@@ -79,6 +81,7 @@ useRefit();
 <style>
 .graphs { display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; min-height: calc(4.5 * var(--touch)); }
 .graph-names { position: relative; display: flex; flex: none; margin-inline: calc(-1 * var(--space-l)); padding-inline: var(--space-s); overflow-x: auto; scrollbar-width: none; mask: linear-gradient(to right, transparent, #000 var(--space-l) calc(100% - 2 * var(--space-l)), transparent); }
+.graph-names:dir(rtl) { mask-image: linear-gradient(to left, transparent, #000 var(--space-l) calc(100% - 2 * var(--space-l)), transparent); }
 .graph-names::-webkit-scrollbar, .graph-pages::-webkit-scrollbar { display: none; }
 .graph-names button { flex: none; min-height: calc(var(--touch) - 8px); padding-inline: var(--space-s); border-radius: var(--radius-control); color: var(--text-muted); white-space: nowrap; }
 .graph-names button[aria-current] { color: var(--accent); }

@@ -1,11 +1,12 @@
 // The window's side of the core: live values, pictures and touches. Only what reads a value is drawn again when it changes.
 import { ref, shallowReactive } from 'vue';
 import { cameBack, home, signIn } from './sign-in.ts'; // first: it puts the address right before route.ts reads it
-import type { ActionCall, Bind, LiveState } from './generated/contract.ts';
+import type { ActionCall, Bind, FixedOption, LiveState, Named, Option, Wording } from './generated/contract.ts';
 import * as device from './device.ts';
 import { show as showPicture } from './drawings.ts';
 import type { Effect, FromCore, ToCore, Trouble } from './messages.ts';
 import * as route from './route.ts';
+import { named, speak } from './words.ts';
 
 export const live = shallowReactive({}) as LiveState;
 /** The first values are in, so there is something to show. */
@@ -13,13 +14,18 @@ export const ready = ref(false);
 export const trouble = ref<Trouble>();
 
 const isBind = (p: unknown): p is Bind => typeof p === 'object' && p !== null && 'state' in p;
+const isNamed = (p: unknown): p is Named => typeof p === 'object' && p !== null && 'text' in p;
 
 /** A property as it is now, whether the screen wrote it or bound it to live state. */
-export function read<T>(p: Bind | T): T {
+export function read(p: Wording): string;
+export function read<T>(p: Bind | T): T;
+export function read<T>(p: Bind | Named | T): T | string {
+  if (isNamed(p)) return named(p);
   if (!isBind(p)) return p;
   const v = live[p.state];
   return (p.not ? !v : v) as T;
 }
+export const optionsOf = (p: Bind | FixedOption[]): Option[] => (isBind(p) ? read<Option[]>(p) ?? [] : p.map(o => ({ id: o.id, title: named(o.title), detail: o.detail && named(o.detail) })));
 export const visible = (node: { visible?: Bind }) => !node.visible || !!read<unknown>(node.visible);
 
 let worker: Worker | undefined;
@@ -51,6 +57,7 @@ let kept = false;
 function hear(m: FromCore) {
   if (m.do === 'tick') {
     waiting = false;
+    if (m.words) speak(m.words);
     if (m.state) Object.assign(live, m.state);
     ready.value = true;
     for (const p of m.pictures) showPicture(p);
@@ -86,8 +93,9 @@ export function startCore() {
   worker.onerror = e => { console.error(e.message); trouble.value = 'broken'; };
   toCore({
     do: 'start', app: `OpenTuner ${__VERSION__}`, minutesFromUtc: -new Date().getTimezoneOffset(),
-    clock24: Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle?.startsWith('h2') ?? false, back: home, takeOver,
+    clock24: Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle?.startsWith('h2') ?? false, languages: [...navigator.languages], back: home, takeOver,
   });
+  addEventListener('languagechange', () => toCore({ do: 'languages', languages: [...navigator.languages] }));
   if (cameBack) toCore({ do: 'cameBack', address: cameBack });
   requestAnimationFrame(frame);
 }

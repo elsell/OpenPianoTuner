@@ -13,6 +13,8 @@ body:
       title: settings-look
       children:
         - choice: { title: settings-theme, value: $settings.theme, options: [{ id: auto, title: settings-theme-device }, { id: light, title: settings-theme-light }, { id: dark, title: settings-theme-dark }], action: { do: settings.setTheme } }
+        - choice: { title: settings-language, value: $settings.language, options: $settings.languageOptions, visible: $settings.hasLanguages, action: { do: settings.setLanguage } }
+        - choice: { title: settings-key-names, value: $settings.keyNames, options: $settings.keyNamesOptions, action: { do: settings.setKeyNames } }
         - toggle: { title: shared-test-piano, detail: settings-test-piano-why, value: $app.testPiano, action: { do: settings.setTestPiano } }
   - section:
       title: $settings.accountTitle

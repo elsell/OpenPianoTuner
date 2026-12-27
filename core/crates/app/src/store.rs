@@ -253,6 +253,9 @@ pub struct Settings {
     #[serde(skip_serializing)]
     targets: String,
     pub theme: String,
+    /// Both are "auto" to go by the device and by the language.
+    pub language: String,
+    pub key_names: String,
     pub test_piano: bool,
     pub new_detector: bool,
     pub wave: String,
@@ -277,6 +280,8 @@ impl Default for Settings {
             usual: Aims::default(),
             targets: String::new(),
             theme: s("auto"),
+            language: s("auto"),
+            key_names: s("auto"),
             test_piano: true,
             new_detector: false,
             wave: s("trace"),
