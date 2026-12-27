@@ -13,10 +13,11 @@ mod letters;
 mod money;
 mod pdf;
 mod photos;
+mod today;
 mod visits;
 
 use crate::{Core, Reminder};
-use crate::generated::State;
+use crate::generated::{Screen, State};
 use crate::store::{Pass, Piano, Visit};
 use crate::words::Say;
 pub use photos::known as known_part;
@@ -80,6 +81,9 @@ pub struct Desk {
     /// What the device was told to remind the person of, and that it isn't allowed to.
     reminders: Option<Vec<Reminder>>,
     reminders_refused: bool,
+    /// Whose self-check the file being picked is.
+    pub(crate) self_check_of: Option<String>,
+    paused: Option<today::Paused>,
     /// By visit.
     struck: HashMap<String, Struck>,
     /// Goes up with everything done on these screens.
@@ -167,6 +171,22 @@ impl Core {
         self.desk_changed();
     }
 
+    /// For a screen that is opened from another one, which knows already what it looks at. At a start nothing does.
+    pub(crate) fn desk_to_something(&mut self) {
+        if self.desk.visit.is_empty() {
+            self.desk_to_open_piano();
+        }
+    }
+
+    /// Whether there is something for this screen to show. A browser can come back to the address of a client that is unknown by now.
+    pub(crate) fn desk_has(&self, screen: Screen) -> bool {
+        match screen {
+            Screen::ClientInfo => self.store.books.clients.contains_key(&self.desk.client),
+            Screen::Invoice => self.store.books.invoices.contains_key(&self.desk.invoice),
+            _ => true,
+        }
+    }
+
     /// Everything the business screens show. It is worked out again only when something in it can have changed, since there may be
     /// hundreds of clients and a strike changes nothing here until it makes a visit a tuning.
     pub(crate) fn view_business(&mut self, s: &mut State) {
@@ -181,12 +201,18 @@ impl Core {
                 (&v.id, self.is_tuning(v), self.day_of(v)).hash(&mut h);
             }
         }
+        // the first screen counts the keys of the visit going on, and lets go of it after some hours
+        if !self.is_tuning_open() {
+            (self.store.in_visit(&self.store.visit().id).count(), (self.now / 3_600_000.0) as i64).hash(&mut h);
+        }
         let now = h.finish();
         if now == self.desk.shown {
             return;
         }
         self.desk.shown = now;
+        self.view_today(&mut s.today);
         self.view_pianos(&mut s.piano);
+        self.view_all_pianos(&mut s.pianos);
         self.view_clients(&mut s.clients);
         self.view_card(&mut s.card);
         self.view_service(&mut s.service);

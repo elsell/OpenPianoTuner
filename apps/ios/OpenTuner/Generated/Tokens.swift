@@ -96,6 +96,7 @@ enum TypeRole: Int, CaseIterable {
 extension IconName {
     var symbol: String {
         switch self {
+        case .home: "house"
         case .sweep: "pianokeys"
         case .tune: "tuningfork"
         case .check: "checkmark.circle"

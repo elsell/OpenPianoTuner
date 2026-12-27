@@ -80,6 +80,26 @@ go into `SERVER` in `sync.rs`.
 What decides where a piano's keys should be (A4, curve, temperament, pitch raise) is in that piano's record. The app's settings hold only
 what new pianos start with, so changing them moves no target.
 
+## How the screens hang together
+
+`design/screens/app.yaml` names the **areas** of the app, each with tabs of its own. One shows at a time.
+
+- **business** is where the app opens: Today, Clients, Pianos and Earnings.
+- **tuning** is a tool inside it, with the tabs Sweep, Tune, Check, Octave and Client. It opens from Today, a piano or a visit. Its
+  `leave` button leads back to the visit that the tuning belongs to, or to Today when nothing was done.
+
+A visit is what everything hangs on: the tuning, the notes, the inspection, photos and the invoice. So its page leads to all of them.
+
+A screen `opensAs` a `page`, which stands in its tab's place with a way back, or a `sheet` over it. A page is a place to be in, such as a
+client or a visit; a sheet is something to finish or put away, such as a form. Over an area with a `leave`, pages open as sheets
+too, so the instrument stays where it is. The apps keep one line of open screens for all tabs, and picking a tab ends it, because the
+core looks at one client, one piano and one visit at a time (`Desk` in `business/mod.rs`).
+
+The core decides where each step leads (`business/today.rs`). Leaving the tuning turns the microphone off, and coming back to the same visit
+soon turns it on again. Whoever closed the app in the middle of a tuning is there again when it opens.
+
+A new part of the app is a new area: name its tabs in `app.yaml`, and let the core show one of them with `show_tab`.
+
 ## Clients, visits and money
 
 All of it is in `core/crates/app/src/business/`, one kind of record for each thing: a client, a piano's card, a visit's inspection, a

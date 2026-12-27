@@ -18,7 +18,24 @@ state:
     hasNotice: bool = false
     testPiano: bool = true
 
-  piano:
+  today:
+    date: text = "Dec 27, 2026"
+    isWorking: bool = true
+    visit: text = "Hall upright, Ruth Hale"
+    struck: text = "31 keys struck, from 2:10 PM to 2:42 PM."
+    pianos: { type: rows, sample: [{ id: p1, title: "Hall upright", detail: "Ruth Hale. Tuned Dec 26, 2026.", trailing: "", tone: plain, badge: "", selected: false }] }
+    due: { type: rows, sample: [{ id: p2, title: "Town hall", detail: "Concert grand, tuned Dec 1, 2025", trailing: "Dec 1", tone: near, badge: "", selected: false }] }
+    unpaid: { type: rows, sample: [{ id: i1, title: "Invoice 1001", detail: "Due Jan 25, 2027", trailing: "$162.00", tone: plain, badge: "", selected: false }] }
+    hasUnpaid: bool = true
+    lately: { type: rows, sample: [{ id: a1, title: "Tuned Hall upright", detail: "Ruth Hale, 88 keys", trailing: "Dec 26", tone: plain, badge: "", selected: false }] }
+    hasLately: bool = true
+
+  pianos: # all of them, for the business
+    list: { type: rows, sample: [{ id: p1, title: "Hall upright", detail: "Ruth Hale. Tuned Dec 26, 2026.", trailing: "", tone: plain, badge: "", selected: false }] }
+    search: text = ""
+    hasMany: bool = true
+
+  piano: # the open one, for the tuning
     name: text = "Practice piano"
     visit: text = "Visit 1, Dec 26"
     list:
@@ -48,7 +65,6 @@ state:
     canMove: bool = true
 
   clients:
-    summary: text = "12"
     none: bool = false
     has: bool = true
     search: text = ""
@@ -78,6 +94,9 @@ state:
     title: text = "Hall upright"
     subtitle: text = "Ruth Hale"
     due: text = "Tuned Dec 26, 2026. Due again on Dec 26, 2027."
+    startTitle: text = "Start tuning"
+    visitTitle: text = "Start a visit without tuning"
+    canLook: bool = true # it was worked on before
     client: text = "c1"
     clientOptions: { type: options, sample: [{ id: "", title: "No client", detail: "" }, { id: c1, title: "Ruth Hale", detail: "" }] }
     newClient: text = ""
@@ -99,6 +118,10 @@ state:
     subtitle: text = "Hall upright, Ruth Hale"
     summary: text = "No notes yet"
     struck: text = "88 keys struck, from 2:10 PM to 3:42 PM."
+    tuneTitle: text = "Go on tuning"
+    canTune: bool = true # it is the visit going on, or has something to show
+    client: text = "Ruth Hale"
+    hasClient: bool = true
     note: text = ""
     tuned: bool = true
     photos: { type: rows, sample: [{ id: f1, title: "Hammers", detail: "", trailing: "", tone: plain, badge: "", selected: false, heading: false }] }

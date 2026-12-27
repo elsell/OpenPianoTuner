@@ -55,6 +55,7 @@ impl Phone {
         core.restore(records.values().cloned().collect());
         let mut p = Phone { name, core, now, state: Map::new(), kept: records, secrets: Vec::new(), online: true, sent: Vec::new(), lose_next_answer: false, spoil_next_token: false, page: None };
         p.tick(16.0);
+        p.act("app.tab", json!({ "tab": "tune" }));
         p
     }
     /// The app is closed and opened again: only what was stored is left.

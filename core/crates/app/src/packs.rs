@@ -107,6 +107,10 @@ impl Packs {
     pub fn tell(&mut self) -> Option<String> {
         self.tell.take()
     }
+    /// Another tab came, and no sheet is over it.
+    pub fn closed(&mut self) {
+        self.sheet = false;
+    }
     pub fn news(&self) -> &str {
         self.in_use.as_ref().map_or("", |p| &p.news)
     }
@@ -211,7 +215,7 @@ impl Core {
         match action {
             Action::AppTab { .. } => return, // apps say this at the start too
             Action::AppOpen { screen } => {
-                p.sheet = true;
+                p.sheet = screen.is_sheet();
                 if p.in_use.is_some() && !p.kept.good && !screen.is_live() {
                     p.opened = true;
                     p.try_out(self.now, &mut self.store);

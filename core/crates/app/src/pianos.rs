@@ -58,12 +58,14 @@ impl Core {
         let plain_low = self.piano_form.new_plain_low.take().filter(|n| PLAIN_LOW.contains(n));
         let id = self.store.add_piano(&name, plain_low);
         self.piano_added(&id);
-        self.open_piano(&id);
-        self.sweep_new();
+        if self.is_tuning_open() {
+            self.open_piano(&id);
+            self.sweep_new();
+        }
     }
-    /// A piano nobody swept yet begins with the sweep.
+    /// Tuning a piano nobody swept yet begins with the sweep.
     fn sweep_new(&mut self) {
-        if self.needs_sweep() {
+        if self.is_tuning_open() && self.needs_sweep() {
             self.show_tab(crate::generated::Screen::Sweep);
         }
     }

@@ -37,6 +37,7 @@ impl Tone {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Icon {
     #[default]
+    Home,
     Sweep,
     Tune,
     Check,
@@ -82,9 +83,10 @@ pub enum Icon {
     Photo,
 }
 impl Icon {
-    pub const ALL: [Icon; 43] = [Icon::Sweep, Icon::Tune, Icon::Check, Icon::Octave, Icon::Client, Icon::Settings, Icon::Piano, Icon::Previous, Icon::Next, Icon::Mic, Icon::MicOff, Icon::Lock, Icon::Unlock, Icon::Play, Icon::Stop, Icon::Add, Icon::Share, Icon::More, Icon::Restart, Icon::Close, Icon::Down, Icon::CheckMark, Icon::Warning, Icon::Info, Icon::Methods, Icon::Plan, Icon::History, Icon::Test, Icon::Larger, Icon::Smaller, Icon::Whole, Icon::Gift, Icon::Account, Icon::People, Icon::Person, Icon::Calendar, Icon::Activity, Icon::Note, Icon::Edit, Icon::Money, Icon::Invoice, Icon::Camera, Icon::Photo];
+    pub const ALL: [Icon; 44] = [Icon::Home, Icon::Sweep, Icon::Tune, Icon::Check, Icon::Octave, Icon::Client, Icon::Settings, Icon::Piano, Icon::Previous, Icon::Next, Icon::Mic, Icon::MicOff, Icon::Lock, Icon::Unlock, Icon::Play, Icon::Stop, Icon::Add, Icon::Share, Icon::More, Icon::Restart, Icon::Close, Icon::Down, Icon::CheckMark, Icon::Warning, Icon::Info, Icon::Methods, Icon::Plan, Icon::History, Icon::Test, Icon::Larger, Icon::Smaller, Icon::Whole, Icon::Gift, Icon::Account, Icon::People, Icon::Person, Icon::Calendar, Icon::Activity, Icon::Note, Icon::Edit, Icon::Money, Icon::Invoice, Icon::Camera, Icon::Photo];
     pub fn word(self) -> &'static str {
         match self {
+            Icon::Home => "home",
             Icon::Sweep => "sweep",
             Icon::Tune => "tune",
             Icon::Check => "check",
@@ -134,6 +136,25 @@ impl Icon {
         Icon::ALL.into_iter().find(|v| v.word() == word)
     }
 }
+/// The parts of the app, each with tabs of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Area {
+    #[default]
+    Business,
+    Tuning,
+}
+impl Area {
+    pub const ALL: [Area; 2] = [Area::Business, Area::Tuning];
+    pub fn word(self) -> &'static str {
+        match self {
+            Area::Business => "business",
+            Area::Tuning => "tuning",
+        }
+    }
+    pub fn from_word(word: &str) -> Option<Area> {
+        Area::ALL.into_iter().find(|v| v.word() == word)
+    }
+}
 /// Every screen.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Screen {
@@ -165,6 +186,7 @@ pub enum Screen {
     Photo,
     Piano,
     PianoSettings,
+    Pianos,
     PitchRaise,
     Plan,
     Price,
@@ -178,11 +200,12 @@ pub enum Screen {
     Sweep,
     Temperament,
     TestPiano,
+    Today,
     Tune,
     Visit,
 }
 impl Screen {
-    pub const ALL: [Screen; 42] = [Screen::Account, Screen::Activity, Screen::Advanced, Screen::Card, Screen::Check, Screen::Checks, Screen::Client, Screen::ClientEdit, Screen::ClientInfo, Screen::Clients, Screen::Due, Screen::Earnings, Screen::Inspection, Screen::Invoice, Screen::InvoiceLine, Screen::LastTuning, Screen::Methods, Screen::MoveStrikes, Screen::NewPiano, Screen::NewPianos, Screen::News, Screen::Octave, Screen::Part, Screen::Payment, Screen::Photo, Screen::Piano, Screen::PianoSettings, Screen::PitchRaise, Screen::Plan, Screen::Price, Screen::Recording, Screen::Reminder, Screen::SelfCheck, Screen::Settings, Screen::Shop, Screen::Steps, Screen::Stiffness, Screen::Sweep, Screen::Temperament, Screen::TestPiano, Screen::Tune, Screen::Visit];
+    pub const ALL: [Screen; 44] = [Screen::Account, Screen::Activity, Screen::Advanced, Screen::Card, Screen::Check, Screen::Checks, Screen::Client, Screen::ClientEdit, Screen::ClientInfo, Screen::Clients, Screen::Due, Screen::Earnings, Screen::Inspection, Screen::Invoice, Screen::InvoiceLine, Screen::LastTuning, Screen::Methods, Screen::MoveStrikes, Screen::NewPiano, Screen::NewPianos, Screen::News, Screen::Octave, Screen::Part, Screen::Payment, Screen::Photo, Screen::Piano, Screen::PianoSettings, Screen::Pianos, Screen::PitchRaise, Screen::Plan, Screen::Price, Screen::Recording, Screen::Reminder, Screen::SelfCheck, Screen::Settings, Screen::Shop, Screen::Steps, Screen::Stiffness, Screen::Sweep, Screen::Temperament, Screen::TestPiano, Screen::Today, Screen::Tune, Screen::Visit];
     pub fn word(self) -> &'static str {
         match self {
             Screen::Account => "account",
@@ -212,6 +235,7 @@ impl Screen {
             Screen::Photo => "photo",
             Screen::Piano => "piano",
             Screen::PianoSettings => "pianoSettings",
+            Screen::Pianos => "pianos",
             Screen::PitchRaise => "pitchRaise",
             Screen::Plan => "plan",
             Screen::Price => "price",
@@ -225,6 +249,7 @@ impl Screen {
             Screen::Sweep => "sweep",
             Screen::Temperament => "temperament",
             Screen::TestPiano => "testPiano",
+            Screen::Today => "today",
             Screen::Tune => "tune",
             Screen::Visit => "visit",
         }
@@ -234,19 +259,31 @@ impl Screen {
     }
 }
 impl Screen {
+    /// Which part of the app it is a tab of, if it is one.
+    pub fn area(self) -> Option<Area> {
+        match self {
+            Screen::Today | Screen::Clients | Screen::Pianos | Screen::Earnings => Some(Area::Business),
+            Screen::Sweep | Screen::Tune | Screen::Check | Screen::Octave | Screen::Client => Some(Area::Tuning),
+            _ => None,
+        }
+    }
+    /// It opens over what is there, to be closed again.
+    pub fn is_sheet(self) -> bool {
+        matches!(self, Screen::Account | Screen::Advanced | Screen::Checks | Screen::ClientEdit | Screen::InvoiceLine | Screen::LastTuning | Screen::Methods | Screen::MoveStrikes | Screen::NewPiano | Screen::NewPianos | Screen::News | Screen::Part | Screen::Payment | Screen::Photo | Screen::Piano | Screen::PianoSettings | Screen::PitchRaise | Screen::Plan | Screen::Price | Screen::Recording | Screen::Reminder | Screen::SelfCheck | Screen::Settings | Screen::Steps | Screen::Stiffness | Screen::Temperament | Screen::TestPiano)
+    }
     /// It listens to the piano, so it only ever changes with the app.
     pub fn is_live(self) -> bool {
         matches!(self, Screen::Check | Screen::Client | Screen::Octave | Screen::Recording | Screen::SelfCheck | Screen::Sweep | Screen::Tune)
     }
 }
 /// What a pack of newer screens has to say to be for this app, and what the screens and words are that it came with (design/src/pack.ts).
-pub const FITS: &str = "6db4caf505694cae";
-pub const HASH: &str = "590ea70b73c4c7fe";
+pub const FITS: &str = "febbefa14647c401";
+pub const HASH: &str = "f658f00c6f2fdee3";
 /// What a screen can name: components, actions and live values, by the field that names them.
 pub const NAMES: [(&str, &[&str]); 3] = [
     ("type", &["row", "split", "panel", "section", "text", "stat", "badge", "banner", "empty", "button", "choice", "toggle", "slider", "numberField", "textField", "dateField", "link", "list", "groupedList", "photos", "status", "reading", "graphs", "graph", "drawing"]),
-    ("do", &["app.open", "app.close", "app.tab", "app.toggleMic", "app.showWrongPiano", "app.clearNotice", "news.toggle", "piano.open", "piano.setNewName", "piano.setNewPlainLow", "piano.add", "piano.setName", "piano.setPlainLow", "piano.setA4", "piano.export", "piano.askNewVisit", "piano.cancelNewVisit", "piano.startVisit", "piano.toggleMoveGroup", "piano.setMoveTo", "piano.move", "piano.setSearch", "piano.goOn", "piano.keepStrikes", "clients.setSearch", "clients.open", "clients.new", "clients.newForPiano", "clients.edit", "clients.setName", "clients.setPhone", "clients.setEmail", "clients.setAddress", "clients.setNote", "clients.add", "clients.askDelete", "clients.keep", "clients.delete", "clients.reach", "clients.addPiano", "card.open", "card.start", "card.look", "card.setClient", "card.setNewClient", "card.openClient", "card.setMaker", "card.setSerial", "card.setYear", "card.setPlace", "card.setEvery", "card.setTunedBefore", "card.setNext", "service.open", "service.setNote", "service.setTuned", "inspection.pick", "inspection.open", "inspection.restFine", "part.setHow", "part.setNote", "photo.take", "photo.choose", "photo.open", "photo.setNote", "photo.setPart", "photo.askDelete", "photo.keep", "photo.delete", "invoice.ofVisit", "invoice.ofClient", "invoice.open", "invoice.add", "invoice.openLine", "invoice.share", "invoice.pay", "invoice.openPayment", "invoice.setNumber", "invoice.setOn", "invoice.setDue", "invoice.setNote", "invoice.askDelete", "invoice.keep", "invoice.delete", "line.setText", "line.setAmount", "line.setTaxed", "line.keep", "line.remove", "payment.setAmount", "payment.setHow", "payment.setOn", "payment.remove", "earnings.show", "earnings.export", "shop.setName", "shop.setAddress", "shop.setPhone", "shop.setEmail", "shop.setTaxNumber", "shop.setTax", "shop.setTaxRate", "shop.setTerms", "shop.setHowToPay", "shop.setCurrency", "shop.openPrice", "shop.addPrice", "price.setName", "price.setAmount", "price.setTaxed", "price.remove", "due.open", "due.setLetter", "due.send", "due.later", "due.openCard", "due.setUsual", "due.setRemind", "activity.ofClient", "tune.step", "tune.toggleLock", "tune.stopFollowing", "tune.setWave", "tune.skipSweep", "tune.sweepFirst", "tune.check", "tune.pickKey", "tune.slideKey", "tune.playStrike", "tune.banner", "tune.nextStep", "tune.previousStep", "tune.showGraph", "tune.sizeGraph", "tune.tapGraph", "tune.zoomGraph", "tune.wholeGraph", "sweep.setPass", "sweep.pickKey", "sweep.slideKey", "sweep.restart", "sweep.redoWeak", "sweep.skip", "sweep.lockCurve", "sweep.unlockCurve", "check.step", "check.pickKey", "check.slideKey", "check.setInterval", "check.setOffBy", "check.strike", "check.play", "octave.setTestKey", "octave.setTestWidth", "octave.strike", "client.setVisit", "client.setView", "client.present", "client.stopPresenting", "client.pickKey", "client.pickPlot", "client.playAll", "client.startSelfCheck", "client.stopSelfCheck", "client.skipKey", "client.sendSelfCheck", "client.openSelfCheck", "methods.setCurve", "methods.setShowSweep", "methods.setKeyboardFit", "methods.setStringFit", "methods.reset", "plan.setTemperament", "plan.setRaise", "plan.setCap", "plan.setKind", "plan.setOrder", "plan.reset", "steps.go", "settings.setA4", "settings.setCurve", "settings.setTemperament", "settings.setTheme", "settings.setLanguage", "settings.setKeyNames", "settings.setTestPiano", "settings.setNewDetector", "settings.setMobileData", "settings.setServer", "settings.signIn", "settings.signOut", "settings.sync", "test.setKey", "test.setStrings", "test.setOff", "test.setSpread", "test.strike", "test.closer", "test.next", "test.noise", "test.stop", "recording.setCondition", "recording.newSession", "recording.start", "recording.pause", "recording.ready", "recording.done", "recording.skip", "recording.export"]),
-    ("state", &["app.micOn", "app.micTitle", "app.micIcon", "app.notice", "app.hasNotice", "app.testPiano", "piano.name", "piano.visit", "piano.list", "piano.search", "piano.hasMany", "piano.canGoOn", "piano.newName", "piano.newPlainLow", "piano.newPlainLowOptions", "piano.rename", "piano.a4", "piano.strings", "piano.plainLow", "piano.plainLowOptions", "piano.visitInfo", "piano.askNewVisit", "piano.wrongPiano", "piano.hasWrongPiano", "piano.moveIntro", "piano.moveGroups", "piano.moveTo", "piano.moveToOptions", "piano.canMove", "clients.summary", "clients.none", "clients.has", "clients.search", "clients.list", "clients.title", "clients.ways", "clients.note", "clients.pianos", "clients.visits", "clients.invoices", "clients.formTitle", "clients.isNew", "clients.canAdd", "clients.name", "clients.phone", "clients.email", "clients.address", "clients.formNote", "clients.canDelete", "clients.askDelete", "card.title", "card.subtitle", "card.due", "card.client", "card.clientOptions", "card.newClient", "card.hasClient", "card.maker", "card.serial", "card.year", "card.place", "card.every", "card.everyOptions", "card.tunedBefore", "card.next", "card.hasPhotos", "card.photos", "card.visits", "service.title", "service.subtitle", "service.summary", "service.struck", "service.note", "service.tuned", "service.photos", "service.invoiced", "service.notInvoiced", "service.invoice", "invoice.title", "invoice.subtitle", "invoice.noClient", "invoice.nameless", "invoice.lines", "invoice.add", "invoice.addOptions", "invoice.hasTax", "invoice.beforeTax", "invoice.taxName", "invoice.tax", "invoice.total", "invoice.hasPaid", "invoice.left", "invoice.standing", "invoice.tone", "invoice.canShare", "invoice.canPay", "invoice.pay", "invoice.payOptions", "invoice.payments", "invoice.number", "invoice.on", "invoice.due", "invoice.note", "invoice.askDelete", "line.text", "line.amount", "line.unit", "line.step", "line.hasTax", "line.taxed", "line.canKeep", "payment.amount", "payment.unit", "payment.step", "payment.how", "payment.howOptions", "payment.on", "earnings.summary", "earnings.none", "earnings.has", "earnings.month", "earnings.yearTitle", "earnings.year", "earnings.yearDetail", "earnings.owed", "earnings.show", "earnings.list", "earnings.canExport", "shop.name", "shop.address", "shop.phone", "shop.email", "shop.taxNumber", "shop.tax", "shop.taxRate", "shop.hasTax", "shop.terms", "shop.termsOptions", "shop.howToPay", "shop.currency", "shop.currencyOptions", "shop.prices", "shop.priceName", "shop.priceAmount", "shop.priceUnit", "shop.priceStep", "shop.priceTaxed", "inspection.summary", "inspection.finish", "inspection.canFinish", "inspection.hasMeasured", "inspection.notMeasured", "inspection.measured", "inspection.parts", "part.title", "part.subtitle", "part.how", "part.howOptions", "part.against", "part.hasAgainst", "part.note", "part.photos", "photo.camera", "photo.trouble", "photo.hasTrouble", "photo.title", "photo.subtitle", "photo.one", "photo.note", "photo.part", "photo.partOptions", "photo.askDelete", "due.summary", "due.none", "due.has", "due.list", "due.soon", "due.canRemind", "due.remind", "due.refused", "due.usual", "due.usualOptions", "due.title", "due.subtitle", "due.text", "due.letter", "due.ways", "due.laterOptions", "due.later", "activity.title", "activity.list", "tune.word", "tune.why", "tune.tone", "tune.strong", "tune.progress", "tune.letter", "tune.accidental", "tune.octave", "tune.noteTone", "tune.cents", "tune.centsTone", "tune.centsDetail", "tune.following", "tune.unison", "tune.unisonTone", "tune.target", "tune.ring", "tune.wave", "tune.waveDetail", "tune.isTrace", "tune.isBeats", "tune.locked", "tune.lockTitle", "tune.lockIcon", "tune.keysSummary", "tune.graph", "tune.graphBig", "tune.graphZoomed", "tune.curveDetail", "tune.keyDetail", "tune.timeDetail", "tune.spectrumDetail", "tune.partialsDetail", "tune.stiffnessDetail", "tune.soundDetail", "tune.filteredDetail", "tune.risesDetail", "tune.decisionsDetail", "tune.traceDetail", "tune.beatsDetail", "tune.history", "tune.banner", "tune.bannerButton", "tune.bannerTone", "tune.hasBanner", "tune.needsSweep", "tune.isOpen", "tune.sweepWhy", "tune.sweepButton", "tune.checkTitle", "tune.hasCheck", "tune.step", "tune.hasStep", "tune.decisions", "sweep.pass", "sweep.count", "sweep.time", "sweep.perKey", "sweep.key", "sweep.keyState", "sweep.keyTone", "sweep.partials", "sweep.stiffness", "sweep.fit", "sweep.tries", "sweep.message", "sweep.messageTone", "sweep.stiffnessTitle", "sweep.curveTitle", "sweep.curveState", "sweep.curveTone", "sweep.locked", "sweep.unlocked", "sweep.canLock", "sweep.hasWeak", "check.key", "check.keyDetail", "check.intervals", "check.interval", "check.title", "check.expected", "check.heard", "check.heardTone", "check.sure", "check.verdict", "check.verdictTone", "check.offBy", "check.offByShown", "check.saved", "octave.name", "octave.width", "octave.widthTone", "octave.widthDetail", "octave.stage", "octave.stageTone", "octave.verdict", "octave.pairs", "octave.guide", "octave.has", "octave.none", "octave.log", "octave.testKey", "octave.testWidth", "octave.testWidthShown", "client.title", "client.subtitle", "client.visit", "client.visits", "client.view", "client.presenting", "client.working", "client.averageTitle", "client.average", "client.averageDetail", "client.within", "client.withinDetail", "client.clean", "client.cleanDetail", "client.has", "client.none", "client.playing", "client.playTitle", "client.playIcon", "client.selfTitle", "client.selfProgress", "client.selfKey", "client.selfWhere", "client.selfMessage", "client.selfTone", "client.selfRunning", "client.selfDone", "client.selfResults", "client.selfCanSend", "methods.curve", "methods.curveOptions", "methods.curveText", "methods.keyboardFit", "methods.keyboardFitOptions", "methods.keyboardFitText", "methods.stringFit", "methods.stringFitOptions", "methods.stringFitText", "methods.showSweep", "methods.hasSweep", "methods.sweepDetail", "methods.curveName", "methods.changed", "plan.temperament", "plan.temperamentOptions", "plan.temperamentName", "plan.temperamentText", "plan.temperamentGraph", "plan.temperamentCents", "plan.raise", "plan.raiseOptions", "plan.raiseName", "plan.raiseText", "plan.raiseGraph", "plan.raiseOn", "plan.cap", "plan.kind", "plan.raiseWarning", "plan.hasRaiseWarning", "plan.order", "plan.orderOptions", "plan.orderText", "plan.changed", "steps.title", "steps.list", "last.headline", "last.summary", "last.has", "last.none", "last.methods", "settings.a4", "settings.curve", "settings.temperament", "settings.temperamentOptions", "settings.theme", "settings.language", "settings.languageOptions", "settings.hasLanguages", "settings.keyNames", "settings.keyNamesOptions", "settings.newDetector", "settings.newPianos", "settings.storage", "settings.version", "settings.screens", "settings.server", "settings.accountTitle", "settings.accountText", "settings.signedIn", "settings.signedOut", "settings.canSignIn", "settings.canSync", "settings.files", "settings.mobileData", "settings.asksMobileData", "settings.filesOnly", "test.key", "test.keyOptions", "test.strings", "test.off", "test.offShown", "test.spread", "test.spreadShown", "recording.session", "recording.condition", "recording.parts", "recording.total", "recording.running", "recording.idle", "recording.big", "recording.how", "recording.progress", "recording.message", "recording.messageTone", "recording.needsReady", "recording.needsDone", "news.unread", "news.list"]),
+    ("do", &["app.open", "app.close", "app.tab", "app.leave", "app.toggleMic", "app.showWrongPiano", "app.clearNotice", "news.toggle", "today.goOn", "today.openVisit", "pianos.setSearch", "piano.open", "piano.setNewName", "piano.setNewPlainLow", "piano.add", "piano.setName", "piano.setPlainLow", "piano.setA4", "piano.export", "piano.askNewVisit", "piano.cancelNewVisit", "piano.startVisit", "piano.toggleMoveGroup", "piano.setMoveTo", "piano.move", "piano.setSearch", "piano.goOn", "piano.keepStrikes", "clients.setSearch", "clients.open", "clients.new", "clients.newForPiano", "clients.edit", "clients.setName", "clients.setPhone", "clients.setEmail", "clients.setAddress", "clients.setNote", "clients.add", "clients.askDelete", "clients.keep", "clients.delete", "clients.reach", "clients.addPiano", "card.open", "card.start", "card.visit", "card.look", "card.openSelfCheck", "card.setClient", "card.setNewClient", "card.openClient", "card.setMaker", "card.setSerial", "card.setYear", "card.setPlace", "card.setEvery", "card.setTunedBefore", "card.setNext", "service.open", "service.tune", "service.openClient", "service.setNote", "service.setTuned", "inspection.pick", "inspection.open", "inspection.restFine", "part.setHow", "part.setNote", "photo.take", "photo.choose", "photo.open", "photo.setNote", "photo.setPart", "photo.askDelete", "photo.keep", "photo.delete", "invoice.ofVisit", "invoice.ofClient", "invoice.open", "invoice.add", "invoice.openLine", "invoice.share", "invoice.pay", "invoice.openPayment", "invoice.setNumber", "invoice.setOn", "invoice.setDue", "invoice.setNote", "invoice.askDelete", "invoice.keep", "invoice.delete", "line.setText", "line.setAmount", "line.setTaxed", "line.keep", "line.remove", "payment.setAmount", "payment.setHow", "payment.setOn", "payment.remove", "earnings.show", "earnings.export", "shop.setName", "shop.setAddress", "shop.setPhone", "shop.setEmail", "shop.setTaxNumber", "shop.setTax", "shop.setTaxRate", "shop.setTerms", "shop.setHowToPay", "shop.setCurrency", "shop.openPrice", "shop.addPrice", "price.setName", "price.setAmount", "price.setTaxed", "price.remove", "due.open", "due.setLetter", "due.send", "due.later", "due.openCard", "due.setUsual", "due.setRemind", "activity.ofClient", "tune.step", "tune.toggleLock", "tune.stopFollowing", "tune.setWave", "tune.skipSweep", "tune.sweepFirst", "tune.check", "tune.pickKey", "tune.slideKey", "tune.playStrike", "tune.banner", "tune.nextStep", "tune.previousStep", "tune.showGraph", "tune.sizeGraph", "tune.tapGraph", "tune.zoomGraph", "tune.wholeGraph", "sweep.setPass", "sweep.pickKey", "sweep.slideKey", "sweep.restart", "sweep.redoWeak", "sweep.skip", "sweep.lockCurve", "sweep.unlockCurve", "check.step", "check.pickKey", "check.slideKey", "check.setInterval", "check.setOffBy", "check.strike", "check.play", "octave.setTestKey", "octave.setTestWidth", "octave.strike", "client.setVisit", "client.setView", "client.present", "client.stopPresenting", "client.pickKey", "client.pickPlot", "client.playAll", "client.startSelfCheck", "client.stopSelfCheck", "client.skipKey", "client.sendSelfCheck", "methods.setCurve", "methods.setShowSweep", "methods.setKeyboardFit", "methods.setStringFit", "methods.reset", "plan.setTemperament", "plan.setRaise", "plan.setCap", "plan.setKind", "plan.setOrder", "plan.reset", "steps.go", "settings.setA4", "settings.setCurve", "settings.setTemperament", "settings.setTheme", "settings.setLanguage", "settings.setKeyNames", "settings.setTestPiano", "settings.setNewDetector", "settings.setMobileData", "settings.setServer", "settings.signIn", "settings.signOut", "settings.sync", "test.setKey", "test.setStrings", "test.setOff", "test.setSpread", "test.strike", "test.closer", "test.next", "test.noise", "test.stop", "recording.setCondition", "recording.newSession", "recording.start", "recording.pause", "recording.ready", "recording.done", "recording.skip", "recording.export"]),
+    ("state", &["app.micOn", "app.micTitle", "app.micIcon", "app.notice", "app.hasNotice", "app.testPiano", "today.date", "today.isWorking", "today.visit", "today.struck", "today.pianos", "today.due", "today.unpaid", "today.hasUnpaid", "today.lately", "today.hasLately", "pianos.list", "pianos.search", "pianos.hasMany", "piano.name", "piano.visit", "piano.list", "piano.search", "piano.hasMany", "piano.canGoOn", "piano.newName", "piano.newPlainLow", "piano.newPlainLowOptions", "piano.rename", "piano.a4", "piano.strings", "piano.plainLow", "piano.plainLowOptions", "piano.visitInfo", "piano.askNewVisit", "piano.wrongPiano", "piano.hasWrongPiano", "piano.moveIntro", "piano.moveGroups", "piano.moveTo", "piano.moveToOptions", "piano.canMove", "clients.none", "clients.has", "clients.search", "clients.list", "clients.title", "clients.ways", "clients.note", "clients.pianos", "clients.visits", "clients.invoices", "clients.formTitle", "clients.isNew", "clients.canAdd", "clients.name", "clients.phone", "clients.email", "clients.address", "clients.formNote", "clients.canDelete", "clients.askDelete", "card.title", "card.subtitle", "card.due", "card.startTitle", "card.visitTitle", "card.canLook", "card.client", "card.clientOptions", "card.newClient", "card.hasClient", "card.maker", "card.serial", "card.year", "card.place", "card.every", "card.everyOptions", "card.tunedBefore", "card.next", "card.hasPhotos", "card.photos", "card.visits", "service.title", "service.subtitle", "service.summary", "service.struck", "service.tuneTitle", "service.canTune", "service.client", "service.hasClient", "service.note", "service.tuned", "service.photos", "service.invoiced", "service.notInvoiced", "service.invoice", "invoice.title", "invoice.subtitle", "invoice.noClient", "invoice.nameless", "invoice.lines", "invoice.add", "invoice.addOptions", "invoice.hasTax", "invoice.beforeTax", "invoice.taxName", "invoice.tax", "invoice.total", "invoice.hasPaid", "invoice.left", "invoice.standing", "invoice.tone", "invoice.canShare", "invoice.canPay", "invoice.pay", "invoice.payOptions", "invoice.payments", "invoice.number", "invoice.on", "invoice.due", "invoice.note", "invoice.askDelete", "line.text", "line.amount", "line.unit", "line.step", "line.hasTax", "line.taxed", "line.canKeep", "payment.amount", "payment.unit", "payment.step", "payment.how", "payment.howOptions", "payment.on", "earnings.summary", "earnings.none", "earnings.has", "earnings.month", "earnings.yearTitle", "earnings.year", "earnings.yearDetail", "earnings.owed", "earnings.show", "earnings.list", "earnings.canExport", "shop.name", "shop.address", "shop.phone", "shop.email", "shop.taxNumber", "shop.tax", "shop.taxRate", "shop.hasTax", "shop.terms", "shop.termsOptions", "shop.howToPay", "shop.currency", "shop.currencyOptions", "shop.prices", "shop.priceName", "shop.priceAmount", "shop.priceUnit", "shop.priceStep", "shop.priceTaxed", "inspection.summary", "inspection.finish", "inspection.canFinish", "inspection.hasMeasured", "inspection.notMeasured", "inspection.measured", "inspection.parts", "part.title", "part.subtitle", "part.how", "part.howOptions", "part.against", "part.hasAgainst", "part.note", "part.photos", "photo.camera", "photo.trouble", "photo.hasTrouble", "photo.title", "photo.subtitle", "photo.one", "photo.note", "photo.part", "photo.partOptions", "photo.askDelete", "due.summary", "due.none", "due.has", "due.list", "due.soon", "due.canRemind", "due.remind", "due.refused", "due.usual", "due.usualOptions", "due.title", "due.subtitle", "due.text", "due.letter", "due.ways", "due.laterOptions", "due.later", "activity.title", "activity.list", "tune.word", "tune.why", "tune.tone", "tune.strong", "tune.progress", "tune.letter", "tune.accidental", "tune.octave", "tune.noteTone", "tune.cents", "tune.centsTone", "tune.centsDetail", "tune.following", "tune.unison", "tune.unisonTone", "tune.target", "tune.ring", "tune.wave", "tune.waveDetail", "tune.isTrace", "tune.isBeats", "tune.locked", "tune.lockTitle", "tune.lockIcon", "tune.keysSummary", "tune.graph", "tune.graphBig", "tune.graphZoomed", "tune.curveDetail", "tune.keyDetail", "tune.timeDetail", "tune.spectrumDetail", "tune.partialsDetail", "tune.stiffnessDetail", "tune.soundDetail", "tune.filteredDetail", "tune.risesDetail", "tune.decisionsDetail", "tune.traceDetail", "tune.beatsDetail", "tune.history", "tune.banner", "tune.bannerButton", "tune.bannerTone", "tune.hasBanner", "tune.needsSweep", "tune.isOpen", "tune.sweepWhy", "tune.sweepButton", "tune.checkTitle", "tune.hasCheck", "tune.step", "tune.hasStep", "tune.decisions", "sweep.pass", "sweep.count", "sweep.time", "sweep.perKey", "sweep.key", "sweep.keyState", "sweep.keyTone", "sweep.partials", "sweep.stiffness", "sweep.fit", "sweep.tries", "sweep.message", "sweep.messageTone", "sweep.stiffnessTitle", "sweep.curveTitle", "sweep.curveState", "sweep.curveTone", "sweep.locked", "sweep.unlocked", "sweep.canLock", "sweep.hasWeak", "check.key", "check.keyDetail", "check.intervals", "check.interval", "check.title", "check.expected", "check.heard", "check.heardTone", "check.sure", "check.verdict", "check.verdictTone", "check.offBy", "check.offByShown", "check.saved", "octave.name", "octave.width", "octave.widthTone", "octave.widthDetail", "octave.stage", "octave.stageTone", "octave.verdict", "octave.pairs", "octave.guide", "octave.has", "octave.none", "octave.log", "octave.testKey", "octave.testWidth", "octave.testWidthShown", "client.title", "client.subtitle", "client.visit", "client.visits", "client.view", "client.presenting", "client.working", "client.averageTitle", "client.average", "client.averageDetail", "client.within", "client.withinDetail", "client.clean", "client.cleanDetail", "client.has", "client.none", "client.playing", "client.playTitle", "client.playIcon", "client.selfTitle", "client.selfProgress", "client.selfKey", "client.selfWhere", "client.selfMessage", "client.selfTone", "client.selfRunning", "client.selfDone", "client.selfResults", "client.selfCanSend", "methods.curve", "methods.curveOptions", "methods.curveText", "methods.keyboardFit", "methods.keyboardFitOptions", "methods.keyboardFitText", "methods.stringFit", "methods.stringFitOptions", "methods.stringFitText", "methods.showSweep", "methods.hasSweep", "methods.sweepDetail", "methods.curveName", "methods.changed", "plan.temperament", "plan.temperamentOptions", "plan.temperamentName", "plan.temperamentText", "plan.temperamentGraph", "plan.temperamentCents", "plan.raise", "plan.raiseOptions", "plan.raiseName", "plan.raiseText", "plan.raiseGraph", "plan.raiseOn", "plan.cap", "plan.kind", "plan.raiseWarning", "plan.hasRaiseWarning", "plan.order", "plan.orderOptions", "plan.orderText", "plan.changed", "steps.title", "steps.list", "last.headline", "last.summary", "last.has", "last.none", "last.methods", "settings.a4", "settings.curve", "settings.temperament", "settings.temperamentOptions", "settings.theme", "settings.language", "settings.languageOptions", "settings.hasLanguages", "settings.keyNames", "settings.keyNamesOptions", "settings.newDetector", "settings.newPianos", "settings.storage", "settings.version", "settings.screens", "settings.server", "settings.accountTitle", "settings.accountText", "settings.signedIn", "settings.signedOut", "settings.canSignIn", "settings.canSync", "settings.files", "settings.mobileData", "settings.asksMobileData", "settings.filesOnly", "test.key", "test.keyOptions", "test.strings", "test.off", "test.offShown", "test.spread", "test.spreadShown", "recording.session", "recording.condition", "recording.parts", "recording.total", "recording.running", "recording.idle", "recording.big", "recording.how", "recording.progress", "recording.message", "recording.messageTone", "recording.needsReady", "recording.needsDone", "news.unread", "news.list"]),
 ];
 /// Every picture the core draws.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -466,6 +503,25 @@ pub struct AppState {
     pub test_piano: bool,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
+pub struct TodayState {
+    pub date: String,
+    pub is_working: bool,
+    pub visit: String,
+    pub struck: String,
+    pub pianos: Vec<Row>,
+    pub due: Vec<Row>,
+    pub unpaid: Vec<Row>,
+    pub has_unpaid: bool,
+    pub lately: Vec<Row>,
+    pub has_lately: bool,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PianosState {
+    pub list: Vec<Row>,
+    pub search: String,
+    pub has_many: bool,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct PianoState {
     pub name: String,
     pub visit: String,
@@ -493,7 +549,6 @@ pub struct PianoState {
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ClientsState {
-    pub summary: String,
     pub none: bool,
     pub has: bool,
     pub search: String,
@@ -520,6 +575,9 @@ pub struct CardState {
     pub title: String,
     pub subtitle: String,
     pub due: String,
+    pub start_title: String,
+    pub visit_title: String,
+    pub can_look: bool,
     pub client: String,
     pub client_options: Vec<Choice>,
     pub new_client: String,
@@ -542,6 +600,10 @@ pub struct ServiceState {
     pub subtitle: String,
     pub summary: String,
     pub struck: String,
+    pub tune_title: String,
+    pub can_tune: bool,
+    pub client: String,
+    pub has_client: bool,
     pub note: String,
     pub tuned: bool,
     pub photos: Vec<Row>,
@@ -958,6 +1020,8 @@ pub struct NewsState {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct State {
     pub app: AppState,
+    pub today: TodayState,
+    pub pianos: PianosState,
     pub piano: PianoState,
     pub clients: ClientsState,
     pub card: CardState,
@@ -995,6 +1059,19 @@ impl State {
         if shown.is_none_or(|s| s.app.notice != self.app.notice) { write_value(out, "app.notice", &self.app.notice); }
         if shown.is_none_or(|s| s.app.has_notice != self.app.has_notice) { write_value(out, "app.hasNotice", &self.app.has_notice); }
         if shown.is_none_or(|s| s.app.test_piano != self.app.test_piano) { write_value(out, "app.testPiano", &self.app.test_piano); }
+        if shown.is_none_or(|s| s.today.date != self.today.date) { write_value(out, "today.date", &self.today.date); }
+        if shown.is_none_or(|s| s.today.is_working != self.today.is_working) { write_value(out, "today.isWorking", &self.today.is_working); }
+        if shown.is_none_or(|s| s.today.visit != self.today.visit) { write_value(out, "today.visit", &self.today.visit); }
+        if shown.is_none_or(|s| s.today.struck != self.today.struck) { write_value(out, "today.struck", &self.today.struck); }
+        if shown.is_none_or(|s| s.today.pianos != self.today.pianos) { write_value(out, "today.pianos", &self.today.pianos); }
+        if shown.is_none_or(|s| s.today.due != self.today.due) { write_value(out, "today.due", &self.today.due); }
+        if shown.is_none_or(|s| s.today.unpaid != self.today.unpaid) { write_value(out, "today.unpaid", &self.today.unpaid); }
+        if shown.is_none_or(|s| s.today.has_unpaid != self.today.has_unpaid) { write_value(out, "today.hasUnpaid", &self.today.has_unpaid); }
+        if shown.is_none_or(|s| s.today.lately != self.today.lately) { write_value(out, "today.lately", &self.today.lately); }
+        if shown.is_none_or(|s| s.today.has_lately != self.today.has_lately) { write_value(out, "today.hasLately", &self.today.has_lately); }
+        if shown.is_none_or(|s| s.pianos.list != self.pianos.list) { write_value(out, "pianos.list", &self.pianos.list); }
+        if shown.is_none_or(|s| s.pianos.search != self.pianos.search) { write_value(out, "pianos.search", &self.pianos.search); }
+        if shown.is_none_or(|s| s.pianos.has_many != self.pianos.has_many) { write_value(out, "pianos.hasMany", &self.pianos.has_many); }
         if shown.is_none_or(|s| s.piano.name != self.piano.name) { write_value(out, "piano.name", &self.piano.name); }
         if shown.is_none_or(|s| s.piano.visit != self.piano.visit) { write_value(out, "piano.visit", &self.piano.visit); }
         if shown.is_none_or(|s| s.piano.list != self.piano.list) { write_value(out, "piano.list", &self.piano.list); }
@@ -1018,7 +1095,6 @@ impl State {
         if shown.is_none_or(|s| s.piano.move_to != self.piano.move_to) { write_value(out, "piano.moveTo", &self.piano.move_to); }
         if shown.is_none_or(|s| s.piano.move_to_options != self.piano.move_to_options) { write_value(out, "piano.moveToOptions", &self.piano.move_to_options); }
         if shown.is_none_or(|s| s.piano.can_move != self.piano.can_move) { write_value(out, "piano.canMove", &self.piano.can_move); }
-        if shown.is_none_or(|s| s.clients.summary != self.clients.summary) { write_value(out, "clients.summary", &self.clients.summary); }
         if shown.is_none_or(|s| s.clients.none != self.clients.none) { write_value(out, "clients.none", &self.clients.none); }
         if shown.is_none_or(|s| s.clients.has != self.clients.has) { write_value(out, "clients.has", &self.clients.has); }
         if shown.is_none_or(|s| s.clients.search != self.clients.search) { write_value(out, "clients.search", &self.clients.search); }
@@ -1042,6 +1118,9 @@ impl State {
         if shown.is_none_or(|s| s.card.title != self.card.title) { write_value(out, "card.title", &self.card.title); }
         if shown.is_none_or(|s| s.card.subtitle != self.card.subtitle) { write_value(out, "card.subtitle", &self.card.subtitle); }
         if shown.is_none_or(|s| s.card.due != self.card.due) { write_value(out, "card.due", &self.card.due); }
+        if shown.is_none_or(|s| s.card.start_title != self.card.start_title) { write_value(out, "card.startTitle", &self.card.start_title); }
+        if shown.is_none_or(|s| s.card.visit_title != self.card.visit_title) { write_value(out, "card.visitTitle", &self.card.visit_title); }
+        if shown.is_none_or(|s| s.card.can_look != self.card.can_look) { write_value(out, "card.canLook", &self.card.can_look); }
         if shown.is_none_or(|s| s.card.client != self.card.client) { write_value(out, "card.client", &self.card.client); }
         if shown.is_none_or(|s| s.card.client_options != self.card.client_options) { write_value(out, "card.clientOptions", &self.card.client_options); }
         if shown.is_none_or(|s| s.card.new_client != self.card.new_client) { write_value(out, "card.newClient", &self.card.new_client); }
@@ -1061,6 +1140,10 @@ impl State {
         if shown.is_none_or(|s| s.service.subtitle != self.service.subtitle) { write_value(out, "service.subtitle", &self.service.subtitle); }
         if shown.is_none_or(|s| s.service.summary != self.service.summary) { write_value(out, "service.summary", &self.service.summary); }
         if shown.is_none_or(|s| s.service.struck != self.service.struck) { write_value(out, "service.struck", &self.service.struck); }
+        if shown.is_none_or(|s| s.service.tune_title != self.service.tune_title) { write_value(out, "service.tuneTitle", &self.service.tune_title); }
+        if shown.is_none_or(|s| s.service.can_tune != self.service.can_tune) { write_value(out, "service.canTune", &self.service.can_tune); }
+        if shown.is_none_or(|s| s.service.client != self.service.client) { write_value(out, "service.client", &self.service.client); }
+        if shown.is_none_or(|s| s.service.has_client != self.service.has_client) { write_value(out, "service.hasClient", &self.service.has_client); }
         if shown.is_none_or(|s| s.service.note != self.service.note) { write_value(out, "service.note", &self.service.note); }
         if shown.is_none_or(|s| s.service.tuned != self.service.tuned) { write_value(out, "service.tuned", &self.service.tuned); }
         if shown.is_none_or(|s| s.service.photos != self.service.photos) { write_value(out, "service.photos", &self.service.photos); }
@@ -1411,10 +1494,14 @@ pub enum Action {
     AppOpen { screen: Screen },
     AppClose,
     AppTab { tab: String },
+    AppLeave,
     AppToggleMic,
     AppShowWrongPiano,
     AppClearNotice,
     NewsToggle { id: String },
+    TodayGoOn,
+    TodayOpenVisit,
+    PianosSetSearch { value: String },
     PianoOpen { id: String },
     PianoSetNewName { value: String },
     PianoSetNewPlainLow { value: String },
@@ -1450,7 +1537,9 @@ pub enum Action {
     ClientsAddPiano,
     CardOpen { id: String },
     CardStart,
+    CardVisit,
     CardLook,
+    CardOpenSelfCheck,
     CardSetClient { value: String },
     CardSetNewClient { value: String },
     CardOpenClient,
@@ -1462,6 +1551,8 @@ pub enum Action {
     CardSetTunedBefore { value: String },
     CardSetNext { value: String },
     ServiceOpen { id: String },
+    ServiceTune,
+    ServiceOpenClient,
     ServiceSetNote { value: String },
     ServiceSetTuned { value: bool },
     InspectionPick { x: f64, y: f64 },
@@ -1574,7 +1665,6 @@ pub enum Action {
     ClientStopSelfCheck,
     ClientSkipKey,
     ClientSendSelfCheck,
-    ClientOpenSelfCheck,
     MethodsSetCurve { value: String },
     MethodsSetShowSweep { value: bool },
     MethodsSetKeyboardFit { value: String },
@@ -1625,10 +1715,14 @@ impl Action {
             "app.open" => Action::AppOpen { screen: args.screen("screen")? },
             "app.close" => Action::AppClose,
             "app.tab" => Action::AppTab { tab: args.text("tab")? },
+            "app.leave" => Action::AppLeave,
             "app.toggleMic" => Action::AppToggleMic,
             "app.showWrongPiano" => Action::AppShowWrongPiano,
             "app.clearNotice" => Action::AppClearNotice,
             "news.toggle" => Action::NewsToggle { id: args.text("id")? },
+            "today.goOn" => Action::TodayGoOn,
+            "today.openVisit" => Action::TodayOpenVisit,
+            "pianos.setSearch" => Action::PianosSetSearch { value: args.text("value")? },
             "piano.open" => Action::PianoOpen { id: args.text("id")? },
             "piano.setNewName" => Action::PianoSetNewName { value: args.text("value")? },
             "piano.setNewPlainLow" => Action::PianoSetNewPlainLow { value: args.text("value")? },
@@ -1664,7 +1758,9 @@ impl Action {
             "clients.addPiano" => Action::ClientsAddPiano,
             "card.open" => Action::CardOpen { id: args.text("id")? },
             "card.start" => Action::CardStart,
+            "card.visit" => Action::CardVisit,
             "card.look" => Action::CardLook,
+            "card.openSelfCheck" => Action::CardOpenSelfCheck,
             "card.setClient" => Action::CardSetClient { value: args.text("value")? },
             "card.setNewClient" => Action::CardSetNewClient { value: args.text("value")? },
             "card.openClient" => Action::CardOpenClient,
@@ -1676,6 +1772,8 @@ impl Action {
             "card.setTunedBefore" => Action::CardSetTunedBefore { value: args.text("value")? },
             "card.setNext" => Action::CardSetNext { value: args.text("value")? },
             "service.open" => Action::ServiceOpen { id: args.text("id")? },
+            "service.tune" => Action::ServiceTune,
+            "service.openClient" => Action::ServiceOpenClient,
             "service.setNote" => Action::ServiceSetNote { value: args.text("value")? },
             "service.setTuned" => Action::ServiceSetTuned { value: args.boolean("value")? },
             "inspection.pick" => Action::InspectionPick { x: args.number("x")?, y: args.number("y")? },
@@ -1788,7 +1886,6 @@ impl Action {
             "client.stopSelfCheck" => Action::ClientStopSelfCheck,
             "client.skipKey" => Action::ClientSkipKey,
             "client.sendSelfCheck" => Action::ClientSendSelfCheck,
-            "client.openSelfCheck" => Action::ClientOpenSelfCheck,
             "methods.setCurve" => Action::MethodsSetCurve { value: args.text("value")? },
             "methods.setShowSweep" => Action::MethodsSetShowSweep { value: args.boolean("value")? },
             "methods.setKeyboardFit" => Action::MethodsSetKeyboardFit { value: args.text("value")? },

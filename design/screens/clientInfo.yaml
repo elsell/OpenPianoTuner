@@ -1,7 +1,7 @@
 # One client: how to reach them, their pianos and everything done for them.
 title: $clients.title
 layout: form
-opensAs: sheet
+opensAs: page
 toolbar:
   - { title: client-info-edit, icon: edit, action: { do: clients.edit } }
 body:

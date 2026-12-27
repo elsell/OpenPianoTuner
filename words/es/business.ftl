@@ -65,6 +65,13 @@ visit-tuned-badge = Afinado
 ## Visits
 
 service-none = Aún no hay notas
+# Buttons on a piano's page and on a visit's page. They open the tuning: a new one, the one under way, or what was tuned then.
+tuning-start = Empezar a afinar
+tuning-go-on = Seguir afinando
+tuning-look = Ver esta afinación
+# Two buttons on a piano's page, for a visit where nothing or something else is done: the one going on, or a new one.
+visit-open = Esta visita
+visit-start = Empezar una visita sin afinar
 # $piano (Text) - Hall upright
 # $client (Text) - Ruth Hale
 piano-and-client = { $piano }, { $client }

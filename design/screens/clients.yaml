@@ -1,6 +1,5 @@
 title: clients-title
 layout: form
-opensAs: sheet
 toolbar:
   - { title: clients-new, icon: add, action: { do: clients.new } }
 body:

@@ -1,0 +1,38 @@
+# The first screen: the visit going on, whom to visit next, and what waits. Each part shows a few and leads to all of them.
+title: tab-today
+subtitle: $today.date
+layout: form
+toolbar:
+  - { title: news-title, icon: gift, dot: $news.unread, action: { do: app.open, screen: news } }
+  - { title: shared-settings, icon: settings, action: { do: app.open, screen: settings } }
+body:
+  - section:
+      title: $today.visit
+      footer: $today.struck
+      visible: $today.isWorking
+      children:
+        - button: { title: today-go-on, icon: tune, role: primary, fill: true, action: { do: today.goOn } }
+        - button: { title: today-visit, icon: note, action: { do: today.openVisit } }
+  - section:
+      title: today-start
+      children:
+        - list: { items: $today.pianos, action: { do: piano.open } }
+        - button: { title: pianos-new, icon: add, action: { do: app.open, screen: newPiano } }
+  - section:
+      title: due-title
+      visible: $clients.has
+      children:
+        - list: { items: $today.due, action: { do: due.open }, empty: due-none-now }
+        - link: { title: today-all-due, detail: $due.summary, icon: calendar, opens: due }
+  - section:
+      title: today-unpaid
+      visible: $today.hasUnpaid
+      children:
+        - list: { items: $today.unpaid, action: { do: invoice.open } }
+        - link: { title: earnings-title, detail: $earnings.summary, icon: money, opens: earnings }
+  - section:
+      title: today-lately
+      visible: $today.hasLately
+      children:
+        - list: { items: $today.lately }
+        - link: { title: today-all-activity, icon: activity, opens: activity }
