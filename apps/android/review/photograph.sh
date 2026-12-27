@@ -24,7 +24,8 @@ tap() { local at; at=$(dump "$1") || { echo "  NOT ON SCREEN: $1"; return; }; ad
 see() { if dump "$1" > /dev/null; then echo "  sees: $1"; else echo "  DOES NOT SEE: $1"; fi; }
 # Every word on screen and where it is, in the log: left, top, right, bottom in pixels.
 words() { echo "words on $1"; dump; }
-swipe_up() { local s; s=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'); adb shell input swipe $((${s%x*} / 2)) $((${s#*x} * 4 / 5)) $((${s%x*} / 2)) $((${s#*x} * 3 / 5)) 300; sleep 1; }
+# In the middle, or so many eighths from the left: on a tablet a sheet stands at the side.
+swipe_up() { local s x; s=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'); x=$((${s%x*} * ${1:-4} / 8)); adb shell input swipe $x $((${s#*x} * 4 / 5)) $x $((${s#*x} * 3 / 5)) 300; sleep 1; }
 turn() { adb shell settings put system user_rotation "$1"; sleep 3; }
 
 # Clients, visits and the rest of the business side.
@@ -45,7 +46,7 @@ addresses() {
   show clients light --es act "'{\"do\":\"clients.new\"}'"
   tap Address; adb shell input text '12%sch'; sleep 2; shot address-1-offer
   tap "Suggest addresses as I type"; shot address-2-lists
-  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do dump Vermont > /dev/null && break; swipe_up; done
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do dump Vermont > /dev/null && break; swipe_up 7; done
   tap Vermont; sleep 4; shot address-3-list-kept
   adb shell input keyevent BACK; sleep 1.5
   tap Address; adb shell input keyevent MOVE_END; adb shell input text 'urch%sst,%sburl'; sleep 2; shot address-4-suggested; see "Burlington, VT 05401"

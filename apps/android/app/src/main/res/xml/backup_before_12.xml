@@ -4,4 +4,5 @@
 <full-backup-content>
     <exclude domain="sharedpref" path="secrets.xml" />
     <exclude domain="file" path="images" />
+    <exclude domain="file" path="sounds" />
 </full-backup-content>

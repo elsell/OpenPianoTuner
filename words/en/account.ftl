@@ -73,3 +73,39 @@ sync-refused = { $count ->
     [one] The server doesn't take { $count } change. They are safe on this device.
    *[other] The server doesn't take { $count } changes. They are safe on this device.
 }
+
+## Sounds and photos on the server, on the account page
+
+files-all = All of them are on the server.
+# $count (Count) - sounds and photos still to be sent
+files-sending = { $count ->
+    [one] Sending { $count } to the server.
+   *[other] Sending { $count } to the server.
+}
+# $count (Count) - sounds and photos still to be sent
+files-wait = { $count ->
+    [one] { $count } waiting to be sent.
+   *[other] { $count } waiting to be sent.
+}
+# $count (Count) - sounds and photos still to be sent
+files-wait-for-wifi = { $count ->
+    [one] { $count } waiting for Wi-Fi.
+   *[other] { $count } waiting for Wi-Fi.
+}
+# $count (Count) - sounds and photos still to be sent
+files-full = { $count ->
+    [one] Your server has no room left for { $count } of them. It is safe on this device.
+   *[other] Your server has no room left for { $count } of them. They are safe on this device.
+}
+files-not-kept = This server doesn't keep sounds and photos yet. They are safe on this device.
+# $count (Count) - sounds and photos the server refused
+files-refused = { $count ->
+    [one] The server doesn't take { $count } of them. It is safe on this device.
+   *[other] The server doesn't take { $count } of them. They are safe on this device.
+}
+
+## When the sound of a strike should be played and isn't on this device
+
+sound-elsewhere = This sound is on the device that heard it.
+sound-not-sent-yet = This sound isn't on the server yet. It is on the device that heard it.
+sound-no-connection = There is no connection to fetch this sound.

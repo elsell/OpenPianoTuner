@@ -17,6 +17,17 @@ body:
         - text: { text: $settings.server }
         - button: { title: account-sync, enabled: $settings.canSync, action: { do: settings.sync } }
   - section:
+      title: account-files
+      footer: $settings.files
+      visible: $settings.asksMobileData
+      children:
+        - toggle: { title: account-mobile-data, value: $settings.mobileData, action: { do: settings.setMobileData } }
+  - section:
+      title: account-files
+      visible: $settings.filesOnly
+      children:
+        - text: { text: $settings.files }
+  - section:
       title: account-here
       footer: account-what-goes
       children:
