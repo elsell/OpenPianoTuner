@@ -1,27 +1,9 @@
 name: Packs look
-on: { push: { branches: [work/packs-look2] } }
+on: { push: { branches: [work/packs-look3] } }
 permissions: { contents: write }
-concurrency: { group: packs-look2, cancel-in-progress: true }
+concurrency: { group: packs-look3, cancel-in-progress: true }
 env: { VERSION: 0.1.0, GH_TOKEN: "${{ github.token }}" }
 jobs:
-  web:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: 24, cache: npm, cache-dependency-path: "apps/web/package-lock.json\ndesign/package-lock.json" }
-      - uses: actions/cache@v4
-        with: { path: "~/.cargo/registry\n~/.cargo/bin/wasm-bindgen\ncore/target", key: "packs-web-${{ github.run_id }}", restore-keys: "packs-web-\nweb-core-" }
-      - run: &key |
-          openssl genpkey -algorithm ed25519 -out $RUNNER_TEMP/k.pem
-          { echo "SCREENS_SIGNING_KEY<<X"; cat $RUNNER_TEMP/k.pem; echo X; echo "OPENTUNER_SCREENS_KEY=$(openssl pkey -in $RUNNER_TEMP/k.pem -pubout -outform DER | tail -c 32 | xxd -p -c 64)"; echo "OPENTUNER_SCREENS_AT=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/trial-screens-$GITHUB_JOB"; } >> $GITHUB_ENV
-      - run: rustup target add wasm32-unknown-unknown && (cd design && npm ci) && cd apps/web && npm ci && npx playwright install chromium && npm run build
-      - run: node tools/trial/web.mjs $RUNNER_TEMP/pictures
-      - if: ${{ !cancelled() }}
-        run: |
-          command -v convert > /dev/null || { sudo apt-get update -q; sudo apt-get install -qy imagemagick; }
-          tools/post-pictures.sh packs-web $RUNNER_TEMP/pictures
   android:
     runs-on: ubuntu-24.04
     timeout-minutes: 50
@@ -32,7 +14,9 @@ jobs:
         with: { node-version: 24, cache: npm, cache-dependency-path: design/package-lock.json }
       - uses: actions/cache@v4
         with: { path: "~/.cargo/registry\ncore/target\n~/.gradle/caches\n~/.gradle/wrapper", key: "packs-android-${{ github.run_id }}", restore-keys: "packs-android-\nandroid-core-" }
-      - run: *key
+      - run: |
+          openssl genpkey -algorithm ed25519 -out $RUNNER_TEMP/k.pem
+          { echo "SCREENS_SIGNING_KEY<<X"; cat $RUNNER_TEMP/k.pem; echo X; echo "OPENTUNER_SCREENS_KEY=$(openssl pkey -in $RUNNER_TEMP/k.pem -pubout -outform DER | tail -c 32 | xxd -p -c 64)"; echo "OPENTUNER_SCREENS_AT=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/trial-screens-$GITHUB_JOB"; } >> $GITHUB_ENV
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
