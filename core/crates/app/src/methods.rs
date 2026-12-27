@@ -43,8 +43,11 @@ fn known_curve(v: &str) -> Option<String> {
 }
 /// Marks the one that fits nearly everyone.
 pub(crate) fn recommend(options: &mut [Choice], id: &str) {
+    mark(options, id, "recommended");
+}
+fn mark(options: &mut [Choice], id: &str, word: &str) {
     if let Some(o) = options.iter_mut().find(|o| o.id == id) {
-        o.title.push_str(" (recommended)");
+        o.title = format!("{} ({word})", o.title);
     }
 }
 /// What a rule asks for at a key of a piano that is 40 cents flat all over, with the keys below already tuned.
@@ -327,6 +330,12 @@ impl Core {
                 Some(order) => format!("Tune: {order}\n{}\n{}", r.explanation(), example(r)),
                 None => r.explanation().to_owned(),
             });
+            // a place to start, since no published test says which is best
+            let start = RaiseRule::SixKeysBelow.id();
+            mark(&mut s.raise_options, start, "good default");
+            if let Some(o) = s.raise_options.iter_mut().find(|o| o.id == start) {
+                o.detail = format!("Not sure? Start here: it comes from a CyberTuner patent of 1998.\n{}", o.detail);
+            }
         }
         s.raise_name = rule.title().into();
         s.raise_on = rule != RaiseRule::Off;
