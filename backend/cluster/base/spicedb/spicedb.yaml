@@ -37,7 +37,7 @@ spec:
           securityContext: &closed { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           volumeMounts: &database [{ name: database-ca, mountPath: /run/opentuner/database-ca, readOnly: true }]
         - name: tables
-          image: authzed/spicedb:v1.57.1@sha256:9ea6df2d3cca23ed63aa7205639cf6babaaf1dc9a264ffb1f50c6455658fd6ba
+          image: authzed/spicedb:v1.58.0@sha256:feab2085c5ec158c80affc97e150f0a02342bf1a06a6acb7e50bd7bfb9e0d705
           args: [datastore, migrate, head]
           env: &env
             - { name: SPICEDB_DATASTORE_ENGINE, value: postgres }
@@ -48,7 +48,7 @@ spec:
           volumeMounts: *database
       containers:
         - name: spicedb
-          image: authzed/spicedb:v1.57.1@sha256:9ea6df2d3cca23ed63aa7205639cf6babaaf1dc9a264ffb1f50c6455658fd6ba
+          image: authzed/spicedb:v1.58.0@sha256:feab2085c5ec158c80affc97e150f0a02342bf1a06a6acb7e50bd7bfb9e0d705
           args:
             - serve
             - --grpc-tls-cert-path=/run/opentuner/tls/tls.crt
