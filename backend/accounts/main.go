@@ -10,6 +10,8 @@
 // The app signs in at Dex and sends Dex's access token to POST /token here. It gets a token for the service, good for minutes,
 // and a pass, good for months, which it sends to POST /token from then on. Dex itself checks its token: a person is only who
 // Dex's userinfo says they are. A pass can't be taken back alone; a new ACCOUNTS_KEY_FILE ends all of them.
+//
+// "accounts keys" only writes the public key for the service, for when that runs somewhere else, and is done.
 package main
 
 import (
@@ -43,7 +45,8 @@ const (
 )
 
 type accounts struct {
-	dex, client string // the provider's address, and the one client whose tokens count
+	dex, client string // the provider's address as people see it, and the one client whose tokens count
+	near        string // where this program itself reaches the provider, which inside a cluster is another address
 	api         string
 	issuer      string
 	audience    string
@@ -66,8 +69,16 @@ func main() {
 		origins: strings.Split(os.Getenv("CORS_ALLOWED_ORIGINS"), ","),
 		key:     key, keyID: encode(point[:12]), http: &http.Client{Timeout: 10 * time.Second},
 	}
-	if err := a.writePublicKey(os.Getenv("ACCOUNTS_PUBLIC_KEY_FILE")); err != nil {
-		log.Fatal("the public key: ", err)
+	if file := os.Getenv("ACCOUNTS_PUBLIC_KEY_FILE"); file != "" {
+		if err := a.writePublicKey(file); err != nil {
+			log.Fatal("the public key: ", err)
+		}
+	}
+	if slices.Contains(os.Args[1:], "keys") {
+		return
+	}
+	if a.near = os.Getenv("DEX_URL"); a.near == "" {
+		a.near = a.dex
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /token", a.token)
@@ -140,7 +151,7 @@ func (a *accounts) holder(r *http.Request) (string, time.Time, int) {
 
 // person asks Dex who the bearer is.
 func (a *accounts) person(r *http.Request) (string, int) {
-	request, err := http.NewRequestWithContext(r.Context(), http.MethodGet, a.dex+"/userinfo", nil)
+	request, err := http.NewRequestWithContext(r.Context(), http.MethodGet, a.near+"/userinfo", nil)
 	if err != nil {
 		return "", http.StatusInternalServerError
 	}

@@ -5,20 +5,22 @@ This is the server's side of it: what it keeps, refuses and hides. The app's own
 core/crates/app/examples/sync.rs. Device is also the smallest example of how the app keeps in step.
 """
 import base64, datetime, hashlib, http.client, json, os, pathlib, re, secrets, sys, time
-from urllib.parse import parse_qs, urlencode, urlparse
+from urllib.parse import parse_qs, urlencode, urljoin, urlparse
 
 HERE = pathlib.Path(__file__).parent
 PASSWORDS = dict(line.split("=", 1) for line in (HERE / ".dev/secrets.env").read_text().split())
-API = ("127.0.0.1", int(os.environ.get("PORT", 8080)))
-ACCOUNTS = ("127.0.0.1", int(os.environ.get("ACCOUNTS_PORT", 8081)))
-DEX = ("localhost", int(os.environ.get("DEX_PORT", 5556)))
-BACK = "http://127.0.0.1/signed-in"
+# One address has it all, as in the app. SERVER names another one than ./dev.sh up makes, and with it goes the check of the service's
+# own door, which only ./dev.sh opens.
+SERVER = os.environ.get("SERVER", "http://localhost:" + os.environ.get("FRONT_PORT", "8000"))
+API = None if "SERVER" in os.environ else "http://127.0.0.1:" + os.environ.get("PORT", "8080")
+BACK = os.environ.get("BACK", "opentuner://signed-in")  # where the phone apps are called back
 FORM = {"Content-Type": "application/x-www-form-urlencoded"}
 
 
-def ask(where, method, path, body=None, headers=None):
-    connection = http.client.HTTPConnection(*where, timeout=60)
-    connection.request(method, path, body, headers or {})
+def ask(method, url, body=None, headers=None):
+    at = urlparse(url)
+    connection = http.client.HTTPConnection(at.netloc, timeout=60)
+    connection.request(method, f"{at.path}?{at.query}" if at.query else at.path, body, headers or {})
     answer = connection.getresponse()
     text = answer.read()
     connection.close()
@@ -27,27 +29,32 @@ def ask(where, method, path, body=None, headers=None):
 
 
 def sign_in(name):
-    """What the app does: the code flow with PKCE, with this script filling in Dex's form in place of a browser."""
+    """What the app does: the code flow with PKCE, with this script in place of a browser. It goes wherever the pages send it, and
+    fills in Dex's form where one comes."""
     proof = secrets.token_urlsafe(48)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(proof.encode()).digest()).rstrip(b"=").decode()
-    query = {"client_id": "opentuner", "redirect_uri": BACK, "response_type": "code", "scope": "openid email offline_access",
-             "state": secrets.token_urlsafe(9), "nonce": secrets.token_urlsafe(9), "code_challenge": challenge, "code_challenge_method": "S256"}
-    status, headers, page = ask(DEX, "GET", "/dex/auth/local?" + urlencode(query))
-    while status in (302, 303):
-        login = urlparse(headers["Location"])
-        status, headers, page = ask(DEX, "GET", f"{login.path}?{login.query}")
-    form = re.search(r'action="([^"]+)"', page)[1].replace("&amp;", "&")
-    credentials = urlencode({"login": f"{name}@opentuner.example", "password": PASSWORDS[name.upper()]})
-    status, headers, page = ask(DEX, "POST", form, credentials, FORM)
-    while not headers.get("Location", "").startswith(BACK):
-        assert status in (302, 303), f"Dex did not take the sign-in: {status}"
-        step = urlparse(headers["Location"])
-        status, headers, page = ask(DEX, "GET", f"{step.path}?{step.query}")
-    code = parse_qs(urlparse(headers["Location"]).query)["code"][0]
-    status, _, tokens = ask(DEX, "POST", "/dex/token", urlencode({
-        "grant_type": "authorization_code", "code": code, "redirect_uri": BACK, "client_id": "opentuner", "code_verifier": proof}), FORM)
+    query = {"client_id": "opentuner", "redirect_uri": BACK, "response_type": "code", "scope": "openid",
+             "state": secrets.token_urlsafe(9), "code_challenge": challenge, "code_challenge_method": "S256"}
+    at = SERVER + "/dex/auth?" + urlencode(query)
+    status, headers, page = ask("GET", at)
+    while True:
+        if status in (302, 303):
+            at = urljoin(at, headers["Location"])
+            if at.startswith(BACK + "?"):
+                break
+            status, headers, page = ask("GET", at)
+        else:
+            form = re.search(r'action="([^"]+)"', page)
+            assert status == 200 and form, f"The sign-in stopped with {status} at {at}: {page[:300]}"
+            at = urljoin(at, form[1].replace("&amp;", "&"))
+            status, headers, page = ask("POST", at, urlencode({"login": f"{name}@opentuner.example", "password": PASSWORDS[name.upper()]}), FORM)
+            assert status in (302, 303), "Dex did not take the password"
+    back = parse_qs(urlparse(at).query)
+    assert back["state"] == [query["state"]], "The answer is to another question"
+    status, _, tokens = ask("POST", SERVER + "/dex/token", urlencode({
+        "grant_type": "authorization_code", "code": back["code"][0], "redirect_uri": BACK, "client_id": "opentuner", "code_verifier": proof}), FORM)
     assert status == 200, tokens
-    status, _, token = ask(ACCOUNTS, "POST", "/token", headers={"Authorization": "Bearer " + tokens["access_token"]})
+    status, _, token = ask("POST", SERVER + "/accounts/token", headers={"Authorization": "Bearer " + tokens["access_token"]})
     assert status == 200, token
     return token["access_token"]
 
@@ -69,10 +76,14 @@ class Device:
             library = self.api("GET", "/libraries")[2]["items"][0]
         self.path = f"/libraries/{library['id']}/changes"
         self.after = headers.get("Authz-Revocation-Location", "").rsplit("/", 1)[-1] if status == 201 else ""
+        for _ in range(50):  # the first time, until the server knows whose it is
+            if self.api("GET", self.path)[0] != 404:
+                break
+            time.sleep(0.2)
 
     def api(self, method, path, body=None, headers=None):
         headers = {"Authorization": "Bearer " + self.token, "Content-Type": "application/json"} | (headers or {})
-        return ask(API, method, "/api/v1" + path, None if body is None else json.dumps(body), headers)
+        return ask(method, SERVER + "/api/v1" + path, None if body is None else json.dumps(body), headers)
 
     def save(self, record, content=None, deleted=False, at=None):
         """Offline: note what a record looks like now. Nothing here needs the server."""
@@ -196,11 +207,12 @@ def main():
     check("Ben can't read one by its id", stranger.api("GET", f"{phone.path}/{one}")[0] == stranger.api("GET", f"{stranger.path}/{one}")[0] == 404)
     check("Ben can't add one", stranger.api("PUT", phone.path, sent[0])[0] == 404)
     check("Ben's list of libraries holds only his own", [f"/libraries/{x['id']}/changes" for x in stranger.api("GET", "/libraries")[2]["items"]] == [stranger.path])
-    check("Nobody gets in without signing in", ask(API, "GET", "/api/v1" + phone.path)[0] == 401)
+    check("Nobody gets in without signing in", ask("GET", SERVER + "/api/v1" + phone.path)[0] == 401)
 
-    status, headers, _ = ask(API, "OPTIONS", "/api/v1/libraries", headers={"Origin": "http://localhost:5173", "Access-Control-Request-Method": "PUT"})
-    check("The web app may call it from its own address", status == 204 and headers.get("Access-Control-Allow-Origin") == "http://localhost:5173")
-    status, _, document = ask(API, "GET", "/api/v1/openapi")
+    if API:
+        status, headers, _ = ask("OPTIONS", API + "/api/v1/libraries", headers={"Origin": "http://localhost:5173", "Access-Control-Request-Method": "PUT"})
+        check("The web app may call it from its own address", status == 204 and headers.get("Access-Control-Allow-Origin") == "http://localhost:5173")
+    status, _, document = ask("GET", SERVER + "/api/v1/openapi")
     check("The OpenAPI document is open to everyone", status == 200 and document["openapi"].startswith("3."), "OpenAPI " + document["openapi"])
 
 
