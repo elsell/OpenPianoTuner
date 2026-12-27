@@ -22,6 +22,7 @@ import org.opentuner.app.generated.ScreenId
 import uniffi.opentuner.Core
 import uniffi.opentuner.Device
 import uniffi.opentuner.Effect
+import uniffi.opentuner.Cover
 import uniffi.opentuner.Export
 import uniffi.opentuner.Mic
 import java.io.File
@@ -179,7 +180,7 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
             Effect.Back -> screen.back()
             is Effect.Reach -> screen.ask(Ask.Reach(effect.contact))
             is Effect.ShowTab -> screenIds[effect.screen]?.let(screen::open)
-            is Effect.Share -> share(effect.files)
+            is Effect.Share -> share(effect.files, effect.cover)
             Effect.AskToRemind -> if (Reminders.allowed(app)) mayRemind(true) else screen.ask(Ask.Reminders)
             is Effect.Remind -> Unit
             is Effect.TakePhoto -> screen.ask(if (effect.camera) Ask.Camera else Ask.Photos)
@@ -188,17 +189,20 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
         }
     }
 
-    private fun share(files: List<Export>) {
+    private fun share(files: List<Export>, cover: Cover) {
         records.background {
             val folder = File(app.cacheDir, "share").apply { deleteRecursively(); mkdirs() }
             val uris = files.map {
                 val made = File(folder, it.name.replace(Regex("[^\\p{L}\\p{N} ._-]"), "_")).apply { writeBytes(it.data) }
                 FileProvider.getUriForFile(app, app.packageName + ".files", made)
             }
-            val send = if (uris.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
+            val send = if (uris.isEmpty()) Intent(Intent.ACTION_SEND)
+            else if (uris.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
             else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
             val kinds = files.map { MimeTypeMap.getSingleton().getMimeTypeFromExtension(it.name.substringAfterLast('.')) ?: "application/octet-stream" }.distinct()
-            send.setType(kinds.singleOrNull() ?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            send.setType(if (uris.isEmpty()) "text/plain" else kinds.singleOrNull() ?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            if (cover.text.isNotEmpty()) send.putExtra(Intent.EXTRA_TEXT, cover.text).putExtra(Intent.EXTRA_SUBJECT, cover.subject)
+            if (cover.to.isNotEmpty()) send.putExtra(Intent.EXTRA_EMAIL, arrayOf(cover.to))
             main.post { screen.ask(Ask.Share(Intent.createChooser(send, null))) }
         }
     }

@@ -26,14 +26,14 @@ components:
 
   # ---- words and numbers ----
   text: { about: "Words.", props: { text: "text", style: "[title, headline, body, detail, label] = body", tone: "tone = plain", align: "[start, center] = start" } }
-  stat: { about: "A small label over a value. An empty value is drawn as a light, muted dash: nothing read yet.", props: { label: "text", value: "text", detail: "text?", tone: "tone = plain" } }
+  stat: { about: "A small label over a value. An empty value is drawn as a light, muted dash: nothing read yet. The one `large` value of a screen stands in the middle, for what the screen is about; its tone colours the detail.", props: { label: "text", value: "text", detail: "text?", tone: "tone = plain", large: "bool = false" } }
   badge: { about: "A short word that marks a state.", props: { text: "text", tone: "tone = plain" } }
   banner: { about: "Something to know now, with at most one thing to do about it.", props: { text: "text", tone: "tone = accent", button: "text?", action: "action?" } }
   empty: { about: "What a place says when there is nothing in it yet.", props: { icon: "icon", title: "text", text: "text?" } }
 
   # ---- controls ----
   button: { about: "Does one thing. With `iconOnly` the title is only read aloud; toolbar buttons with an icon always are. A `dot` on an icon says that something waits behind it.", props: { title: "text", icon: "icon?", role: "[primary, secondary, quiet, destructive] = secondary", action: "action", enabled: "bool = true", active: "bool = false", fill: "bool = false", iconOnly: "bool = false", dot: "bool = false" } }
-  choice: { about: "Pick one. `segmented` for two to five short words, `menu` for more, `list` where each option needs explaining.", props: { title: "text?", value: "bind:text", options: "options", style: "[segmented, menu, list] = menu", action: "action" } }
+  choice: { about: "Pick one. `segmented` for two to five short words, `menu` for more, `list` where each option needs explaining, `tiles` for a few to hit without looking for them, side by side with an amount under each.", props: { title: "text?", value: "bind:text", options: "options", style: "[segmented, menu, list, tiles] = menu", action: "action" } }
   toggle: { about: "On or off.", props: { title: "text", detail: "text?", value: "bind:bool", action: "action" } }
   slider: { about: "A number by feel.", props: { title: "text", value: "bind:number", shown: "text", min: "number", max: "number", step: "number", action: "action" } }
   numberField: { about: "A number by typing.", props: { title: "text", value: "bind:number", unit: "text?", min: "number", max: "number", step: "number", action: "action" } }
@@ -60,4 +60,4 @@ components:
   drawing: { about: "A picture the core draws, line by line, so it is the same picture in every app. `action` gets where it was tapped (x, y). With `slide`, `action` is done as soon as a finger lands, and `slide` whenever it moves on, also when it has left the picture above or below, with where it is from left to right (x): so something small can be picked with a whole finger. With `zoom`, a pinch or the wheel does that action with how much closer (by), around where (x, y), and how far it was dragged (dx, dy), all as shares of its size; the core draws it again closer up.", props: { name: "drawing", label: "text", height: "[strip, short, medium, tall, fill] = medium", action: "action?", slide: "action?", zoom: "action?" } }
 
 # What `drawing` can show. The core draws each one; `label` in the screen is what a screen reader says.
-drawings: [meter, trace, beatWave, traceBig, beatWaveBig, stiffness, keyboard, tuneCurve, timeChart, sweepKeyboard, inharmonicity, sweepCurve, checkWave, checkGauge, checkChart, octaveScale, octaveWave, octaveKeys, clientPlot, clientKeyboard, methodCurves, temperamentCurves, raiseCurves, lastTuning, level, waveform, filtered, spectrum, spectrogram, partials, onsets, selfCheckKeyboard, pianoParts, earnings]
+drawings: [meter, trace, beatWave, traceBig, beatWaveBig, stiffness, keyboard, tuneCurve, timeChart, sweepKeyboard, inharmonicity, sweepCurve, checkWave, checkGauge, checkChart, octaveScale, octaveWave, octaveKeys, clientPlot, clientKeyboard, methodCurves, temperamentCurves, raiseCurves, lastTuning, level, waveform, filtered, spectrum, spectrogram, partials, onsets, selfCheckKeyboard, pianoParts, earnings, invoicePage, payCode]

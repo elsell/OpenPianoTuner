@@ -43,7 +43,7 @@ import UniformTypeIdentifiers
         #endif
         core.start(hearing: sound) { [weak self] in self?.take($0) }
         show(tab: tab)
-        reminders.begin { [weak self] in self?.act(ActionCall(.appOpen, ["screen": .text(ScreenId.due.rawValue)])) }
+        reminders.begin { [weak self] in self?.act(ActionCall(.appOpen, ["screen": .text($0)])) }
     }
 
     func act(_ action: ActionCall) { core.act(action.json) }
@@ -112,7 +112,7 @@ import UniformTypeIdentifiers
         case .showTab(let screen):
             close()
             if let screen = ScreenId(rawValue: screen) { show(tab: screen) }
-        case .share(let files): ShareSheet.show(files)
+        case .share(let files, let cover): ShareSheet.show(files, cover)
         case .pickFile: FilePicker.show { [core] in core.opened($0) }
         case .stayAwake(let on): UIApplication.shared.isIdleTimerDisabled = on
         }
@@ -171,9 +171,9 @@ import UniformTypeIdentifiers
     #endif
 }
 
-/// The system's own share sheet, for a file the core has finished.
+/// The system's own share sheet, for files the core has finished and the words that go with them.
 @MainActor enum ShareSheet {
-    static func show(_ files: [Export]) {
+    static func show(_ files: [Export], _ cover: Cover) {
         let folder = URL.temporaryDirectory.appending(path: "share", directoryHint: .isDirectory)
         var written: [URL] = []
         do {
@@ -189,12 +189,25 @@ import UniformTypeIdentifiers
             return
         }
         guard let top = UIViewController.inFront else { return }
-        let share = UIActivityViewController(activityItems: written, applicationActivities: nil)
+        let share = UIActivityViewController(activityItems: (cover.text.isEmpty ? [] : [CoverWords(cover)]) + (written as [Any]), applicationActivities: nil)
         share.popoverPresentationController?.sourceView = top.view
         share.popoverPresentationController?.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
         share.popoverPresentationController?.permittedArrowDirections = []
         top.present(share, animated: true)
     }
+}
+
+/// Words for mails and messages. Printing a file or keeping it has no use for them.
+private final class CoverWords: NSObject, UIActivityItemSource {
+    private let cover: Cover
+    init(_ cover: Cover) { self.cover = cover }
+
+    func activityViewControllerPlaceholderItem(_: UIActivityViewController) -> Any { cover.text }
+    func activityViewController(_: UIActivityViewController, itemForActivityType way: UIActivity.ActivityType?) -> Any? {
+        let filesOnly: [UIActivity.ActivityType] = [.airDrop, .print, .saveToCameraRoll, .init("com.apple.DocumentManagerUICore.SaveToFiles")]
+        return way.map(filesOnly.contains) == true ? nil : cover.text
+    }
+    func activityViewController(_: UIActivityViewController, subjectForActivityType _: UIActivity.ActivityType?) -> String { cover.subject }
 }
 
 /// The system's own file browser, for one file that someone sent.

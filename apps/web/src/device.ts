@@ -92,11 +92,13 @@ export const knock = () => void navigator.vibrate?.(12);
 
 // ---- files ----
 const KINDS: Record<string, string> = { json: 'application/json', pdf: 'application/pdf', csv: 'text/csv' };
-export async function share(made: { name: string; data: Uint8Array<ArrayBuffer> }[]) {
+/** Files, and words that go with them. A computer keeps the files, and writes the words into a mail to attach them to. */
+export async function share({ files: made, to, subject, text }: { files: { name: string; data: Uint8Array<ArrayBuffer> }[]; to: string; subject: string; text: string }) {
   const files = made.map((f) => new File([f.data], f.name, { type: KINDS[f.name.split('.').pop()!] ?? 'application/octet-stream' }));
-  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files })) {
+  const all: ShareData = { ...(files.length ? { files } : {}), ...(text ? { text, title: subject } : {}) };
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.(all)) {
     try {
-      return await navigator.share({ files });
+      return await navigator.share(all);
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') return;
     }
@@ -110,13 +112,15 @@ export async function share(made: { name: string; data: Uint8Array<ArrayBuffer> 
     // A browser drops downloads that start in the same moment.
     await new Promise((done) => setTimeout(done, 300));
   }
+  if (text) reach({ way: 'email', to, subject, text });
 }
 
 // ---- the device's own apps ----
 /** Opens the phone, messages, mail or a map with this filled in. The person decides there whether anything goes out. */
-export function reach({ way, to, subject, text }: { way: 'call' | 'text' | 'email' | 'map'; to: string; subject: string; text: string }) {
+export function reach({ way, to, subject, text }: { way: 'call' | 'text' | 'email' | 'map' | 'web'; to: string; subject: string; text: string }) {
   const number = to.replace(/[^\d+*#,;]/g, ''), say = encodeURIComponent;
   const filled = (parts: Record<string, string>) => Object.entries(parts).filter(([, v]) => v).map(([k, v]) => `${k}=${say(v)}`).join('&');
+  if (way === 'web') return void window.open(to, '_blank', 'noopener');
   if (way === 'map') return void window.open(`https://www.google.com/maps/search/?api=1&query=${say(to)}`, '_blank', 'noopener');
   const link = document.createElement('a');
   // `?&` is what both iPhones and Android phones understand.

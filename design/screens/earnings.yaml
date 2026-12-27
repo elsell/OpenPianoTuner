@@ -1,29 +1,35 @@
-# What came in, what is still open, and the invoices.
+# The money: what came in, what is still open, and the invoices.
 title: earnings-title
 layout: form
 opensAs: sheet
-toolbar:
-  - { title: shop-title, icon: settings, action: { do: app.open, screen: shop } }
+bar:
+  - button: { title: client-info-new-invoice, icon: invoice, fill: true, action: { do: invoice.ofNobody } }
+  - button: { title: pay-title, icon: money, role: primary, fill: true, action: { do: pay.quick } }
 body:
   - empty: { icon: money, title: earnings-empty, text: earnings-empty-why, visible: $earnings.none }
   - section:
+      footer: earnings-chart-why
       visible: $earnings.has
       children:
         - row:
             align: top
             children:
+              - stat: { label: earnings-owed-now, value: $earnings.owed, detail: $earnings.owedDetail, tone: $earnings.owedTone, grow: 1 }
               - stat: { label: earnings-month, value: $earnings.month, grow: 1 }
-              - stat: { label: $earnings.yearTitle, value: $earnings.year, detail: $earnings.yearDetail, grow: 1 }
-              - stat: { label: earnings-owed-now, value: $earnings.owed, grow: 1 }
-        - drawing: { name: earnings, label: earnings-chart, height: medium }
+              - stat: { label: $earnings.yearTitle, value: $earnings.year, grow: 1 }
+        - drawing: { name: earnings, label: earnings-chart, height: medium, action: { do: earnings.pickMonth } }
+        - link: { title: report-title, icon: activity, opens: report }
   - section:
       title: earnings-invoices
       visible: $earnings.has
       children:
-        - choice: { value: $earnings.show, style: segmented, options: [{ id: open, title: earnings-open }, { id: all, title: earnings-all }], action: { do: earnings.show } }
-        - list: { items: $earnings.list, action: { do: invoice.open }, empty: earnings-none-open }
+        - choice: { value: $earnings.show, style: segmented, options: [{ id: open, title: earnings-open }, { id: draft, title: earnings-drafts }, { id: paid, title: earnings-paid }, { id: all, title: earnings-all }], action: { do: earnings.show } }
+        - textField: { title: earnings-search, kind: search, value: $earnings.search, visible: $earnings.hasMany, action: { do: earnings.setSearch } }
+        - list: { items: $earnings.list, action: { do: invoice.open }, empty: $earnings.empty }
   - section:
-      footer: earnings-export-why
-      visible: $earnings.canExport
       children:
-        - button: { title: earnings-export, icon: share, action: { do: earnings.export } }
+        - link: { title: prices-title, detail: $shop.pricesDetail, icon: plan, opens: prices }
+        - link: { title: paying-title, detail: $shop.paying, icon: money, opens: paying }
+        - link: { title: shop-title, detail: $shop.name, icon: settings, opens: shop }
+        - toggle: { title: earnings-remind, detail: earnings-remind-why, value: $earnings.remind, visible: $earnings.canRemind, action: { do: earnings.setRemind } }
+        - text: { text: earnings-remind-refused, style: detail, tone: near, visible: $earnings.refused }

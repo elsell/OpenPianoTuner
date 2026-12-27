@@ -311,6 +311,8 @@ pub struct Settings {
     pub step: usize,
     /// This device says so on the day a client is due for a tuning.
     pub remind: bool,
+    /// The same for invoices that weren't paid in time.
+    pub remind_money: bool,
     /// The newest version whose news were read.
     pub news: String,
     /// Marks ids made on this device.
@@ -336,6 +338,7 @@ impl Default for Settings {
             order: s("free"),
             step: 0,
             remind: false,
+            remind_money: false,
             news: String::new(),
             device: String::new(),
             changed: 0.0,

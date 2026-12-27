@@ -1,13 +1,26 @@
-title: payment-title
+title: $payment.title
 layout: form
 opensAs: sheet
 body:
   - section:
-      footer: payment-why
       children:
         - numberField: { title: line-amount, value: $payment.amount, unit: $payment.unit, min: -10000000, max: 10000000, step: $payment.step, action: { do: payment.setAmount } }
-        - choice: { title: invoice-pay, value: $payment.how, options: $payment.howOptions, action: { do: payment.setHow } }
+        - numberField: { title: pay-tip, value: $payment.tip, unit: $payment.unit, min: 0, max: 10000000, step: $payment.step, action: { do: payment.setTip } }
+        - choice: { title: pay-way, value: $payment.how, options: $payment.howOptions, action: { do: payment.setHow } }
         - dateField: { title: invoice-on, value: $payment.on, empty: invoice-no-day, action: { do: payment.setOn } }
+        - textField: { title: pay-note, value: $payment.note, action: { do: payment.setNote } }
   - section:
+      footer: payment-fee-why
+      visible: $payment.isIn
+      children:
+        - numberField: { title: payment-fee, value: $payment.fee, unit: $payment.unit, min: 0, max: 10000000, step: $payment.step, action: { do: payment.setFee } }
+  - section:
+      footer: payment-remove-why
+      visible: $payment.isIn
+      children:
+        - button: { title: refund-title, icon: restart, visible: $payment.canGiveBack, action: { do: refund.open } }
+        - button: { title: payment-remove, role: destructive, action: { do: payment.remove } }
+  - section:
+      visible: $payment.isBack
       children:
         - button: { title: payment-remove, role: destructive, action: { do: payment.remove } }

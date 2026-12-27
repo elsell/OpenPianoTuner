@@ -99,6 +99,14 @@ private val Palette.nothing get() = textMuted.copy(alpha = 0.6f)
 @Composable
 fun StatView(node: ScreenNode.Stat, modifier: Modifier) {
     val p = LocalPalette.current
+    if (node.large.holds()) {
+        Column(modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, Arrangement.spacedBy(Space.Xs.dp), Alignment.CenterHorizontally) {
+            Words(node.label.words(), TypeRole.Label, p.textMuted)
+            OneLine(node.value.words(), TypeRole.Amount, p.text)
+            node.detail?.words()?.takeIf { it.isNotEmpty() }?.let { Text(it, color = node.tone.tone().color(p), style = TypeRole.Detail.style, textAlign = ComposeAlign.Center) }
+        }
+        return
+    }
     Column(modifier.semantics(mergeDescendants = true) {}) {
         Words(node.label.words(), TypeRole.Label, p.textMuted)
         val value = node.value.words()

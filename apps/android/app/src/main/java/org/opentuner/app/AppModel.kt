@@ -130,8 +130,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** A reminder was tapped. */
-    fun openDue() = act(opening(ScreenId.Due))
+    /** What a tapped reminder is about. */
+    fun openAbout(screen: String) = act(ActionCall(ActionName.AppOpen).with("screen", screen))
 
     fun review(language: String?, screen: String?, theme: String?, action: String?, pace: Long) {
         language?.let { runner.languages(listOf(it)) }

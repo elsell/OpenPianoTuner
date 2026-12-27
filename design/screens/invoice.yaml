@@ -1,47 +1,51 @@
+# One invoice: what it comes to, what is on it, and what was paid. What to do next is always at hand below.
 title: $invoice.title
 subtitle: $invoice.subtitle
 layout: form
 opensAs: sheet
+bar:
+  - button: { title: $invoice.shareTitle, icon: share, fill: true, visible: $invoice.canShare, action: { do: invoice.share } }
+  - button: { title: pay-title, icon: money, role: primary, fill: true, visible: $invoice.canPay, action: { do: pay.open } }
 body:
   - section:
-      visible: $invoice.nameless
       children:
-        - banner: { text: invoice-nameless, button: invoice-nameless-button, action: { do: app.open, screen: shop } }
+        - stat: { label: $invoice.bigTitle, value: $invoice.big, detail: $invoice.standing, tone: $invoice.tone, large: true }
+        - banner: { text: invoice-changed, tone: near, visible: $invoice.isChanged }
+        - banner: { text: invoice-nameless, button: invoice-nameless-button, action: { do: app.open, screen: shop }, visible: $invoice.nameless }
+        - button: { title: nudge-title, icon: note, visible: $invoice.canRemind, action: { do: nudge.open } }
   - section:
-      title: invoice-for
+      title: invoice-work
       children:
-        - text: { text: invoice-no-client, style: detail, tone: secondary, visible: $invoice.noClient }
         - list: { items: $invoice.lines, action: { do: invoice.openLine }, empty: invoice-no-lines }
-        - choice: { title: invoice-add-title, value: $invoice.add, options: $invoice.addOptions, action: { do: invoice.add } }
+        - link: { title: invoice-add-title, icon: add, opens: invoiceAdd, visible: $invoice.canEdit }
   - section:
+      visible: $invoice.hasSums
       children:
-        - row:
-            align: top
-            gap: l
-            wrap: true
-            children:
-              - stat: { label: invoice-before-tax-short, value: $invoice.beforeTax, visible: $invoice.hasTax, grow: 1 }
-              - stat: { label: $invoice.taxName, value: $invoice.tax, visible: $invoice.hasTax, grow: 1 }
-              - stat: { label: invoice-total-short, value: $invoice.total, grow: 1 }
-              - stat: { label: invoice-left-short, value: $invoice.left, visible: $invoice.hasPaid, grow: 1 }
-        - text: { text: $invoice.standing, style: detail, tone: $invoice.tone }
-        - button: { title: invoice-share, icon: share, role: primary, fill: true, enabled: $invoice.canShare, action: { do: invoice.share } }
+        - list: { items: $invoice.sums }
   - section:
-      title: invoice-paid-title
+      title: invoice-payments
       footer: invoice-paid-why
+      visible: $invoice.hasPaid
       children:
-        - choice: { title: invoice-pay, value: $invoice.pay, options: $invoice.payOptions, visible: $invoice.canPay, action: { do: invoice.pay } }
-        - list: { items: $invoice.payments, visible: $invoice.hasPaid, action: { do: invoice.openPayment } }
+        - list: { items: $invoice.payments, action: { do: invoice.openPayment } }
   - section:
       title: invoice-details
       children:
-        - textField: { title: invoice-number-title, kind: code, value: $invoice.number, action: { do: invoice.setNumber } }
-        - dateField: { title: invoice-on, value: $invoice.on, empty: invoice-no-day, action: { do: invoice.setOn } }
+        - link: { title: invoice-page-title, icon: invoice, opens: invoicePage, visible: $invoice.canShare }
+        - choice: { title: invoice-client, value: $invoice.client, options: $invoice.clientOptions, action: { do: invoice.setClient } }
         - dateField: { title: invoice-due-title, value: $invoice.due, empty: invoice-no-day, action: { do: invoice.setDue } }
+        - dateField: { title: invoice-on, value: $invoice.on, empty: invoice-no-day, action: { do: invoice.setOn } }
+        - textField: { title: invoice-number-title, kind: code, value: $invoice.number, action: { do: invoice.setNumber } }
         - textField: { title: invoice-note-title, placeholder: invoice-note-example, long: true, value: $invoice.note, action: { do: invoice.setNote } }
   - section:
       children:
-        - button: { title: invoice-delete, role: destructive, visible: "!$invoice.askDelete", action: { do: invoice.askDelete } }
+        - button: { title: invoice-copy, icon: add, action: { do: invoice.copy } }
+        - button: { title: invoice-restore, icon: restart, visible: $invoice.isCancelled, action: { do: invoice.restore } }
+        - button: { title: invoice-cancel, role: destructive, visible: $invoice.canCancel, action: { do: invoice.askCancel } }
+        - text: { text: invoice-cancel-why, style: detail, visible: $invoice.askCancel }
+        - button: { title: invoice-cancel-yes, role: destructive, visible: $invoice.askCancel, action: { do: invoice.cancel } }
+        - button: { title: invoice-keep, visible: $invoice.askCancel, action: { do: invoice.keep } }
+        - button: { title: invoice-delete, role: destructive, visible: $invoice.canDelete, action: { do: invoice.askDelete } }
         - text: { text: invoice-delete-why, style: detail, visible: $invoice.askDelete }
         - button: { title: invoice-delete-yes, role: destructive, visible: $invoice.askDelete, action: { do: invoice.delete } }
         - button: { title: invoice-keep, visible: $invoice.askDelete, action: { do: invoice.keep } }

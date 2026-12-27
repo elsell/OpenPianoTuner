@@ -103,6 +103,16 @@ struct InkView: View {
                 context.clip(to: Path(pen.box()))
             case 10:
                 context = whole
+            case 11:
+                let colour = pen.colour(), size = pen.number(), bold = pen.number() > 0, foot = pen.point(), wide = pen.number(), word = Int(pen.number())
+                guard picture.words.indices.contains(word) else { return }
+                // the letters of the printed page, a hair narrower where they come out wider than there. words-ok: names of fonts
+                let text = context.resolve(Text(picture.words[word]).font(.custom(bold ? "Helvetica-Bold" : "Helvetica", fixedSize: size)).foregroundStyle(colour))
+                let all = CGSize(width: CGFloat.infinity, height: CGFloat.infinity)
+                var line = context
+                line.translateBy(x: foot.x, y: foot.y - text.firstBaseline(in: all))
+                line.scaleBy(x: min(1, wide / max(1, text.measure(in: all).width)), y: 1)
+                line.draw(text, at: .zero, anchor: .topLeading)
             default:
                 return // a newer core than this app; there is no telling where the next stroke starts
             }

@@ -191,6 +191,7 @@ invoice-tuning = Piano tuning
 # $number (Text) - 1001
 invoice-number = Invoice { $number }
 invoice-not-sent = Not sent
+invoice-open = Not paid yet
 # $date (Date) - the last day to pay
 invoice-due = Due { $date }
 # $date (Date) - the last day to pay
@@ -198,26 +199,142 @@ invoice-late = Late since { $date }
 # $money (Words) - what was paid so far
 # $date (Date) - the last day to pay
 invoice-part-paid = { $money } paid. The rest is due { $date }.
+# $money (Words) - what was paid so far
+invoice-part-paid-no-date = { $money } paid
+# $money (Words) - what was paid so far
+# $date (Date) - the last day to pay
+invoice-part-paid-late = { $money } paid. The rest is late since { $date }.
 invoice-paid = Paid
 # $date (Date) - the day of the last payment
 invoice-paid-on = Paid { $date }
+# $money (Words) - $20.00
+invoice-some-back = Paid, and { $money } given back
+invoice-all-back = Paid, and all of it given back
+# $date (Date) - when it was cancelled
+invoice-cancelled = Cancelled { $date }
 invoice-line-empty = Something without a name
-invoice-add = Pick something
 invoice-add-own = Something else
-# Something on the price list.
-# $name (Text) - Piano tuning
-# $money (Words) - $150.00
-price-and-amount = { $name }, { $money }
-pay-not-yet = Not yet
+invoice-discount = Discount
+# So many of one thing at a price each.
+# $n (Number) - 1.5
+# $money (Words) - $85.00
+line-times = { $n } × { $money }
+# What the button says that hands an invoice over.
+invoice-send = Send
+invoice-send-again = Send again
+invoice-send-receipt = Send receipt
+# Under the picture of a printed invoice that has several pages.
+# $n (Count) - 1
+# $all (Count) - 2
+invoice-page = Page { $n } of { $all }. Tap it to turn.
 # How a client paid.
-# $how (one of cash, check, card, transfer, other) - which way
+# $how (one of cash, venmo, check, card, transfer, other) - which way
 paid-how = { $how ->
     [cash] Cash
+    [venmo] Venmo
     [check] Check
     [card] Card
     [transfer] Bank transfer
    *[other] Another way
 }
+# $n (Count) - 3
+payments = { $n ->
+    [one] { $n } payment
+   *[other] { $n } payments
+}
+
+## Taking a payment
+
+# For work that isn't on the price list and has no name yet.
+pay-work = Piano work
+# $money (Words) - $162.00
+# $tip (Words) - $30.00
+pay-with-tip = { $money } and a tip of { $tip }
+# $money (Words) - $3.55
+pay-with-tax = { $money } of it is tax
+# $money (Words) - $62.00
+pay-rest = { $money } is still to pay after this.
+# $money (Words) - $20.00
+pay-too-much = That is { $money } more than is left.
+tip-none = No tip
+# A choice that leads to a field for an amount.
+tip-own = Other
+tips-off = Don't ask
+tips-on = Tips
+# Just as much cash as there is to pay.
+cash-exact = Exact
+# Change from cash.
+# $money (Words) - $8.00
+cash-change = Give back { $money }
+# $name (Text) - your-piano-service
+# $money (Words) - $192.00
+venmo-to = Venmo @{ $name }, { $money }
+venmo-scan = Point your phone's camera at the code, or tap here. Venmo opens with the amount filled in.
+# What someone has to do who pays a personal profile for work. It is a switch in Venmo.
+venmo-mark = Please mark it as a purchase in Venmo.
+# Stands over a link in a message.
+venmo-pay = Pay with Venmo:
+venmo-pay-marked = Pay with Venmo, and please mark it as a purchase there:
+# $money (Words) - $192.00
+pay-mark = Mark { $money } as paid
+# $money (Words) - $192.00
+# $how (Words) - Cash
+pay-marked = { $how }, { $money }
+pay-all-paid = Everything on this invoice is paid.
+# A line in the list of payments.
+# $how (Words) - Cash
+given-back = Given back, { $how }
+# $money (Words) - $30.00
+with-tip = tip of { $money }
+payment-in = Payment
+payment-back = Money given back
+# $money (Words) - $162.00
+refund-most = At most { $money }.
+# $money (Words) - $20.00
+refund-mark = Mark { $money } as given back
+
+## Messages to a client. They go out in the tuner's name, and can be changed before.
+
+letter-hello = Hello
+# $name (Text) - Ruth Hale
+letter-hello-name = Hello { $name }
+# $hello (Words) - Hello Ruth Hale
+# $number (Text) - 1001
+# $money (Words) - $162.00
+# $date (Date) - the last day to pay
+invoice-letter = { $hello }, here is invoice { $number } for { $money }, due on { $date }. Thank you!
+# $hello (Words) - Hello Ruth Hale
+# $number (Text) - 1001
+# $money (Words) - $162.00
+invoice-letter-no-date = { $hello }, here is invoice { $number } for { $money }. Thank you!
+# $hello (Words) - Hello Ruth Hale
+# $number (Text) - 1001
+# $money (Words) - $162.00
+receipt-letter = { $hello }, here is your receipt for invoice { $number }, { $money } paid. Thank you!
+# The first line of an email.
+# $number (Text) - 1001
+# $shop (Text) - Anna Berg Piano Service
+invoice-subject = Invoice { $number } from { $shop }
+# $hello (Words) - Hello Ruth Hale
+# $number (Text) - 1001
+# $money (Words) - $162.00
+# $date (Date) - the last day to pay
+nudge-letter = { $hello }, a short reminder that invoice { $number } for { $money } is due on { $date }.
+# $hello (Words) - Hello Ruth Hale
+# $number (Text) - 1001
+# $money (Words) - $162.00
+# $date (Date) - the last day to pay
+nudge-letter-late = { $hello }, a short reminder that invoice { $number } for { $money } was due on { $date }.
+# $hello (Words) - Hello Ruth Hale
+# $number (Text) - 1001
+# $money (Words) - $162.00
+nudge-letter-no-date = { $hello }, a short reminder that invoice { $number } for { $money } is still open.
+# $standing (Words) - Late since Jan 25, 2027
+# $asked (Date) - when the client was last written to
+nudge-asked = { $standing }. You wrote on { $asked }.
+
+## Earnings and reports
+
 terms-at-once = At once
 # $n (Count) - 30
 terms-days = { $n ->
@@ -226,14 +343,59 @@ terms-days = { $n ->
 }
 # $year (Text) - 2026
 earnings-year = { $year }
-# $money (Words) - $914.00
-earnings-of-which-tax = { $money } of it is tax
+# $money (Words) - $62.00
+earnings-of-which-late = { $money } late
+earnings-none-open = Everything is paid
+earnings-none-here = None
+earnings-none-found = Nothing found
+# The title of a reminder on the phone. The clients stand under it.
+money-reminder = Not paid yet
+price-usual-badge = Tuning
+# $period (one of month, lastMonth, quarter, year, lastYear, all) - the time a report is about
+report-period = { $period ->
+    [month] This month
+    [lastMonth] Last month
+    [quarter] This quarter
+    [year] This year
+    [lastYear] Last year
+   *[all] All of it
+}
+# $month (Words) - Oct
+# $year (Text) - 2026
+report-month = { $month } { $year }
+# What came in before, to compare.
+# $money (Words) - $360.00
+# $period (one of month, quarter, year) - what is compared
+report-before = { $period ->
+    [month] { $money } the month before
+    [quarter] { $money } the quarter before
+   *[year] { $money } the year before
+}
+# The same, while the time isn't over.
+# $money (Words) - $360.00
+# $period (one of month, quarter, year) - what is compared
+report-before-so-far = { $period ->
+    [month] { $money } by this day a month before
+    [quarter] { $money } by this day a quarter before
+   *[year] { $money } by this day a year before
+}
+report-work = Work
+report-tips = Tips
+report-fees = Fees
+report-kept = Left after fees
+report-tax = Tax in it
+# $n (Number) - 12
+report-count = { $n } ×
+# $money (Words) - $450.00
+report-invoiced = { $money } before tax, paid or not.
 # $money (Words) - $162.00
 earnings-owed = { $money } unpaid
 
 ## On the invoice itself, a page for the client
 
 invoice-word = Invoice
+receipt-word = Receipt
+invoice-word-cancelled = Cancelled
 invoice-fact-number = Number
 invoice-fact-date = Date
 invoice-fact-due = Pay by
@@ -250,6 +412,9 @@ invoice-tax = Tax, { $rate }
 invoice-total = Total
 invoice-paid-so-far = Paid
 invoice-left = Still to pay
+invoice-too-much = Paid too much
+invoice-given-back = Given back
+tip-received = Tip, thank you
 invoice-how-to-pay = How to pay
 invoice-note = Note
 # The name of the file.
@@ -266,9 +431,17 @@ csv-how = Paid by
 csv-amount = Amount
 csv-tax = Tax in it
 csv-currency = Currency
+csv-tip = Tip
+csv-fee = Fee
+csv-what = For
+csv-note = Note
 # The name of the file.
 # $day (Text) - 2026-12-26
 csv-file = Payments until { $day }
+# The name of the file.
+# $first (Text) - 2026-12-01
+# $last (Text) - 2026-12-26
+csv-file-span = Payments { $first } to { $last }
 
 ## Due for a tuning
 
@@ -332,6 +505,12 @@ did-put-off = Put off the reminder for { $piano }
 did-invoice = Sent an invoice to { $client }
 # $client (Text) - Ruth Hale
 did-pay = { $client } paid
+# $client (Text) - Ruth Hale
+did-cancel = Cancelled an invoice to { $client }
+# $client (Text) - Ruth Hale
+did-ask-to-pay = Asked { $client } for a payment
+# $client (Text) - Ruth Hale
+did-give-back = Gave money back to { $client }
 # $piano (Text) - Hall upright
 did-inspect = Looked over { $piano }
 # $piano (Text) - Hall upright

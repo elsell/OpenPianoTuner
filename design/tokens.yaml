@@ -36,6 +36,7 @@ touch: 44 # smallest thing a finger has to hit
 type:
   note: { size: 144, weight: 700, ios: largeTitle, android: displayLarge, fits: true }
   reading: { size: 96, weight: 600, ios: largeTitle, android: displayMedium, digits: true, fits: true }
+  amount: { size: 44, weight: 700, ios: largeTitle, android: displaySmall, digits: true }
   title: { size: 22, weight: 700, ios: title2, android: titleLarge }
   headline: { size: 17, weight: 600, ios: headline, android: titleMedium }
   value: { size: 17, weight: 600, ios: headline, android: titleMedium, digits: true }

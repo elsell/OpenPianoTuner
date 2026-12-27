@@ -1,6 +1,10 @@
-//! A plain PDF: pages of words, lines and rules in Helvetica, which every reader has. Words can be found and copied in it.
+//! A plain PDF: pages of words, lines and rules in Helvetica, which every reader has. Words can be found and copied in it. The same page
+//! can be drawn on a screen, so what a person looks at first is what the client gets.
 
 use super::letters::LETTERS;
+use crate::generated::Ink;
+use crate::ink::Pen;
+use qrcodegen::{QrCode, QrCodeEcc};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
@@ -18,12 +22,21 @@ pub struct Type {
     pub gray: f32,
 }
 
+/// One thing on a page. Places are points from its top left.
+enum Mark {
+    /// One line of words, with its foot at `y`.
+    Words { x: f32, y: f32, t: Type, words: String },
+    Rule { x: f32, y: f32, to: f32, thick: f32, gray: f32 },
+    /// Black.
+    Block { x: f32, y: f32, w: f32, h: f32 },
+    /// A place to tap, which opens an address.
+    Link { x: f32, y: f32, w: f32, h: f32, to: String },
+}
+
 pub struct Pdf {
     pub width: f32,
     pub height: f32,
-    pages: Vec<String>,
-    /// The letters used, each with its place in the font: 1 to 255.
-    letters: BTreeMap<char, u8>,
+    pages: Vec<Vec<Mark>>,
 }
 fn letter(c: char) -> Option<&'static (char, &'static str, u16, u16)> {
     LETTERS.binary_search_by_key(&c, |l| l.0).ok().map(|at| &LETTERS[at])
@@ -40,16 +53,18 @@ fn plain(words: &str) -> impl Iterator<Item = char> + '_ {
     })
 }
 
-// words-ok below: the language PDF is written in
 impl Pdf {
     pub fn new((width, height): (f32, f32)) -> Pdf {
-        Pdf { width, height, pages: vec![String::new()], letters: BTreeMap::new() }
+        Pdf { width, height, pages: vec![Vec::new()] }
     }
     pub fn new_page(&mut self) {
-        self.pages.push(String::new());
+        self.pages.push(Vec::new());
     }
-    fn page(&mut self) -> &mut String {
-        self.pages.last_mut().expect("there always is one")
+    pub fn pages(&self) -> usize {
+        self.pages.len()
+    }
+    fn mark(&mut self, mark: Mark) {
+        self.pages.last_mut().expect("there always is one").push(mark);
     }
     pub fn wide(words: &str, t: Type) -> f32 {
         plain(words).filter_map(letter).map(|l| f32::from(if t.bold { l.3 } else { l.2 })).sum::<f32>() * t.size / 1000.0
@@ -57,16 +72,7 @@ impl Pdf {
     /// One line, with its foot at `y` from the top.
     pub fn words(&mut self, x: f32, y: f32, from: From, t: Type, words: &str) {
         let x = if from == From::Right { x - Pdf::wide(words, t) } else { x };
-        let mut codes = String::new();
-        for c in plain(words) {
-            let next = self.letters.len() as u8 + 1;
-            // a page with more than 254 different letters doesn't happen in one language
-            let code = if self.letters.len() < 254 { *self.letters.entry(c).or_insert(next) } else { self.letters.get(&c).copied().unwrap_or(1) };
-            let _ = write!(codes, "{code:02x}");
-        }
-        let y = self.height - y;
-        let (font, size, gray) = (if t.bold { "B" } else { "R" }, t.size, t.gray);
-        let _ = writeln!(self.page(), "BT {gray:.2} g /{font} {size:.1} Tf {x:.2} {y:.2} Td <{codes}> Tj ET");
+        self.mark(Mark::Words { x, y, t, words: words.into() });
     }
     /// Lines no wider than this, broken between words.
     pub fn lines(words: &str, t: Type, width: f32) -> Vec<String> {
@@ -86,12 +92,78 @@ impl Pdf {
         out
     }
     pub fn rule(&mut self, x: f32, y: f32, to: f32, thick: f32, gray: f32) {
-        let y = self.height - y;
-        let _ = writeln!(self.page(), "{gray:.2} G {thick:.2} w {x:.2} {y:.2} m {to:.2} {y:.2} l S");
+        self.mark(Mark::Rule { x, y, to, thick, gray });
+    }
+    pub fn link(&mut self, x: f32, y: f32, w: f32, h: f32, to: &str) {
+        self.mark(Mark::Link { x, y, w, h, to: to.into() });
+    }
+    /// A square for a phone's camera, which reads this in it. It needs a white edge around it of a ninth of its size.
+    pub fn code(&mut self, x: f32, y: f32, size: f32, text: &str) {
+        for (cx, cy, w, h) in code(text) {
+            self.mark(Mark::Block { x: x + cx * size, y: y + cy * size, w: w * size, h: h * size });
+        }
     }
 
+    /// Draws one page as large as it fits, on a sheet of paper.
+    pub fn draw(&self, page: usize, pen: &mut Pen) {
+        let scale = ((pen.width - 2.0) / self.width).min((pen.height - 2.0) / self.height);
+        let (w, h) = (self.width * scale, self.height * scale);
+        let (left, top) = ((pen.width - w) / 2.0, ((pen.height - h) / 2.0).min(12.0));
+        pen.fill(Ink::Heat4, left, top, w, h, 0.0);
+        pen.outline(Ink::Line, 1.0, left, top, w, h, 0.0);
+        for mark in self.pages.get(page).into_iter().flatten() {
+            match mark {
+                Mark::Words { x, y, t, words } => {
+                    pen.alpha(1.0 - t.gray);
+                    pen.print(Ink::Heat0, t.size * scale, t.bold, left + x * scale, top + y * scale, Pdf::wide(words, *t) * scale, words.clone());
+                }
+                Mark::Rule { x, y, to, thick, gray } => {
+                    pen.alpha(1.0 - gray);
+                    pen.line(Ink::Heat0, (thick * scale).max(0.5), &[(left + x * scale, top + y * scale), (left + to * scale, top + y * scale)]);
+                }
+                Mark::Block { x, y, w, h } => {
+                    pen.alpha(1.0);
+                    pen.fill(Ink::Heat0, left + x * scale, top + y * scale, w * scale, h * scale, 0.0);
+                }
+                Mark::Link { .. } => {}
+            }
+        }
+        pen.alpha(1.0);
+    }
+
+    // words-ok below: the language PDF is written in
     pub fn finish(self, title: &str) -> Vec<u8> {
-        let mut by_code: Vec<(u8, char)> = self.letters.iter().map(|(c, code)| (*code, *c)).collect();
+        // the letters used, each with its place in the font: 1 to 255
+        let mut letters: BTreeMap<char, u8> = BTreeMap::new();
+        let mut written: Vec<(String, Vec<String>)> = Vec::new();
+        for marks in &self.pages {
+            let (mut page, mut links) = (String::new(), Vec::new());
+            for mark in marks {
+                let _ = match mark {
+                    Mark::Words { x, y, t, words } => {
+                        let mut codes = String::new();
+                        for c in plain(words) {
+                            let next = letters.len() as u8 + 1;
+                            // a page with more than 254 different letters doesn't happen in one language
+                            let code = if letters.len() < 254 { *letters.entry(c).or_insert(next) } else { letters.get(&c).copied().unwrap_or(1) };
+                            let _ = write!(codes, "{code:02x}");
+                        }
+                        writeln!(page, "BT {:.2} g /{} {:.1} Tf {x:.2} {:.2} Td <{codes}> Tj ET", t.gray, if t.bold { "B" } else { "R" }, t.size, self.height - y)
+                    }
+                    Mark::Rule { x, y, to, thick, gray } => {
+                        let y = self.height - y;
+                        writeln!(page, "{gray:.2} G {thick:.2} w {x:.2} {y:.2} m {to:.2} {y:.2} l S")
+                    }
+                    Mark::Block { x, y, w, h } => writeln!(page, "0 g {x:.3} {:.3} {w:.3} {h:.3} re f", self.height - y - h),
+                    Mark::Link { x, y, w, h, to } => {
+                        links.push(format!("<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [{x:.2} {:.2} {:.2} {:.2}] /A << /S /URI /URI ({to}) >> >>", self.height - y - h, x + w, self.height - y));
+                        Ok(())
+                    }
+                };
+            }
+            written.push((page, links));
+        }
+        let mut by_code: Vec<(u8, char)> = letters.iter().map(|(c, code)| (*code, *c)).collect();
         by_code.sort_unstable();
         let known = |c: char| letter(c).expect("only letters it has");
         let names: String = by_code.iter().map(|(_, c)| format!("/{}", known(*c).1)).collect();
@@ -113,7 +185,7 @@ impl Pdf {
         };
         // UTF-16, as the titles of a PDF are written
         let title: String = title.encode_utf16().map(|u| format!("{u:04x}")).collect();
-        let kids: Vec<String> = (0..self.pages.len()).map(|i| format!("{} 0 R", 7 + 2 * i)).collect();
+        let kids: Vec<String> = (0..written.len()).map(|i| format!("{} 0 R", 7 + 2 * i)).collect();
         let mut things = vec![
             "<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /DisplayDocTitle true >> >>".to_owned(),
             format!("<< /Type /Pages /Kids [{}] /Count {} /MediaBox [0 0 {} {}] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> >>", kids.join(" "), kids.len(), self.width, self.height),
@@ -122,8 +194,8 @@ impl Pdf {
             stream(&means),
             format!("<< /Title <feff{title}> /Producer (OpenTuner) >>"),
         ];
-        for (i, page) in self.pages.iter().enumerate() {
-            things.push(format!("<< /Type /Page /Parent 2 0 R /Contents {} 0 R >>", 8 + 2 * i));
+        for (i, (page, links)) in written.iter().enumerate() {
+            things.push(format!("<< /Type /Page /Parent 2 0 R /Contents {} 0 R /Annots [{}] >>", 8 + 2 * i, links.join(" ")));
             things.push(stream(page));
         }
         let mut out = String::from("%PDF-1.4\n");
@@ -140,4 +212,23 @@ impl Pdf {
         let _ = write!(out, "trailer\n<< /Size {} /Root 1 0 R /Info 6 0 R >>\nstartxref\n{table}\n%%EOF\n", things.len() + 1);
         out.into_bytes()
     }
+}
+
+/// The dark parts of such a square, as shares of its size: left, top, width and height, each row's neighbours in one piece.
+pub fn code(text: &str) -> Vec<(f32, f32, f32, f32)> {
+    let Ok(code) = QrCode::encode_text(text, QrCodeEcc::Medium) else { return Vec::new() };
+    let size = code.size();
+    let one = 1.0 / size as f32;
+    let mut all = Vec::new();
+    for y in 0..size {
+        let mut x = 0;
+        while x < size {
+            let wide = (x..size).take_while(|x| code.get_module(*x, y)).count() as i32;
+            if wide > 0 {
+                all.push((x as f32 * one, y as f32 * one, wide as f32 * one, one));
+            }
+            x += wide + 1;
+        }
+    }
+    all
 }

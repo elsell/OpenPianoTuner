@@ -154,13 +154,14 @@ fn effect(e: app::Effect) -> JsValue {
                 app::Contact::Text { to, text } => ("text", to, String::new(), text),
                 app::Contact::Email { to, subject, text } => ("email", to, subject, text),
                 app::Contact::Map { to } => ("map", to, String::new(), String::new()),
+                app::Contact::Web { to } => ("web", to, String::new(), String::new()),
             };
             object(&[("do", "reach".into()), ("way", way.into()), ("to", to.into()), ("subject", subject.into()), ("text", text.into())])
         }
         app::Effect::ShowTab(s) => object(&[("do", "showTab".into()), ("screen", s.word().into())]),
-        app::Effect::Share(files) => {
+        app::Effect::Share { files, cover } => {
             let files: Array = files.iter().map(|f| object(&[("name", f.name.as_str().into()), ("data", Uint8Array::from(f.data.as_slice()).into())])).collect();
-            object(&[("do", "share".into()), ("files", files.into())])
+            object(&[("do", "share".into()), ("files", files.into()), ("to", cover.to.into()), ("subject", cover.subject.into()), ("text", cover.text.into())])
         }
         app::Effect::PickFile => object(&[("do", "pickFile".into())]),
         app::Effect::StayAwake(on) => object(&[("do", "stayAwake".into()), ("on", on.into())]),

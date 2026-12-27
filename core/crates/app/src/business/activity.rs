@@ -57,6 +57,9 @@ impl Core {
             "inspected" => say::did_inspect(&piano()),
             "photo" => say::did_photo(&piano()),
             "invoiced" => say::did_invoice(&client()),
+            "cancelled" => say::did_cancel(&client()),
+            "askedToPay" => say::did_ask_to_pay(&client()),
+            "gaveBack" => say::did_give_back(&client()),
             "called" => say::did_call(&client()),
             "wrote" => say::did_write(&client()),
             "reminded" => say::did_remind(&client()),
@@ -95,9 +98,9 @@ impl Core {
                 lines.push((e.at, Row { id: id.clone(), title: self.word(what), detail, ..Row::default() }));
             }
         }
-        for (id, p) in &self.store.books.payments {
+        for (id, p) in self.store.books.payments.iter().filter(|p| p.1.back_of.is_empty()) {
             let Some(i) = self.store.books.invoices.get(&p.invoice).filter(|i| only.is_none_or(|c| i.client == c)) else { continue };
-            lines.push((p.at, Row { id: id.clone(), title: self.word(say::did_pay(&self.billed(i))), detail: self.word(i.currency().say(p.amount)), ..Row::default() }));
+            lines.push((p.at, Row { id: id.clone(), title: self.word(say::did_pay(&Some(self.billed(i)).filter(|w| !w.is_empty()).unwrap_or_else(|| self.word(say::invoice_number(&i.number))))), detail: self.word(i.currency().say(p.amount + p.tip)), ..Row::default() }));
         }
         lines.sort_by(|a, b| b.0.total_cmp(&a.0));
         s.title = match only {

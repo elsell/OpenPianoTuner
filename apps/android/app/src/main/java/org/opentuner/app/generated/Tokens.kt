@@ -48,6 +48,7 @@ object Touch { val least = 48.dp } // Android's own least size is 48
 enum class TypeRole(val size: Float, val weight: FontWeight, val digits: Boolean) {
     Note(144f, FontWeight.Bold, false),
     Reading(96f, FontWeight.SemiBold, true),
+    Amount(44f, FontWeight.Bold, true),
     Title(22f, FontWeight.Bold, false),
     Headline(17f, FontWeight.SemiBold, false),
     Value(17f, FontWeight.SemiBold, true),
@@ -60,6 +61,7 @@ enum class TypeRole(val size: Float, val weight: FontWeight, val digits: Boolean
 private fun Typography.of(role: TypeRole): TextStyle = when (role) {
     TypeRole.Note -> displayLarge
     TypeRole.Reading -> displayMedium
+    TypeRole.Amount -> displaySmall
     TypeRole.Title -> titleLarge
     TypeRole.Headline -> titleMedium
     TypeRole.Value -> titleMedium

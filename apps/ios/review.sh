@@ -109,12 +109,17 @@ photograph_languages() { # device, its name. The made-up languages of words/READ
 }
 photograph_business() { # device, its name. Clients, visits and the rest of the business side
   local screen language
-  for screen in piano newPiano clients clientInfo clientEdit card visit inspection part photo earnings invoice invoiceLine payment shop price due reminder activity; do
+  for screen in piano newPiano clients clientInfo clientEdit card visit inspection part photo earnings report invoice invoiceAdd invoiceLine invoicePage nudge pay payment refund shop prices price paying due reminder activity; do
     photograph "$1" "$2-business-$screen" -screen $screen
     [ "$2" = ipad ] || photograph "$1" "$2-business-language-$screen" -screen $screen -AppleLanguages "(en-XA)"
   done
+  photograph "$1" "$2-business-pay-venmo" -screen pay -act '{"do":"pay.setHow","value":"venmo"}'
+  photograph "$1" "$2-business-pay-cash" -screen pay -act '{"do":"pay.setTip","value":"20"}'$'\n{"do":"pay.setHow","value":"cash"}'
+  photograph "$1" "$2-business-pay-done" -screen pay -act '{"do":"pay.setHow","value":"check"}'$'\n{"do":"pay.done"}'
+  photograph "$1" "$2-business-pay-quick" -screen earnings -act '{"do":"pay.quick"}'
   xcrun simctl ui "$1" appearance dark
-  for screen in clientInfo card visit earnings invoice; do photograph "$1" "$2-business-$screen-dark" -screen $screen; done
+  photograph "$1" "$2-business-pay-venmo-dark" -screen pay -act '{"do":"pay.setHow","value":"venmo"}'
+  for screen in clientInfo card visit earnings invoice invoicePage; do photograph "$1" "$2-business-$screen-dark" -screen $screen; done
   xcrun simctl ui "$1" appearance light
   photograph "$1" "$2-business-card-right-to-left" -screen card -AppleLanguages "(ar-XB)"
 }

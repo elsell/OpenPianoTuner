@@ -4,9 +4,16 @@ opensAs: sheet
 body:
   - section:
       children:
+        - stat: { label: line-comes-to, value: $line.amount, large: true }
+  - section:
+      children:
         - textField: { title: line-text, placeholder: line-text-example, value: $line.text, action: { do: line.setText } }
-        - numberField: { title: line-amount, value: $line.amount, unit: $line.unit, min: -1000000, max: 10000000, step: $line.step, action: { do: line.setAmount } }
+        - numberField: { title: line-each, value: $line.each, unit: $line.unit, min: -1000000, max: 10000000, step: $line.step, visible: $line.isItem, action: { do: line.setEach } }
+        - numberField: { title: line-count, value: $line.count, min: 0.01, max: 10000, step: 0.01, visible: $line.isItem, action: { do: line.setCount } }
         - toggle: { title: line-taxed, value: $line.taxed, visible: $line.hasTax, action: { do: line.setTaxed } }
+        - choice: { title: line-off-kind, value: $line.offKind, style: segmented, options: [{ id: percent, title: shop-percent }, { id: amount, title: line-amount }], visible: $line.isOff, action: { do: line.setOffKind } }
+        - numberField: { title: line-off, value: $line.offRate, unit: shop-percent, min: 0.001, max: 100, step: 0.001, visible: $line.offPercent, action: { do: line.setOffRate } }
+        - numberField: { title: line-off, value: $line.offAmount, unit: $line.unit, min: 0, max: 10000000, step: $line.step, visible: $line.offFixed, action: { do: line.setOffAmount } }
   - section:
       children:
         - button: { title: line-keep, icon: add, visible: $line.canKeep, action: { do: line.keep } }

@@ -130,10 +130,11 @@ pub enum Effect {
     /// Ask the person whether this app may show them reminders, if the device wants that, and call `may_remind` with the answer.
     AskToRemind,
     /// Show these reminders at their times, also when the app is closed, and forget all earlier ones. A tap on one opens the app and
-    /// calls `act` with `app.open` of the screen `due`.
+    /// calls `act` with `app.open` of the screen it `opens`.
     Remind(Vec<Reminder>),
-    /// Hand finished files to the person, all of them at once.
-    Share(Vec<File>),
+    /// Hand finished files to the person, all of them at once, for the device's own ways to send or keep them. The cover goes along where
+    /// the way they pick has room for words. There may be no file, and only a cover.
+    Share { files: Vec<File>, cover: Cover },
     /// Let the person pick a file, then call `opened` with what is in it. Nothing when they pick none.
     PickFile,
     /// Keep the screen on, or let it sleep again.
@@ -148,6 +149,16 @@ pub enum Contact {
     Email { to: String, subject: String, text: String },
     /// An address as it was typed.
     Map { to: String },
+    /// A page on the web, or the app on this device that takes its address.
+    Web { to: String },
+}
+/// Words that go with files. Any of them may be empty.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Cover {
+    /// An email address.
+    pub to: String,
+    pub subject: String,
+    pub text: String,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -156,6 +167,8 @@ pub struct Reminder {
     pub at: f64,
     pub title: String,
     pub text: String,
+    /// What a tap on it shows.
+    pub opens: Screen,
 }
 
 /// A finished file for the person: JSON, PDF or CSV, as the end of its name says.

@@ -46,7 +46,7 @@ impl Session {
                 Effect::Save(r) => drop(self.kept.insert(r.key.clone(), r)),
                 Effect::Delete { key } => drop(self.kept.remove(&key)),
                 Effect::Play { samples, rate } => self.effects.push(format!("play {:.1} s", samples.len() as f64 / rate)),
-                Effect::Share(files) => self.effects.extend(files.iter().map(|f| format!("share {}, {} bytes", f.name, f.data.len()))),
+                Effect::Share { files, .. } => self.effects.extend(files.iter().map(|f| format!("share {}, {} bytes", f.name, f.data.len()))),
                 e => self.effects.push(format!("{e:?}")),
             }
         }

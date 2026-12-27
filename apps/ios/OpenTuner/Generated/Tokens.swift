@@ -64,11 +64,12 @@ enum Touch { static let least: CGFloat = 44 }
 
 /// Text roles, on the system's own text styles so the reader's size setting works.
 enum TypeRole: Int, CaseIterable {
-    case note, reading, title, headline, value, body, detail, label, chart
+    case note, reading, amount, title, headline, value, body, detail, label, chart
     var font: Font {
         switch self {
         case .note: .system(size: 144, weight: .bold)
         case .reading: .system(size: 96, weight: .semibold).monospacedDigit()
+        case .amount: .system(.largeTitle, weight: .bold).monospacedDigit()
         case .title: .system(.title2, weight: .bold)
         case .headline: .system(.headline, weight: .semibold)
         case .value: .system(.headline, weight: .semibold).monospacedDigit()
@@ -83,6 +84,7 @@ enum TypeRole: Int, CaseIterable {
         switch self {
         case .note: 144
         case .reading: 96
+        case .amount: 44
         case .title: 22
         case .headline: 17
         case .value: 17

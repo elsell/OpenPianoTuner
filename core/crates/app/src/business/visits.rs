@@ -78,8 +78,9 @@ impl Core {
         s.note = service.note;
         s.tuned = self.is_tuning(visit);
         s.photos = self.photo_rows(|p| p.visit == visit.id, true);
-        let invoice = self.invoices(|i| i.visit == visit.id).into_iter().next();
+        let invoice = self.invoices(|i| i.visit == visit.id && i.cancelled == 0.0).into_iter().next();
         (s.invoiced, s.not_invoiced) = (invoice.is_some(), invoice.is_none());
+        s.can_pay = invoice.as_ref().is_none_or(|(id, i, _)| self.sums(id, i).left() > 0);
         s.invoice = invoice.map_or(Vec::new(), |(id, i, _)| vec![self.invoice_row(id, i, false)]);
     }
     /// A piano's name, with its client's.

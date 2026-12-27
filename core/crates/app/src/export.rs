@@ -119,6 +119,6 @@ impl Core {
 
     pub(crate) fn hand_over(&mut self, name: &str, about: &Value, lists: Vec<(&str, Vec<Value>)>) {
         let about = about.as_object().expect("written as one");
-        self.effects.push(Effect::Share(files(name, about, lists, MOST)));
+        self.effects.push(Effect::Share { files: files(name, about, lists, MOST), cover: Default::default() });
     }
 }
