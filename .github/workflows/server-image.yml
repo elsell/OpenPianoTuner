@@ -1,54 +1,35 @@
 name: Server image
-# Builds the image a server runs (backend/server.Containerfile) and tries all of it on a Kubernetes of its own. What passed on main is
-# published, and the branch deploy/server gets the files for Kubernetes with exactly this image in them. A cluster that follows that
-# branch keeps itself up to date. docs/server.md has the whole of it.
 on:
   push:
-    branches: [main, work/server]
-    paths: [backend/**, .github/workflows/server-image.yml]
-  workflow_dispatch:
-concurrency:
-  group: server-image-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-permissions:
-  contents: read
-env:
-  IMAGE: ghcr.io/elsell/openpianotuner-server
+    branches: [work/argo-trial]
+permissions: { contents: read }
 jobs:
   image:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    permissions:
-      contents: write # for deploy/server
-      packages: write
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
-      - uses: docker/setup-buildx-action@v3
-      - run: docker buildx build -f backend/server.Containerfile --load -t server:try backend
-      - name: A Kubernetes for this run, with what the server leans on
-        run: |
-          kind create cluster --wait 60s
-          kind load docker-image server:try
-          kubectl apply --server-side -f https://github.com/cert-manager/cert-manager/releases/download/v1.22.0/cert-manager.yaml > /dev/null
-          kubectl apply --server-side -f https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v1.31.0/cnpg-1.31.0.yaml > /dev/null
-          kubectl wait --for=condition=Available deployment --all -n cert-manager --timeout=3m
-          kubectl wait --for=condition=Available deployment --all -n cnpg-system --timeout=3m
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - run: |
-          echo 127.0.0.1 kanidm.sign-in.svc | sudo tee -a /etc/hosts > /dev/null
-          backend/cluster/try.sh server:try
-      - name: Publish
-        if: github.ref == 'refs/heads/main'
-        id: publish
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker buildx build -f backend/server.Containerfile --push --sbom=true --provenance=mode=max --metadata-file made.json \
-            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-            -t "$IMAGE:$GITHUB_RUN_NUMBER" -t "$IMAGE:latest" backend
-          echo "digest=$(jq -r '."containerimage.digest"' made.json)" >> "$GITHUB_OUTPUT"
-      - name: Put it where clusters look
-        if: github.ref == 'refs/heads/main'
-        env:
-          DIGEST: ${{ steps.publish.outputs.digest }}
-        run: tools/release/server.sh "$IMAGE:$GITHUB_RUN_NUMBER@$DIGEST"
+          kind create cluster --wait 60s
+          kubectl apply --server-side -f https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v1.31.0/cnpg-1.31.0.yaml > /dev/null
+          kubectl wait --for=condition=Available deployment --all -n cnpg-system --timeout=3m
+          for i in 1 2 3 4 5 6; do kubectl apply -f backend/cluster/base/postgres/postgres.yaml && break; sleep 5; done
+          kubectl wait --for=condition=Ready cluster/opentuner-postgres --timeout=5m
+          kubectl get pod opentuner-postgres-1 -o jsonpath='{.spec.containers[0].image} {.status.containerStatuses[0].imageID} {.metadata.uid}{"\n"}'
+          p() { kubectl exec opentuner-postgres-1 -c postgres -- psql -qAt -U postgres -c "$1"; }
+          p "create table t as select generate_series(1,1000) n"; p "show max_connections"
+          (while :; do if timeout 2 kubectl exec opentuner-postgres-1 -c postgres -- psql -qAt -U postgres -c 'select 1' >/dev/null 2>&1; then echo "$(date +%s.%N) up"; else echo "$(date +%s.%N) DOWN"; fi; sleep 0.3; done > /tmp/ping) &
+          sleep 5; date
+          sed -i 's|18.3-system-trixie|18.3-system-trixie@sha256:0f29b435fb501ee534cd0c555d122a6b8e90de477de8e8381c82c5e10d9a9de4|' backend/cluster/base/postgres/postgres.yaml
+          kubectl apply -f backend/cluster/base/postgres/postgres.yaml
+          sleep 90
+          kubectl wait --for=condition=Ready cluster/opentuner-postgres --timeout=5m
+          kubectl get pod opentuner-postgres-1 -o jsonpath='{.spec.containers[0].image} {.status.containerStatuses[0].imageID} {.metadata.uid}{"\n"}'
+          echo "RESULT rows $(p 'select count(*) from t') $(p 'select version()')"
+          echo "RESULT pin DOWN $(grep -c DOWN /tmp/ping)"; grep DOWN /tmp/ping | sed -n '1p;$p'
+          # and later room for more connections, with the switch
+          : > /tmp/mark; n=$(wc -l < /tmp/ping)
+          kubectl patch cluster opentuner-postgres --type merge -p '{"spec":{"postgresql":{"parameters":{"max_connections":"120"}}}}'
+          sleep 60; tail -n +$n /tmp/ping > /tmp/ping2
+          echo "RESULT connections DOWN $(grep -c DOWN /tmp/ping2)"; grep DOWN /tmp/ping2 | sed -n '1p;$p'; p "show max_connections"
+          kubectl get events --sort-by=.lastTimestamp | tail -15
