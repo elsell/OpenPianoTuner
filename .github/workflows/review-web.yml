@@ -2,7 +2,7 @@ name: Review web
 # Builds the web app and photographs it at several window sizes. For a person to look at; nothing is compared.
 on:
   push:
-    branches: [main, work/web]
+    branches: [work/owner-look3]
     paths: ['apps/web/**', 'core/**', 'design/**', 'tools/post-pictures.sh', '.github/workflows/review-web.yml']
   workflow_dispatch:
 concurrency:
@@ -37,11 +37,11 @@ jobs:
           echo '<fontconfig><alias binding="strong"><family>system-ui</family><prefer><family>Inter</family></prefer></alias><alias binding="strong"><family>sans-serif</family><prefer><family>Inter</family></prefer></alias></fontconfig>' > ~/.config/fontconfig/fonts.conf
           fc-match system-ui
       - run: npm run build
-      - run: npm run look -- "$RUNNER_TEMP/pictures"
+      - run: npm run look -- "$RUNNER_TEMP/pictures" owner
       - name: Post the pictures
         if: ${{ !cancelled() }}
         working-directory: .
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           command -v convert > /dev/null || { sudo apt-get update -q; sudo apt-get install -qy imagemagick; }
-          tools/post-pictures.sh web "$RUNNER_TEMP/pictures"
+          tools/post-pictures.sh owner-web "$RUNNER_TEMP/pictures"
