@@ -1,5 +1,6 @@
 name: Check
-# Whether what is generated is up to date, and whether colours, sizes or words were written in code (docs/architecture.md).
+# Whether what is generated is up to date, whether colours, sizes or words were written in code (docs/architecture.md), and whether every
+# image and action is pinned by its SHA.
 on:
   push:
     branches-ignore: ['pictures-*']
@@ -7,13 +8,19 @@ on:
 permissions:
   contents: read
 jobs:
+  pins:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - run: node tools/pins.mjs
   design:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     defaults: { run: { working-directory: design } }
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with: { node-version: 24, cache: npm, cache-dependency-path: design/package-lock.json }
       - run: npm ci
       - run: npm run check

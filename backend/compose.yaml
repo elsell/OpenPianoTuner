@@ -5,8 +5,8 @@ name: opentuner-backend
 
 services:
   postgres:
-    # 18.6-alpine, the image that Stego's own checks pin
-    image: postgres@sha256:d3e1620b530c944afa6e887d22eb899824da68e19c52024bf98f5220c88a65b2
+    # the image that Stego's own checks pin
+    image: postgres:18.6-alpine@sha256:d3e1620b530c944afa6e887d22eb899824da68e19c52024bf98f5220c88a65b2
     environment:
       POSTGRES_PASSWORD_FILE: /run/dev/postgres-password
       POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=trust
@@ -39,7 +39,7 @@ services:
       spicedb-tables: { condition: service_completed_successfully }
 
   dex:
-    image: dexidp/dex:v2.44.0
+    image: dexidp/dex:v2.44.0@sha256:5d0656fce7d453c0e3b2706abf40c0d0ce5b371fb0b73b3cf714d05f35fa5f86
     command: dex serve /etc/dex/dex.yaml
     volumes: ["./.dev/dex:/etc/dex:ro"]
     ports: ["${DEX_PORT:-5556}:5556"]
