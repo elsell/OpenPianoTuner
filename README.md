@@ -1,6 +1,6 @@
 # Address lists
 
-OpenTuner suggests addresses while one is typed. It gets a state's list from here once and keeps it on the device. The tool that makes these files,
+Open Piano Tuner suggests addresses while one is typed. It gets a state's list from here once and keeps it on the device. The tool that makes these files,
 and says how they are written, is `tools/addresses/` on the branch `main`.
 
 They hold streets, towns, ZIP codes and house numbers, and nothing about people. They were made from the addresses of
