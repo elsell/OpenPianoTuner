@@ -211,11 +211,12 @@ impl Core {
             self.desk_to_open_piano();
         }
     }
-    /// The same for an estimate or a repeating invoice: the first of the list when nothing says which.
+    /// The same for an estimate, a repeating invoice or a payment plan: the first of the list when nothing says which.
     pub(crate) fn desk_to_paper(&mut self, screen: Screen) {
         let first = match screen {
             Screen::Estimate => self.estimates(|_| true).first().map(|e| e.0.clone()),
             Screen::Repeat => self.store.books.repeats.keys().next().cloned(),
+            Screen::PayPlan | Screen::PayPart => self.invoices(|i| !i.plan.is_empty()).first().map(|i| i.0.clone()),
             _ => None,
         };
         if let Some(id) = first.filter(|_| !self.desk_has(screen)) {
@@ -227,7 +228,8 @@ impl Core {
     pub(crate) fn desk_has(&self, screen: Screen) -> bool {
         match screen {
             Screen::ClientInfo => self.store.books.clients.contains_key(&self.desk.client),
-            Screen::InvoiceLine | Screen::InvoiceAdd | Screen::InvoicePage | Screen::PayPlan => self.paper_by_id(&self.desk.invoice).is_some(),
+            Screen::InvoiceLine | Screen::InvoiceAdd | Screen::InvoicePage => self.paper_by_id(&self.desk.invoice).is_some(),
+            Screen::PayPlan => matches!(self.paper_by_id(&self.desk.invoice), Some(Paper::Invoice(_) | Paper::Estimate(_))),
             Screen::PayPart => self.invoice().plan.len() > self.desk.plan_part,
             Screen::Invoice | Screen::Pay | Screen::Nudge => matches!(self.paper_by_id(&self.desk.invoice), Some(Paper::Invoice(_))),
             Screen::Estimate => matches!(self.paper_by_id(&self.desk.invoice), Some(Paper::Estimate(_))),
