@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "OpenTuner in the browser.",
+  "description": "Open Piano Tuner in the browser.",
   "scripts": {
     "core": "node scripts/core.mjs",
     "dev": "npm run core && vite",

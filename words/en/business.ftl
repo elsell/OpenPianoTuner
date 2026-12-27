@@ -143,7 +143,7 @@ photos = { $n ->
     [one] { $n } photo
    *[other] { $n } photos
 }
-photo-no-camera = OpenTuner isn't allowed to use the camera. You can change that in your device's settings.
+photo-no-camera = Open Piano Tuner isn't allowed to use the camera. You can change that in your device's settings.
 photo-unreadable = That file can't be opened as a photo here. One saved as JPEG or PNG works everywhere.
 inspection-none = Not started
 # $n (Count) - 2

@@ -99,7 +99,8 @@ export function startCore() {
   worker.onmessage = (e: MessageEvent<FromCore>) => hear(e.data);
   worker.onerror = e => { console.error(e.message); trouble.value = 'broken'; };
   toCore({
-    do: 'start', app: `OpenTuner ${__VERSION__}`, minutesFromUtc: -new Date().getTimezoneOffset(),
+    // words-ok: the name of the app, the same in every language
+    do: 'start', app: `Open Piano Tuner ${__VERSION__}`, minutesFromUtc: -new Date().getTimezoneOffset(),
     clock24: Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle?.startsWith('h2') ?? false, languages: [...navigator.languages], camera: matchMedia('(pointer: coarse)').matches, back: home, takeOver,
   });
   addEventListener('languagechange', () => toCore({ do: 'languages', languages: [...navigator.languages] }));

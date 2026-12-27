@@ -1,4 +1,4 @@
-//! OpenTuner's tuning methods: from the partials of each strike to where every string should be.
+//! Open Piano Tuner's tuning methods: from the partials of each strike to where every string should be.
 //!
 //! 1. [`read_partials`] finds the partials of an accepted strike. Its [`Reading`] is what to save; everything else is worked
 //!    out from readings.

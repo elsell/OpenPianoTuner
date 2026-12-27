@@ -6,7 +6,7 @@ account-again = Sign in again
 account-again-why = The sign-in ran out. Your pianos are safe on this device. Sign in again to keep them in step.
 account-failed = The sign-in didn't work. Try it once more.
 account-can = Everything works without an account. Sign in to keep your pianos in step on your other devices.
-account-needs-server = Everything works without an account. To keep your pianos in step on your other devices, type the address of an OpenTuner server and sign in there.
+account-needs-server = Everything works without an account. To keep your pianos in step on your other devices, type the address of an Open Piano Tuner server and sign in there.
 
 # $count (Count) - changes made here
 sync-waiting-connection = { $count ->

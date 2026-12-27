@@ -483,11 +483,11 @@ choices! {
     /// How a string's stiffness is worked out from its partials.
     StringFit {
         /// Weighted least squares with outliers turned down.
-        WeightedLine: "robust", "OpenTuner, after Hodgkinson 2009";
+        WeightedLine: "robust", "Open Piano Tuner, after Hodgkinson 2009";
         /// Least absolute deviation.
         StraightLine: "lad", "Rigaud, David and Daudet 2011";
         /// As the first, with [`read_top`] from C6 up.
-        LongLook: "long", "OpenTuner";
+        LongLook: "long", "Open Piano Tuner";
         /// Median over pairs of partials.
         PartialPairs: "pairs", "Hodgkinson 2009, Dixon 2012";
     }

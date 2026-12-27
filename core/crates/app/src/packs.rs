@@ -146,7 +146,7 @@ fn bytes<const N: usize>(hex: &str) -> Option<[u8; N]> {
     }
     Some(out)
 }
-/// The numbers in "OpenTuner 0.7.0".
+/// The numbers in "Open Piano Tuner 0.7.0".
 fn version(text: &str) -> Option<Vec<u32>> {
     text.rsplit(' ').next()?.split('.').map(|n| n.parse().ok()).collect()
 }

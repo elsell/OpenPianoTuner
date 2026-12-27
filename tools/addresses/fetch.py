@@ -1,4 +1,4 @@
-"""Brings the addresses of the United States from Overture Maps, without what OpenTuner has no use for, for pack.py.
+"""Brings the addresses of the United States from Overture Maps, without what Open Piano Tuner has no use for, for pack.py.
 
 Overture's files hold the whole world, 28 GB of it. Their ends say which parts are about the United States, and only the wanted columns
 of those are read: about 1 GB. Files that are here already aren't fetched again.

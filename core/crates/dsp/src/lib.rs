@@ -1,4 +1,4 @@
-//! OpenTuner's audio engine: finds piano strikes in a microphone stream, names the key, and reads its pitch and unison.
+//! Open Piano Tuner's audio engine: finds piano strikes in a microphone stream, names the key, and reads its pitch and unison.
 //!
 //! [`Detector`] runs everything on a live stream. Its parts can be used alone: [`OnsetDetector`] cuts sounds out of a
 //! stream, [`StrikeAnalyzer`] judges and reads one, [`Follower`] tracks a key while its pin is turned. Where each key

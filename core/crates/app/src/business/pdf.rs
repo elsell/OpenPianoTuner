@@ -192,7 +192,7 @@ impl Pdf {
             font("Helvetica", false),
             font("Helvetica-Bold", true),
             stream(&means),
-            format!("<< /Title <feff{title}> /Producer (OpenTuner) >>"),
+            format!("<< /Title <feff{title}> /Producer (Open Piano Tuner) >>"),
         ];
         for (i, (page, links)) in written.iter().enumerate() {
             things.push(format!("<< /Type /Page /Parent 2 0 R /Contents {} 0 R /Annots [{}] >>", 8 + 2 * i, links.join(" ")));

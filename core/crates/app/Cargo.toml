@@ -2,7 +2,7 @@
 name = "opentuner-app"
 version = "0.1.0"
 edition = "2024"
-description = "Everything OpenTuner does, without a screen: what is heard, saved, worked out, worded and drawn."
+description = "Everything Open Piano Tuner does, without a screen: what is heard, saved, worked out, worded and drawn."
 publish = false
 
 [dependencies]

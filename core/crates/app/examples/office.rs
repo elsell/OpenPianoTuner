@@ -15,7 +15,7 @@ struct Session {
 }
 impl Session {
     fn new(kept: BTreeMap<String, Record>, now: f64) -> Session {
-        let mut core = Core::new(Device { app: "OpenTuner 0.1.0".into(), minutes_from_utc: -300, clock_24_hours: false, languages: Vec::new(), camera: true, reminds: true, back: "opentuner://signed-in".into(), seed: [7; 32] });
+        let mut core = Core::new(Device { app: "Open Piano Tuner 0.1.0".into(), minutes_from_utc: -300, clock_24_hours: false, languages: Vec::new(), camera: true, reminds: true, back: "opentuner://signed-in".into(), seed: [7; 32] });
         core.restore(kept.values().filter(|r| !r.key.starts_with("image/")).cloned().collect());
         let mut s = Session { core, now, state: Map::new(), kept };
         s.wait(20.0);

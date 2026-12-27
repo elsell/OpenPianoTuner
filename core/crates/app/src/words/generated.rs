@@ -602,7 +602,7 @@ pub mod say {
         Say::Message("account-can", vec![])
     }
 
-    // Everything works without an account. To keep your pianos in step on your other devices, type the address of an OpenTuner server and sign in there.
+    // Everything works without an account. To keep your pianos in step on your other devices, type the address of an Open Piano Tuner server and sign in there.
     pub fn account_needs_server() -> Say {
         Say::Message("account-needs-server", vec![])
     }
@@ -1071,7 +1071,7 @@ pub mod say {
         Say::Message("photos", vec![("n", Say::Count(n))])
     }
 
-    // OpenTuner isn't allowed to use the camera. You can change that in your device's settings.
+    // Open Piano Tuner isn't allowed to use the camera. You can change that in your device's settings.
     pub fn photo_no_camera() -> Say {
         Say::Message("photo-no-camera", vec![])
     }

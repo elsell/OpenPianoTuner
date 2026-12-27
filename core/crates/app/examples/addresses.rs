@@ -14,7 +14,7 @@ struct Session {
 }
 impl Session {
     fn new(folder: String, kept: Vec<Record>, now: f64) -> Session {
-        let device = Device { app: "OpenTuner 0.1.0".into(), minutes_from_utc: -300, clock_24_hours: false, languages: Vec::new(), camera: false, reminds: false, back: String::new(), seed: [7; 32] };
+        let device = Device { app: "Open Piano Tuner 0.1.0".into(), minutes_from_utc: -300, clock_24_hours: false, languages: Vec::new(), camera: false, reminds: false, back: String::new(), seed: [7; 32] };
         let mut s = Session { core: Core::new(device), folder, now, state: Map::new(), kept: Vec::new() };
         s.core.restore(kept);
         s.wait();

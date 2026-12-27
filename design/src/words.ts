@@ -220,7 +220,7 @@ ${quoted(inEnglish(t))}
 `;
 }
 
-/** The texts the device needs without the core, for every language: `{ en: { "web-stopped": "OpenTuner stopped" } }`. */
+/** The texts the device needs without the core, for every language: `{ en: { "web-stopped": "Open Piano Tuner stopped" } }`. */
 export const deviceWords = (w: Words, part: string): Record<string, Record<string, string>> => Object.fromEntries(w.languages.map(l => [l.tag, Object.fromEntries(
   [...w.english.texts.values()].filter(t => t.file === DEVICE && t.id.startsWith(part)).map(t => {
     return [t.id, flat((l.texts.get(t.id) ?? t).pattern)];
