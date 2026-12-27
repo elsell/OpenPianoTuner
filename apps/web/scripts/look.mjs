@@ -284,7 +284,8 @@ const business = async () => {
   const shot = async name => { await page.waitForTimeout(400); await page.screenshot({ path: join(out, `business-${String(++n).padStart(2, '0')}-${name}.png`) }); };
   const tap = async name => { await page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true }).first().tap(); await page.waitForTimeout(350); };
   const expect = async (what, truth) => { if (!(await truth)) problems.push(`business: ${what}, at ${page.url().split('#')[1]}`); };
-  const at = hash => page.evaluate(h => location.hash === h, hash);
+  // a new piano goes to its sweep, so the same sheets open over another tab
+  const at = path => page.evaluate(p => location.hash.replace(/^#\/\w+/, '') === p, path);
   const choose = (name, option) => page.locator('label.menu').filter({ has: page.getByText(name, { exact: true }), visible: true }).locator('select').selectOption(option);
   await tap('Practice piano');
   await tap(/^Clients/);
@@ -296,11 +297,11 @@ const business = async () => {
   await page.getByLabel('Phone').fill('555 0190');
   await shot('new-client');
   await tap('Add client');
-  await expect('a new client did not open', at('#/tune/piano/clients/clientInfo'));
+  await expect('a new client did not open', at('/piano/clients/clientInfo'));
   await tap('Add a piano');
   await shot('new-piano');
   await tap('Add piano');
-  await expect('adding a piano did not go to its sweep', at('#/sweep'));
+  await expect('adding a piano did not go to its sweep', page.evaluate(() => location.hash === '#/sweep'));
   await shot('sweep');
   await tap("Ada Lindqvist's piano");
   await tap(/^This visit/);
@@ -311,7 +312,7 @@ const business = async () => {
   await shot('parts');
   await page.locator('.drawing.taps').filter({ visible: true }).last().tap({ position: { x: 300, y: 75 } });
   await page.waitForTimeout(400);
-  await expect('tapping a part did not open it', at('#/tune/piano/visit/part'));
+  await expect('tapping a part did not open it', at('/piano/visit/part'));
   await page.locator('.segmented').filter({ visible: true }).getByText('Needs work').tap();
   await page.getByRole('textbox', { name: 'Note' }).filter({ visible: true }).fill('Two are rusty.');
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Choose photos' }).filter({ visible: true }).tap()]);
@@ -343,7 +344,7 @@ const business = async () => {
   await shot('invoice-paid');
   await page.goBack();
   await page.goBack();
-  await expect('back did not go to the pianos', at('#/tune/piano'));
+  await expect('back did not go to the pianos', at('/piano'));
   await tap(/^Due for a tuning/);
   await shot('due');
   await tap(/^Ingrid/);
@@ -351,7 +352,7 @@ const business = async () => {
   await tap("Open this piano's page");
   await shot('card');
   await tap('Start a visit');
-  await expect('starting a visit did not go to its sweep', at('#/sweep'));
+  await expect('starting a visit did not go to its sweep', page.evaluate(() => location.hash === '#/sweep'));
   await tap('Dance studio');
   await tap(/^Activity/);
   await shot('activity');
