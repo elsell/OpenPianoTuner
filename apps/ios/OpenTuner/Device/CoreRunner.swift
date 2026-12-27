@@ -12,7 +12,7 @@ enum Log {
     nonisolated let records = Records()
     private nonisolated let queue = DispatchQueue(label: "org.opentuner.core", qos: .userInteractive)
     private nonisolated let core: Core
-    private nonisolated let network = NWPathMonitor()
+    private let network = NWPathMonitor()
     private var sound: Sound?
     private var take: ((Tick) -> Void)?
     private var link: CADisplayLink?
@@ -32,7 +32,7 @@ enum Log {
         self.take = take
         queue.async { [core, records] in core.restore(records: records.all() + Secrets.all()) }
         // mobile data, or someone's hotspot: sounds and photos wait for a better line
-        network.pathUpdateHandler = { [core] path in
+        network.pathUpdateHandler = { @Sendable [core] path in
             if path.status == .satisfied { core.metered(metered: path.isExpensive) }
         }
         network.start(queue: queue)
