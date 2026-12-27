@@ -4,7 +4,7 @@ import Tuning.Width
 Evening out the middle of a curve, and putting its thirds and sixths in order. -/
 
 open Aeneas Aeneas.Std Result
-open opentuner_math
+open openpianotuner_math
 
 set_option maxRecDepth 8000
 

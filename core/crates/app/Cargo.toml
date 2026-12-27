@@ -1,13 +1,13 @@
 [package]
-name = "opentuner-app"
+name = "openpianotuner-app"
 version = "0.1.0"
 edition = "2024"
 description = "Everything Open Piano Tuner does, without a screen: what is heard, saved, worked out, worded and drawn."
 publish = false
 
 [dependencies]
-opentuner-dsp = { path = "../dsp" }
-opentuner-tuning = { path = "../tuning" }
+openpianotuner-dsp = { path = "../dsp" }
+openpianotuner-tuning = { path = "../tuning" }
 serde = { version = "1", features = ["derive", "rc"] }
 # a number has to come back exactly as it was written, or two devices hold different records
 serde_json = { version = "1", features = ["float_roundtrip"] }

@@ -8,7 +8,7 @@
 use crate::Core;
 use crate::store::{Pass, Strike};
 use crate::words::{Say, number, say};
-use opentuner_dsp::{MOST_STRINGS, StrikeReading};
+use openpianotuner_dsp::{MOST_STRINGS, StrikeReading};
 
 /// Cents a string may read differently from strike to strike.
 const SAME: f64 = 1.8;

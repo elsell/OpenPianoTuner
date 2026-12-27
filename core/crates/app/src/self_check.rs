@@ -6,7 +6,7 @@ use crate::export::{self, Export};
 use crate::store::{Pass, Strike, Visit};
 use crate::words::{Say, cents as in_cents, exactly, say};
 use crate::{Core, Effect};
-use opentuner_dsp::{Segment, Stage, StrikeReading, cents};
+use openpianotuner_dsp::{Segment, Stage, StrikeReading, cents};
 use serde_json::{Value, json};
 
 /// The keys asked for, and what `self-check-where` knows each by.
@@ -51,7 +51,7 @@ fn moved_words(keys: &[Compared]) -> Option<Say> {
 }
 
 const FORMAT: &str = "open-piano-tuner-self-check";
-/// What versions before 0.18.0 wrote. Clients may still send such a file.
+/// names-ok: what versions before 0.18.0 wrote. Clients may still send such a file.
 const OLD_FORMAT: &str = "opentuner-self-check";
 /// The most a file may hold: a check has one strike for each key, and each rings for a few seconds.
 const LONGEST: usize = 2_000_000;
@@ -127,7 +127,7 @@ impl Core {
         self.test_follows_screen();
     }
 
-    pub(crate) fn self_check_strike(&mut self, strike: opentuner_dsp::Strike) {
+    pub(crate) fn self_check_strike(&mut self, strike: openpianotuner_dsp::Strike) {
         let segment = &strike.segment;
         let Some(expected) = self.self_check.as_ref().and_then(SelfCheck::key) else { return };
         if segment.info.stage == Stage::Early {

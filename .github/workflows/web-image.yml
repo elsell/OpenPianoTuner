@@ -48,8 +48,8 @@ jobs:
       - name: Build the app, and one that counts as older
         working-directory: apps/web
         env:
-          OPENTUNER_NEWS: ${{ steps.plan.outputs.news }}
-          OPENTUNER_SCREENS_KEY: ${{ steps.key.outputs.key }}
+          OPENPIANOTUNER_NEWS: ${{ steps.plan.outputs.news }}
+          OPENPIANOTUNER_SCREENS_KEY: ${{ steps.key.outputs.key }}
           VERSION: ${{ steps.plan.outputs.version }}
         run: |
           rustup target add wasm32-unknown-unknown
@@ -72,11 +72,11 @@ jobs:
         run: |
           kind create cluster --wait 60s --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
           kind load docker-image web:try
-          kubectl create namespace opentuner
-          kubectl label namespace opentuner pod-security.kubernetes.io/enforce=restricted
-          kubectl kustomize apps/web/cluster | sed "s|image: $IMAGE.*|image: web:try|" | kubectl -n opentuner apply -f -
-          kubectl -n opentuner wait --for=condition=Available deployment --all --timeout=2m || { kubectl -n opentuner describe pods; exit 1; }
-          kubectl -n opentuner port-forward service/opentuner-web 8001:80 > /dev/null &
+          kubectl create namespace openpianotuner
+          kubectl label namespace openpianotuner pod-security.kubernetes.io/enforce=restricted
+          kubectl kustomize apps/web/cluster | sed "s|image: $IMAGE.*|image: web:try|" | kubectl -n openpianotuner apply -f -
+          kubectl -n openpianotuner wait --for=condition=Available deployment --all --timeout=2m || { kubectl -n openpianotuner describe pods; exit 1; }
+          kubectl -n openpianotuner port-forward service/openpianotuner-web 8001:80 > /dev/null &
           for _ in $(seq 20); do curl -fsS http://localhost:8001/ | grep '<div id="app">' && exit; sleep 1; done; exit 1
       - name: Publish
         if: github.ref == 'refs/heads/main'

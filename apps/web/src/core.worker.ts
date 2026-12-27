@@ -68,6 +68,7 @@ function tick() {
 async function start(m: ToCore & { do: 'start' }) {
   if (!(await holdPianos(m.takeOver))) return tell({ do: 'trouble', what: 'elsewhere' });
   try {
+    await records.moveIn();
     const [saved] = await Promise.all([records.readAll(), load()]);
     core = new Core(m.app, m.minutesFromUtc, m.clock24, m.languages, m.camera, m.back);
     core.restore(saved);
@@ -105,7 +106,8 @@ function tellNetwork() {
 function holdPianos(steal: boolean): Promise<boolean> {
   if (!navigator.locks) return Promise.resolve(true);
   return new Promise(done => {
-    navigator.locks.request('opentuner', steal ? { steal } : { ifAvailable: true }, lock => {
+    // by its old name, which a window with an older version asks for too
+    navigator.locks.request(records.OLD, steal ? { steal } : { ifAvailable: true }, lock => {
       done(!!lock);
       return lock ? new Promise(() => {}) : undefined;
     }).catch(() => {

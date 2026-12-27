@@ -1,10 +1,10 @@
 //! The core as Swift and Kotlin see it. Nothing is decided here; it only passes things through.
 
-use opentuner_app as app;
+use openpianotuner_app as app;
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard};
 
-uniffi::setup_scaffolding!("opentuner");
+uniffi::setup_scaffolding!("openpianotuner");
 
 #[derive(uniffi::Record)]
 pub struct Device {

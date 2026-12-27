@@ -2,13 +2,13 @@
 //! octaves and the last tuning. Curves, temperaments and pitch raises are in `golden.rs`.
 //!
 //! `tests/fixture.txt` holds the prototype's answers for made-up pianos, written by `tools/make_reference.mjs`. To compare many
-//! more, write a full set (see the script) and run `OPENTUNER_REFERENCE=/tmp/full.txt cargo test --release -- --nocapture`.
+//! more, write a full set (see the script) and run `OPENPIANOTUNER_REFERENCE=/tmp/full.txt cargo test --release -- --nocapture`.
 
 use std::collections::BTreeMap;
 use std::f64::consts::TAU;
 
-use opentuner_tuning::octave::{self, OctaveType, Sound, Verdict};
-use opentuner_tuning::*;
+use openpianotuner_tuning::octave::{self, OctaveType, Sound, Verdict};
+use openpianotuner_tuning::*;
 
 /// Largest difference seen per quantity, and what went over its tolerance.
 #[derive(Default)]
@@ -434,7 +434,7 @@ fn compare_past(report: &mut Report, at: usize, p: &[&str]) {
 
 #[test]
 fn agrees_with_the_prototype() {
-    let text = match std::env::var("OPENTUNER_REFERENCE") {
+    let text = match std::env::var("OPENPIANOTUNER_REFERENCE") {
         Ok(path) => std::fs::read_to_string(path).expect("the reference file"),
         Err(_) => include_str!("fixture.txt").to_owned(),
     };

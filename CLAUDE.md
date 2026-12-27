@@ -1,5 +1,6 @@
 # Working on Open Piano Tuner
 
+- The app is called Open Piano Tuner, and `openpianotuner` in code. Never leave the piano out of its name: another app is called that. `node tools/names.mjs` checks it, and lists the few places that have to keep the old name.
 - Read docs/architecture.md first. One home for each decision: behaviour and rounding in `core/`, every word people see in `words/`, screens and tokens in `design/`, native drawing in each app.
 - Never edit generated files. Change `design/` and run `npm run generate` there.
 - No colours, sizes or screen-specific code in the apps. If a screen needs something new, add it to the catalogue and draw it in all three apps.

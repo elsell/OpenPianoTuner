@@ -1,7 +1,7 @@
 //! How long curves, ticks and blocks of sound take, with a swept piano and the pictures each screen shows.
-//! `cargo run --release -p opentuner-app --example speed`
+//! `cargo run --release -p openpianotuner-app --example speed`
 
-use opentuner_app::{Core, Device, Drawing, Mic};
+use openpianotuner_app::{Core, Device, Drawing, Mic};
 use serde_json::json;
 use std::time::Instant;
 

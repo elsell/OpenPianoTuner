@@ -2,8 +2,8 @@
 //! `tools/try-screens.sh` makes a key and a pack for it and runs it.
 
 use ed25519_dalek::{Signer, SigningKey};
-use opentuner_app::generated::{FITS, HASH};
-use opentuner_app::{Core, Device, Effect, Mic, Record};
+use openpianotuner_app::generated::{FITS, HASH};
+use openpianotuner_app::{Core, Device, Effect, Mic, Record};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 

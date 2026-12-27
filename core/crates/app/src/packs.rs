@@ -14,11 +14,11 @@ use serde_json::Value;
 use std::sync::Arc;
 
 /// Whose packs count, as hex, and where they are. The Deliver workflow sets the key; a build made anywhere else asks for none.
-const KEY: &str = match option_env!("OPENTUNER_SCREENS_KEY") {
+const KEY: &str = match option_env!("OPENPIANOTUNER_SCREENS_KEY") {
     Some(key) => key,
     None => "",
 };
-const PLACE: &str = match option_env!("OPENTUNER_SCREENS_AT") {
+const PLACE: &str = match option_env!("OPENPIANOTUNER_SCREENS_AT") {
     Some(place) => place,
     None => "https://raw.githubusercontent.com/elsell/openpianotuner/screens",
 };

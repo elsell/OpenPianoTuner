@@ -8,7 +8,7 @@ use crate::words::{self, Say, cents, n, number, say};
 use crate::session::clip;
 use crate::store::{Check, KeyStrikes, Strike};
 use crate::tune::Outcome;
-use opentuner_dsp::{Interval, IntervalCheck, IntervalReading, IntervalVerdict, KEY_COUNT, Stage, both_sounded, interval_checks, read_interval, synthesize};
+use openpianotuner_dsp::{Interval, IntervalCheck, IntervalReading, IntervalVerdict, KEY_COUNT, Stage, both_sounded, interval_checks, read_interval, synthesize};
 use std::collections::BTreeMap;
 
 /// Beats a second that can be timed well, and the most that can be timed at all.
@@ -125,7 +125,7 @@ impl Core {
             self.check.revision += 1;
         }
     }
-    pub(crate) fn check_heard(&mut self, strike: &opentuner_dsp::Strike) {
+    pub(crate) fn check_heard(&mut self, strike: &openpianotuner_dsp::Strike) {
         let Some(check) = self.current_check().filter(|c| c.expected <= MOST) else { return };
         let heard = read_interval(&strike.segment, self.ear.rate, &check);
         if let Some(h) = &heard {
@@ -135,7 +135,7 @@ impl Core {
         self.check.result = Some(heard);
         self.check.revision += 1;
     }
-    fn save_check(&mut self, segment: &opentuner_dsp::Segment, check: &IntervalCheck, h: &IntervalReading) {
+    fn save_check(&mut self, segment: &openpianotuner_dsp::Segment, check: &IntervalCheck, h: &IntervalReading) {
         let (sound, info) = clip(segment, self.ear.rate);
         let round = |v: f64| (v * 100.0).round() / 100.0;
         let saved = Check {
@@ -189,7 +189,7 @@ impl Core {
         self.check.interval = Some(c.interval);
     }
     /// Takes a strike on Tune as two keys if it is: the key on screen with one that beats against it.
-    pub(crate) fn check_strike(&mut self, strike: &opentuner_dsp::Strike) -> bool {
+    pub(crate) fn check_strike(&mut self, strike: &openpianotuner_dsp::Strike) -> bool {
         let info = &strike.segment.info;
         if self.tab != Screen::Tune {
             return false;
@@ -223,7 +223,7 @@ impl Core {
         self.check.revision += 1;
         true
     }
-    fn hear_two_keys(&self, segment: &opentuner_dsp::Segment) -> Option<IntervalCheck> {
+    fn hear_two_keys(&self, segment: &openpianotuner_dsp::Segment) -> Option<IntervalCheck> {
         let n = self.tune.taken_key()?;
         let heard = |c: &IntervalCheck| {
             let both = both_sounded(segment, self.ear.rate, |p| self.curves.partial(c.lower, p), |p| self.curves.partial(c.upper, p));
@@ -312,7 +312,7 @@ impl Core {
         s.sure = self.word(Say::Number(number(h.share.min(1.0), 2)));
         s.heard = self.word(if h.rate > 0.0 { words::beats(h.rate) } else { say::check_heard_none() });
         // the same difference as cents of the upper key
-        let cents = opentuner_dsp::cents(h.frequency + (h.rate - c.expected).abs(), h.frequency);
+        let cents = openpianotuner_dsp::cents(h.frequency + (h.rate - c.expected).abs(), h.frequency);
         let tone = |t: Tone| (t, t);
         let verdict;
         ((s.heard_tone, s.verdict_tone), verdict) = match h.verdict {

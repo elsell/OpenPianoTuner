@@ -5,7 +5,7 @@ import Tuning.Span
 The A's are set by the patent's rules from their own partials as heard; the keys between lie along steps from one A to the next. -/
 
 open Aeneas Aeneas.Std Result
-open opentuner_math
+open openpianotuner_math
 
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false

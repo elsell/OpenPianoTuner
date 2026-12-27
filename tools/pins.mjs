@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 const files = execFileSync('git', ['ls-files', '*.yml', '*.yaml', '*Containerfile*', '*Dockerfile*', '*.sh'], { encoding: 'utf8' }).trim().split('\n');
 /** Names that stand for the image built from this commit. The workflows and tools/release/server.sh put its digest in their place. */
-const ours = /^(stego\.invalid\/opentuner:set-by-overlay|ghcr\.io\/elsell\/openpianotuner-(server|web))$/;
+const ours = /^(stego\.invalid\/open(piano)?tuner:set-by-overlay|ghcr\.io\/elsell\/openpianotuner-(server|web))$/;
 const pinned = /^[\w./-]+(:\d+)?[\w./-]*:[\w.-]+@sha256:[0-9a-f]{64}$/;
 const wrong = [];
 for (const file of files) {

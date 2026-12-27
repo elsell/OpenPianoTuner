@@ -60,7 +60,7 @@ this one device may do (`LOCAL` in `store.rs`).
 - **On another device** photos and the sounds of the open piano's last two visits come by themselves, all others when they are played or
   exported. So a new phone doesn't have to hold years of sound.
 - **Offline** nothing changes: what a device made or fetched is on it, and what waits has a note of its own that survives a restart.
-- `cargo run --release -p opentuner-app --example storage` in `core/` plays two devices against a made-up server with a bad line.
+- `cargo run --release -p openpianotuner-app --example storage` in `core/` plays two devices against a made-up server with a bad line.
 
 The server has to offer this for files, below a library. Without it an app keeps them to itself and says so.
 

@@ -1,6 +1,6 @@
 name: Check
-# Whether what is generated is up to date, whether colours, sizes or words were written in code (docs/architecture.md), and whether every
-# image and action is pinned by its SHA.
+# Whether what is generated is up to date, whether colours, sizes or words were written in code (docs/architecture.md), whether every
+# image and action is pinned by its SHA, and whether the app has its right name everywhere.
 on:
   push:
     branches-ignore: ['pictures-*']
@@ -8,12 +8,13 @@ on:
 permissions:
   contents: read
 jobs:
-  pins:
+  pins-and-names:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - run: node tools/pins.mjs
+      - run: node tools/names.mjs
   design:
     runs-on: ubuntu-24.04
     timeout-minutes: 5

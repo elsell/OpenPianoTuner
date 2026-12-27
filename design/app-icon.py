@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw
 
 SIZE, SCALE = 1024, 4
 APPS = Path(__file__).parent.parent / "apps"
-OUT = APPS / "ios/OpenTuner/Assets.xcassets/AppIcon.appiconset"
+OUT = APPS / "ios/OpenPianoTuner/Assets.xcassets/AppIcon.appiconset"
 MIDDLE, TINE, HALF, BEND = 512, 62, 122, 540  # the fork's centre, its tines' thickness, how far out they stand, where they meet the curve
 TOP, FOOT, STEM = 208, 838, 68
 TOP_BLUE, LOW_BLUE = (44, 116, 214), (18, 66, 146)

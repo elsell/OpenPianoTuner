@@ -1,5 +1,5 @@
 {
-  "name": "@opentuner/design",
+  "name": "@openpianotuner/design",
   "private": true,
   "type": "module",
   "description": "The design system and every screen, written once. Generates the Swift, Kotlin, TypeScript and Rust the apps are built from.",

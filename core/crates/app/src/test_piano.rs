@@ -5,7 +5,7 @@ use crate::ear::Playing;
 use crate::generated::{Choice, Screen, TestState};
 use crate::words::{self, number, say};
 use crate::{Core, Effect};
-use opentuner_dsp::{DemoNoise, Key, SynthNote, synthesize, synthesize_noise, typical_inharmonicity, unison_strings};
+use openpianotuner_dsp::{DemoNoise, Key, SynthNote, synthesize, synthesize_noise, typical_inharmonicity, unison_strings};
 
 const SECONDS: f64 = 3.2;
 

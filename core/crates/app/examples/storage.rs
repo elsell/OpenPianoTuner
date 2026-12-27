@@ -1,8 +1,8 @@
 //! Two of a tuner's devices and a server that is only made up, to try what a real one rarely shows: answers that get lost, a full server,
 //! one that keeps no files, mobile data, a restart at any moment. In the end everything has to be on the server, once, and on both.
-//! `cargo run --release -p opentuner-app --example storage`, with another CHANCE=<number> for another run of bad luck. The real server is tried by sync.rs.
+//! `cargo run --release -p openpianotuner-app --example storage`, with another CHANCE=<number> for another run of bad luck. The real server is tried by sync.rs.
 
-use opentuner_app::{Core, Device, Effect, Mic, Record, Request};
+use openpianotuner_app::{Core, Device, Effect, Mic, Record, Request};
 use serde_json::{Map, Value, json};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};

@@ -3,8 +3,8 @@
 
 use crate::heard::Levels;
 use crate::{Strings, pitch};
-use opentuner_math::KEYS;
-use opentuner_math::pile::{self, Bin};
+use openpianotuner_math::KEYS;
+use openpianotuner_math::pile::{self, Bin};
 use std::collections::BTreeMap;
 
 /// A-weighting in dB.

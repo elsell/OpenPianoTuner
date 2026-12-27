@@ -1,7 +1,7 @@
 // What can reach an app that is already installed: the screens without `live: true`, and every word. docs/screens.md explains it.
 //   npm run pack -- <folder>    adds a signed pack to a folder like the one on the branch `screens`, unless the newest one there says the same.
 // It takes the key from SCREENS_SIGNING_KEY, the version of the newest app these screens belong to from VERSION, and what changed since
-// that version, for What's new, from OPENTUNER_NEWS.
+// that version, for What's new, from OPENPIANOTUNER_NEWS.
 import { createHash, createPrivateKey, sign } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -36,7 +36,7 @@ export const content = (d: Design, w: Words) => ({
 export const hash = (d: Design, w: Words): string => short(content(d, w));
 
 function add(folder: string) {
-  const { SCREENS_SIGNING_KEY: key, VERSION: from, OPENTUNER_NEWS: news = '' } = process.env;
+  const { SCREENS_SIGNING_KEY: key, VERSION: from, OPENPIANOTUNER_NEWS: news = '' } = process.env;
   if (!key || !from) throw new DesignError('SCREENS_SIGNING_KEY and VERSION have to be set.');
   const design = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const wrong: string[] = [];

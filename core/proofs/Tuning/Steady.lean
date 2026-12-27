@@ -4,7 +4,7 @@ import Tuning.Span
 /-! # "Tightest partials": where the search starts, and how what it finds becomes a curve -/
 
 open Aeneas Aeneas.Std Result
-open opentuner_math
+open openpianotuner_math
 
 set_option maxRecDepth 8000
 

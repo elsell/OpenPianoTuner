@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "org.opentuner.app"
+    namespace = "org.openpianotuner.app"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }

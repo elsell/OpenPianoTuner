@@ -787,7 +787,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
-name = "opentuner-app"
+name = "openpianotuner-app"
 version = "0.1.0"
 dependencies = [
  "ed25519-dalek",
@@ -800,8 +800,8 @@ dependencies = [
  "icu_locale_core",
  "icu_provider",
  "intl-memoizer",
- "opentuner-dsp",
- "opentuner-tuning",
+ "openpianotuner-dsp",
+ "openpianotuner-tuning",
  "qrcodegen",
  "serde",
  "serde_json",
@@ -809,44 +809,44 @@ dependencies = [
 ]
 
 [[package]]
-name = "opentuner-dsp"
+name = "openpianotuner-dsp"
 version = "0.1.0"
 
 [[package]]
-name = "opentuner-ffi"
+name = "openpianotuner-ffi"
 version = "0.1.0"
 dependencies = [
  "getrandom",
- "opentuner-app",
+ "openpianotuner-app",
  "uniffi",
 ]
 
 [[package]]
-name = "opentuner-find"
+name = "openpianotuner-find"
 version = "0.1.0"
 dependencies = [
- "opentuner-math",
+ "openpianotuner-math",
 ]
 
 [[package]]
-name = "opentuner-math"
+name = "openpianotuner-math"
 version = "0.1.0"
 
 [[package]]
-name = "opentuner-tuning"
+name = "openpianotuner-tuning"
 version = "0.1.0"
 dependencies = [
- "opentuner-dsp",
- "opentuner-find",
- "opentuner-math",
+ "openpianotuner-dsp",
+ "openpianotuner-find",
+ "openpianotuner-math",
 ]
 
 [[package]]
-name = "opentuner-web"
+name = "openpianotuner-web"
 version = "0.1.0"
 dependencies = [
  "js-sys",
- "opentuner-app",
+ "openpianotuner-app",
  "wasm-bindgen",
 ]
 

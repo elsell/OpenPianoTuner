@@ -3,7 +3,7 @@ import Tuning.Use
 /-! # Tuning orders -/
 
 open Aeneas Aeneas.Std Result
-open opentuner_math
+open openpianotuner_math
 
 set_option maxRecDepth 8000
 

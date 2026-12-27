@@ -5,7 +5,7 @@ A temperament octave whose 4th partials widen by a steady factor, then every key
 already set, then six rounds that calm the widths. Whatever the strings, the code either refuses or does exactly these steps. -/
 
 open Aeneas Aeneas.Std Result
-open opentuner_math
+open openpianotuner_math
 
 set_option maxRecDepth 8000
 

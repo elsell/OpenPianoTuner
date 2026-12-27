@@ -5,7 +5,7 @@ import Tuning.Basic
 proven to stay within that. -/
 
 open Aeneas Aeneas.Std Result
-open opentuner_math
+open openpianotuner_math
 
 namespace Tuning
 

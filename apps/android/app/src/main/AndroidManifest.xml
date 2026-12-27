@@ -20,7 +20,7 @@
         android:label="@string/app_name"
         android:localeConfig="@xml/languages"
         android:supportsRtl="true"
-        android:theme="@style/Theme.OpenTuner.Start">
+        android:theme="@style/Theme.OpenPianoTuner.Start">
         <activity
             android:name=".MainActivity"
             android:exported="true"

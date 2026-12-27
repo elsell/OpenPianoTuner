@@ -57,8 +57,8 @@ jobs:
       - run: tools/release/ios.sh
         env:
           VERSION: ${{ needs.plan.outputs.version }}
-          OPENTUNER_NEWS: ${{ needs.plan.outputs.news }}
-          OPENTUNER_SCREENS_KEY: ${{ needs.plan.outputs.screens }}
+          OPENPIANOTUNER_NEWS: ${{ needs.plan.outputs.news }}
+          OPENPIANOTUNER_SCREENS_KEY: ${{ needs.plan.outputs.screens }}
           BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
           BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
           P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
@@ -88,8 +88,8 @@ jobs:
           KEY: ${{ secrets.ANDROID_UPLOAD_KEY_BASE64 }}
           UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
           VERSION: ${{ needs.plan.outputs.version }}
-          OPENTUNER_NEWS: ${{ needs.plan.outputs.news }}
-          OPENTUNER_SCREENS_KEY: ${{ needs.plan.outputs.screens }}
+          OPENPIANOTUNER_NEWS: ${{ needs.plan.outputs.news }}
+          OPENPIANOTUNER_SCREENS_KEY: ${{ needs.plan.outputs.screens }}
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
           export JAVA_HOME=$JAVA_HOME_21_X64 UPLOAD_KEY=$RUNNER_TEMP/upload.p12

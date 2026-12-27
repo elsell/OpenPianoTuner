@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "OpenTuner"
+rootProject.name = "OpenPianoTuner"
 include(":app")

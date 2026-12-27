@@ -2,7 +2,7 @@
 
 use std::f64::consts::TAU;
 
-use opentuner_dsp::*;
+use openpianotuner_dsp::*;
 
 const RATE: f64 = 48000.0;
 

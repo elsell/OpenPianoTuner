@@ -3,15 +3,41 @@ export type Saved = { key: string; text: string; blob: Uint8Array };
 /** Without text, the record goes. */
 export type Change = Saved | { key: string };
 
+// names-ok: what versions before 0.18.0 called their database and their lock
+export const OLD = 'opentuner';
+
 const settled = <T>(r: IDBRequest<T>) => new Promise<T>((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 
 let opened: Promise<IDBDatabase> | undefined;
 function database(): Promise<IDBDatabase> {
   return (opened ??= (() => {
-    const r = indexedDB.open('opentuner', 1);
+    const r = indexedDB.open('openpianotuner', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('records', { keyPath: 'key' });
     return settled(r);
   })());
+}
+
+/**
+ * Brings over what an older version kept in this browser, before anything here is read. Only its own database going empty says that it
+ * is done, so a start that was cut short does it all again.
+ */
+export async function moveIn(): Promise<void> {
+  const r = indexedDB.open(OLD);
+  r.onupgradeneeded = () => r.transaction!.abort(); // there was none, and none is made
+  const old = await settled(r).catch(e => { if (r.error?.name === 'AbortError') return undefined; throw e; });
+  if (!old) return;
+  if (old.objectStoreNames.contains('records')) {
+    const records = (mode: IDBTransactionMode) => old.transaction('records', mode).objectStore('records');
+    const keys = await settled(records('readonly').getAllKeys());
+    // a few at a time, since years of sound don't fit into the memory
+    for (let i = 0; i < keys.length; i += 50) {
+      const store = records('readonly');
+      await write(await Promise.all(keys.slice(i, i + 50).map(key => settled<Saved>(store.get(key)))));
+    }
+    await settled(records('readwrite').clear());
+  }
+  old.close();
+  indexedDB.deleteDatabase(OLD);
 }
 
 /** Photos and sounds stay in the database until one is asked for: thousands of them would fill the memory. */

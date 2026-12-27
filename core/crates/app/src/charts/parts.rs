@@ -7,8 +7,8 @@ use crate::generated::{Ink, Tone, TypeRole};
 use crate::ink::{Pen, Place};
 use crate::octaves;
 use crate::words::{Say, clock, exactly, number, say, signed};
-use opentuner_dsp::IntervalVerdict;
-use opentuner_tuning::octave::{self, OctaveType};
+use openpianotuner_dsp::IntervalVerdict;
+use openpianotuner_tuning::octave::{self, OctaveType};
 
 /// How long each key took, by how it was left; outlines are the visit before.
 pub fn times(pen: &mut Pen, core: &Core) {

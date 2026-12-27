@@ -5,7 +5,7 @@ A lock keeps the finished numbers of all eight curves. These theorems say that n
 locked target, whichever curve is in use. -/
 
 open Aeneas Aeneas.Std Result
-open opentuner_math
+open openpianotuner_math
 
 set_option maxRecDepth 8000
 

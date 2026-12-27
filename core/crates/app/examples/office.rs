@@ -1,7 +1,7 @@
 //! Runs a tuner's business without an app and prints what the screens would say: clients, visits, invoices, who is due.
-//! `cargo run -p opentuner-app --example office`
+//! `cargo run -p openpianotuner-app --example office`
 
-use opentuner_app::{Core, Device, Effect, Mic, Record};
+use openpianotuner_app::{Core, Device, Effect, Mic, Record};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 

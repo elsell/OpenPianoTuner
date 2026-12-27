@@ -621,6 +621,6 @@ pub fn stamp(ms: f64, minutes_from_utc: i32) -> String {
     format!("{year}-{:02}-{day:02}-{:02}-{:02}", month + 1, minutes / 60, minutes % 60)
 }
 /// The number of a key, 1 to 88.
-pub fn n(key: opentuner_dsp::Key) -> u8 {
+pub fn n(key: openpianotuner_dsp::Key) -> u8 {
     key.number() as u8
 }

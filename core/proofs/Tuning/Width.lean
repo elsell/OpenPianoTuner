@@ -4,7 +4,7 @@ import Tuning.Use
 /-! # Widths of intervals, and the size of the numbers every curve is made of -/
 
 open Aeneas Aeneas.Std Result
-open opentuner_math
+open openpianotuner_math
 
 set_option maxRecDepth 8000
 

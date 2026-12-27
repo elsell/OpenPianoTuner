@@ -4,7 +4,7 @@ import Tuning.Meaning
 Readings against the targets, the width of an interval, the pitch of a partial, the nearest key, and temperaments. -/
 
 open Aeneas Aeneas.Std Result
-open opentuner_math
+open openpianotuner_math
 
 set_option maxRecDepth 8000
 

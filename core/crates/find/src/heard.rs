@@ -1,8 +1,8 @@
 //! What some curves need from the strikes besides inharmonicity.
 
 use crate::{Strings, median, steps};
-use opentuner_math::KEYS;
-use opentuner_math::anchors::Ladders;
+use openpianotuner_math::KEYS;
+use openpianotuner_math::anchors::Ladders;
 
 /// One strike as it was heard.
 #[derive(Clone, Debug, Default)]

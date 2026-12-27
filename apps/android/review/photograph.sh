@@ -7,7 +7,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"
 
 # show SCREEN THEME [more for am start]
-show() { adb shell "am start -W -n com.jsksell.openpianotuner.app/org.opentuner.app.MainActivity --es screen $1 --es theme $2 --el pace 400 ${*:3}" > /dev/null; sleep 2; }
+show() { adb shell "am start -W -n com.jsksell.openpianotuner.app/org.openpianotuner.app.MainActivity --es screen $1 --es theme $2 --el pace 400 ${*:3}" > /dev/null; sleep 2; }
 shot() { adb exec-out screencap -p > "$out/$1.png"; echo "$1"; }
 # A tab as it looks in use: where it listens, the test piano has just been struck.
 tab() {

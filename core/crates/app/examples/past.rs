@@ -1,7 +1,7 @@
 //! Adds a list of earlier work, twice, on two devices, and takes it out again. All names are made up.
-//! `cargo run --release -p opentuner-app --example past`, or with the path of a CSV file to see what the app makes of that one.
+//! `cargo run --release -p openpianotuner-app --example past`, or with the path of a CSV file to see what the app makes of that one.
 
-use opentuner_app::{Core, Device, Effect, Record};
+use openpianotuner_app::{Core, Device, Effect, Record};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 

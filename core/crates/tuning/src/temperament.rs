@@ -1,7 +1,7 @@
 //! Temperaments: how far each note name sits from equal.
 
-use opentuner_dsp::Key;
-use opentuner_math as proven;
+use openpianotuner_dsp::Key;
+use openpianotuner_math as proven;
 
 use crate::choice::choices;
 use crate::math::steps;

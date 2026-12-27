@@ -1,7 +1,7 @@
 //! The sound: from the microphone or from the test piano, both the same way, and what the engine hears in it.
 
 use crate::Effect;
-use opentuner_dsp::{BLOCK, BeatWave, Detector, DetectorSettings, Event, StrikeModel, Tuning};
+use openpianotuner_dsp::{BLOCK, BeatWave, Detector, DetectorSettings, Event, StrikeModel, Tuning};
 use std::collections::VecDeque;
 
 /// Milliseconds after a sound of our own during which the microphone still hears it.

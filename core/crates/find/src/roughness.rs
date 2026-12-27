@@ -2,8 +2,8 @@
 //! smoothest.
 
 use crate::heard::Levels;
-use opentuner_math::rough::{self, Loudness};
-use opentuner_math::{CENT, KEYS};
+use openpianotuner_math::rough::{self, Loudness};
+use openpianotuner_math::{CENT, KEYS};
 
 /// The loudness of a key's loudest partial in the proven crate.
 const FULL: f64 = 2_147_483_648.0;

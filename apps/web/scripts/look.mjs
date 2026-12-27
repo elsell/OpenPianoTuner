@@ -75,7 +75,7 @@ const sample = readFileSync(new URL('../../../review/sample-piano.json', import.
 async function fill(page, more = []) {
   await page.goto(`${home}nothing-here`);
   await page.evaluate(records => new Promise((ok, no) => {
-    const r = indexedDB.open('opentuner', 1);
+    const r = indexedDB.open('openpianotuner', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('records', { keyPath: 'key' });
     r.onerror = () => no(r.error);
     r.onsuccess = () => {

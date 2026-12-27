@@ -1,7 +1,7 @@
 //! Solver for "Interval-weighted", "Pure twelfths" and "Two intervals".
 
-use opentuner_math::tables::INTERVALS;
-use opentuner_math::{A4, KEYS, curve::offset_of, fit};
+use openpianotuner_math::tables::INTERVALS;
+use openpianotuner_math::{A4, KEYS, curve::offset_of, fit};
 
 /// How much smoothness counts at keys i to i + 3 (from 0): the same numbers as the proven crate's.
 fn smoothness(kind: usize, i: usize, lowest_plain: usize) -> f64 {

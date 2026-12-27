@@ -1,7 +1,7 @@
 //! The proofs are about whole-number steps. This is the check that our door to them, `curve.rs` and `raise.rs`, gets the units and the
 //! choice of steps right: `golden.txt` holds answers of the prototype the methods were first written in.
 
-use opentuner_tuning::*;
+use openpianotuner_tuning::*;
 
 fn numbers(text: &str) -> Vec<f64> {
     text.split_whitespace()

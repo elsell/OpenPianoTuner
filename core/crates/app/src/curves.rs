@@ -2,8 +2,8 @@
 
 use crate::generated::Tone;
 use crate::store::{Store, Strike};
-use opentuner_dsp::{CentsReference, KEY_COUNT, Key, Tuning, cents};
-use opentuner_tuning as tuning;
+use openpianotuner_dsp::{CentsReference, KEY_COUNT, Key, Tuning, cents};
+use openpianotuner_tuning as tuning;
 use tuning::{Basis, Curve, CurveMethod, KeyboardFit, KeyboardModel, RaiseCap, RaiseOptions, RaisePlan, RaiseRule, Reading, StringFit, StringStiffness, Temperament};
 
 /// Within this many cents of its target a key is in tune, and within the second it is close.
@@ -52,7 +52,7 @@ impl Table {
 }
 /// How far above its harmonic a typical string's partial lies, as a factor.
 fn typical_sharpness(k: Key, partial: f64) -> f64 {
-    (1.0 + opentuner_dsp::typical_inharmonicity(f64::from(k.number())) * partial * partial).sqrt()
+    (1.0 + openpianotuner_dsp::typical_inharmonicity(f64::from(k.number())) * partial * partial).sqrt()
 }
 
 /// Stiffness and curve as the strikes so far give them, for the sweep's charts.

@@ -10,7 +10,7 @@ type Kind = 'rust' | 'swift' | 'kotlin' | 'ts';
 const places: { folder: string; kind: Kind; ends: string; not?: RegExp }[] = [
   { folder: 'core/crates/app/src', kind: 'rust', ends: '.rs', not: /generated\.rs$/ },
   { folder: 'core/crates/tuning/src', kind: 'rust', ends: '.rs' },
-  { folder: 'apps/ios/OpenTuner', kind: 'swift', ends: '.swift', not: /^Generated/ },
+  { folder: 'apps/ios/OpenPianoTuner', kind: 'swift', ends: '.swift', not: /^Generated/ },
   { folder: 'apps/android/app/src/main/java', kind: 'kotlin', ends: '.kt', not: /generated/ },
   { folder: 'apps/web/src', kind: 'ts', ends: '.ts', not: /^(generated|wasm)/ },
   { folder: 'apps/web/src', kind: 'ts', ends: '.vue' },

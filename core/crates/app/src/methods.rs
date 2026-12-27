@@ -5,9 +5,9 @@ use crate::generated::{Choice, MethodsState, PlanState, Row, StepsState};
 use crate::store::{Aims, Kind, Pass, Settings, Strike};
 use crate::words::{self, Say, cents, n, number, say};
 use crate::{Core, names};
-use opentuner_dsp::KEY_COUNT;
+use openpianotuner_dsp::KEY_COUNT;
 use std::collections::BTreeMap;
-use opentuner_tuning::{Check, CurveMethod, Hint, KeyboardFit, Mind, Order, PassAdvice, RaiseCap, RaiseOptions, RaiseRule, Step, StringFit, Temperament, sweep_gaps};
+use openpianotuner_tuning::{Check, CurveMethod, Hint, KeyboardFit, Mind, Order, PassAdvice, RaiseCap, RaiseOptions, RaiseRule, Step, StringFit, Temperament, sweep_gaps};
 
 /// Fewest swept keys that say which curve lies nearest.
 const ENOUGH: usize = 6;
@@ -37,7 +37,7 @@ fn known_curve(v: &str) -> Option<String> {
 /// What a rule asks for at a key of a piano that is 40 cents flat all over, with the keys below already tuned.
 pub(crate) fn example_pull(rule: RaiseRule, n: u8) -> f64 {
     let options = RaiseOptions { tuned: std::array::from_fn(|k| k + 1 < usize::from(n)), ..RaiseOptions::default() };
-    opentuner_tuning::raise(rule, &[Some(-40.0); KEY_COUNT], &options).map_or(0.0, |p| p.over[usize::from(n) - 1])
+    openpianotuner_tuning::raise(rule, &[Some(-40.0); KEY_COUNT], &options).map_or(0.0, |p| p.over[usize::from(n) - 1])
 }
 /// What a rule does, how to tune with it, since each counts on what is already done, and what it comes to.
 fn raise_detail(rule: RaiseRule) -> Say {
@@ -380,7 +380,7 @@ impl Core {
     fn gap_words(&self) -> Vec<Say> {
         let strings = self.curves.latest_live().map(|l| &l.strings);
         let Some(gaps) = strings.and_then(|s| sweep_gaps(s, self.store.piano().plain_low.map(crate::curves::key))) else { return Vec::new() };
-        let runs = |keys: &[opentuner_dsp::Key]| words::runs(&keys.iter().map(|k| n(*k)).collect::<Vec<_>>());
+        let runs = |keys: &[openpianotuner_dsp::Key]| words::runs(&keys.iter().map(|k| n(*k)).collect::<Vec<_>>());
         let mut text = Vec::new();
         if !gaps.worth_striking.is_empty() {
             text.push(say::fit_worth_striking(runs(&gaps.worth_striking)));

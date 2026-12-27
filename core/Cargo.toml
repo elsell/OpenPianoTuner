@@ -3,9 +3,9 @@ members = ["crates/*"]
 resolver = "3"
 
 # the audio engine is far too slow to test unoptimised
-[profile.dev.package.opentuner-dsp]
+[profile.dev.package.openpianotuner-dsp]
 opt-level = 3
 
 # the proofs are about code that stops on overflow, so it has to do that in the apps too
-[profile.release.package.opentuner-math]
+[profile.release.package.openpianotuner-math]
 overflow-checks = true

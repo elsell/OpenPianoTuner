@@ -1,5 +1,5 @@
 [package]
-name = "opentuner-tuning"
+name = "openpianotuner-tuning"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
@@ -7,9 +7,9 @@ description = "Tuning methods of Open Piano Tuner: string stiffness, tuning curv
 publish = false
 
 [dependencies]
-opentuner-dsp = { path = "../dsp" }
-opentuner-find = { path = "../find" }
-opentuner-math = { path = "../math" }
+openpianotuner-dsp = { path = "../dsp" }
+openpianotuner-find = { path = "../find" }
+openpianotuner-math = { path = "../math" }
 
 [lints.rust]
 unsafe_code = "forbid"

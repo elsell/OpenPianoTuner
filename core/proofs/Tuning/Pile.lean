@@ -8,7 +8,7 @@ leaves its leash and A4 stays put; that the search always ends; and what holds w
 the cents is a model of hearing that is taken as given. -/
 
 open Aeneas Aeneas.Std Result
-open opentuner_math
+open openpianotuner_math
 
 set_option maxRecDepth 8000
 

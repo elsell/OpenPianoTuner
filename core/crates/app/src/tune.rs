@@ -9,8 +9,8 @@ use crate::store::{Pass, Strike};
 use crate::strings::KeyStrings;
 use crate::words::{self, Number, Say, number, say, signed};
 use crate::{Core, Effect};
-use opentuner_dsp::{FollowEvent, NeedleFrame, Segment, Stage, StrikeReading};
-use opentuner_tuning::CurveMethod;
+use openpianotuner_dsp::{FollowEvent, NeedleFrame, Segment, Stage, StrikeReading};
+use openpianotuner_tuning::CurveMethod;
 use std::collections::{BTreeMap, VecDeque};
 
 /// Milliseconds the small keyboard says which key was picked on it.
@@ -252,7 +252,7 @@ impl Tune {
 }
 
 /// What a sound had to reach to count, and the other keys it could have been.
-fn weighed(j: &opentuner_dsp::Judgement) -> (Number, Vec<Say>) {
+fn weighed(j: &openpianotuner_dsp::Judgement) -> (Number, Vec<Say>) {
     let others = j.candidates.iter().filter(|c| c.key != j.key && c.probability >= 0.005).take(3).map(|c| say::decision_other(words::n(c.key), number(100.0 * c.probability, 0)));
     (number(100.0 * j.bar, 0), others.collect())
 }
@@ -397,7 +397,7 @@ impl Core {
     }
 
     /// A strike that may be a reading of the key on screen.
-    pub(crate) fn tune_strike(&mut self, strike: opentuner_dsp::Strike) {
+    pub(crate) fn tune_strike(&mut self, strike: openpianotuner_dsp::Strike) {
         let (segment, analysis) = (&strike.segment, &strike.analysis);
         let (onset, stage) = (segment.info.onset, segment.info.stage);
         let at = self.moment(onset);
@@ -412,7 +412,7 @@ impl Core {
         self.tune.weighed = analysis.judgement.as_ref().map(weighed);
         if stage == Stage::Early && !analysis.is_accepted() {
             // not sure yet: the whole ring decides
-            let held = analysis.reasons.iter().any(|r| matches!(r, opentuner_dsp::Reason::HeldTone | opentuner_dsp::Reason::PitchSlides));
+            let held = analysis.reasons.iter().any(|r| matches!(r, openpianotuner_dsp::Reason::HeldTone | openpianotuner_dsp::Reason::PitchSlides));
             if held {
                 self.forget_live();
             }
@@ -444,7 +444,7 @@ impl Core {
             return;
         }
         if let Some((n, sure)) = judged
-            && analysis.reasons == [opentuner_dsp::Reason::NotSure]
+            && analysis.reasons == [openpianotuner_dsp::Reason::NotSure]
             && self.tune.lock.is_none()
             && sure >= bars.pending
             && let Some(r) = self.read_as(segment, n)

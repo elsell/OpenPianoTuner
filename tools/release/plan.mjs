@@ -1,7 +1,7 @@
 // Works out from the commits since the last release what the next version is and what to say about it. docs/releases.md explains it.
 //   node tools/release/plan.mjs                    the next version and its changelog
 //   node tools/release/plan.mjs --github           the same, for the Deliver workflow
-//   node tools/release/plan.mjs --news             what What's new in the app would say, for OPENTUNER_NEWS
+//   node tools/release/plan.mjs --news             what What's new in the app would say, for OPENPIANOTUNER_NEWS
 //   node tools/release/plan.mjs --check <base>     whether every commit since <base> is worded so that a release can come of it
 //   node tools/release/plan.mjs --message <file>   the same for one message, which is what tools/hooks/commit-msg asks
 import { execFileSync } from 'node:child_process';

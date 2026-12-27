@@ -9,7 +9,7 @@ To make them again from newer data, say once a year:
 pip install duckdb pyarrow zipcodes
 python tools/addresses/fetch.py 2026-12-16.0 /tmp/fetched   # a release of Overture Maps; 10 to 20 minutes
 python tools/addresses/pack.py /tmp/fetched /tmp/lists      # 5 minutes, 10 GB of memory
-cd core && cargo run --release -p opentuner-app --example addresses -- /tmp/lists NY "12 main st, roch"
+cd core && cargo run --release -p openpianotuner-app --example addresses -- /tmp/lists NY "12 main st, roch"
 ```
 
 - Put the files under `1/` on the branch `addresses`, in place of the old ones and as its only commit, so that the repository doesn't keep every

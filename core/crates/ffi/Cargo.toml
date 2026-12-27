@@ -1,16 +1,16 @@
 [package]
-name = "opentuner-ffi"
+name = "openpianotuner-ffi"
 version = "0.1.0"
 edition = "2024"
 description = "The core as Swift and Kotlin see it."
 publish = false
 
 [lib]
-name = "opentuner"
+name = "openpianotuner"
 crate-type = ["staticlib", "cdylib", "lib"]
 
 [dependencies]
-opentuner-app = { path = "../app" }
+openpianotuner-app = { path = "../app" }
 getrandom = "0.4" # the device's own source of chance
 uniffi = { version = "0.31", features = ["cli"] }
 
