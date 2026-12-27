@@ -3,7 +3,7 @@
 import { createSign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
-const app = 'com.jsksell.opentuner.app', track = 'internal';
+const app = 'com.jsksell.openpianotuner.app', track = 'internal';
 const account = JSON.parse(process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON);
 const part = value => Buffer.from(JSON.stringify(value)).toString('base64url');
 const now = Math.floor(Date.now() / 1000);
