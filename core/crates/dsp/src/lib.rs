@@ -14,6 +14,7 @@ mod key;
 mod math;
 mod net;
 mod onset;
+mod others;
 mod pitch;
 mod spectrum;
 mod strike;

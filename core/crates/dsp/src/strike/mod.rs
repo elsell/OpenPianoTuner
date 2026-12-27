@@ -13,7 +13,7 @@ use crate::onset::{Segment, SegmentInfo};
 use crate::spectrum::Workspace;
 use crate::struck::{self, BEGINS_WITHIN, Struck, Unseen};
 use crate::tone::SlopeReader;
-use crate::trees::{FEATURE_COUNT, StrikeTrees};
+use crate::trees::{FEATURE_COUNT, Trees};
 use judge::{Judge, Judged};
 use salience::{Ranking, Scorer};
 use spectra::Spectra;
@@ -215,7 +215,7 @@ impl StrikeAnalysis {
 /// Analyses strikes. Holds the models and work space, so make one and keep it.
 #[derive(Clone, Debug)]
 pub struct StrikeAnalyzer {
-    trees: StrikeTrees,
+    trees: Trees,
     net: StrikeNet,
     work: Workspace,
     slopes: SlopeReader,
@@ -231,7 +231,7 @@ impl StrikeAnalyzer {
     /// Unpacks the models.
     pub fn new() -> StrikeAnalyzer {
         StrikeAnalyzer {
-            trees: StrikeTrees::embedded(),
+            trees: Trees::for_strikes(),
             net: StrikeNet::embedded(),
             work: Workspace::default(),
             slopes: SlopeReader::default(),

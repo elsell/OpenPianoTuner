@@ -10,7 +10,8 @@ use std::collections::VecDeque;
 use std::f64::consts::{LN_2, PI};
 
 use crate::detector::BLOCK;
-use crate::math::{ratio, round};
+use crate::math::{db, ratio, round};
+use crate::others::Watch;
 use crate::spectrum::hann;
 use crate::strings::{Strings, listen};
 use crate::tone::{Peak, frame_seconds, phasors_at, powers_at, strongest_on_grid};
@@ -54,6 +55,10 @@ const LOUDER: f64 = 3.0;
 const LOUDER_SHARE: f64 = 0.6;
 const LONG_AGO: f64 = 0.7;
 const LATELY: f64 = 0.12;
+/// Seconds the pitch goes back when another sound is heard.
+const GOES_BACK: f64 = 0.2;
+/// Seconds of sound looked at together for another sound: long enough to tell it from a partial close by.
+const WATCHED: f64 = 0.12;
 /// Seconds of a strike gone through beforehand.
 const FIRST_TIME: f64 = 0.6;
 
@@ -112,6 +117,19 @@ pub(crate) struct Together {
     /// Power of each partial, step by step.
     powers: VecDeque<[f64; MOST]>,
     moving: f64,
+    /// Listens for other sounds. While there is one, the pitch stands.
+    watch: Watch,
+    /// Whether it does so yet; seconds heard since the strike; samples since it last looked.
+    watching: bool,
+    age: f64,
+    unwatched: usize,
+    recent: Vec<f32>,
+    /// Seconds heard before another sound came in.
+    undisturbed: Option<f64>,
+    /// Loudest the partials were together, in dB.
+    top: f64,
+    /// The state of the last moments.
+    kept: VecDeque<(f64, Vec<f64>, Vec<Vec<f64>>)>,
     window: Vec<f64>,
     before: Vec<f64>,
     now: Vec<f64>,
@@ -144,6 +162,14 @@ impl Together {
             looks: VecDeque::new(),
             powers: VecDeque::new(),
             moving: 0.0,
+            watch: Watch::new(),
+            watching: false,
+            age: 0.0,
+            unwatched: 0,
+            recent: Vec::new(),
+            undisturbed: None,
+            top: f64::NEG_INFINITY,
+            kept: VecDeque::new(),
             window: Vec::new(),
             before: Vec::new(),
             now: Vec::new(),
@@ -307,7 +333,9 @@ impl Together {
     ///
     /// It goes through the sound twice. The first moments of a wide unison can read tens of cents off, and nothing yet says
     /// that they are its quiet ones; the second time it is known how loud the partials get and about where they are.
-    pub fn begin(&mut self, sound: &[f32]) {
+    /// `before` is what was heard just before the strike.
+    pub fn begin(&mut self, before: &[f32], sound: &[f32]) {
+        self.watching = false;
         let (state, spread) = (self.state.clone(), self.spread.clone());
         self.go_through(&sound[..sound.len().min((FIRST_TIME * self.sample_rate) as usize)]);
         let around: Vec<(f64, f64)> = (0..self.partials.len())
@@ -325,6 +353,11 @@ impl Together {
         self.looks.clear();
         self.powers.clear();
         self.moving = 0.0;
+        self.watch.strike(before, self.sample_rate, &self.places());
+        self.watching = true;
+        (self.age, self.unwatched, self.undisturbed, self.top) = (0.0, 0, None, f64::NEG_INFINITY);
+        self.kept.clear();
+        self.recent.clear();
         self.go_through(sound);
     }
     fn go_through(&mut self, sound: &[f32]) {
@@ -395,6 +428,12 @@ impl Together {
         while self.looks.len() as f64 * seconds > SPANS[1] + seconds {
             self.looks.pop_front();
         }
+        if self.watching {
+            self.look_out(&sound[frame..]);
+            if self.watch.there().is_some() {
+                return;
+            }
+        }
         if self.spread[0][0] < 10.0 && self.has_moved(seconds) {
             self.moving = MOVING_FOR;
         }
@@ -408,6 +447,127 @@ impl Together {
                 self.learn(i, cents, noise[i] * louder);
             }
         }
+    }
+
+    /// Listens for another sound, once a block, with the sound that is new since the last step. When one is heard, the pitch
+    /// goes back to what it was before that.
+    fn look_out(&mut self, new: &[f32]) {
+        let long = self.watched_len();
+        self.recent.extend_from_slice(new);
+        if self.recent.len() > 2 * long {
+            self.recent.drain(..self.recent.len() - long);
+        }
+        self.unwatched += self.hop();
+        if self.unwatched < BLOCK {
+            return;
+        }
+        let seconds = self.unwatched as f64 / self.sample_rate;
+        self.unwatched = 0;
+        self.age += seconds;
+        let Some((signs, power)) = self.signs() else { return };
+        self.top = self.top.max(power);
+        let was = self.watch.there().is_some();
+        let latest = &self.recent[self.recent.len().saturating_sub(long)..];
+        let now = self.watch.look(latest, self.sample_rate, &self.places());
+        self.watch.step(signs, now, self.age, self.top - power, seconds);
+        match (was, self.watch.there().is_some()) {
+            (false, true) => {
+                self.undisturbed.get_or_insert(self.age - GOES_BACK);
+                let from = self.age - GOES_BACK;
+                if let Some(i) = self.kept.iter().rposition(|k| k.0 <= from).or((!self.kept.is_empty()).then_some(0)) {
+                    let (_, state, spread) = self.kept.swap_remove_back(i).expect("just found");
+                    (self.state, self.spread) = (state, spread);
+                }
+                self.kept.clear();
+                self.moving = 0.0;
+            }
+            // what was heard meanwhile says nothing about the string
+            (true, false) => drop(self.looks.drain(..self.looks.len() - 1)),
+            (true, true) => {}
+            (false, false) => {
+                self.kept.push_back((self.age, self.state.clone(), self.spread.clone()));
+                while self.kept.front().is_some_and(|k| k.0 < self.age - 1.5 * GOES_BACK) {
+                    self.kept.pop_front();
+                }
+            }
+        }
+    }
+
+    /// Samples that the watch looks at together.
+    pub fn watched_len(&self) -> usize {
+        self.frame().max((WATCHED * self.sample_rate) as usize)
+    }
+
+    /// Seconds that another sound has been there, if it is.
+    pub fn disturbed_for(&self) -> Option<f64> {
+        self.watch.there()
+    }
+
+    /// What the partials show of another sound ([`crate::others`]), and their power together in dB. Nothing in the first moments.
+    fn signs(&self) -> Option<([f64; 10], f64)> {
+        let seconds = self.hop() as f64 / self.sample_rate;
+        let count = self.partials.len();
+        let lately = (LATELY / seconds) as usize;
+        let earlier = self.powers.len().checked_sub(lately).filter(|n| *n >= 2)?;
+        let now: Vec<f64> = (0..count).map(|i| self.powers.iter().rev().take(2).map(|p| p[i]).sum::<f64>() / 2.0).collect();
+        let was: Vec<f64> = (0..count).map(|i| self.powers.iter().take(earlier).map(|p| p[i]).fold(0.0, f64::max)).collect();
+        let (power, floor) = (db(now.iter().sum()), db(self.partials.iter().map(|p| p.floor).sum()));
+        let mut rises: Vec<f64> = (0..count)
+            .filter(|i| now[*i] > 8.0 * self.partials[*i].floor)
+            .map(|i| (db(now[i]) - db(was[i])).clamp(-30.0, 30.0))
+            .collect();
+        rises.sort_by(f64::total_cmp);
+        let rise = if rises.is_empty() { 0.0 } else { rises[(rises.len() - 1) / 2] };
+
+        // where each partial was lately against where it should be, and whether that goes with the string's stretch, as it
+        // does when a voice, whose partials are whole multiples, sounds in its place
+        let some = (0.15 / seconds) as usize + 1;
+        let off: Vec<(f64, f64)> = (0..count)
+            .map(|i| {
+                let (w, s) = self.looks.iter().rev().take(some).map(|l| l[i]).fold((0.0, 0.0), |(w, s), l| (w + l.counts, s + l.counts * l.cents));
+                if w > 0.0 { (s / w - self.place(i), w) } else { (0.0, 0.0) }
+            })
+            .collect();
+        let heard: Vec<(f64, f64)> = off.iter().copied().filter(|o| o.1 > 0.0).collect();
+        let (moved, apart) = if heard.is_empty() { (0.0, 0.0) } else { robust_mean(&heard) };
+        let stretched: Vec<f64> = self.partials.iter().map(|p| p.above - TO_CENTS * (p.k as f64).ln()).collect();
+        let weight = off.iter().map(|o| o.1.sqrt()).sum::<f64>() + 1e-9;
+        let mean = |of: &dyn Fn(usize) -> f64| (0..count).map(|i| off[i].1.sqrt() * of(i)).sum::<f64>() / weight;
+        let (middle, level) = (mean(&|i| stretched[i]), mean(&|i| off[i].0));
+        let with = mean(&|i| (stretched[i] - middle) * (off[i].0 - level));
+        let reach = mean(&|i| (stretched[i] - middle).powi(2));
+
+        // how the pitch they have in common wanders from look to look
+        let common: Vec<f64> = self
+            .looks
+            .iter()
+            .map(|look| {
+                let v: Vec<(f64, f64)> = look.iter().enumerate().filter(|(_, l)| l.counts > 0.0).map(|(i, l)| (l.cents - self.place(i), l.counts)).collect();
+                if v.is_empty() { 0.0 } else { robust_mean(&v).0 }
+            })
+            .collect();
+        let n = common.len().max(1) as f64;
+        let jumps = common.windows(2).map(|w| (w[1] - w[0]).abs()).sum::<f64>() / n.max(2.0);
+        let about = common.iter().sum::<f64>() / n;
+        let wanders = (common.iter().map(|c| (c - about).powi(2)).sum::<f64>() / n).sqrt();
+        let signs = [
+            (power - db(was.iter().sum())).clamp(-30.0, 30.0),
+            rise,
+            rises.len() as f64,
+            (power - floor).clamp(-20.0, 60.0),
+            moved.abs().min(50.0),
+            apart.sqrt().min(50.0),
+            (with / (reach + 1.0)).clamp(-3.0, 3.0),
+            reach.sqrt().min(100.0),
+            jumps.min(50.0),
+            wanders.min(50.0),
+        ];
+        Some((signs, power))
+    }
+
+    /// Frequency of every partial now.
+    fn places(&self) -> Vec<f64> {
+        (0..self.partials.len()).map(|i| self.base * ratio(self.partials[i].above + self.place(i))).collect()
     }
 
     /// The string was struck anew: how loud it was says nothing any more.
@@ -499,7 +659,10 @@ fn rough_peak(segment: &[f64], sample_rate: f64, guess: f64, reach: f64) -> Peak
 pub(crate) const FIND_IN: f64 = 0.35;
 
 /// Reads a stretch of one ringing string whole.
+///
+/// `before` is what was heard just before the strike. Where another sound came in, only what was heard until then counts.
 pub(crate) fn read_sound(
+    before: &[f32],
     sound: &[f32],
     sample_rate: f64,
     partial: usize,
@@ -511,9 +674,11 @@ pub(crate) fn read_sound(
     if together.is_empty() {
         return None;
     }
-    together.begin(sound);
+    let last = &before[before.len().saturating_sub(together.watched_len())..];
+    together.begin(last, sound);
     let partials = together.found();
-    let strings = listen(sound, sample_rate, together.frame(), &partials);
+    let undisturbed = together.undisturbed.filter(|s| *s > FIND_IN).map_or(sound.len(), |s| (s * sample_rate) as usize);
+    let strings = listen(&sound[..undisturbed.min(sound.len())], sample_rate, together.frame(), &partials);
     Some((together.read()?, strings))
 }
 

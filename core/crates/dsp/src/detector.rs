@@ -367,6 +367,7 @@ struct Needle {
     pitch: PitchReader,
     work: Workspace,
     sound: Vec<f32>,
+    before: Vec<f32>,
     segment: Vec<f64>,
 }
 
@@ -476,8 +477,11 @@ impl Needle {
                     ring.copy_into(*read_to - hop - frame, *read_to, &mut self.sound);
                     together.step(&self.sound);
                 }
-                if together.is_fed() {
+                if together.is_fed() || together.disturbed_for().is_some_and(|s| s > 0.5) {
                     self.until = 0; // another sound came in over it
+                    return None;
+                }
+                if together.disturbed_for().is_some() {
                     return None;
                 }
                 together.read()
@@ -491,7 +495,9 @@ impl Needle {
                 if together.is_empty() {
                     return None;
                 }
-                together.begin(&self.sound);
+                let quiet = self.onset - samples(0.02, sample_rate);
+                ring.copy_into(quiet - together.watched_len() as i64, quiet, &mut self.before);
+                together.begin(&self.before, &self.sound);
                 let read = together.read();
                 self.string = Some((key, self.onset, now, together));
                 read
