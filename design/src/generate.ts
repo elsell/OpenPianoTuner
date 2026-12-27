@@ -51,6 +51,7 @@ const files: Record<string, string> = {
   ...Object.fromEntries(words.languages.map(l => [`core/crates/app/words/${l.tag}.ftl`, l.ftl])),
 };
 
+for (const l of words.languages) if (l.missing.length) console.log(`${l.tag} lacks ${l.missing.length} of ${words.english.texts.size} texts, which show in English: ${l.missing.slice(0, 5).join(', ')}${l.missing.length > 5 ? ' ...' : ''}`);
 const check = process.argv.includes('--check');
 let stale = 0;
 for (const [name, text] of Object.entries(files)) {

@@ -4,7 +4,8 @@
 
 Anything decided twice will one day be decided differently. So each decision has one home:
 
-- **What the app does** is in `core/`: hearing, maths, saved data, wording, rounding, and the live drawings.
+- **What the app does** is in `core/`: hearing, maths, saved data, rounding, and the live drawings.
+- **What the app says** is in `words/`, in every language ([words/README.md](../words/README.md)).
 - **What a screen holds** is in `design/screens/`.
 - **What a component is** is in `design/catalogue.yaml`, and **what it looks like** is in `design/tokens.yaml`.
 - **How a platform draws a component** is in that app, in its own native controls. That is all an app contains, along with the
@@ -16,7 +17,8 @@ Anything decided twice will one day be decided differently. So each decision has
 - There is no way to write a colour, a font size or a margin in a screen.
 - Each app draws components with an exhaustive switch, so one that can't draw a component doesn't compile.
 - The core has to fill every value a screen can show, and handle every action, or it doesn't compile.
-- App code may not name a colour or size itself: `npm run check` looks for it.
+- App code may not name a colour or size itself, and no code may hold words for people: `npm run check` looks for both.
+- A text can only ask for what it is given, in every language.
 - Nothing ships that no screen uses.
 
 ## A frame
@@ -28,6 +30,13 @@ Anything decided twice will one day be decided differently. So each decision has
    strokes (`core/crates/app/src/ink.rs`), drawn on the platform's own canvas.
 
 The core has no clock, files, network or threads. The app stores records by key and gives them all back at the next start.
+
+## Languages
+
+The device says which languages the person wants, and Settings can pick another. The core chooses, and sends the texts of the screens
+and apps with the first tick, and again when that changes. It keeps what it has to say as a text's name and what goes into it
+(`Say`), and words it only when it is shown, so a new language counts at once for everything on screen. How keys are named (C, do, or H
+for B) is a setting beside it. Saved records, sync and exports know keys by number and choices by id, and never change with the language.
 
 ## Accounts and sync
 
