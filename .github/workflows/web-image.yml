@@ -22,12 +22,13 @@ jobs:
       contents: write # for deploy/server
       packages: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { fetch-depth: 0 } # the version and What's new come from the commits
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with: { node-version: 24, cache: npm, cache-dependency-path: apps/web/package-lock.json }
-      - uses: docker/setup-buildx-action@v3
-      - uses: actions/cache@v4
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+        with: { driver-opts: "image=moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c" }
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/registry
@@ -69,7 +70,7 @@ jobs:
           docker stop newer
       - name: Try it on a Kubernetes of its own
         run: |
-          kind create cluster --wait 60s
+          kind create cluster --wait 60s --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
           kind load docker-image web:try
           kubectl create namespace opentuner
           kubectl label namespace opentuner pod-security.kubernetes.io/enforce=restricted
@@ -84,9 +85,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker buildx build -f apps/web/image.Containerfile --push --sbom=true --provenance=mode=max --metadata-file made.json \
+          docker buildx build -f apps/web/image.Containerfile --push --sbom=generator=docker/buildkit-syft-scanner:1.13.0@sha256:a190379321cf51fba8c284a1834555b55e7bf58d577d574db23370461defc430 --provenance=mode=max --metadata-file made.json \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-            --label "org.opencontainers.image.version=${{ steps.plan.outputs.version }}" -t "$IMAGE:$GITHUB_RUN_NUMBER" -t "$IMAGE:latest" apps/web
+            --label "org.opencontainers.image.version=${{ steps.plan.outputs.version }}" -t "$IMAGE:$GITHUB_RUN_NUMBER" apps/web
           echo "digest=$(jq -r '."containerimage.digest"' made.json)" >> "$GITHUB_OUTPUT"
       - name: Put it where clusters look
         if: github.ref == 'refs/heads/main'
