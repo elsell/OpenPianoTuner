@@ -70,7 +70,8 @@ struct ScreenView: View {
                 .scrollContentBackground(.hidden)
                 // Where no heading comes first, the form would leave a gap for one.
                 .contentMargins(.top, startsWithHeading && screen.top.isEmpty ? nil : Space.s.points, for: .scrollContent)
-                .contentMargins(.horizontal, fillsWindow && window.width > Measure.page ? (window.width - Measure.page) / 2 : nil, for: .scrollContent)
+                // A phone held sideways keeps the form's own edges, which mind its corners.
+                .contentMargins(.horizontal, fillsWindow && !window.isShort && window.width > Measure.page ? (window.width - Measure.page) / 2 : nil, for: .scrollContent)
                 .scrollDismissesKeyboard(.interactively)
                 .environment(\.place, .form)
                 .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar.environment(\.barHasKeys, false) }
