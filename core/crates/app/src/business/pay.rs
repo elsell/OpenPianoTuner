@@ -454,11 +454,15 @@ impl Core {
     // ---- giving money back ----
 
     pub(crate) fn refund_open(&mut self) {
+        self.refund_start();
+        self.effects.push(Effect::Open(Screen::Refund));
+    }
+    /// It begins with all that can be given back, the way it came.
+    pub(crate) fn refund_start(&mut self) {
         let p = self.payment();
         let (amount, tip) = self.returnable(&self.desk.payment, &p);
         self.desk.refund = Refund { amount: amount + tip, how: known(&p.how).into(), note: String::new() };
         self.desk_changed();
-        self.effects.push(Effect::Open(Screen::Refund));
     }
     pub(crate) fn refund_set(&mut self, change: impl FnOnce(&mut Refund)) {
         change(&mut self.desk.refund);

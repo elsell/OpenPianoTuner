@@ -294,7 +294,7 @@ impl Screen {
 }
 /// What a pack of newer screens has to say to be for this app, and what the screens and words are that it came with (design/src/pack.ts).
 pub const FITS: &str = "f041676e025e2f18";
-pub const HASH: &str = "9004a0a347d80ecf";
+pub const HASH: &str = "45f3c48b25ab37e3";
 /// What a screen can name: components, actions and live values, by the field that names them.
 pub const NAMES: [(&str, &[&str]); 3] = [
     ("type", &["row", "split", "panel", "section", "text", "stat", "badge", "banner", "empty", "button", "choice", "toggle", "slider", "numberField", "textField", "dateField", "link", "list", "groupedList", "photos", "status", "reading", "graphs", "graph", "drawing"]),
@@ -412,9 +412,11 @@ pub enum Ink {
     Heat2,
     Heat3,
     Heat4,
+    Paper,
+    Print,
 }
 impl Ink {
-    pub const ALL: [Ink; 20] = [Ink::Background, Ink::Surface, Ink::SurfaceSunken, Ink::Line, Ink::Text, Ink::TextSecondary, Ink::TextMuted, Ink::Accent, Ink::OnAccent, Ink::Good, Ink::Near, Ink::Off, Ink::Inverse, Ink::Scrim, Ink::OnInverse, Ink::Heat0, Ink::Heat1, Ink::Heat2, Ink::Heat3, Ink::Heat4];
+    pub const ALL: [Ink; 22] = [Ink::Background, Ink::Surface, Ink::SurfaceSunken, Ink::Line, Ink::Text, Ink::TextSecondary, Ink::TextMuted, Ink::Accent, Ink::OnAccent, Ink::Good, Ink::Near, Ink::Off, Ink::Inverse, Ink::Scrim, Ink::OnInverse, Ink::Heat0, Ink::Heat1, Ink::Heat2, Ink::Heat3, Ink::Heat4, Ink::Paper, Ink::Print];
     pub fn word(self) -> &'static str {
         match self {
             Ink::Background => "background",
@@ -437,6 +439,8 @@ impl Ink {
             Ink::Heat2 => "heat2",
             Ink::Heat3 => "heat3",
             Ink::Heat4 => "heat4",
+            Ink::Paper => "paper",
+            Ink::Print => "print",
         }
     }
     pub fn from_word(word: &str) -> Option<Ink> {

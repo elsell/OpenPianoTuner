@@ -400,7 +400,11 @@ impl Core {
                         self.pianos_search(String::new());
                         self.desk_to_open_piano();
                     }
-                    Screen::Visit | Screen::Inspection | Screen::Part | Screen::Photo | Screen::Invoice | Screen::InvoiceLine | Screen::Payment | Screen::Pay | Screen::Refund | Screen::Nudge | Screen::Price | Screen::Card | Screen::ClientInfo | Screen::ClientEdit | Screen::Reminder => self.desk_to_something(),
+                    Screen::Visit | Screen::Inspection | Screen::Part | Screen::Photo | Screen::Invoice | Screen::InvoiceLine | Screen::Payment | Screen::Pay | Screen::Nudge | Screen::Price | Screen::Card | Screen::ClientInfo | Screen::ClientEdit | Screen::Reminder => self.desk_to_something(),
+                    Screen::Refund => {
+                        self.desk_to_something();
+                        self.refund_start();
+                    }
                     // opened from an invoice, they are about that one
                     Screen::InvoiceAdd | Screen::InvoicePage if self.desk.has_no_invoice() => self.desk_to_something(),
                     Screen::InvoiceAdd => self.items_search(String::new()),

@@ -23,6 +23,9 @@ colors: # role: [light, dark]
   heat2: ["#1E9696", "#1E9696"]
   heat3: ["#E6C35C", "#E6C35C"]
   heat4: ["#FFFFF0", "#FFFFF0"]
+  # A printed page, and a code for a camera: white in both themes.
+  paper: ["#FFFFFF", "#FFFFFF"]
+  print: ["#0E1011", "#0E1011"]
 
 # A tone is what a value means. It is the only way a screen can ask for a colour.
 tones: { plain: text, secondary: textSecondary, muted: textMuted, accent: accent, good: good, near: near, off: off }

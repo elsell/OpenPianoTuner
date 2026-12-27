@@ -1252,7 +1252,7 @@ pub mod say {
         Say::Message("venmo-to", vec![("name", Say::Text(name.to_owned())), ("money", money)])
     }
 
-    // Point your phone's camera at the code, or tap here. Venmo opens with the amount filled in.
+    // Point your phone's camera here, or tap. Venmo opens with the amount filled in.
     pub fn venmo_scan() -> Say {
         Say::Message("venmo-scan", vec![])
     }

@@ -21,6 +21,8 @@
   --heat2: #1E9696;
   --heat3: #E6C35C;
   --heat4: #FFFFF0;
+  --paper: #FFFFFF;
+  --print: #0E1011;
   --space-none: 0px;
   --space-xs: 4px;
   --space-s: 8px;
@@ -64,6 +66,8 @@
   --heat2: #1E9696;
   --heat3: #E6C35C;
   --heat4: #FFFFF0;
+  --paper: #FFFFFF;
+  --print: #0E1011;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
@@ -88,6 +92,8 @@
     --heat2: #1E9696;
     --heat3: #E6C35C;
     --heat4: #FFFFF0;
+    --paper: #FFFFFF;
+    --print: #0E1011;
   }
 }
 .type-note { font: var(--type-note); }

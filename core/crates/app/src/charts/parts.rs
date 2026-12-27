@@ -211,9 +211,9 @@ pub fn pay_code(pen: &mut Pen, core: &Core) {
     let side = pen.width.min(pen.height);
     let edge = side / 10.0;
     let (left, top, size) = ((pen.width - side) / 2.0, (pen.height - side) / 2.0, side - 2.0 * edge);
-    pen.fill(Ink::Heat4, left, top, side, side, 12.0);
+    pen.fill(Ink::Paper, left, top, side, side, 12.0);
     for (x, y, w, h) in crate::business::pdf::code(&text) {
         // a hair wider, so that no light shows between two pieces
-        pen.fill(Ink::Heat0, left + edge + x * size, top + edge + y * size, w * size + 0.25, h * size + 0.25, 0.0);
+        pen.fill(Ink::Print, left + edge + x * size, top + edge + y * size, w * size + 0.25, h * size + 0.25, 0.0);
     }
 }

@@ -109,21 +109,21 @@ impl Pdf {
         let scale = ((pen.width - 2.0) / self.width).min((pen.height - 2.0) / self.height);
         let (w, h) = (self.width * scale, self.height * scale);
         let (left, top) = ((pen.width - w) / 2.0, ((pen.height - h) / 2.0).min(12.0));
-        pen.fill(Ink::Heat4, left, top, w, h, 0.0);
+        pen.fill(Ink::Paper, left, top, w, h, 0.0);
         pen.outline(Ink::Line, 1.0, left, top, w, h, 0.0);
         for mark in self.pages.get(page).into_iter().flatten() {
             match mark {
                 Mark::Words { x, y, t, words } => {
                     pen.alpha(1.0 - t.gray);
-                    pen.print(Ink::Heat0, t.size * scale, t.bold, left + x * scale, top + y * scale, Pdf::wide(words, *t) * scale, words.clone());
+                    pen.print(Ink::Print, t.size * scale, t.bold, left + x * scale, top + y * scale, Pdf::wide(words, *t) * scale, words.clone());
                 }
                 Mark::Rule { x, y, to, thick, gray } => {
                     pen.alpha(1.0 - gray);
-                    pen.line(Ink::Heat0, (thick * scale).max(0.5), &[(left + x * scale, top + y * scale), (left + to * scale, top + y * scale)]);
+                    pen.line(Ink::Print, (thick * scale).max(0.5), &[(left + x * scale, top + y * scale), (left + to * scale, top + y * scale)]);
                 }
                 Mark::Block { x, y, w, h } => {
                     pen.alpha(1.0);
-                    pen.fill(Ink::Heat0, left + x * scale, top + y * scale, w * scale, h * scale, 0.0);
+                    pen.fill(Ink::Print, left + x * scale, top + y * scale, w * scale, h * scale, 0.0);
                 }
                 Mark::Link { .. } => {}
             }

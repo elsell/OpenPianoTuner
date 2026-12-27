@@ -25,8 +25,10 @@ enum Palette {
     static let heat2 = dynamic(0x1E9696, 0x1E9696)
     static let heat3 = dynamic(0xE6C35C, 0xE6C35C)
     static let heat4 = dynamic(0xFFFFF0, 0xFFFFF0)
+    static let paper = dynamic(0xFFFFFF, 0xFFFFFF)
+    static let print = dynamic(0x0E1011, 0x0E1011)
     /// Drawings from the core name colours by position.
-    static let all: [Color] = [background, surface, surfaceSunken, line, text, textSecondary, textMuted, accent, onAccent, good, near, off, inverse, scrim, onInverse, heat0, heat1, heat2, heat3, heat4]
+    static let all: [Color] = [background, surface, surfaceSunken, line, text, textSecondary, textMuted, accent, onAccent, good, near, off, inverse, scrim, onInverse, heat0, heat1, heat2, heat3, heat4, paper, print]
     private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
         Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
     }

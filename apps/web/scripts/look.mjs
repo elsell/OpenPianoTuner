@@ -344,6 +344,8 @@ const aDay = async () => {
   const says = words => page.getByText(words).filter({ visible: true }).count().then(n => n > 0);
   const type = async (name, what) => { const box = page.getByLabel(name).filter({ visible: true }).first(); await box.fill(what); await page.waitForTimeout(150); return box; };
   await tap('Make an invoice');
+  await tap('Add to the invoice');
+  await tap(/^Piano tuning/);
   await tap(/^Piano tuning/);
   await type('Price', '180');
   await shot('invoice-line');

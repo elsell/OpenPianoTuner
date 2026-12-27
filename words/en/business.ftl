@@ -276,7 +276,7 @@ cash-change = Give back { $money }
 # $name (Text) - your-piano-service
 # $money (Words) - $192.00
 venmo-to = Venmo @{ $name }, { $money }
-venmo-scan = Point your phone's camera at the code, or tap here. Venmo opens with the amount filled in.
+venmo-scan = Point your phone's camera here, or tap. Venmo opens with the amount filled in.
 # What someone has to do who pays a personal profile for work. It is a switch in Venmo.
 venmo-mark = Please mark it as a purchase in Venmo.
 # Stands over a link in a message.
