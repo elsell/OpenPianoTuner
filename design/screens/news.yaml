@@ -2,6 +2,4 @@ title: news-title
 layout: form
 opensAs: sheet
 body:
-  - section:
-      children:
-        - list: { items: $news.list, empty: news-empty }
+  - groupedList: { items: $news.list, action: { do: news.toggle }, empty: news-empty }

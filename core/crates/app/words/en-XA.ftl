@@ -79,6 +79,8 @@ app-done = [Ðöñé o]
 app-choose = [Çĥööšé on]
 app-photo-elsewhere = [Öñ îţš ŵåý ƒŕöḿ ýöûŕ öţĥéŕ ðéṽîçé one two thre]
 app-clear = [Çļéåŕ on]
+app-open = [Öþéñ o]
+app-folded = [Çļöšéð on]
 app-controls = [Çöñţŕöļš one]
 app-screens = [Šçŕééñš on]
 app-more = [Ṁöŕé o]
@@ -779,6 +781,14 @@ pianos = [{ $count ->
 settings-screens-own = [Ţĥé šçŕééñš ţĥîš ṽéŕšîöñ çåḿé ŵîţĥ. one two thre]
 settings-screens-newer = [Ñéŵéŕ šçŕééñš, ƒŕöḿ { $day }. one two t]
 news-new = [Ñéŵ o]
+news-version = [Ṽéŕšîöñ { $version } one t]
+news-about = [{ $n ->
+        [one] { $day }, { $n } çĥåñĝé
+       *[other] { $day }, { $n } çĥåñĝéš
+    } on]
+news-fixed = [Ƒîẋéð on]
+news-faster = [Ƒåšţéŕ on]
+news-taken-back = [Ţåķéñ ƀåçķ one]
 app-stop = [Šţöþ o]
 app-listen = [Ļîšţéñ on]
 app-no-mic = [Ţĥé ḿîçŕöþĥöñé îš öƒƒ ƒöŕ ţĥîš åþþ. Ţûŕñ îţ öñ îñ ţĥé ðéṽîçé'š šéţţîñĝš. one two three four five s]

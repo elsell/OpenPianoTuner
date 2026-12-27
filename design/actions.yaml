@@ -7,6 +7,7 @@ app.tab: { tab: text }
 app.toggleMic: {}
 app.showWrongPiano: {}
 app.clearNotice: {}
+news.toggle: { id: text } # opens or closes the notes of one version
 
 piano.open: { id: text }
 piano.setNewName: { value: text }
