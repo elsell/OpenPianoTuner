@@ -168,6 +168,6 @@ case ${1:-up} in
     export SSL_CERT_FILE=$dev/kanidm/chain.pem
     python3 end_to_end.py
     set -a; . "$dev/secrets.env"; set +a
-    SERVER=http://localhost:$front_port exec cargo run --quiet --release --manifest-path ../core/Cargo.toml -p opentuner-app --example sync ;;
+    SERVER=http://localhost:$front_port exec cargo run --quiet --release --manifest-path ../core/Cargo.toml -p openpianotuner-app --example sync ;;
   *) sed -n 2p "$0"; exit 2 ;;
 esac

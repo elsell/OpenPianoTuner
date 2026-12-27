@@ -49,6 +49,9 @@ pub struct Secret {
     /// While the sign-in page is open: what proves that the code is ours, and what has to come back with it.
     pub proof: String,
     pub state: String,
+    /// What versions before 2027 were signed in with. No server takes it any more.
+    #[serde(skip_serializing)]
+    pub pass: String,
 }
 impl Secret {
     /// None for a provider whose addresses anyone on the way could read.
@@ -59,6 +62,7 @@ impl Secret {
             refresh: String::new(),
             proof: chance.word() + &chance.word(),
             state: chance.word(),
+            pass: String::new(),
         })
     }
     pub fn page(&self, provider: &Provider, back: &str) -> String {

@@ -203,7 +203,11 @@ impl Sync {
     pub fn restore(&mut self, r: &Record) {
         match r.key.split_once('/').unwrap_or((&r.key, "")) {
             ("sync", _) => self.saved = read_record(&r.text).unwrap_or_default(),
-            ("sign-in", _) => self.secret = serde_json::from_str(&r.text).unwrap_or_default(),
+            ("sign-in", _) => {
+                self.secret = serde_json::from_str(&r.text).unwrap_or_default();
+                // the app asks for a sign-in, and what is here goes there again after it
+                self.signed_out_there = !self.secret.pass.is_empty();
+            }
             ("sending", _) => self.sending = read_record(&r.text),
             ("known", at) => {
                 let (Ok(at), Some(ids)) = (at.parse::<usize>(), read_record::<Ids>(&r.text)) else { return };
