@@ -8,6 +8,7 @@ resources:
   - spicedb
   - postgres
   - network-policies.yaml
+  - ../../../apps/web/cluster
 components:
   - ../../deploy/components/secret-files
   - ../../deploy/components/fs-group
@@ -18,8 +19,8 @@ images:
   # One image for the service, the accounts program and prepare. The Server image workflow writes the digest.
   - name: stego.invalid/opentuner
     newName: ghcr.io/elsell/openpianotuner-server
-    newTag: "18"
-    digest: sha256:a416c75b2972c1f9c3a94d5119599d88044726dd8c8c920970010b6dede5b668
+    newTag: "22"
+    digest: sha256:8f95cacb123afa191055b3cdacb95091c4023e442ba7f754d5bb645b8ead24e4
 patches:
   - path: service.yaml
   - path: worker.yaml
