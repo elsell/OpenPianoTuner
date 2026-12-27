@@ -9,6 +9,7 @@ import Drawing from './Drawing.vue';
 import Empty from './Empty.vue';
 import Graph from './Graph.vue';
 import Graphs from './Graphs.vue';
+import GroupedList from './GroupedList.vue';
 import Hero from './Hero.vue';
 import Link from './Link.vue';
 import List from './List.vue';
@@ -33,6 +34,6 @@ type Draws<T extends NodeType> = new (...args: never[]) => { $props: { node: Ext
 export const nodes: { [T in NodeType]: Draws<T> } = {
   row: Row, split: Split, panel: Panel, section: Section,
   text: Text, stat: Stat, badge: Badge, banner: Banner, empty: Empty, hero: Hero,
-  button: Button, tiles: Tiles, tile: Tile, choice: Choice, toggle: Toggle, slider: Slider, numberField: NumberField, textField: TextField, dateField: DateField, link: Link, list: List, photos: Photos,
+  button: Button, tiles: Tiles, tile: Tile, choice: Choice, toggle: Toggle, slider: Slider, numberField: NumberField, textField: TextField, dateField: DateField, link: Link, list: List, groupedList: GroupedList, photos: Photos,
   status: Status, reading: Reading, graphs: Graphs, graph: Graph, drawing: Drawing,
 };

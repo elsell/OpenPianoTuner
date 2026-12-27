@@ -816,7 +816,7 @@ fn iso(ms: f64) -> String {
     let (year, month, day, minutes) = parts(ms, 0);
     format!("{year}-{:02}-{day:02}T{:02}:{:02}:{:06.3}Z", month + 1, minutes / 60, minutes % 60, ms.rem_euclid(MINUTE) / SECOND)
 }
-fn from_iso(text: &str) -> Option<f64> {
+pub(crate) fn from_iso(text: &str) -> Option<f64> {
     let (day, time) = text.trim_end_matches('Z').split_once('T')?;
     let numbers = |t: &str, by: char| t.split(by).map(|n| n.parse::<f64>().ok()).collect::<Option<Vec<f64>>>();
     let ([year, month, day], [hours, minutes, seconds]) = (*numbers(day, '-')?.first_chunk()?, *numbers(time, ':')?.first_chunk()?);

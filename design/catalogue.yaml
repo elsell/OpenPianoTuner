@@ -45,6 +45,7 @@ components:
   dateField: { about: "A day, picked from the platform's own calendar. The value is written 2026-12-27, or is empty for none; `action` gets it the same way.", props: { title: "text", value: "bind:text", empty: "text", action: "action" } }
   link: { about: "A row that opens another screen.", props: { title: "text", detail: "text?", icon: "icon?", opens: "screen" } }
   list: { about: "Rows from live state. Tapping a row does `action` with that row. A row's tone colours its trailing words, or its title when it has none.", props: { items: "bind:rows", action: "action?", empty: "text?" } }
+  groupedList: { about: "Rows from live state in groups that open and close. A row that is a `heading` begins a group; it is `selected` while the group is open, and tapping it does `action` with that row. Any other row stands under the heading before it, and its badge is a small heading over it and the rows after it.", props: { items: "bind:rows", action: "action", empty: "text?" } }
 
   photos: { about: "Photos from live state, each a row whose id is the photo's. The app shows the picture it keeps under image/ and that id, with the row's title under it. Tapping one does `action` with that row. With `large` each one takes the whole width, and nothing is under it.", props: { items: "bind:rows", large: "bool = false", action: "action?", empty: "text?" } }
 

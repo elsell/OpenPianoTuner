@@ -128,7 +128,7 @@ fn main() {
     check("a new pack is there moments after the start", p.is_new() && p.asked == ["newest", &format!("{number}.json")]);
     check("with its words", p.texts["texts"].as_object().is_some_and(|t| t.values().any(|w| w == "Changed without a new version")));
     check("Settings says so", p.state["settings.screens"].as_str().is_some_and(|s| s.starts_with("Newer screens, from")));
-    check("What's new says so", p.state["news.list"][0]["title"] == "A trial of newer screens");
+    check("What's new says so", p.state["news.list"][1]["title"] == "A trial of newer screens");
     p.use_settings();
     p.server = None;
     p.restart();

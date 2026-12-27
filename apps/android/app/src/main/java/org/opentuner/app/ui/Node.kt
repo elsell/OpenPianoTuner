@@ -83,6 +83,7 @@ fun Node(node: ScreenNode, modifier: Modifier = Modifier) {
         is ScreenNode.Hero -> HeroView(node, modifier)
         is ScreenNode.Tiles -> TilesView(node, modifier)
         is ScreenNode.Tile -> TileView(node, modifier)
+        is ScreenNode.GroupedList -> GroupedListView(node, modifier)
         is ScreenNode.Photos -> PhotosView(node, modifier)
         is ScreenNode.Status -> StatusView(node, modifier)
         is ScreenNode.Reading -> ReadingView(node, modifier)

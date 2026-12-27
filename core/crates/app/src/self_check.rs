@@ -302,6 +302,7 @@ impl Core {
                 tone: curves::tone(r.off),
                 badge: if r.change.is_some_and(|c| c.1) { self.word(say::self_check_moved_badge()) } else { String::new() },
                 selected: false,
+                heading: false,
             })
             .collect()
     }

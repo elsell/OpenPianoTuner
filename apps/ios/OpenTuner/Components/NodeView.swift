@@ -27,6 +27,7 @@ struct NodeView: View {
         case .dateField(let n): DateFieldView(n: n)
         case .link(let n): LinkView(n: n)
         case .list(let n): ListView(n: n)
+        case .groupedList(let n): GroupedListView(n: n)
         case .photos(let n): PhotosView(n: n)
         case .status(let n): StatusView(n: n)
         case .reading(let n): ReadingView(n: n)
