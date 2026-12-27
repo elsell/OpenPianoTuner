@@ -5,5 +5,5 @@ resources: [web.yaml]
 images:
   # The Web image workflow writes the number of the build and its digest.
   - name: ghcr.io/elsell/openpianotuner-web
-    newTag: "8"
-    digest: sha256:284ce73e83805210bf3bbec54bc33bf831c4987631f7feeb5ff02c243825996b
+    newTag: "9"
+    digest: sha256:b2efbebf4c9440d15d0c8c7db242c3d764d25c0bffc217cdd275854dce255bca
