@@ -1,5 +1,5 @@
-// Dev stands in for the ingress of a real server (cluster/example/ingress.yaml) on this computer: the web app, the service under /api,
-// and what the sign-in provider says of itself, all at one address.
+// Dev stands in for the ingress of a real server (cluster/example/ingress.yaml) on this computer: the web app, the service under /api, the one
+// where owners and tuners meet under /portal, and what the sign-in provider says of itself, all at one address.
 package main
 
 import (
@@ -39,6 +39,7 @@ func main() {
 	const wellKnown = "/.well-known/openid-configuration"
 	http.Handle(wellKnown, to(os.Getenv("DEV_ISSUER"), wellKnown))
 	http.Handle("/api/", to(os.Getenv("DEV_API"), ""))
+	http.Handle("/portal/", to(os.Getenv("DEV_PORTAL"), ""))
 	http.Handle("/", http.FileServer(http.Dir(os.Getenv("DEV_WEB"))))
 	go func() {
 		log.Fatal(http.ListenAndServeTLS(os.Getenv("DEV_TLS_ADDRESS"), os.Getenv("DEV_CERTIFICATE_FILE"), os.Getenv("DEV_KEY_FILE"), nil))

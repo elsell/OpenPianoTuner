@@ -1,0 +1,53 @@
+# The opt-in kustomize Component secret-files of the service. stego apply writes this file from the platform
+# requirements. An overlay that lists this folder under components gets each secret as a read-only file under
+# /var/run/secrets/stego in place of an environment variable. Each file has the mode 0400: give the pod an
+# fsGroup, as the restricted SCC of OpenShift does, or list the Component fs-group on another cluster, and do not
+# widen the mode. Do not edit it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opentuner-portal
+spec:
+  template:
+    spec:
+      containers:
+        - env:
+            - name: DATABASE_URL_FILE
+              value: /var/run/secrets/stego/opentuner-portal-database/url
+            - name: STEGO_QUERY_CURSOR_KEY_FILE
+              value: /var/run/secrets/stego/opentuner-portal-query-cursor/key
+            - name: STEGO_SPICEDB_KEY_FILE
+              value: /var/run/secrets/stego/opentuner-portal-spicedb/preshared-key
+          name: opentuner-portal
+          volumeMounts:
+            - mountPath: /var/run/secrets/stego/opentuner-portal-database
+              name: opentuner-portal-database
+              readOnly: true
+            - mountPath: /var/run/secrets/stego/opentuner-portal-query-cursor
+              name: opentuner-portal-query-cursor
+              readOnly: true
+            - mountPath: /var/run/secrets/stego/opentuner-portal-spicedb
+              name: opentuner-portal-spicedb
+              readOnly: true
+      volumes:
+        - name: opentuner-portal-database
+          secret:
+            defaultMode: 256
+            items:
+              - key: url
+                path: url
+            secretName: opentuner-portal-database
+        - name: opentuner-portal-query-cursor
+          secret:
+            defaultMode: 256
+            items:
+              - key: key
+                path: key
+            secretName: opentuner-portal-query-cursor
+        - name: opentuner-portal-spicedb
+          secret:
+            defaultMode: 256
+            items:
+              - key: preshared-key
+                path: preshared-key
+            secretName: opentuner-portal-spicedb

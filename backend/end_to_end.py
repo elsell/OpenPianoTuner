@@ -234,4 +234,5 @@ def main():
     check("The OpenAPI document is open to everyone", status == 200 and document["openapi"].startswith("3."), "OpenAPI " + document["openapi"])
 
 
-main()
+if __name__ == "__main__":
+    main()

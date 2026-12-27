@@ -1,0 +1,51 @@
+// Who may do what between owners and tuners. Stego asks SpiceDB before every read and write.
+
+definition user {}
+
+// The service itself. An operator opened the one tenant. `anyone` is everyone who can sign in: any of them may take up an invitation.
+definition service {
+	relation operator: user
+	relation admin: user
+	relation anyone: user:*
+	permission provision = operator
+	permission retire = operator
+	permission list_tenants = operator
+	permission connect = anyone
+}
+
+definition tenant {
+	relation service: service
+}
+
+definition link {
+	relation tenant: tenant
+	relation owner: user
+	relation tuner: user
+	permission view = owner + tuner
+	permission show = tuner
+	permission tell = owner
+	permission cut = owner + tuner
+}
+
+definition page {
+	relation link: link
+	permission view = link->view
+	permission write = link->show
+	permission clear = link->view
+}
+
+definition letter {
+	relation link: link
+	permission view = link->view
+	permission write = link->tell
+	permission clear = link->view
+}
+
+definition outbox_destination {
+	relation operator: user
+	permission resolve = operator
+}
+
+definition stego_floor {
+	relation marker: stego_floor
+}

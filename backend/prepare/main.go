@@ -3,6 +3,9 @@
 //	prepare database   the roles, their passwords and the two databases, as PostgreSQL's administrator
 //	prepare wait       nothing, until SpiceDB answers, which it does once its database is there
 //	prepare operator <id>   the grant in SpiceDB that lets a person open and end tenants, after the service's migrate
+//	prepare everyone <tenant>   for a service with one tenant for all: opens it, and lets everyone who can sign in take part
+//
+// It does so for the service named in SERVICE, or for opentuner.
 //
 // The administrator's connection comes from the PG variables that every PostgreSQL tool reads. The passwords are the ones in the
 // addresses that the service and SpiceDB themselves use, so each is written down once.
@@ -35,11 +38,14 @@ func main() {
 	defer done()
 	steps := map[string]func(context.Context) error{"database": database, "wait": wait}
 	step := steps[strings.Join(os.Args[1:], " ")]
-	if len(os.Args) == 3 && os.Args[1] == "operator" {
-		step = func(ctx context.Context) error { return operator(ctx, os.Args[2]) }
+	if len(os.Args) == 3 {
+		about := map[string]func(context.Context, string) error{"operator": operator, "everyone": everyone}[os.Args[1]]
+		if about != nil {
+			step = func(ctx context.Context) error { return about(ctx, os.Args[2]) }
+		}
 	}
 	if step == nil {
-		log.Fatal("usage: prepare database | wait | operator <id>")
+		log.Fatal("usage: prepare database | wait | operator <id> | everyone <tenant>")
 	}
 	// What it leans on may still be starting.
 	for {
@@ -85,7 +91,7 @@ func database(ctx context.Context) error {
 	if err := create(ctx, admin, service[0].database, ""); err != nil {
 		return err
 	}
-	if err := roles(ctx, admin.Config().Copy(), service[0].database); err != nil {
+	if err := roles(ctx, admin.Config().Copy(), service[0]); err != nil {
 		return err
 	}
 	for _, one := range service {
@@ -147,12 +153,12 @@ func run(ctx context.Context, admin *pgx.Conn, statement string, values ...strin
 
 // roles runs Stego's own file, which makes the roles and says what each may do. It takes their logins away for a moment, so it
 // runs only when it is new, and a note on the owner's role says which one ran last.
-func roles(ctx context.Context, as *pgx.ConnConfig, name string) error {
+func roles(ctx context.Context, as *pgx.ConnConfig, owner account) error {
 	file, err := os.ReadFile(os.Getenv("ROLES_FILE"))
 	if err != nil {
 		return err
 	}
-	as.Database = name
+	as.Database = owner.database
 	admin, err := pgx.ConnectConfig(ctx, as)
 	if err != nil {
 		return err
@@ -160,7 +166,7 @@ func roles(ctx context.Context, as *pgx.ConnConfig, name string) error {
 	defer admin.Close(ctx)
 	mark := fmt.Sprintf("roles.sql %x", sha256.Sum256(file))
 	var last *string
-	err = admin.QueryRow(ctx, "SELECT shobj_description(oid, 'pg_authid') FROM pg_roles WHERE rolname = 'opentuner_owner'").Scan(&last)
+	err = admin.QueryRow(ctx, "SELECT shobj_description(oid, 'pg_authid') FROM pg_roles WHERE rolname = $1", owner.name).Scan(&last)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
@@ -170,7 +176,7 @@ func roles(ctx context.Context, as *pgx.ConnConfig, name string) error {
 	if _, err := admin.PgConn().Exec(ctx, string(file)).ReadAll(); err != nil {
 		return err
 	}
-	return run(ctx, admin, "COMMENT ON ROLE opentuner_owner IS %L", mark)
+	return run(ctx, admin, "COMMENT ON ROLE %I IS %L", owner.name, mark)
 }
 
 func wait(ctx context.Context) error {
@@ -186,26 +192,63 @@ func wait(ctx context.Context) error {
 	return err
 }
 
+// encode is how Stego writes a name into SpiceDB.
+var encode = base64.RawURLEncoding.EncodeToString
+
+func service() string {
+	if name := os.Getenv("SERVICE"); name != "" {
+		return name
+	}
+	return "opentuner"
+}
+
 func operator(ctx context.Context, id string) error {
+	// Stego knows a person by who vouches for them and their id there.
+	err := grant(ctx, service(), "operator", encode([]byte(os.Getenv("STEGO_AUTHN_ISSUER")))+"|"+encode([]byte(id)))
+	if err == nil {
+		log.Print("The operator may open tenants.")
+	}
+	return err
+}
+
+// everyone opens the tenant with Stego's own function for it, as the service itself would for an operator who asks.
+func everyone(ctx context.Context, tenant string) error {
+	db, err := pgx.Connect(ctx, os.Getenv("DATABASE_URL"))
+	if err != nil {
+		return err
+	}
+	defer db.Close(ctx)
+	err = pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, "SELECT set_config('app.tenant', $1, true)", tenant); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, "SELECT stego_provision_tenant($1)", tenant)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	if err := grant(ctx, encode([]byte(tenant))+"/"+encode([]byte(service())), "anyone", "*"); err != nil {
+		return err
+	}
+	log.Print("Everyone who can sign in may take part.")
+	return nil
+}
+
+func grant(ctx context.Context, on, relation, user string) error {
 	spicedb, ctx, err := spicedb(ctx)
 	if err != nil {
 		return err
 	}
 	defer spicedb.Close()
-	// Stego knows a person by who vouches for them and their id there.
-	encode := base64.RawURLEncoding.EncodeToString
-	person := encode([]byte(os.Getenv("STEGO_AUTHN_ISSUER"))) + "|" + encode([]byte(id))
 	_, err = v1.NewPermissionsServiceClient(spicedb).WriteRelationships(ctx, &v1.WriteRelationshipsRequest{Updates: []*v1.RelationshipUpdate{{
 		Operation: v1.RelationshipUpdate_OPERATION_TOUCH,
 		Relationship: &v1.Relationship{
-			Resource: &v1.ObjectReference{ObjectType: "service", ObjectId: "opentuner"},
-			Relation: "operator",
-			Subject:  &v1.SubjectReference{Object: &v1.ObjectReference{ObjectType: "user", ObjectId: person}},
+			Resource: &v1.ObjectReference{ObjectType: "service", ObjectId: on},
+			Relation: relation,
+			Subject:  &v1.SubjectReference{Object: &v1.ObjectReference{ObjectType: "user", ObjectId: user}},
 		},
 	}}})
-	if err == nil {
-		log.Print("The operator may open tenants.")
-	}
 	return err
 }
 

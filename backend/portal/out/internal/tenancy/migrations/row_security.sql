@@ -1,0 +1,12 @@
+ALTER TABLE public."links" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public."links" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS stego_tenant ON public."links";
+CREATE POLICY stego_tenant ON public."links" USING ("tenant_id" = pg_catalog.current_setting('app.tenant', true)) WITH CHECK ("tenant_id" = pg_catalog.current_setting('app.tenant', true));
+ALTER TABLE public."pages" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public."pages" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS stego_tenant ON public."pages";
+CREATE POLICY stego_tenant ON public."pages" USING ("tenant_id" = pg_catalog.current_setting('app.tenant', true)) WITH CHECK ("tenant_id" = pg_catalog.current_setting('app.tenant', true));
+ALTER TABLE public."letters" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public."letters" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS stego_tenant ON public."letters";
+CREATE POLICY stego_tenant ON public."letters" USING ("tenant_id" = pg_catalog.current_setting('app.tenant', true)) WITH CHECK ("tenant_id" = pg_catalog.current_setting('app.tenant', true));

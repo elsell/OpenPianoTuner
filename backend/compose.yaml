@@ -38,6 +38,24 @@ services:
     depends_on:
       spicedb-tables: { condition: service_completed_successfully }
 
+  # The portal has permissions of its own, and Stego gives a whole SpiceDB to one service.
+  portal-spicedb-tables:
+    image: *spicedb
+    command: datastore migrate head
+    env_file: [.dev/portal-spicedb.env]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  portal-spicedb:
+    image: *spicedb
+    command: serve --http-enabled --telemetry-endpoint=
+    env_file: [.dev/portal-spicedb.env]
+    ports:
+      - "127.0.0.1:${PORTAL_SPICEDB_PORT:-50052}:50051"
+      - "127.0.0.1:${PORTAL_SPICEDB_HTTP_PORT:-58444}:8443"
+    depends_on:
+      portal-spicedb-tables: { condition: service_completed_successfully }
+
   kanidm:
     image: kanidm/server:1.12.4
     command: /sbin/kanidmd server

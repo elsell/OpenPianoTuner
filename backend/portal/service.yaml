@@ -1,0 +1,89 @@
+# Where a piano's owner and its tuner meet. It is a service of its own beside ../service.yaml, because there everyone has a tenant to
+# themselves, and nothing in one tenant can be seen from another. Here all are in one tenant, and SpiceDB alone keeps them apart.
+#
+# It holds no more than what one has for the other: the pages a tuner's app made for an owner, and what the owner sent back. A tuner's
+# own records are never here. README.md has the whole of it.
+kind: service
+name: opentuner-portal
+archetype: rest-crud
+language: go
+base_path: /portal/v1
+error_type_base: https://opentuner.example/errors/
+
+# The same for everyone who signs in with the app: the name the app has at the sign-in provider.
+tenancy:
+  kind: pooled
+  key: tenant_id
+  claim: client_id
+  provisioning: { resource_type: service, provision: provision, retire: retire, admin: admin }
+authorization:
+  provider: spicedb
+  schema_path: authz/schema.zed
+  subject_from_identity: user
+# Who did what and when, without a copy of what was in it.
+audit:
+  level: metadata
+
+entities:
+  # One owner and one tuner. The owner makes it, with the code from the tuner's invitation. Either can end it.
+  - name: Link
+    resource_type: link
+    permissions: { create: connect, read: view, list: view, delete: cut }
+    relationships:
+      - { relation: owner, subject_source: caller, subject_type: user }
+      - { relation: tuner, subject_source: field, subject_field: tuner, subject_type: user }
+    fields:
+      # The tuner, the way SpiceDB knows a person. The invitation has it.
+      - { name: tuner, type: string, min_length: 3, max_length: 250, writable: create }
+      # Nobody can guess it. A tuner's app answers only a link with a code it gave out.
+      - { name: code, type: string, min_length: 32, max_length: 64, writable: create }
+      - { name: made_at, type: timestamp }
+
+  # What the tuner's app has for this owner to see. Only a tuner writes them, and one that is taken back is gone. Whoever ends a link
+  # clears it first, because Stego leaves the rows of a deleted parent where they are.
+  - name: Page
+    resource_type: page
+    permissions: { read: view, list: view, upsert: write, delete: clear }
+    references:
+      link_id: { relation: link, permission: show }
+    fields:
+      - { name: link_id, type: ref, to: Link }
+      - { name: key, type: string, min_length: 1, max_length: 120, writable: create }
+      # Changes whenever the body does, so that a device fetches only what is new.
+      - { name: rev, type: string, min_length: 1, max_length: 40 }
+      - { name: body, type: string, max_length: 900000 }
+
+  # What the owner sent: a check of their piano, or a wish for a visit. Only an owner writes them, and nobody changes one.
+  # The tuner's app clears each away once it has it.
+  - name: Letter
+    resource_type: letter
+    permissions: { read: view, list: view, upsert: write, delete: clear }
+    references:
+      link_id: { relation: link, permission: tell }
+    fields:
+      - { name: link_id, type: ref, to: Link }
+      - { name: key, type: string, min_length: 1, max_length: 120, writable: create }
+      - { name: body, type: string, max_length: 900000, writable: create }
+      - { name: received_at, type: timestamp }
+
+collections:
+  links:
+    entity: Link
+    operations: [create, read, list, delete]
+  pages:
+    entity: Page
+    scope: { link_id: Link }
+    operations: [upsert, read, list, delete]
+    upsert_key: [key]
+  letters:
+    entity: Letter
+    scope: { link_id: Link }
+    operations: [upsert, read, list, delete]
+    upsert_key: [key]
+
+overrides:
+  jwt-auth:
+    algorithms: [ES256, RS256]
+  postgres-adapter:
+    schema_generation: tables-v1
+    writer_lease: "off"
