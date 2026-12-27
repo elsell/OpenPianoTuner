@@ -3,10 +3,11 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: opentuner
 resources:
-  # From another repository: https://github.com/elsell/OpenPianoTuner//backend/cluster/base?ref=server-v1.0.0
+  # From another repository: https://github.com/elsell/OpenPianoTuner//backend/cluster/base?ref=deploy/server
   - ../base
 configMapGenerator:
-  - name: opentuner-address
-    literals: ["issuer=https://opentuner.example.com/dex"]
-  - name: opentuner-dex
-    files: [dex.yaml]
+  # Where people sign in, and what the app is called there. For Kanidm, kanidm.json makes that client.
+  - name: opentuner-sign-in
+    literals:
+      - issuer=https://idm.example.com/oauth2/openid/open-piano-tuner
+      - client=open-piano-tuner

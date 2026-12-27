@@ -1,0 +1,30 @@
+# A Kanidm for try.sh alone: its data are gone with its pod.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: kanidm }
+spec:
+  selector: { matchLabels: { app: kanidm } }
+  template:
+    metadata: { labels: { app: kanidm } }
+    spec:
+      containers:
+        - name: kanidm
+          image: docker.io/kanidm/server:1.12.4
+          command: [/sbin/kanidmd, server, -c, /data/server.toml]
+          readinessProbe: { httpGet: { scheme: HTTPS, path: /status, port: 8443 }, periodSeconds: 2 }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: settings, mountPath: /data/server.toml, subPath: server.toml }
+            - { name: settings, mountPath: /etc/kanidm }
+            - { name: people, mountPath: /people }
+      volumes:
+        - { name: data, emptyDir: {} }
+        - { name: settings, configMap: { name: kanidm } }
+        - { name: people, configMap: { name: kanidm-people } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: kanidm }
+spec:
+  selector: { app: kanidm }
+  ports: [{ port: 8443 }]

@@ -33,7 +33,9 @@ jobs:
           kubectl apply --server-side -f https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v1.31.0/cnpg-1.31.0.yaml > /dev/null
           kubectl wait --for=condition=Available deployment --all -n cert-manager --timeout=3m
           kubectl wait --for=condition=Available deployment --all -n cnpg-system --timeout=3m
-      - run: backend/cluster/try.sh server:try
+      - run: |
+          echo 127.0.0.1 kanidm.sign-in.svc | sudo tee -a /etc/hosts > /dev/null
+          backend/cluster/try.sh server:try
       - name: Publish
         if: github.ref == 'refs/heads/main'
         id: publish

@@ -8,15 +8,16 @@ Flux or Argo CD. To try it on your own computer instead, see [backend/README.md]
 | Part | Image | Asks for |
 |---|---|---|
 | The service, and its worker | ours, on scratch | 128 MB |
-| The front: accounts, and Dex for the sign-in | ours, and Red Hat's hardened Dex | 48 MB |
+| The front: accounts | ours, on scratch | 24 MB |
 | SpiceDB | its makers' own | 96 MB |
 | PostgreSQL, 5 GB of disk | CloudNativePG's own | 192 MB |
 
 One Service is meant to be reached from outside, `opentuner-front`, port 80. It needs an https address in front of it: the phone apps take
-nothing else. The cluster needs CloudNativePG and cert-manager.
+nothing else. The cluster needs CloudNativePG and cert-manager, and people sign in at a provider you have already, such as
+[Kanidm](https://kanidm.com).
 
 **Our image** is built from `backend/server.Containerfile` by the Server image workflow: with Red Hat's hardened Go, onto an empty image.
-Before it counts, the workflow starts all of this on a Kubernetes of its own and plays two devices against it
+Before it counts, the workflow starts all of this and a Kanidm on a Kubernetes of its own and plays two devices against it
 (`backend/cluster/try.sh`).
 
 **New versions**: what passed on `main` is published, and the branch `deploy/server` gets the files for Kubernetes with exactly that image in
@@ -27,13 +28,13 @@ takes a version back, as long as the tables didn't change in between.
 
 - **This repository**, `backend/cluster/base`: everything that is the same everywhere. `backend/deploy/` is Stego's part of it, generated.
   Point Flux or Argo CD at that folder on the branch `deploy/server`.
-- **Your own private repository**: the two ConfigMaps of `backend/cluster/example`, with your address and sign-in provider in them, how the
-  address reaches the cluster, the backups, and the secrets in whatever form your cluster takes them. When they are applied apart from the
-  base, give the ConfigMaps exactly the names `opentuner-address` and `opentuner-dex`.
+- **Your own private repository**: the ConfigMap of `backend/cluster/example`, which says where people sign in, how the address reaches
+  the cluster, the backups, and the secrets in whatever form your cluster takes them. When the ConfigMap is applied apart from the base,
+  give it exactly the name `opentuner-sign-in`.
 
 ## Secrets
 
-All are made up at random except the last. In a database address, `<password>` is letters and digits, and every address ends in
+All are made up at random. In a database address, `<password>` is letters and digits, and every address ends in
 `@opentuner-postgres-rw:5432/<database>?sslmode=verify-full&sslrootcert=/run/opentuner/database-ca/ca.crt`.
 
 | Secret | Key | What |
@@ -46,21 +47,42 @@ All are made up at random except the last. In a database address, `<password>` i
 | `opentuner-spicedb` | `preshared-key` | 48 letters and digits |
 | `opentuner-query-cursor` | `key` | 32 characters or more |
 | `opentuner-accounts` | `key.pem` | `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048`. A new one signs every device out. |
-| `opentuner-sign-in` | `SIGN_IN_CLIENT_ID`, `SIGN_IN_CLIENT_SECRET` | from the sign-in provider |
 
 `prepare` sets the passwords in PostgreSQL to what these addresses say, each time SpiceDB's pod starts. After changing one, restart all of
 `opentuner-spicedb`, `opentuner`, `opentuner-worker`.
 
 ## Signing in
 
-The apps know one address and open `/dex` there. Dex hands the person straight on to the real provider, so nobody has a password here. The
-example is for Tailscale's [tsidp](https://github.com/tailscale/tsidp), where a person is in as soon as their phone is on the tailnet.
+The apps know one address, this server's, and open `/dex/auth` there. The server sends them on to the provider's own sign-in page, so
+nobody has a password here. The apps have no secret either: at the provider they are one **public client**, and every sign-in carries a
+proof of its own (PKCE, S256).
 
-At the provider, make one client with the return address `https://<your address>/dex/callback`. The apps' own return address,
-`opentuner://signed-in`, is in Dex's file and doesn't go there.
+| At the provider | |
+|---|---|
+| Scope | `openid` |
+| Return address, for the phone apps | `opentuner://signed-in` |
+| Return address, for the web app | `https://<your address>/`, if this server has it |
+| Who gets in | the people or the group you let use this client |
 
-Everyone the provider lets through gets an account of their own, empty at first, and sees only their own pianos. To let fewer people in,
-say so at the provider.
+For **Kanidm**, `backend/cluster/example/kanidm.json` makes the client and a group, `piano_tuners`. Put it in the folder that `migration_path`
+names in Kanidm's `server.toml`. By hand it is:
+
+```sh
+kanidm group create piano_tuners
+kanidm group add-members piano_tuners <person>
+kanidm system oauth2 create-public open-piano-tuner OpenTuner https://<your address>/
+kanidm system oauth2 add-redirect-url open-piano-tuner opentuner://signed-in
+kanidm system oauth2 update-scope-map open-piano-tuner piano_tuners openid
+```
+
+The issuer is then `https://<Kanidm's address>/oauth2/openid/open-piano-tuner`. Phones and the server's pods both have to reach it, with a
+certificate that everybody knows. Another OpenID Connect provider works too when its userinfo answer holds `iss` and `aud`.
+
+Everyone in the group gets an account of their own, empty at first, and sees only their own pianos. The accounts go by the provider's id
+for a person, so after a change of provider everyone starts with an empty one.
+
+Taking someone out of the group stops their next sign-in. A device that is signed in already stays so while it is used, and for 180 days
+after. Only a new `opentuner-accounts` key ends that, for all devices at once.
 
 ## Backups
 

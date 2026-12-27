@@ -65,7 +65,7 @@ if _, present := header["typ"]; present && (!ok || !slices.Contains(tokenTypes, 
 
 With `accept_id_token` off, the patched build still answers `401` to both.
 
-**Instead**: `accounts/main.go` asks Dex who the token belongs to and signs a token of its own.
+**Instead**: `accounts/sign_in.go` asks the provider who the token belongs to, and `main.go` signs a token of its own.
 
 **Fix**: accept a missing `typ` and keep refusing a wrong one. Log which check refused a token; the verifier already names each one.
 Add Dex to the tests.

@@ -11,8 +11,9 @@ import (
 	"time"
 )
 
-// front puts everything at one address, for a server in the workshop or at home: the web app, Dex's sign-in page, POST /token
-// and the service. So people type one address into the app, and a browser sees one site. A larger setup does this in its own proxy. FRONT_WEB can stay empty: then the server is there for the phone apps only.
+// front puts everything at one address, for a server in the workshop or at home: the web app, the way to
+// the sign-in page, POST /token and the service. So people type one address into the app. A larger setup does this in its own proxy.
+// FRONT_WEB can stay empty: then the server is there for the phone apps only.
 func (a *accounts) front(own http.Handler) {
 	address := os.Getenv("FRONT_ADDRESS")
 	if address == "" {
@@ -20,7 +21,8 @@ func (a *accounts) front(own http.Handler) {
 	}
 	_ = mime.AddExtensionType(".webmanifest", "application/manifest+json")
 	mux := http.NewServeMux()
-	mux.Handle("/dex/", pass(a.near))
+	mux.HandleFunc("GET /dex/auth", a.signIn.page)
+	mux.HandleFunc("POST /dex/token", a.signIn.token)
 	mux.Handle("/api/", pass(a.api))
 	mux.Handle("/accounts/", http.StripPrefix("/accounts", own))
 	if web := os.Getenv("FRONT_WEB"); web != "" {

@@ -18,8 +18,9 @@ You need Docker, Go 1.26.12 or later, OpenSSL and Python 3, and Rust for the che
 `end_to_end.txt` is a run of the check. Every secret is made up at the first start and kept in `.dev/`, which git ignores.
 
 `up` prints the addresses to open in a browser and to type into the app as the server address. One address has it all, on
-`localhost` and on the local network: the web app at `/` (once `npm install && npm run build` ran in `apps/web`), the sign-in page at
-`/dex`, `/accounts/token`, and the service at `/api/v1`. The parts themselves listen on 127.0.0.1 only.
+`localhost` and on the local network: the web app at `/` (once `npm install && npm run build` ran in `apps/web`), `/dex/auth`,
+which leads to the sign-in page, `/accounts/token`, and the service at `/api/v1`. The parts themselves listen on 127.0.0.1 only, except
+Dex, whose sign-in page has to open on a phone too.
 
 **On a phone on the same network**, open the `https` address and accept the warning once: the certificate was made on your computer.
 At the `http` address the web app opens, signs in and keeps in step, but it can't listen, because browsers give the microphone only to
@@ -30,11 +31,11 @@ These are development settings. [docs/server.md](../docs/server.md) is about a r
 | Part | What it does | Memory |
 |---|---|---|
 | The service | Made by [Stego](https://github.com/910-software-solutions/stego) from `service.yaml` and `authz/schema.zed`. The API, and the worker that tells SpiceDB who owns new rows. | 55 to 75 MB |
-| `accounts/` | Turns a sign-in at Dex into a token the service accepts, opens a tuner's own space the first time, keeps each device signed in, and puts everything at one address. | 11 MB |
+| `accounts/` | Sends the app on to the sign-in page, turns a sign-in into a token the service accepts, opens a tuner's own space the first time, keeps each device signed in, and puts everything at one address. | 11 MB |
 | `prepare/` | Makes the roles, the databases and the one grant that Stego leaves to whoever runs it, then ends. | |
 | PostgreSQL | The data, and SpiceDB's | 150 to 200 MB |
 | SpiceDB | Who may see what | 45 to 70 MB |
-| Dex | Sign-in | 10 MB |
+| Dex | Sign-in with two test tuners. A real server uses the provider its people have, such as Kanidm. | 10 MB |
 
 ## How devices keep in step
 
@@ -61,10 +62,12 @@ are easy to miss:
   strictly in order. So the bookmark stays ten minutes behind, and once a day a device should look at all ids from the start.
 - A `409` on a change means "sent a moment ago". Send it again and it answers `200`.
 
-The app signs in at Dex with the code flow and PKCE, and sends Dex's access token to `POST /token` of `accounts`. It gets a token for
-the API that lasts 15 minutes, and a pass that lasts 180 days and gets the next tokens. The pass is there because Dex keeps one refresh
-token for each person and app: a sign-in on a second device ends the first one's. One pass can't be taken back alone, only all of them,
-with a new `accounts.pem`. The API's OpenAPI document is at `/api/v1/openapi`.
+The app opens `/dex/auth` for the code flow with PKCE and asks `/dex/token` for the token, called so after the first provider there
+was. `accounts` sends both on to whatever provider the server has. The app then sends the provider's access token to `POST
+/accounts/token`. It gets a token for the API that lasts 15 minutes, and a pass that lasts 180 days and gets the next tokens, so how
+long a device stays signed in doesn't hang on the provider. Dex, for one, keeps one refresh token for each person and app, so a
+second device would sign out the first. One pass can't be taken back alone, only all of them, with a new `accounts.pem`. The API's
+OpenAPI document is at `/api/v1/openapi`.
 
 ## Change it
 

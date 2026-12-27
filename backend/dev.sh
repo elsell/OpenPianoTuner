@@ -10,7 +10,6 @@ port=${PORT:-8080} accounts_port=${ACCOUNTS_PORT:-8081} dex_port=${DEX_PORT:-555
 # Everything at one address, on this computer and on the local network. Browsers want https for the microphone.
 front_port=${FRONT_PORT:-8000} front_tls_port=${FRONT_TLS_PORT:-8443}
 web=$PWD/../apps/web/dist
-dex=http://localhost:$dex_port/dex
 issuer=https://accounts.opentuner.example
 origins=${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
 base=http://127.0.0.1:$port/api/v1
@@ -21,6 +20,8 @@ names() {
   echo localhost
   { hostname -I 2>/dev/null || ipconfig getifaddr en0 2>/dev/null || true; } | tr ' ' '\n' | grep -E '^[0-9]+(\.[0-9]+){3}$' || true
 }
+# The sign-in page has to open on a phone too, so it goes by the address the local network knows.
+dex=http://$(names | head -2 | tail -1):$dex_port/dex
 sql() { docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -qAt -U postgres "$@"; }
 until_ok() { # until_ok <what> <command...>
   local what=$1 i; shift
@@ -62,7 +63,7 @@ database() {
   (run "$dev/service.env" "$dev/migrate.env" "$dev/prepare.env" -- "$dev/prepare" database)
 }
 
-# Dex, with two tuners who have nothing to do with each other.
+# Dex, a small sign-in provider, with two tuners who have nothing to do with each other. A real server has another one.
 sign_in() {
   sql -d postgres -c "CREATE EXTENSION IF NOT EXISTS pgcrypto"
   hash() { sql -d postgres -c "SELECT crypt('$1', gen_salt('bf', 10))"; }
@@ -126,8 +127,8 @@ ACCOUNTS_KEY_FILE=$dev/accounts.pem
 ACCOUNTS_PUBLIC_KEY_FILE=$dev/keys.json
 ACCOUNTS_ISSUER=$issuer
 ACCOUNTS_AUDIENCE=opentuner
-DEX_ISSUER=$dex
-DEX_CLIENT=opentuner
+SIGN_IN_ISSUER=$dex
+SIGN_IN_CLIENT=opentuner
 API_URL=$base
 FRONT_ADDRESS=:$front_port
 FRONT_TLS_ADDRESS=:$front_tls_port

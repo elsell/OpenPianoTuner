@@ -1,15 +1,14 @@
-// Accounts stands between the sign-in provider and the Stego service, for the two things Stego has no part for:
+// Accounts stands between the sign-in provider and the Stego service, for the things Stego has no part for:
 //
 //   - It opens a tuner's own space the first time they sign in. In Stego only an operator can do that.
-//   - It gives the app a token Stego accepts. Dex leaves the optional typ out of a token's header, and Stego refuses
-//     such a token. See STEGO.md.
+//   - It gives the app a token Stego accepts. Not every provider's is one, see STEGO.md, and the service then knows one issuer
+//     whatever the provider is.
+//   - It keeps a device signed in for months, whatever the provider does with its own tokens.
+//   - It sends the app on to the provider, so people type one address, this server's, and the provider can change (sign_in.go).
 //
-// It also keeps a device signed in. Dex can't: it holds one refresh token for each person and app, so signing in on a tablet
-// signs the phone out.
-//
-// The app signs in at Dex and sends Dex's access token to POST /token here. It gets a token for the service, good for minutes,
-// and a pass, good for months, which it sends to POST /token from then on. Dex itself checks its token: a person is only who
-// Dex's userinfo says they are. A pass can't be taken back alone; a new ACCOUNTS_KEY_FILE ends all of them.
+// The app signs in and sends the provider's access token to POST /token here. It gets a token for the service, good for minutes, and a
+// pass, good for months, which it sends to POST /token from then on. A pass can't be taken back alone; a new ACCOUNTS_KEY_FILE ends all
+// of them.
 //
 // "accounts keys" only writes the public key for the service, for when that runs somewhere else, and is done.
 package main
@@ -45,16 +44,15 @@ const (
 )
 
 type accounts struct {
-	dex, client string // the provider's address as people see it, and the one client whose tokens count
-	near        string // where this program itself reaches the provider, which inside a cluster is another address
-	api         string
-	issuer      string
-	audience    string
-	origins     []string
-	key         *rsa.PrivateKey
-	keyID       string
-	http        *http.Client
-	opened      sync.Map // the spaces known to be open
+	signIn   *provider
+	api      string
+	issuer   string
+	audience string
+	origins  []string
+	key      *rsa.PrivateKey
+	keyID    string
+	http     *http.Client
+	opened   sync.Map // the spaces known to be open
 }
 
 func main() {
@@ -63,11 +61,13 @@ func main() {
 		log.Fatal("the signing key: ", err)
 	}
 	point := sha256.Sum256(key.N.Bytes())
+	client := &http.Client{Timeout: 10 * time.Second}
 	a := &accounts{
-		dex: os.Getenv("DEX_ISSUER"), client: os.Getenv("DEX_CLIENT"), api: os.Getenv("API_URL"),
+		signIn: &provider{issuer: os.Getenv("SIGN_IN_ISSUER"), client: os.Getenv("SIGN_IN_CLIENT"), http: client},
+		api:    os.Getenv("API_URL"),
 		issuer: os.Getenv("ACCOUNTS_ISSUER"), audience: os.Getenv("ACCOUNTS_AUDIENCE"),
 		origins: strings.Split(os.Getenv("CORS_ALLOWED_ORIGINS"), ","),
-		key:     key, keyID: encode(point[:12]), http: &http.Client{Timeout: 10 * time.Second},
+		key:     key, keyID: encode(point[:12]), http: client,
 	}
 	if file := os.Getenv("ACCOUNTS_PUBLIC_KEY_FILE"); file != "" {
 		if err := a.writePublicKey(file); err != nil {
@@ -76,9 +76,6 @@ func main() {
 	}
 	if slices.Contains(os.Args[1:], "keys") {
 		return
-	}
-	if a.near = os.Getenv("DEX_URL"); a.near == "" {
-		a.near = a.dex
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /token", a.token)
@@ -93,7 +90,7 @@ func main() {
 func (a *accounts) token(w http.ResponseWriter, r *http.Request) {
 	subject, issued, status := a.holder(r)
 	if status != http.StatusOK && issued.IsZero() {
-		subject, status = a.person(r)
+		subject, status = a.signIn.person(r)
 	}
 	if status != http.StatusOK {
 		http.Error(w, http.StatusText(status), status)
@@ -147,34 +144,6 @@ func (a *accounts) holder(r *http.Request) (string, time.Time, int) {
 		return "", time.Unix(claims.Issued, 0), http.StatusUnauthorized
 	}
 	return claims.Subject, time.Unix(claims.Issued, 0), http.StatusOK
-}
-
-// person asks Dex who the bearer is.
-func (a *accounts) person(r *http.Request) (string, int) {
-	request, err := http.NewRequestWithContext(r.Context(), http.MethodGet, a.near+"/userinfo", nil)
-	if err != nil {
-		return "", http.StatusInternalServerError
-	}
-	request.Header.Set("Authorization", r.Header.Get("Authorization"))
-	answer, err := a.http.Do(request)
-	if err != nil {
-		return "", http.StatusServiceUnavailable
-	}
-	defer answer.Body.Close()
-	var who struct {
-		Issuer   string `json:"iss"`
-		Subject  string `json:"sub"`
-		Audience string `json:"aud"`
-	}
-	switch {
-	case answer.StatusCode >= 500:
-		return "", http.StatusServiceUnavailable
-	case answer.StatusCode != http.StatusOK,
-		json.NewDecoder(io.LimitReader(answer.Body, 64<<10)).Decode(&who) != nil,
-		who.Issuer != a.dex, who.Audience != a.client, who.Subject == "", who.Subject == operator:
-		return "", http.StatusUnauthorized
-	}
-	return who.Subject, http.StatusOK
 }
 
 // open provisions the tenant in Stego. Doing it again changes nothing.

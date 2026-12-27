@@ -151,22 +151,27 @@ impl Phone {
     fn sign_in(&mut self, server: &str, person: &str) {
         self.set("settings.setServer", server);
         self.go("settings.signIn");
-        let page = self.page.take().expect("a page to sign in on");
-        let local = |to: &[u8]| {
+        let mut at = self.page.take().expect("a page to sign in on");
+        // the sign-in page is at an address of its own, so where a page leads is told from where that page is
+        let next = |at: &str, to: &[u8]| {
             let to = String::from_utf8_lossy(to).replace("&amp;", "&");
-            if to.starts_with('/') { format!("{server}{to}") } else { to }
+            let site = at.splitn(4, '/').take(3).collect::<Vec<_>>().join("/");
+            if to.starts_with('/') { format!("{site}{to}") } else { to }
         };
-        let (mut status, mut body) = ask("GET", &page, &[], &[]).expect("Dex answers");
+        let (mut status, mut body) = ask("GET", &at, &[], &[]).expect("Dex answers");
         while (300..400).contains(&status) {
-            (status, body) = ask("GET", &local(&body), &[], &[]).expect("Dex answers");
+            at = next(&at, &body);
+            (status, body) = ask("GET", &at, &[], &[]).expect("Dex answers");
         }
         let html = String::from_utf8_lossy(&body).into_owned();
         let form = html.split("action=\"").nth(1).and_then(|f| f.split('"').next()).expect("a form").to_owned();
         let password = std::env::var(person.to_uppercase()).expect("the password from .dev/secrets.env");
         let kind = [("Content-Type".to_owned(), "application/x-www-form-urlencoded".to_owned())];
-        (_, body) = ask("POST", &local(form.as_bytes()), &kind, format!("login={person}%40opentuner.example&password={password}").as_bytes()).expect("Dex answers");
+        at = next(&at, form.as_bytes());
+        (_, body) = ask("POST", &at, &kind, format!("login={person}%40opentuner.example&password={password}").as_bytes()).expect("Dex answers");
         while !body.starts_with(BACK.as_bytes()) {
-            (status, body) = ask("GET", &local(&body), &[], &[]).expect("Dex answers");
+            at = next(&at, &body);
+            (status, body) = ask("GET", &at, &[], &[]).expect("Dex answers");
             assert!((300..400).contains(&status), "Dex did not take the sign-in: {status}");
         }
         // on a phone that is short of memory, or in a browser, the app starts afresh meanwhile

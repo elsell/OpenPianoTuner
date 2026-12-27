@@ -4,7 +4,7 @@
 This is the server's side of it: what it keeps, refuses and hides. The app's own side, with its real core, follows in
 core/crates/app/examples/sync.rs. Device is also the smallest example of how the app keeps in step.
 """
-import base64, datetime, hashlib, http.client, json, os, pathlib, re, secrets, sys, time
+import base64, datetime, hashlib, html, http.client, http.cookies, json, os, pathlib, re, secrets, sys, time
 from urllib.parse import parse_qs, urlencode, urljoin, urlparse
 
 HERE = pathlib.Path(__file__).parent
@@ -17,38 +17,57 @@ BACK = os.environ.get("BACK", "opentuner://signed-in")  # where the phone apps a
 FORM = {"Content-Type": "application/x-www-form-urlencoded"}
 
 
-def ask(method, url, body=None, headers=None):
+def ask(method, url, body=None, headers=None, cookies=None):
     at = urlparse(url)
-    connection = http.client.HTTPConnection(at.netloc, timeout=60)
-    connection.request(method, f"{at.path}?{at.query}" if at.query else at.path, body, headers or {})
+    connection = (http.client.HTTPSConnection if at.scheme == "https" else http.client.HTTPConnection)(at.netloc, timeout=60)
+    headers = dict(headers or {})
+    if cookies:
+        headers["Cookie"] = "; ".join(f"{k}={v}" for k, v in cookies.items())
+    connection.request(method, f"{at.path}?{at.query}" if at.query else at.path, body, headers)
     answer = connection.getresponse()
     text = answer.read()
     connection.close()
+    if cookies is not None:
+        for line in answer.headers.get_all("Set-Cookie") or []:
+            cookies.update({name: one.value for name, one in http.cookies.SimpleCookie(line).items()})
     is_json = "json" in (answer.getheader("Content-Type") or "")
-    return answer.status, dict(answer.getheaders()), json.loads(text) if is_json and text else text.decode(errors="replace")
+    return answer.status, answer.headers, json.loads(text) if is_json and text else text.decode(errors="replace")
+
+
+def fill_in(form, name):
+    """What a person does with a page of the sign-in: their name, their password, and yes to whatever else it asks."""
+    fields = {}
+    for box in re.findall(r"<input[^>]*>", form):
+        box = dict(re.findall(r'([a-z]+)="([^"]*)"', box))
+        if "name" in box and box.get("type") != "checkbox":
+            fields[box["name"]] = html.unescape(box.get("value", ""))
+    fields |= {key: value for key, value in {"username": name, "login": f"{name}@opentuner.example", "password": PASSWORDS[name.upper()]}.items() if key in fields}
+    return urlencode(fields)
 
 
 def sign_in(name):
-    """What the app does: the code flow with PKCE, with this script in place of a browser. It goes wherever the pages send it, and
-    fills in Dex's form where one comes."""
+    """What the app does: the code flow with PKCE, with this script in place of a browser. It goes wherever the pages send it. None when
+    the provider doesn't let this person in."""
     proof = secrets.token_urlsafe(48)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(proof.encode()).digest()).rstrip(b"=").decode()
     query = {"client_id": "opentuner", "redirect_uri": BACK, "response_type": "code", "scope": "openid",
              "state": secrets.token_urlsafe(9), "code_challenge": challenge, "code_challenge_method": "S256"}
-    at = SERVER + "/dex/auth?" + urlencode(query)
-    status, headers, page = ask("GET", at)
-    while True:
+    at, cookies = SERVER + "/dex/auth?" + urlencode(query), {}
+    status, headers, page = ask("GET", at, cookies=cookies)
+    for _ in range(12):
         if status in (302, 303):
             at = urljoin(at, headers["Location"])
             if at.startswith(BACK + "?"):
                 break
-            status, headers, page = ask("GET", at)
+            status, headers, page = ask("GET", at, cookies=cookies)
+        elif "Access Denied" in page:
+            return None
         else:
-            form = re.search(r'action="([^"]+)"', page)
+            form = re.search(r'<form[^>]*action="([^"]+)".*?</form>', page, re.S)
             assert status == 200 and form, f"The sign-in stopped with {status} at {at}: {page[:300]}"
-            at = urljoin(at, form[1].replace("&amp;", "&"))
-            status, headers, page = ask("POST", at, urlencode({"login": f"{name}@opentuner.example", "password": PASSWORDS[name.upper()]}), FORM)
-            assert status in (302, 303), "Dex did not take the password"
+            at = urljoin(at, html.unescape(form[1]))
+            status, headers, page = ask("POST", at, fill_in(form[0], name), FORM, cookies)
+    assert at.startswith(BACK + "?"), "The provider did not take the password"
     back = parse_qs(urlparse(at).query)
     assert back["state"] == [query["state"]], "The answer is to another question"
     status, _, tokens = ask("POST", SERVER + "/dex/token", urlencode({
@@ -209,6 +228,8 @@ def main():
     check("Ben's list of libraries holds only his own", [f"/libraries/{x['id']}/changes" for x in stranger.api("GET", "/libraries")[2]["items"]] == [stranger.path])
     check("Nobody gets in without signing in", ask("GET", SERVER + "/api/v1" + phone.path)[0] == 401)
 
+    if "EVE" in PASSWORDS:
+        check("Eve has an account at the provider, but isn't one of the tuners, and isn't let in", sign_in("eve") is None)
     if API:
         status, headers, _ = ask("OPTIONS", API + "/api/v1/libraries", headers={"Origin": "http://localhost:5173", "Access-Control-Request-Method": "PUT"})
         check("The web app may call it from its own address", status == 204 and headers.get("Access-Control-Allow-Origin") == "http://localhost:5173")

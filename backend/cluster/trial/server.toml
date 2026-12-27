@@ -1,0 +1,8 @@
+version = "2"
+bindaddress = "0.0.0.0:8443"
+db_path = "/data/kanidm.db"
+migration_path = "/people"
+tls_chain = "/etc/kanidm/chain.pem"
+tls_key = "/etc/kanidm/key.pem"
+domain = "kanidm.sign-in.svc"
+origin = "https://kanidm.sign-in.svc:8443"

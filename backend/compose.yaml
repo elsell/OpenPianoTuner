@@ -42,7 +42,7 @@ services:
     image: dexidp/dex:v2.44.0
     command: dex serve /etc/dex/dex.yaml
     volumes: ["./.dev/dex:/etc/dex:ro"]
-    ports: ["127.0.0.1:${DEX_PORT:-5556}:5556"]
+    ports: ["${DEX_PORT:-5556}:5556"]
 
 volumes:
   database:

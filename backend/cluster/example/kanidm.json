@@ -1,0 +1,22 @@
+{
+  "id": "5f0c7a52-3b1e-4d53-9a43-1f6f0a7d2b10",
+  "assertions": [
+    {
+      "state": "present",
+      "id": "5f0c7a52-3b1e-4d53-9a43-1f6f0a7d2b11",
+      "class": ["group"],
+      "name": "piano_tuners",
+      "member": ["anna", "ben"]
+    },
+    {
+      "state": "present",
+      "id": "5f0c7a52-3b1e-4d53-9a43-1f6f0a7d2b12",
+      "class": ["account", "oauth2_resource_server", "oauth2_resource_server_public"],
+      "name": "open-piano-tuner",
+      "displayname": "OpenTuner",
+      "oauth2_rs_origin_landing": "https://opentuner.example.com/",
+      "oauth2_rs_origin": ["opentuner://signed-in"],
+      "oauth2_rs_scope_map": [{ "group": "piano_tuners", "scopes": ["openid"] }]
+    }
+  ]
+}
