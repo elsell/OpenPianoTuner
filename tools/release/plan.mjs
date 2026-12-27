@@ -1,6 +1,7 @@
 // Works out from the commits since the last release what the next version is and what to say about it. docs/releases.md explains it.
 //   node tools/release/plan.mjs                    the next version and its changelog
 //   node tools/release/plan.mjs --github           the same, for the Deliver workflow
+//   node tools/release/plan.mjs --news             what What's new in the app would say, for OPENTUNER_NEWS
 //   node tools/release/plan.mjs --check <base>     whether every commit since <base> is worded so that a release can come of it
 //   node tools/release/plan.mjs --message <file>   the same for one message, which is what tools/hooks/commit-msg asks
 import { execFileSync } from 'node:child_process';
@@ -29,7 +30,7 @@ function read(message) {
   const wrong = !kinds[kind] ? `it has to start with one of ${Object.keys(kinds).join(', ')} and a colon, like "fix: The meter no longer sticks"`
     : bump && !notes.length ? `a ${kind} needs a line "Release notes:" with, right under it, "- " lines that say what changed for someone using the app`
     : undefined;
-  return { subject, bump: breaking || rest.some(l => l.startsWith('BREAKING CHANGE:')) ? 'major' : bump, section, notes, as, wrong };
+  return { subject, kind, bump: breaking || rest.some(l => l.startsWith('BREAKING CHANGE:')) ? 'major' : bump, section, notes, as, wrong };
 }
 /** Commits, the oldest first. A merge says nothing of its own. */
 const commits = range => git('log', '--reverse', '--no-merges', '--format=%h%x01%B%x00', range).split('\0').map(c => c.trim()).filter(Boolean)
@@ -80,15 +81,21 @@ const plain = sections.map(([name, notes]) => `${name}\n${notes.map(n => `- ${n}
 const page = sections.map(([name, notes]) => `### ${name}\n\n${notes.map(n => `- ${n}`).join('\n')}`).join('\n\n')
   + `\n\n${last ? `[Every change since ${last.slice(1)}](${repository}/compare/${last}...v${version})` : `[Every change so far](${repository}/commits/v${version})`}`;
 
-/** For the app's own What's new: a line for each note of the newest versions, with the version and the day. */
-const day = when => new Date(when).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-const told = (name, when, some) => some.flatMap(c => c.notes).map(n => [name, day(when), n].join('\t'));
+/** For the app's own What's new: a line for each note of the newest versions, with the version, the day and the kind of commit, in the order of the changelog. */
+const day = when => new Date(when).toISOString().slice(0, 10);
+const order = Object.keys(kinds);
+const told = (name, when, some) => [...new Set(some.filter(c => c.section).toSorted((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))
+  .flatMap(c => c.notes.map(n => [name, day(when), c.kind, n].join('\t'))))];
 const news = [
   ...(release ? told(version, Date.now(), all) : []),
-  ...tags.slice(0, 12).flatMap((tag, i) => told(tag.slice(1), git('log', '-1', '--format=%cI', tag), commits(`${tags[i + 1] ?? first}..${tag}`))),
+  ...tags.slice(0, 30).flatMap((tag, i) => told(tag.slice(1), git('log', '-1', '--format=%cI', tag), commits(`${tags[i + 1] ?? first}..${tag}`))),
 ].join('\n');
 const screensNews = screensOnly ? told(version, Date.now(), all).join('\n') : '';
 
+if (mode === '--news') {
+  console.log(news);
+  process.exit();
+}
 if (mode === '--github') {
   const out = { release, version, notes: plain, page, news, 'screens-news': screensNews };
   appendFileSync(process.env.GITHUB_OUTPUT, Object.entries(out).map(([k, v]) => `${k}<<END_OF_${k}\n${v}\nEND_OF_${k}\n`).join(''));

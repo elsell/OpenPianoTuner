@@ -35,12 +35,12 @@ enum class DrawingHeight(override val word: String) : Word { Strip("strip"), Sho
 enum class ScreenLayout(override val word: String) : Word { Fixed("fixed"), Scroll("scroll"), Form("form") }
 enum class ScreenOpening(override val word: String) : Word { Tab("tab"), Sheet("sheet"), HalfSheet("halfSheet") }
 
-data class Row(val id: String, val title: String, val detail: String, val trailing: String, val tone: Tone, val badge: String, val selected: Boolean)
+data class Row(val id: String, val title: String, val detail: String, val trailing: String, val tone: Tone, val badge: String, val selected: Boolean, val heading: Boolean)
 data class Option(val id: String, val title: String, val detail: String?)
 /** The name of a text. What it says in the person's language comes from the core. */
 data class Named(val text: String)
 /** The texts the app itself asks for. */
-enum class AppText(override val word: String) : Word { Back("app-back"), Close("app-close"), Waiting("app-waiting"), Done("app-done"), Choose("app-choose"), PhotoElsewhere("app-photo-elsewhere"), Clear("app-clear"), Controls("app-controls"), Screens("app-screens"), More("app-more"), Larger("app-larger"), Smaller("app-smaller"), Whole("app-whole"), LargerShort("app-larger-short"), SmallerShort("app-smaller-short"), Graphs("app-graphs"), Page("app-page") }
+enum class AppText(override val word: String) : Word { Back("app-back"), Close("app-close"), Waiting("app-waiting"), Done("app-done"), Choose("app-choose"), PhotoElsewhere("app-photo-elsewhere"), Clear("app-clear"), Open("app-open"), Folded("app-folded"), Controls("app-controls"), Screens("app-screens"), More("app-more"), Larger("app-larger"), Smaller("app-smaller"), Whole("app-whole"), LargerShort("app-larger-short"), SmallerShort("app-smaller-short"), Graphs("app-graphs"), Page("app-page") }
 
 enum class StateKey(override val word: String) : Word {
     AppMicOn("app.micOn"),
@@ -1741,6 +1741,7 @@ enum class ActionName(override val word: String) : Word {
     AppToggleMic("app.toggleMic"),
     AppShowWrongPiano("app.showWrongPiano"),
     AppClearNotice("app.clearNotice"),
+    NewsToggle("news.toggle"),
     PianoOpen("piano.open"),
     PianoSetNewName("piano.setNewName"),
     PianoSetNewPlainLow("piano.setNewPlainLow"),
@@ -2152,6 +2153,14 @@ sealed interface ScreenNode {
         val empty: Wording?,
     ) : ScreenNode
 
+    /** Rows from live state in groups that open and close. A row that is a `heading` begins a group; it is `selected` while the group is open, and tapping it does `action` with that row. Any other row stands under the heading before it, and its badge is a small heading over it and the rows after it. */
+    data class GroupedList(
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
+        val items: StateKey,
+        val action: ActionCall,
+        val empty: Wording?,
+    ) : ScreenNode
+
     /** Photos from live state, each a row whose id is the photo's. The app shows the picture it keeps under image/ and that id, with the row's title under it. Tapping one does `action` with that row. With `large` each one takes the whole width, and nothing is under it. */
     data class Photos(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
@@ -2356,6 +2365,12 @@ sealed interface ScreenNode {
                     action = o["action"]?.let { ActionCall.from(it) },
                     empty = o["empty"]?.let { Wording.from(it) },
                 )
+                "groupedList" -> GroupedList(
+                    id, visible, grow, yields,
+                    items = o.need("items").let { it.key() },
+                    action = o.need("action").let { ActionCall.from(it) },
+                    empty = o["empty"]?.let { Wording.from(it) },
+                )
                 "photos" -> Photos(
                     id, visible, grow, yields,
                     items = o.need("items").let { it.key() },
@@ -2453,4 +2468,4 @@ private fun JsonElement.named() = Named(jsonObject.need("text").text())
 private fun JsonElement.key(): StateKey = jsonObject.need("state").word(StateKey.entries)
 private fun <T> JsonElement.bind(value: (JsonElement) -> T): Bind<T> = if (this is JsonObject) Bind.State(key()) else Bind.Value(value(this))
 private fun JsonElement.option() = jsonObject.let { Option(it.need("id").text(), it.need("title").text(), it["detail"]?.text()) }
-private fun JsonElement.row() = jsonObject.let { Row(it.need("id").text(), it.need("title").text(), it.need("detail").text(), it.need("trailing").text(), it.need("tone").word(Tone.entries), it.need("badge").text(), it.need("selected").bool()) }
+private fun JsonElement.row() = jsonObject.let { Row(it.need("id").text(), it.need("title").text(), it.need("detail").text(), it.need("trailing").text(), it.need("tone").word(Tone.entries), it.need("badge").text(), it.need("selected").bool(), it.need("heading").bool()) }
