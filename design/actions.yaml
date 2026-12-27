@@ -128,6 +128,7 @@ due.send: { id: text } # call, text or email
 due.later: { value: text } # months
 due.openCard: {}
 due.setUsual: { value: text }
+due.setRemind: { value: bool } # on this device
 
 activity.ofClient: {}
 

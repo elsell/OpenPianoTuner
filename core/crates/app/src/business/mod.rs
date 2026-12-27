@@ -15,7 +15,7 @@ mod pdf;
 mod photos;
 mod visits;
 
-use crate::Core;
+use crate::{Core, Reminder};
 use crate::generated::State;
 use crate::store::{Pass, Piano, Visit};
 use crate::words::Say;
@@ -77,6 +77,9 @@ pub struct Desk {
     letter: Option<String>,
     /// The activity list is about the client looked at.
     of_client: bool,
+    /// What the device was told to remind the person of, and that it isn't allowed to.
+    reminders: Option<Vec<Reminder>>,
+    reminders_refused: bool,
     /// By visit.
     struck: HashMap<String, Struck>,
     /// Goes up with everything done on these screens.
@@ -196,6 +199,7 @@ impl Core {
         self.view_earnings(&mut s.earnings);
         self.view_shop(&mut s.shop);
         self.view_due(&mut s.due);
+        self.remind();
         self.view_activity(&mut s.activity);
     }
 }

@@ -643,6 +643,9 @@ pub struct DueState {
     pub has: bool,
     pub list: Vec<Row>,
     pub soon: Vec<Row>,
+    pub can_remind: bool,
+    pub remind: bool,
+    pub refused: bool,
     pub usual: String,
     pub usual_options: Vec<Choice>,
     pub title: String,
@@ -1115,6 +1118,9 @@ impl State {
         if shown.is_none_or(|s| s.due.has != self.due.has) { write_value(out, "due.has", &self.due.has); }
         if shown.is_none_or(|s| s.due.list != self.due.list) { write_value(out, "due.list", &self.due.list); }
         if shown.is_none_or(|s| s.due.soon != self.due.soon) { write_value(out, "due.soon", &self.due.soon); }
+        if shown.is_none_or(|s| s.due.can_remind != self.due.can_remind) { write_value(out, "due.canRemind", &self.due.can_remind); }
+        if shown.is_none_or(|s| s.due.remind != self.due.remind) { write_value(out, "due.remind", &self.due.remind); }
+        if shown.is_none_or(|s| s.due.refused != self.due.refused) { write_value(out, "due.refused", &self.due.refused); }
         if shown.is_none_or(|s| s.due.usual != self.due.usual) { write_value(out, "due.usual", &self.due.usual); }
         if shown.is_none_or(|s| s.due.usual_options != self.due.usual_options) { write_value(out, "due.usualOptions", &self.due.usual_options); }
         if shown.is_none_or(|s| s.due.title != self.due.title) { write_value(out, "due.title", &self.due.title); }
@@ -1455,6 +1461,7 @@ pub enum Action {
     DueLater { value: String },
     DueOpenCard,
     DueSetUsual { value: String },
+    DueSetRemind { value: bool },
     ActivityOfClient,
     TuneStep { by: i64 },
     TuneToggleLock,
@@ -1659,6 +1666,7 @@ impl Action {
             "due.later" => Action::DueLater { value: args.text("value")? },
             "due.openCard" => Action::DueOpenCard,
             "due.setUsual" => Action::DueSetUsual { value: args.text("value")? },
+            "due.setRemind" => Action::DueSetRemind { value: args.boolean("value")? },
             "activity.ofClient" => Action::ActivityOfClient,
             "tune.step" => Action::TuneStep { by: args.int("by")? },
             "tune.toggleLock" => Action::TuneToggleLock,

@@ -49,6 +49,9 @@ enum Log {
     func load(_ key: String) {
         records.photo(key) { [queue, core] photo in queue.async { core.loaded(key: key, blob: photo) } }
     }
+    nonisolated func mayRemind(_ yes: Bool) {
+        queue.async { [core] in core.mayRemind(yes: yes) }
+    }
     func photo(_ answer: PhotoAsker.Answer) {
         queue.async { [core] in
             switch answer {

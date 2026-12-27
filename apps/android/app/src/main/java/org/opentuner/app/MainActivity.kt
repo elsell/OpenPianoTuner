@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.result.PickVisualMediaRequest
@@ -18,6 +19,7 @@ import org.opentuner.app.ui.Shell
 class MainActivity : ComponentActivity() {
     private val model: AppModel by viewModels()
     private val askForMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { model.runner.micAnswered(it) }
+    private val askToRemind = registerForActivityResult(ActivityResultContracts.RequestPermission()) { model.runner.mayRemind(it) }
     private val takePhoto = registerForActivityResult(ActivityResultContracts.TakePicture()) { if (it) model.runner.photos(listOf(shared(cameraFile()))) }
     private val pickPhotos = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { if (it.isNotEmpty()) model.runner.photos(it) }
 
@@ -37,6 +39,7 @@ class MainActivity : ComponentActivity() {
         }
         if (savedInstanceState == null) {
             cameBack(intent)
+            openDue(intent)
             review(intent)
         }
     }
@@ -54,11 +57,16 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         cameBack(intent)
+        openDue(intent)
         review(intent)
+    }
+    private fun openDue(intent: Intent) {
+        if (intent.getBooleanExtra(OPEN_DUE, false)) model.openDue()
     }
 
     private fun answer(ask: Ask) = when (ask) {
         Ask.Microphone -> askForMic.launch(Manifest.permission.RECORD_AUDIO)
+        Ask.Reminders -> if (Build.VERSION.SDK_INT >= 33) askToRemind.launch(Manifest.permission.POST_NOTIFICATIONS) else Unit
         Ask.Camera -> try {
             takePhoto.launch(shared(cameraFile()))
         } catch (_: ActivityNotFoundException) {
@@ -102,5 +110,10 @@ class MainActivity : ComponentActivity() {
      */
     private fun review(intent: Intent) {
         if (reviewing) model.review(intent.getStringExtra("language"), intent.getStringExtra("screen"), intent.getStringExtra("theme"), intent.getStringExtra("act"), intent.getLongExtra("pace", 16))
+    }
+
+    companion object {
+        /** A reminder was tapped: show who is due. */
+        const val OPEN_DUE = "openDue"
     }
 }

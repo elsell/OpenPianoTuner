@@ -276,6 +276,8 @@ due-line = { $piano }. Tuned { $date }.
 due-letter = Hello { $name }, your piano was last tuned on { $date }, so it's due again. Would you like to set a time?
 # $name (Text) - the client's name
 due-letter-no-date = Hello { $name }, your piano is due for a tuning. Would you like to set a time?
+# The title of a reminder on the phone. The clients stand under it.
+due-reminder = Due for a tuning
 # The first line of an email.
 due-subject = Your piano is due for a tuning
 due-send-text = Send as a text

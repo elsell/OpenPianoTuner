@@ -7,7 +7,8 @@ use super::day::Day;
 use crate::generated::{Choice, DueState, Row, Screen, Tone};
 use crate::store::Piano;
 use crate::words::{Say, say};
-use crate::{Core, Effect};
+use crate::{Core, Effect, Reminder};
+use std::collections::BTreeMap;
 
 /// Months between tunings to choose from.
 const MONTHS: [u32; 8] = [1, 3, 4, 6, 9, 12, 18, 24];
@@ -15,6 +16,12 @@ const MONTHS: [u32; 8] = [1, 3, 4, 6, 9, 12, 18, 24];
 const LATER: [u32; 5] = [1, 2, 3, 6, 12];
 /// Months ahead that the list looks.
 const SOON: i64 = 2;
+/// How far ahead the device is told of reminders, at what hour they come, how many clients one names, and how many a device takes:
+/// iPhone keeps 64.
+const REMIND_MONTHS: i64 = 12;
+const REMIND_AT: f64 = 9.0;
+const REMIND_NAMES: usize = 3;
+const MOST_REMINDERS: usize = 60;
 
 /// When a piano is due.
 pub struct Due<'a> {
@@ -124,6 +131,65 @@ impl Core {
         self.store.change(piano, |c: &mut Card| (c.next, c.next_set) = (next, now))
     }
 
+    // ---- reminders the device shows by itself ----
+
+    pub(crate) fn due_remind(&mut self, on: bool) {
+        self.desk.reminders_refused = false;
+        if on {
+            self.effects.push(Effect::AskToRemind);
+        } else {
+            self.keep_reminding(false);
+        }
+        self.desk_changed();
+    }
+    /// The person said whether this device may remind them.
+    pub fn may_remind(&mut self, yes: bool) {
+        self.desk.reminders_refused = !yes;
+        self.keep_reminding(yes);
+        self.desk_changed();
+        self.stale = true;
+    }
+    fn keep_reminding(&mut self, on: bool) {
+        self.store.settings.remind = on;
+        self.store.save_settings();
+    }
+    /// One reminder for each day on which someone is due, in the morning.
+    fn reminders(&self) -> Vec<Reminder> {
+        if !self.store.settings.remind {
+            return Vec::new();
+        }
+        let today = self.today();
+        let mut days: BTreeMap<Day, Vec<String>> = BTreeMap::new();
+        for d in self.due_by(today.plus_months(REMIND_MONTHS)) {
+            if d.on >= today && self.asked(d.piano).is_none() {
+                let (_, client) = self.owner(&d.piano.id).expect("only pianos with a client are due");
+                days.entry(d.on).or_default().push(client.name.clone());
+            }
+        }
+        let at = |day: Day| self.at(day) + (REMIND_AT - 12.0) * 3_600_000.0;
+        let text = |mut names: Vec<String>| {
+            names.dedup();
+            let more = names.len().saturating_sub(REMIND_NAMES);
+            let mut list: Vec<Say> = names.into_iter().take(REMIND_NAMES).map(Say::Text).collect();
+            if more > 0 {
+                list.push(say::last_more(more));
+            }
+            self.word(Say::List(list))
+        };
+        let all = days.into_iter().map(|(day, names)| Reminder { at: at(day), title: self.word(say::due_reminder()), text: text(names) });
+        all.filter(|r| r.at > self.now).take(MOST_REMINDERS).collect()
+    }
+    /// Tells the device when they are different from what it has.
+    pub(super) fn remind(&mut self) {
+        let all = self.reminders();
+        if self.desk.reminders.as_ref() != Some(&all) {
+            self.desk.reminders = Some(all.clone());
+            if self.device.reminds {
+                self.effects.push(Effect::Remind(all));
+            }
+        }
+    }
+
     pub(super) fn view_due(&self, s: &mut DueState) {
         let today = self.today();
         let all = self.due_by(today.plus_months(SOON));
@@ -149,6 +215,9 @@ impl Core {
         (s.list, s.soon) = (now.iter().map(row).collect(), soon.iter().map(row).collect());
         (s.none, s.has) = (all.is_empty(), !all.is_empty());
         s.summary = if now.is_empty() { String::new() } else { self.word(Say::Count(now.len())) };
+        s.can_remind = self.device.reminds;
+        s.remind = self.store.settings.remind;
+        s.refused = self.desk.reminders_refused;
         s.usual = self.store.books.shop().every.to_string();
         s.usual_options = MONTHS.map(|m| Choice { id: m.to_string(), title: self.word(say::months(m as usize)), detail: String::new() }).into();
 

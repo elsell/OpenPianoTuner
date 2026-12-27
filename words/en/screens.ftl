@@ -282,6 +282,9 @@ due-now = Due now
 due-none-now = Nobody
 due-soon = In the next two months
 due-none-soon = Nobody
+due-remind = Remind me on this device
+due-remind-why = At 9 in the morning of the day a client is due, also when the app is closed.
+due-remind-refused = OpenTuner isn't allowed to show notifications. Allow them in your device's settings, then turn this on again.
 due-usual = Usual time between tunings
 due-usual-why = Each piano can have its own, under its client and details.
 

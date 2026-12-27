@@ -15,7 +15,7 @@ struct Session {
 }
 impl Session {
     fn new(kept: BTreeMap<String, Record>, now: f64) -> Session {
-        let mut core = Core::new(Device { app: "OpenTuner 0.1.0".into(), minutes_from_utc: -300, clock_24_hours: false, languages: Vec::new(), camera: true, back: "opentuner://signed-in".into(), seed: [7; 32] });
+        let mut core = Core::new(Device { app: "OpenTuner 0.1.0".into(), minutes_from_utc: -300, clock_24_hours: false, languages: Vec::new(), camera: true, reminds: true, back: "opentuner://signed-in".into(), seed: [7; 32] });
         core.restore(kept.values().filter(|r| !r.key.starts_with("image/")).cloned().collect());
         let mut s = Session { core, now, state: Map::new(), kept };
         s.wait(20.0);
@@ -37,6 +37,7 @@ impl Session {
                         let _ = std::fs::write(std::env::temp_dir().join(&f.name), &f.data);
                     }
                 }
+                Effect::Remind(all) => println!("    → {} reminders, first {:?}", all.len(), all.first().map(|r| (((r.at - self.now) / 3_600_000.0).round(), &r.title, &r.text))),
                 Effect::Open(_) | Effect::Close | Effect::Back | Effect::Reach(_) | Effect::TakePhoto { .. } => println!("    → {e:?}"),
                 _ => {}
             }
@@ -130,6 +131,10 @@ fn main() {
     s.act("photo.delete", json!({}));
     s.show(&["service.photos", "activity.list"]);
     println!("  images kept: {:?}", s.kept.keys().filter(|k| k.starts_with("image/")).count());
+    s.act("due.setRemind", json!({ "value": true }));
+    s.core.may_remind(true);
+    s.wait(20.0);
+    s.show(&["due.remind", "due.refused"]);
     println!("\nInvoice, payment and earnings");
     s.act("app.open", json!({ "screen": "shop" }));
     s.set("shop.setName", "Björn Dvořák Piano Service");

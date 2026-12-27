@@ -10,6 +10,7 @@ import SwiftUI
     @ObservationIgnored private let sound: Sound
     @ObservationIgnored private let signInPage = SignInPage()
     @ObservationIgnored private let photos = PhotoAsker()
+    @ObservationIgnored private let reminders = Reminders()
     @ObservationIgnored private let knock = UIImpactFeedbackGenerator(style: .rigid)
 
     /// Nothing is drawn until the core has said what there is to show.
@@ -38,6 +39,7 @@ import SwiftUI
         #endif
         core.start(hearing: sound) { [weak self] in self?.take($0) }
         show(tab: tab)
+        reminders.opened = { [weak self] in self?.act(ActionCall(.appOpen, ["screen": .text(ScreenId.due.rawValue)])) }
     }
 
     func act(_ action: ActionCall) { core.act(action.json) }
@@ -80,6 +82,8 @@ import SwiftUI
         switch effect {
         case .save(let record): core.records.save(record) { @Sendable [weak self] in Task { @MainActor in self?.photosKept += 1 } }
         case .load(let key): core.load(key)
+        case .askToRemind: reminders.ask { [core] yes in core.mayRemind(yes) }
+        case .remind(let all): reminders.set(all)
         case .takePhoto(let camera): photos.ask(camera: camera) { [core] in core.photo($0) }
         case .delete(let key): core.records.delete(key)
         case .saveSecret(let key, let text): Secrets.save(key, text)

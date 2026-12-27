@@ -33,7 +33,7 @@ pub struct Core(app::Core);
 impl Core {
     #[wasm_bindgen(constructor)]
     pub fn new(name: String, minutes_from_utc: i32, clock_24_hours: bool, languages: Vec<String>, camera: bool, back: String) -> Core {
-        Core(app::Core::new(app::Device { app: name, minutes_from_utc, clock_24_hours, languages, camera, back, seed: seed() }))
+        Core(app::Core::new(app::Device { app: name, minutes_from_utc, clock_24_hours, languages, camera, reminds: false, back, seed: seed() }))
     }
     /// An array of `{ key, text, blob }`.
     pub fn restore(&mut self, records: Array) {
@@ -118,6 +118,8 @@ fn effect(e: app::Effect) -> JsValue {
     match e {
         app::Effect::Save(r) => object(&[("do", "save".into()), ("key", r.key.into()), ("text", r.text.into()), ("blob", Uint8Array::from(r.blob.as_slice()).into())]),
         app::Effect::Delete { key } => object(&[("do", "delete".into()), ("key", key.into())]),
+        // a web page can't remind anyone once it is closed, and says so in Device
+        app::Effect::AskToRemind | app::Effect::Remind(_) => object(&[("do", "nothing".into())]),
         app::Effect::Load { key } => object(&[("do", "load".into()), ("key", key.into())]),
         app::Effect::TakePhoto { camera } => object(&[("do", "takePhoto".into()), ("camera", camera.into())]),
         // this browser's own database is the safest place a web page has, and the records are there too

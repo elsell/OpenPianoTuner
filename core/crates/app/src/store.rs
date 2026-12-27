@@ -280,6 +280,8 @@ pub struct Settings {
     pub sweep_on_curves: bool,
     pub order: String,
     pub step: usize,
+    /// This device says so on the day a client is due for a tuning.
+    pub remind: bool,
     /// The newest version whose news were read.
     pub news: String,
     /// Marks ids made on this device.
@@ -304,6 +306,7 @@ impl Default for Settings {
             sweep_on_curves: false,
             order: s("free"),
             step: 0,
+            remind: false,
             news: String::new(),
             device: String::new(),
             changed: 0.0,

@@ -219,6 +219,9 @@ state:
     has: bool = true
     list: { type: rows, sample: [{ id: p2, title: "Town hall", detail: "Concert grand, tuned Dec 1, 2025", trailing: "Dec 1", tone: near, badge: "", selected: false }] }
     soon: { type: rows, sample: [{ id: p3, title: "Ruth Hale", detail: "Hall upright, tuned Jan 20, 2026", trailing: "Jan 20", tone: plain, badge: "", selected: false }] }
+    canRemind: bool = true # this device can, with the app closed
+    remind: bool = false
+    refused: bool = false
     usual: text = "12"
     usualOptions: { type: options, sample: [{ id: "12", title: "12 months", detail: "" }] }
     title: text = "Town hall"

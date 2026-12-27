@@ -25,6 +25,8 @@ import uniffi.opentuner.Contact
 sealed interface Ask {
     data object Microphone : Ask
     data object Camera : Ask
+    /** Whether the app may show notifications. */
+    data object Reminders : Ask
     /** Pick some of the photos on the device. */
     data object Photos : Ask
     data class Share(val intent: Intent) : Ask
@@ -110,6 +112,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    /** A reminder was tapped. */
+    fun openDue() = act(opening(ScreenId.Due))
 
     fun review(language: String?, screen: String?, theme: String?, action: String?, pace: Long) {
         language?.let { runner.languages(listOf(it)) }

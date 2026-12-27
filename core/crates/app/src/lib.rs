@@ -53,6 +53,8 @@ pub struct Device {
     pub languages: Vec<String>,
     /// Whether it can take a photo.
     pub camera: bool,
+    /// Whether it can remind the person of something while the app is closed.
+    pub reminds: bool,
     /// The app's own address, where a sign-in page sends the person back to.
     pub back: String,
     /// 32 bytes from the device's own source of chance, new at each start. Whatever nobody may guess is made from them.
@@ -123,6 +125,11 @@ pub enum Effect {
     /// Open the device's own app for this. The person decides there whether anything is sent.
     Reach(Contact),
     ShowTab(Screen),
+    /// Ask the person whether this app may show them reminders, if the device wants that, and call `may_remind` with the answer.
+    AskToRemind,
+    /// Show these reminders at their times, also when the app is closed, and forget all earlier ones. A tap on one opens the app and
+    /// calls `act` with `app.open` of the screen `due`.
+    Remind(Vec<Reminder>),
     /// Hand finished files to the person, all of them at once.
     Share(Vec<File>),
     /// Keep the screen on, or let it sleep again.
@@ -137,6 +144,14 @@ pub enum Contact {
     Email { to: String, subject: String, text: String },
     /// An address as it was typed.
     Map { to: String },
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Reminder {
+    /// Milliseconds since 1970.
+    pub at: f64,
+    pub title: String,
+    pub text: String,
 }
 
 /// A finished file for the person: JSON, PDF or CSV, as the end of its name says.

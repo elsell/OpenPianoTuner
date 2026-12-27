@@ -220,6 +220,9 @@ enum class StateKey(override val word: String) : Word {
     DueHas("due.has"),
     DueList("due.list"),
     DueSoon("due.soon"),
+    DueCanRemind("due.canRemind"),
+    DueRemind("due.remind"),
+    DueRefused("due.refused"),
     DueUsual("due.usual"),
     DueUsualOptions("due.usualOptions"),
     DueTitle("due.title"),
@@ -618,6 +621,9 @@ class LiveState {
     var dueHas: Boolean by mutableStateOf(false)
     var dueList: List<Row> by mutableStateOf(emptyList<Row>())
     var dueSoon: List<Row> by mutableStateOf(emptyList<Row>())
+    var dueCanRemind: Boolean by mutableStateOf(false)
+    var dueRemind: Boolean by mutableStateOf(false)
+    var dueRefused: Boolean by mutableStateOf(false)
     var dueUsual: String by mutableStateOf("")
     var dueUsualOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var dueTitle: String by mutableStateOf("")
@@ -1035,6 +1041,9 @@ class LiveState {
             "due.has" -> dueHas = v.bool()
             "due.list" -> dueList = v.jsonArray.map { it.row() }
             "due.soon" -> dueSoon = v.jsonArray.map { it.row() }
+            "due.canRemind" -> dueCanRemind = v.bool()
+            "due.remind" -> dueRemind = v.bool()
+            "due.refused" -> dueRefused = v.bool()
             "due.usual" -> dueUsual = v.text()
             "due.usualOptions" -> dueUsualOptions = v.jsonArray.map { it.option() }
             "due.title" -> dueTitle = v.text()
@@ -1526,6 +1535,9 @@ class LiveState {
         StateKey.PhotoAskDelete -> photoAskDelete
         StateKey.DueNone -> dueNone
         StateKey.DueHas -> dueHas
+        StateKey.DueCanRemind -> dueCanRemind
+        StateKey.DueRemind -> dueRemind
+        StateKey.DueRefused -> dueRefused
         StateKey.TuneStrong -> tuneStrong
         StateKey.TuneFollowing -> tuneFollowing
         StateKey.TuneIsTrace -> tuneIsTrace
@@ -1789,6 +1801,7 @@ enum class ActionName(override val word: String) : Word {
     DueLater("due.later"),
     DueOpenCard("due.openCard"),
     DueSetUsual("due.setUsual"),
+    DueSetRemind("due.setRemind"),
     ActivityOfClient("activity.ofClient"),
     TuneStep("tune.step"),
     TuneToggleLock("tune.toggleLock"),

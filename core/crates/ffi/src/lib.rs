@@ -16,6 +16,8 @@ pub struct Device {
     /// Whether there is a camera to take photos with.
     #[uniffi(default = true)]
     pub camera: bool,
+    #[uniffi(default = true)]
+    pub reminds: bool,
     /// The address of the app itself, where a sign-in page sends the person back to.
     #[uniffi(default = "opentuner://signed-in")]
     pub back: String,
@@ -71,8 +73,20 @@ pub enum Effect {
     /// Open the device's own app for this, filled in. Never send anything.
     Reach { contact: Contact },
     ShowTab { screen: String },
+    /// Ask whether the app may show notifications, and answer with `may_remind`.
+    AskToRemind,
+    /// Show these at their times, also with the app closed, and forget all earlier ones. A tap on one opens the app with the action
+    /// `app.open` of the screen `due`.
+    Remind { all: Vec<Reminder> },
     Share { files: Vec<Export> },
     StayAwake { on: bool },
+}
+#[derive(uniffi::Record)]
+pub struct Reminder {
+    /// Milliseconds since 1970.
+    pub at: f64,
+    pub title: String,
+    pub text: String,
 }
 /// A way to reach a client.
 #[derive(uniffi::Enum)]
@@ -127,6 +141,7 @@ impl Core {
             clock_24_hours: device.clock24_hours,
             languages: device.languages,
             camera: device.camera,
+            reminds: device.reminds,
             back: device.back,
             seed,
         })))
@@ -160,6 +175,9 @@ impl Core {
     /// The address the sign-in page came back to, or an empty one when the person closed the page.
     pub fn came_back(&self, address: String) {
         self.core().came_back(&address);
+    }
+    pub fn may_remind(&self, yes: bool) {
+        self.core().may_remind(yes);
     }
     /// The blob of a record asked for with `Load`.
     pub fn loaded(&self, key: String, blob: Option<Vec<u8>>) {
@@ -201,6 +219,8 @@ fn effect(e: app::Effect) -> Effect {
     match e {
         app::Effect::Save(r) => Effect::Save { record: SavedRecord { key: r.key, text: r.text, blob: r.blob } },
         app::Effect::Delete { key } => Effect::Delete { key },
+        app::Effect::AskToRemind => Effect::AskToRemind,
+        app::Effect::Remind(all) => Effect::Remind { all: all.into_iter().map(|r| Reminder { at: r.at, title: r.title, text: r.text }).collect() },
         app::Effect::Load { key } => Effect::Load { key },
         app::Effect::TakePhoto { camera } => Effect::TakePhoto { camera },
         app::Effect::SaveSecret { key, text } => Effect::SaveSecret { key, text },

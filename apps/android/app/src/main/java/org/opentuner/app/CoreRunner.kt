@@ -148,6 +148,7 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
             is Effect.SaveSecret -> secrets.save(effect.key, effect.text)
             is Effect.DeleteSecret -> secrets.delete(effect.key)
             is Effect.Fetch -> server.ask(effect.request)
+            is Effect.Remind -> records.background { Reminders.set(app, effect.all) }
             else -> return false
         }
         return true
@@ -172,6 +173,8 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
             is Effect.Reach -> screen.ask(Ask.Reach(effect.contact))
             is Effect.ShowTab -> screenIds[effect.screen]?.let(screen::open)
             is Effect.Share -> share(effect.files)
+            Effect.AskToRemind -> if (Reminders.allowed(app)) mayRemind(true) else screen.ask(Ask.Reminders)
+            is Effect.Remind -> Unit
             is Effect.TakePhoto -> screen.ask(if (effect.camera) Ask.Camera else Ask.Photos)
             is Effect.StayAwake -> screen.stayAwake(effect.on)
         }
@@ -190,6 +193,10 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
             send.setType(kinds.singleOrNull() ?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             main.post { screen.ask(Ask.Share(Intent.createChooser(send, null))) }
         }
+    }
+
+    fun mayRemind(yes: Boolean) {
+        work.post { core.mayRemind(yes) }
     }
 
     // ---- photos ----

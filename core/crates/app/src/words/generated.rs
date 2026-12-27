@@ -12,7 +12,7 @@ pub static LANGUAGES: [Language; 3] = [
 ];
 
 /// The texts that screens and apps show as they are, with what an app fills in. They get all of them at the start and when the language changes.
-pub static SHOWN: [(&str, &[&str]); 438] = [
+pub static SHOWN: [(&str, &[&str]); 441] = [
     ("app-back", &[]),
     ("app-close", &[]),
     ("app-done", &[]),
@@ -252,6 +252,9 @@ pub static SHOWN: [(&str, &[&str]); 438] = [
     ("due-none-now", &[]),
     ("due-soon", &[]),
     ("due-none-soon", &[]),
+    ("due-remind", &[]),
+    ("due-remind-why", &[]),
+    ("due-remind-refused", &[]),
     ("due-usual", &[]),
     ("due-usual-why", &[]),
     ("reminder-letter", &[]),
@@ -1184,6 +1187,11 @@ pub mod say {
     // Hello { $name }, your piano is due for a tuning. Would you like to set a time?
     pub fn due_letter_no_date(name: &str) -> Say {
         Say::Message("due-letter-no-date", vec![("name", Say::Text(name.to_owned()))])
+    }
+
+    // Due for a tuning
+    pub fn due_reminder() -> Say {
+        Say::Message("due-reminder", vec![])
     }
 
     // Your piano is due for a tuning

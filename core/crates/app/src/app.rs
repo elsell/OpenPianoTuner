@@ -522,6 +522,7 @@ impl Core {
             Action::DueSetLetter { value } => self.due_letter(value),
             Action::DueSend { id } => self.due_send(&id),
             Action::DueLater { value } => self.due_later(&value),
+            Action::DueSetRemind { value } => self.due_remind(value),
             Action::DueSetUsual { value } => self.set_usual_months(&value),
 
             Action::ActivityOfClient => self.activity_of_client(),

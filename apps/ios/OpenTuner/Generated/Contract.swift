@@ -347,6 +347,9 @@ enum StateKey: String, Decodable {
     case dueHas = "due.has"
     case dueList = "due.list"
     case dueSoon = "due.soon"
+    case dueCanRemind = "due.canRemind"
+    case dueRemind = "due.remind"
+    case dueRefused = "due.refused"
     case dueUsual = "due.usual"
     case dueUsualOptions = "due.usualOptions"
     case dueTitle = "due.title"
@@ -744,6 +747,9 @@ enum StateKey: String, Decodable {
     var dueHas: Bool = false
     var dueList: [Row] = []
     var dueSoon: [Row] = []
+    var dueCanRemind: Bool = false
+    var dueRemind: Bool = false
+    var dueRefused: Bool = false
     var dueUsual: String = ""
     var dueUsualOptions: [Option] = []
     var dueTitle: String = ""
@@ -1157,6 +1163,9 @@ enum StateKey: String, Decodable {
         if let v = c.dueHas { dueHas = v }
         if let v = c.dueList { dueList = v }
         if let v = c.dueSoon { dueSoon = v }
+        if let v = c.dueCanRemind { dueCanRemind = v }
+        if let v = c.dueRemind { dueRemind = v }
+        if let v = c.dueRefused { dueRefused = v }
         if let v = c.dueUsual { dueUsual = v }
         if let v = c.dueUsualOptions { dueUsualOptions = v }
         if let v = c.dueTitle { dueTitle = v }
@@ -1649,6 +1658,9 @@ enum StateKey: String, Decodable {
         case .photoAskDelete: photoAskDelete
         case .dueNone: dueNone
         case .dueHas: dueHas
+        case .dueCanRemind: dueCanRemind
+        case .dueRemind: dueRemind
+        case .dueRefused: dueRefused
         case .tuneStrong: tuneStrong
         case .tuneFollowing: tuneFollowing
         case .tuneIsTrace: tuneIsTrace
@@ -1982,6 +1994,9 @@ private struct StateChanges: Decodable {
     let dueHas: Bool?
     let dueList: [Row]?
     let dueSoon: [Row]?
+    let dueCanRemind: Bool?
+    let dueRemind: Bool?
+    let dueRefused: Bool?
     let dueUsual: String?
     let dueUsualOptions: [Option]?
     let dueTitle: String?
@@ -2376,6 +2391,9 @@ private struct StateChanges: Decodable {
         case dueHas = "due.has"
         case dueList = "due.list"
         case dueSoon = "due.soon"
+        case dueCanRemind = "due.canRemind"
+        case dueRemind = "due.remind"
+        case dueRefused = "due.refused"
         case dueUsual = "due.usual"
         case dueUsualOptions = "due.usualOptions"
         case dueTitle = "due.title"
@@ -2714,6 +2732,7 @@ enum ActionName: String, Codable {
     case dueLater = "due.later"
     case dueOpenCard = "due.openCard"
     case dueSetUsual = "due.setUsual"
+    case dueSetRemind = "due.setRemind"
     case activityOfClient = "activity.ofClient"
     case tuneStep = "tune.step"
     case tuneToggleLock = "tune.toggleLock"
