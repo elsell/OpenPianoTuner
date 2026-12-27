@@ -108,3 +108,58 @@ fn hears_strings_apart_and_not_one_pitch() {
         }
     }
 }
+
+/// A voice humming on a key's pitch: ten partials, swelling, wavering by some cents, held for `seconds`.
+fn hum(number: i32, cents: f64, seconds: f64) -> Vec<f32> {
+    let f = Tuning::equal(440.0).target(key(number)) * (cents / 1200.0).exp2();
+    let mut sound = vec![0.0; (seconds * RATE) as usize];
+    for k in (1..=10).map(f64::from) {
+        let mut phase = k;
+        for (i, v) in sound.iter_mut().enumerate() {
+            let t = i as f64 / RATE;
+            let wavers = 9.0 * (TAU * 1.7 * t).sin() + 5.0 * (TAU * 4.3 * t + 1.0).sin();
+            phase += TAU * f * k * (wavers / 1200.0).exp2() / RATE;
+            let loud = 0.1 / k.powf(1.3) * (t / 0.08).min(1.0) * ((seconds - t) / 0.1).min(1.0);
+            *v += (loud * phase.sin()) as f32;
+        }
+    }
+    sound
+}
+fn over(mut x: Vec<f32>, at: f64, sound: &[f32]) -> Vec<f32> {
+    let from = (at * RATE) as usize;
+    x.resize(x.len().max(from + sound.len() + 24000), 0.0);
+    x[from..].iter_mut().zip(sound).for_each(|(v, s)| *v += s);
+    x
+}
+
+#[test]
+fn a_hum_shows_and_moves_nothing() {
+    let models = [StrikeModel::Net, StrikeModel::Trees];
+    for (number, model) in [28, 40, 42, 49, 61].into_iter().flat_map(|n| models.map(|m| (n, m))) {
+        let mut detector = Detector::new(RATE, DetectorSettings { model, ..DetectorSettings::new(Tuning::equal(440.0)) });
+        let mut events = Vec::new();
+        // by itself, then after a strike of that very key: while it still rings, and when it has gone
+        let alone = over(room(vec![0.0; 24000]), 0.5, &hum(number, 12.0, 2.5));
+        detector.push(&room(alone), &mut events);
+        for event in events.drain(..) {
+            match event {
+                Event::Needle(n) => panic!("key {number}: a hum shows {:?}", n.cents),
+                Event::Strike(s) => assert!(!s.analysis.is_accepted(), "key {number}: a hum was taken for a strike"),
+                _ => {}
+            }
+        }
+        let struck = over(strike(number, &[2.0]), 2.5, &hum(number, 20.0, 1.5));
+        detector.push(&room(over(struck, 6.0, &hum(number, 20.0, 2.0))), &mut events);
+        let mut taken = 0;
+        for event in events {
+            match event {
+                Event::Follow(FollowEvent::Live(FollowLive { cents, .. }) | FollowEvent::Fast(FollowStrike { cents, .. })) => {
+                    assert!((cents - 2.0).abs() < 1.5, "key {number}: a hum moved the number to {cents:.1}");
+                }
+                Event::Strike(s) if s.segment.info.stage == Stage::Final => taken += usize::from(s.analysis.is_accepted()),
+                _ => {}
+            }
+        }
+        assert_eq!(taken, 1, "key {number}: strikes taken");
+    }
+}

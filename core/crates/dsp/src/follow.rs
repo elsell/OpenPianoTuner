@@ -5,7 +5,9 @@
 //! 1. An onset whose spectrum holds the key's partials (the measured one clearly up and rising, a second one too, and no
 //!    lower note whose harmonic lands on it) is read a quarter second after the onset.
 //! 2. It is read again at one second.
-//! 3. While the note rings, every block of sound moves the reading on. A sound that is not the key never moves it.
+//! 3. While the note rings, every block of sound moves the reading on. A sound that is not the key never moves it, and
+//!    neither does one that is: only a strike starts the number moving ([`crate::struck`]), and when its ring is over, or
+//!    another sound comes in louder over it, the number stands until the next strike.
 //!
 //! Every reading is of all the string's partials together ([`crate::together`]), so that strings beating against each
 //! other don't move the number and a pin does.
@@ -19,6 +21,7 @@ use crate::math::{cents, samples};
 use crate::onset::{Onset, SampleRing};
 use crate::spectrum::Workspace;
 use crate::strike::StrikeReading;
+use crate::struck::{self, BEFORE, Struck};
 use crate::together::{AT_ODDS, Common, FIND_IN, Together};
 use crate::tone::{Peak, find_peak, frame_seconds, power_at, powers_at};
 use crate::detector::BLOCK;
@@ -56,6 +59,15 @@ pub(crate) const MAX_MOVE: f64 = 25.0;
 /// The live track needs this SNR, and holds this far below the loudest level since the strike.
 const LIVE_SNR: f64 = 12.0;
 const LIVE_DROP: f64 = 36.0;
+/// Seconds that the key stays up, or too little of the ring is left, before the ring is over.
+const OVER_AFTER: f64 = 0.6;
+/// Seconds the number goes back when another sound came in.
+const TAKE_BACK: f64 = 0.25;
+/// After another sound the number goes on only from where it was, within this many cents over this many seconds.
+const RESUMES_WITHIN: f64 = 3.0;
+const RESUMED_AFTER: f64 = 0.6;
+/// Seconds after the onset by which a sound must have shown that it was struck.
+const STRUCK_WITHIN: f64 = 0.7;
 /// Rise at the partial just after a foreign onset that makes the live window restart, and seconds until it may.
 const DISTURBED_RISE: f64 = 1.5;
 const DISTURBED_FOR: f64 = 0.3;
@@ -153,6 +165,8 @@ pub enum NotFollowed {
     NoSecondPartial,
     /// A lower note has a partial there (Hz).
     LowerNote(f64),
+    /// It holds or wavers like a voice.
+    NotStruck,
 }
 
 /// What following a key produced.
@@ -236,6 +250,10 @@ pub struct Follower {
     levels: VecDeque<(i64, f64)>,
     /// Level before the damper fell.
     damped: Option<f64>,
+    /// The number before it waited for another sound to go, until it has gone on from there.
+    resumes_at: Option<f64>,
+    /// Since when there is nothing to read.
+    faint: Option<i64>,
     work: Workspace,
     sound: Vec<f32>,
     segment: Vec<f64>,
@@ -268,6 +286,8 @@ impl Follower {
             peak_level: f64::NEG_INFINITY,
             levels: VecDeque::new(),
             damped: None,
+            resumes_at: None,
+            faint: None,
             work: Workspace::default(),
             sound: Vec::new(),
             segment: Vec::new(),
@@ -325,7 +345,8 @@ impl Follower {
         t.reference_cents = cents_read;
         let t = *t;
         let newer = self.strike.is_some_and(|at| at > onset + samples(DISTURBED_FOR / 3.0, self.sample_rate));
-        if !newer && cents(self.frequency, partial_frequency).abs() > ASTRAY {
+        let unread = self.window_start.is_none() || self.strike.is_none_or(|at| at < onset);
+        if !newer && (unread || cents(self.frequency, partial_frequency).abs() > ASTRAY) {
             self.together = None;
             self.go_on_from(&t, ring, onset, partial_frequency);
         }
@@ -334,6 +355,8 @@ impl Follower {
     /// Goes on from a strike that was judged while it rings.
     fn go_on_from(&mut self, t: &Followed, ring: &SampleRing, onset: i64, frequency: f64) {
         self.window_start = Some(onset + samples(READ_FROM, self.sample_rate));
+        (self.strike, self.faint, self.resumes_at) = (Some(onset), None, None);
+        self.peak_level = f64::NEG_INFINITY;
         self.frequency = frequency;
         self.value = Some(t.reference_cents + cents(frequency, t.reference));
         let cut = self.last_strong.filter(|at| *at > onset).unwrap_or(i64::MAX);
@@ -585,11 +608,22 @@ impl Follower {
         self.step_live(&t, ring, emit);
     }
 
-    /// Leaves out the sound that began at `onset` until it has mostly gone.
-    fn wait_out(&mut self, onset: i64) {
+    /// Leaves out the sound that began at `onset` until it has mostly gone. One that was struck may still turn out to be the
+    /// key: what rings then is read. After any other the number only goes on from where it was.
+    fn wait_out(&mut self, onset: i64, struck: bool) {
         let restart = onset + self.samples(DISTURBED_FOR);
-        let start = self.window_start.map_or(restart, |s| s.max(restart));
-        self.window_start = Some(start);
+        if struck {
+            self.window_start = Some(self.window_start.map_or(restart, |start| start.max(restart)));
+            (self.faint, self.resumes_at, self.peak_level) = (None, None, f64::NEG_INFINITY);
+            if let Some(together) = &mut self.together {
+                together.forget_loudness();
+            }
+            return;
+        }
+        if let (Some(start), Some(value)) = (self.window_start, self.value) {
+            self.window_start = Some(start.max(restart));
+            self.resumes_at.get_or_insert(value);
+        }
     }
 
     /// Reads one onset when enough of it has been heard.
@@ -643,12 +677,22 @@ impl Follower {
                 self.onsets[index] = o;
                 return;
             }
+            let mut heard = self.gate(t, ring, o.at, now.min(end));
+            // it may be the key, but a string has to have been struck
+            if heard.is_ok() && !self.struck(ring, o.at, now.min(end)) {
+                if now <= end && now < o.at + self.samples(STRUCK_WITHIN) {
+                    self.onsets[index] = o;
+                    return;
+                }
+                heard = Err(NotFollowed::NotStruck);
+            }
             (o.gated, o.holds) = (true, false);
-            match self.gate(t, ring, o.at, now.min(end)) {
+            match heard {
                 Err(why) => {
                     o.done = true;
                     if o.disturbed {
-                        self.wait_out(o.at);
+                        let struck = why != NotFollowed::NotStruck && self.struck(ring, o.at, now.min(end));
+                        self.wait_out(o.at, struck);
                     }
                     self.onsets[index] = o;
                     emit(FollowEvent::Skipped { onset: o.at, why });
@@ -665,12 +709,12 @@ impl Follower {
                     if read.sigma > ROUGH || read.apart > 2.0 * AT_ODDS {
                         o.done = true;
                         self.onsets[index] = o;
-                        self.wait_out(o.at);
+                        self.wait_out(o.at, true);
                         emit(FollowEvent::Rough(strike_reading(t, o.at, &read, latency)));
                         return;
                     }
                     self.window_start = Some(read_from);
-                    self.strike = Some(o.at);
+                    (self.strike, self.faint, self.resumes_at) = (Some(o.at), None, None);
                     self.peak_level = f64::NEG_INFINITY;
                     o.matched = true;
                     self.onsets[index] = o;
@@ -684,11 +728,25 @@ impl Follower {
         }
         if o.matched && (now >= o.at + self.samples(REFINE_AT) || end <= now) {
             o.done = true;
-            if let Some(read) = self.together.as_ref().and_then(Together::read) {
+            if self.window_start.is_some()
+                && let Some(read) = self.together.as_ref().and_then(Together::read)
+            {
                 emit(FollowEvent::Refined(strike_reading(t, o.at, &read, latency)));
             }
         }
         self.onsets[index] = o;
+    }
+
+    /// Whether the sound that began at `onset` has shown by `to` that it was struck.
+    fn struck(&mut self, ring: &SampleRing, onset: i64, to: i64) -> bool {
+        let before = self.samples(BEFORE + 0.1);
+        ring.copy_into(onset - before, to, &mut self.sound);
+        struck::look(&mut self.work, &self.sound, self.sample_rate, before as usize).is_ok_and(|s| s.score() > Struck::LIKELY)
+    }
+
+    /// The number stands from here on, until the next strike.
+    fn end_ring(&mut self) {
+        (self.window_start, self.faint, self.resumes_at) = (None, None, None);
     }
 
     /// Moves the number with the ringing note.
@@ -716,7 +774,12 @@ impl Follower {
         self.work
             .windowed_into(&self.sound, 0, self.sound.len(), &mut self.segment);
         let short = level_of(together.power_in(&self.segment), self.segment.len());
-        if self.damper_fell(now, short, emit) {
+        let up = self.damper_fell(now, short, emit);
+        let over = self.samples(OVER_AFTER);
+        if up {
+            if now - *self.faint.get_or_insert(now) > over {
+                self.end_ring();
+            }
             return;
         }
         let Some(together) = &mut self.together else {
@@ -729,14 +792,37 @@ impl Follower {
             together.step(&self.sound);
         }
         let Some(read) = together.read() else { return };
+        if together.is_fed() {
+            let from = now - self.samples(TAKE_BACK);
+            let before = self.history.iter().rfind(|h| h.0 <= from).or(self.history.front()).map(|h| h.1);
+            self.end_ring();
+            if let Some(cents) = before.filter(|b| self.value != Some(*b)) {
+                self.value = Some(cents);
+                emit(FollowEvent::Back { cents, cause: StepBack::NewSound });
+            }
+            return;
+        }
         let partials = together.count();
         // late in the ring little is left of the string: hold the number
         let loud = 10.0 * (read.power + 1e-30).log10();
         self.peak_level = self.peak_level.max(loud);
         if !(read.snr >= LIVE_SNR) || loud < self.peak_level - LIVE_DROP {
+            if now - *self.faint.get_or_insert(now) > over {
+                self.end_ring();
+            }
             return;
         }
+        self.faint = None;
         let shown = t.reference_cents + cents(read.frequency, t.reference);
+        if let Some(before) = self.resumes_at {
+            // the other sound is still there if the number isn't where it was
+            if (shown - before).abs() > RESUMES_WITHIN {
+                return self.end_ring();
+            }
+            if now > window_start + self.samples(RESUMED_AFTER) {
+                self.resumes_at = None;
+            }
+        }
         self.value = Some(shown);
         self.frequency = read.frequency;
         self.history.push_back((now, shown));

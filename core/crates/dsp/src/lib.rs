@@ -18,6 +18,7 @@ mod pitch;
 mod spectrum;
 mod strike;
 mod strings;
+mod struck;
 mod synth;
 mod together;
 mod tone;

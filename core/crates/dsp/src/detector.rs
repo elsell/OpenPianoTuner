@@ -8,6 +8,7 @@ use crate::pitch::{Pitch, PitchReader};
 use crate::spectrum::Workspace;
 use crate::together::{FIND_IN, Together};
 use crate::strike::{StrikeAnalysis, StrikeAnalyzer, StrikeModel, StrikeOptions};
+use crate::struck::{self, BEFORE, Struck};
 use crate::tone::find_peak;
 
 /// Samples between updates of the follower and the needle. Sound is worked through in blocks of this size however it
@@ -246,9 +247,9 @@ impl Detector {
             }
             self.follower
                 .onset(onset, &mut |e| events.push(Event::Follow(e)));
-            self.needle.until = self.ring().position() + samples(NEEDLE_FOR, self.sample_rate);
             if onset.is_strong() {
-                self.needle.onset = onset.at;
+                self.needle.until = self.ring().position() + samples(NEEDLE_FOR, self.sample_rate);
+                (self.needle.onset, self.needle.struck) = (onset.at, false);
                 self.rising = Some((onset.at, self.level(onset.at, -0.12, -0.02)));
             }
         }
@@ -360,6 +361,8 @@ struct Needle {
     next: i64,
     /// The last strong onset, and the string that has been ringing since: its key, onset, and how far it was read.
     onset: i64,
+    /// Whether it was heard to be a struck string. Until then there is nothing to show.
+    struck: bool,
     string: Option<(Key, i64, i64, Together)>,
     pitch: PitchReader,
     work: Workspace,
@@ -379,6 +382,19 @@ impl Needle {
         let at = ring.position();
         if at >= self.until || at < self.next {
             return None;
+        }
+        if !self.struck {
+            let (before, look) = (samples(BEFORE + 0.1, sample_rate), samples(NEEDLE_FROM + NEEDLE_NEEDS, sample_rate));
+            if at < self.onset + look {
+                return None;
+            }
+            ring.copy_into(self.onset - before, at, &mut self.sound);
+            let seen = struck::look(&mut self.work, &self.sound, sample_rate, before as usize);
+            self.struck = seen.is_ok_and(|s| s.score() > Struck::SURE);
+            if !self.struck {
+                self.next = at + samples(NEEDLE_EVERY, sample_rate) / 2;
+                return None;
+            }
         }
         self.next = at + samples(NEEDLE_EVERY, sample_rate);
         ring.copy_into(at - NEEDLE_SAMPLES, at, &mut self.sound);
@@ -459,6 +475,10 @@ impl Needle {
                     *read_to += hop;
                     ring.copy_into(*read_to - hop - frame, *read_to, &mut self.sound);
                     together.step(&self.sound);
+                }
+                if together.is_fed() {
+                    self.until = 0; // another sound came in over it
+                    return None;
                 }
                 together.read()
             }

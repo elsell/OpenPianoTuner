@@ -48,6 +48,12 @@ const SEEN: f64 = 5.0;
 /// A partial this far (dB) above the sound between the partials is read.
 const CLEAR: f64 = 12.0;
 
+/// New sound came in when partials holding this share of the power are this much louder (dB) than they were at any time from
+/// this long ago until lately (seconds). A string only fades, and where its strings beat, each partial comes back by itself.
+const LOUDER: f64 = 3.0;
+const LOUDER_SHARE: f64 = 0.6;
+const LONG_AGO: f64 = 0.7;
+const LATELY: f64 = 0.12;
 /// Seconds of a strike gone through beforehand.
 const FIRST_TIME: f64 = 0.6;
 
@@ -103,6 +109,8 @@ pub(crate) struct Together {
     state: Vec<f64>,
     spread: Vec<Vec<f64>>,
     looks: VecDeque<Vec<Look>>,
+    /// Power of each partial, step by step.
+    powers: VecDeque<[f64; MOST]>,
     moving: f64,
     window: Vec<f64>,
     before: Vec<f64>,
@@ -134,6 +142,7 @@ impl Together {
             state: vec![0.0, 0.0],
             spread: vec![vec![900.0, 0.0], vec![0.0, STIFFNESS_SPREAD.powi(2)]],
             looks: VecDeque::new(),
+            powers: VecDeque::new(),
             moving: 0.0,
             window: Vec::new(),
             before: Vec::new(),
@@ -257,6 +266,7 @@ impl Together {
             (self.partials[i].loudest, self.partials[i].lately) = (0.0, 0.0);
         }
         self.looks.clear();
+        self.powers.clear();
         self.moving = 0.0;
     }
 
@@ -313,6 +323,7 @@ impl Together {
         (self.state, self.spread) = (state, spread);
         self.free_pitch(robust_mean(&around).0);
         self.looks.clear();
+        self.powers.clear();
         self.moving = 0.0;
         self.go_through(sound);
     }
@@ -372,6 +383,14 @@ impl Together {
             looks[i] = Look { cents, counts: share(p.lately) / (SWING.powi(2) * 2.0 * lasts) * seconds, power };
             noise[i] = once / share(p.loudest).max(1e-9);
         }
+        let mut powers = [0.0; MOST];
+        for (power, look) in powers.iter_mut().zip(&looks) {
+            *power = look.power;
+        }
+        self.powers.push_back(powers);
+        while self.powers.len() as f64 * seconds > LONG_AGO {
+            self.powers.pop_front();
+        }
         self.looks.push_back(looks);
         while self.looks.len() as f64 * seconds > SPANS[1] + seconds {
             self.looks.pop_front();
@@ -389,6 +408,28 @@ impl Together {
                 self.learn(i, cents, noise[i] * louder);
             }
         }
+    }
+
+    /// The string was struck anew: how loud it was says nothing any more.
+    pub fn forget_loudness(&mut self) {
+        self.powers.clear();
+    }
+
+    /// Whether another sound came in over the ringing string: louder at most of the partials at once, as no string gets.
+    pub fn is_fed(&self) -> bool {
+        let lately = (LATELY * self.sample_rate / self.hop() as f64) as usize;
+        let Some(before) = self.powers.len().checked_sub(lately + 1).filter(|n| *n >= lately) else { return false };
+        let now = self.powers.back().expect("just counted");
+        let louder = 10f64.powf(LOUDER / 10.0);
+        let (mut new, mut all) = (0.0, 0.0);
+        for (i, p) in self.partials.iter().enumerate() {
+            let was = self.powers.iter().take(before).map(|l| l[i]).fold(0.0, f64::max);
+            all += now[i];
+            if now[i] > louder * was && now[i] > 8.0 * p.floor {
+                new += now[i];
+            }
+        }
+        new > LOUDER_SHARE * all
     }
 
     /// Whether the partials moved together over the last moments.

@@ -11,6 +11,7 @@ use crate::key::{Key, Tuning};
 use crate::net::{Picture, StrikeNet};
 use crate::onset::{Segment, SegmentInfo};
 use crate::spectrum::Workspace;
+use crate::struck::{self, BEGINS_WITHIN, Struck, Unseen};
 use crate::tone::SlopeReader;
 use crate::trees::{FEATURE_COUNT, StrikeTrees};
 use judge::{Judge, Judged};
@@ -74,6 +75,9 @@ impl<'a> StrikeOptions<'a> {
         }
     }
 }
+
+/// A sound that was held and wavers by more than this many cents is called a sliding pitch.
+const WAVERS: f64 = 4.0;
 
 /// Why a sound was refused, or a rule it failed. `Display` gives the wording shown to the user.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -317,6 +321,30 @@ impl StrikeAnalyzer {
             vec![Reason::NotAStrike]
         } else {
             vec![Reason::NotSure]
+        };
+
+        // a held sound can have all the partials of a key, and the learned check has met few of those
+        let end = info.beat_end.unwrap_or(x.len()).min(x.len());
+        let heard = end as f64 / sample_rate - info.pre_roll as f64 / sample_rate;
+        let seen = match struck::look(&mut self.work, &x[..end], sample_rate, info.pre_roll) {
+            // a sound that begins in two steps shows what it is after the second
+            Err(Unseen::TooSoon) if end < x.len() => struck::look(&mut self.work, x, sample_rate, info.pre_roll),
+            seen => seen,
+        };
+        // a sound that only counts because its key was just heard has to look struck too
+        let least = if probability < bars.new_key { Struck::LIKELY } else { Struck::POSSIBLE };
+        let held = match seen {
+            Ok(s) if s.score() > least => None,
+            Ok(s) if s.wavers > WAVERS => Some(Reason::PitchSlides),
+            Ok(_) => Some(Reason::HeldTone),
+            Err(Unseen::NothingNew) => Some(Reason::NoAttack),
+            // what the learned check isn't sure of has to be seen being struck
+            Err(Unseen::TooSoon) if !reasons.is_empty() || heard > BEGINS_WITHIN => Some(Reason::NoAttack),
+            Err(Unseen::TooSoon) => None,
+        };
+        let reasons = match held {
+            Some(held) if reasons.is_empty() || reasons == [Reason::NotSure] => vec![held],
+            _ => reasons,
         };
 
         let mut candidates: Vec<Candidate> = judged

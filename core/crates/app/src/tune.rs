@@ -376,8 +376,12 @@ impl Core {
         self.tune.weighed = analysis.judgement.as_ref().map_or(String::new(), weighed);
         if stage == Stage::Early && !analysis.is_accepted() {
             // not sure yet: the whole ring decides
+            let held = analysis.reasons.iter().any(|r| matches!(r, opentuner_dsp::Reason::HeldTone | opentuner_dsp::Reason::PitchSlides));
+            if held {
+                self.forget_live();
+            }
             if let Some(m) = &mut self.tune.measuring {
-                m.unsure = judged.filter(|j| j.1 > 0.1).map(|j| j.0);
+                m.unsure = judged.filter(|j| j.1 > 0.1 && !held).map(|j| j.0);
             }
             return;
         }
@@ -415,6 +419,7 @@ impl Core {
         }
         let why = analysis.reasons.first().map_or("not a piano strike", |r| refusal(*r));
         self.tune.decide("Sound ignored", why, at, Tone::Muted);
+        self.forget_live();
         // a sound over a ringing note, often the note's own decay, leaves the screen as it was
         let since = |t: f64| (0.0..4000.0).contains(&(at - t));
         let ringing = self.tune.taken.as_ref().is_some_and(|t| since(t.end)) || self.tune.held.as_ref().is_some_and(|h| since(h.at));
@@ -424,6 +429,14 @@ impl Core {
         if self.tune.held.is_none() {
             self.tune.shown = self.tune.taken.as_ref().map_or(Shown { key: self.tune.lock, ..Shown::default() }, |t| t.shown.clone());
             self.tune.outcome = Outcome::Ignored(format!("Ignored a sound: {why}."));
+        }
+    }
+
+    /// Takes back a number that was shown ahead of the check: it was no strike.
+    fn forget_live(&mut self) {
+        if self.tune.shown.look == Look::Live {
+            self.tune.shown = self.tune.taken.as_ref().map_or(Shown { key: self.tune.lock, ..Shown::default() }, |t| t.shown.clone());
+            self.stale = true;
         }
     }
 
