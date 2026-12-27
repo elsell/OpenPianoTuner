@@ -1,0 +1,10 @@
+title: settings-new-pianos
+layout: form
+opensAs: sheet
+body:
+  - section:
+      footer: settings-new-pianos-why
+      children:
+        - numberField: { title: shared-a4, value: $settings.a4, unit: shared-hertz, min: 400, max: 480, step: 0.1, action: { do: settings.setA4 } }
+        - choice: { title: settings-curve, value: $settings.curve, options: $methods.curveOptions, action: { do: settings.setCurve } }
+        - choice: { title: settings-temperament, value: $settings.temperament, options: $settings.temperamentOptions, action: { do: settings.setTemperament } }

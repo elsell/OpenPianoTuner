@@ -287,7 +287,7 @@ impl Core {
             app: self.device.app.clone(),
             a4: self.store.aims().a4,
             targets: crate::curves::Table::from_id(&self.store.aims().curve).map_or("measured", |t| t.id()).into(),
-            new_detector: set.new_detector,
+            new_detector: !set.old_detector,
             ..Session::default()
         };
         self.recording.sessions.push(session);

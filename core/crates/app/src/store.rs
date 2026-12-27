@@ -257,7 +257,9 @@ pub struct Settings {
     pub language: String,
     pub key_names: String,
     pub test_piano: bool,
-    pub new_detector: bool,
+    /// The way strikes were judged before the neural net. Not the `newDetector` of versions up to 0.7: that was off for everyone who
+    /// never touched it, so it can't say who wanted it off.
+    pub old_detector: bool,
     pub wave: String,
     /// The graph in front on Tune.
     pub graph: String,
@@ -283,7 +285,7 @@ impl Default for Settings {
             language: s("auto"),
             key_names: s("auto"),
             test_piano: true,
-            new_detector: false,
+            old_detector: false,
             wave: s("trace"),
             graph: s("curve"),
             client_view: s("both"),

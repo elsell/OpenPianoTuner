@@ -3,7 +3,7 @@
 export type Tone = 'plain' | 'secondary' | 'muted' | 'accent' | 'good' | 'near' | 'off';
 export type Space = 'none' | 'xs' | 's' | 'm' | 'l' | 'xl';
 export type IconName = 'sweep' | 'tune' | 'check' | 'octave' | 'client' | 'settings' | 'piano' | 'previous' | 'next' | 'mic' | 'micOff' | 'lock' | 'unlock' | 'play' | 'stop' | 'add' | 'share' | 'more' | 'restart' | 'close' | 'down' | 'check_mark' | 'warning' | 'info' | 'methods' | 'plan' | 'history' | 'test' | 'larger' | 'smaller' | 'whole' | 'account';
-export type ScreenId = 'check' | 'client' | 'lastTuning' | 'methods' | 'moveStrikes' | 'newPiano' | 'news' | 'octave' | 'piano' | 'pianoSettings' | 'pitchRaise' | 'plan' | 'recording' | 'selfCheck' | 'settings' | 'steps' | 'sweep' | 'temperament' | 'testPiano' | 'tune';
+export type ScreenId = 'account' | 'advanced' | 'check' | 'client' | 'lastTuning' | 'methods' | 'moveStrikes' | 'newPiano' | 'newPianos' | 'news' | 'octave' | 'piano' | 'pianoSettings' | 'pitchRaise' | 'plan' | 'recording' | 'selfCheck' | 'settings' | 'steps' | 'stiffness' | 'sweep' | 'temperament' | 'testPiano' | 'tune';
 export type DrawingName = 'meter' | 'trace' | 'beatWave' | 'traceBig' | 'beatWaveBig' | 'stiffness' | 'keyboard' | 'tuneCurve' | 'timeChart' | 'sweepKeyboard' | 'inharmonicity' | 'sweepCurve' | 'checkWave' | 'checkGauge' | 'checkChart' | 'octaveScale' | 'octaveWave' | 'octaveKeys' | 'clientPlot' | 'clientKeyboard' | 'methodCurves' | 'temperamentCurves' | 'raiseCurves' | 'lastTuning' | 'level' | 'waveform' | 'filtered' | 'spectrum' | 'spectrogram' | 'partials' | 'onsets' | 'selfCheckKeyboard';
 export type RowAlign = 'center' | 'top' | 'baseline';
 export type TextStyle = 'title' | 'headline' | 'body' | 'detail' | 'label';
@@ -224,6 +224,7 @@ export type LiveState = {
   'settings.keyNames': string;
   'settings.keyNamesOptions': Option[];
   'settings.newDetector': boolean;
+  'settings.newPianos': string;
   'settings.storage': string;
   'settings.version': string;
   'settings.screens': string;

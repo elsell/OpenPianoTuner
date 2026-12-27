@@ -1,0 +1,19 @@
+title: stiffness-title
+subtitle: $piano.name
+layout: form
+opensAs: sheet
+toolbar:
+  - { title: shared-usual-settings, icon: restart, action: { do: methods.reset }, visible: $methods.changed }
+top:
+  - drawing: { name: methodCurves, height: medium, label: methods-drawing }
+body:
+  - section:
+      title: stiffness-keyboard
+      footer: $methods.keyboardFitText
+      children:
+        - choice: { title: stiffness-fit, value: $methods.keyboardFit, options: $methods.keyboardFitOptions, action: { do: methods.setKeyboardFit } }
+  - section:
+      title: stiffness-string
+      footer: $methods.stringFitText
+      children:
+        - choice: { title: stiffness-fit, value: $methods.stringFit, options: $methods.stringFitOptions, action: { do: methods.setStringFit } }

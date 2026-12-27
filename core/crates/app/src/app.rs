@@ -218,7 +218,7 @@ impl Core {
         let steady = matches!(self.tab, Screen::Sweep) || checking.is_some() || recording;
         let tuning = matches!(self.tab, Screen::Tune | Screen::Octave | Screen::Client) && !steady;
         // training recordings are always judged the usual way
-        let model = if self.store.settings.new_detector && !recording { StrikeModel::Net } else { StrikeModel::Trees };
+        let model = if self.store.settings.old_detector || recording { StrikeModel::Trees } else { StrikeModel::Net };
         let listening = Listening { lock: self.tune.lock.filter(|_| tuning), follow: self.tab == Screen::Tune && !steady, first_look: tuning, short: steady, model };
         self.ear.listen_for(listening, self.curves.engine(), std::mem::take(&mut self.retune));
         let expected = match self.tab {
@@ -367,7 +367,7 @@ impl Core {
         match action {
             Action::AppOpen { screen } => {
                 match screen {
-                    Screen::Methods => self.compare_methods(),
+                    Screen::Methods | Screen::Stiffness => self.compare_methods(),
                     Screen::LastTuning => self.find_last_tuning(),
                     Screen::MoveStrikes => self.prepare_move(),
                     Screen::NewPiano => self.piano_form.new_name.clear(),
@@ -557,7 +557,7 @@ impl Core {
                 self.store.save_settings();
             }
             Action::SettingsSetNewDetector { value } => {
-                self.store.settings.new_detector = value;
+                self.store.settings.old_detector = !value;
                 self.store.save_settings();
             }
             Action::PianoExport => self.export_piano(),

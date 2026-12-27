@@ -15,12 +15,6 @@ body:
         - text: { text: $methods.curveText, style: detail, tone: secondary }
         - choice: { value: $methods.curve, style: list, options: $methods.curveOptions, action: { do: methods.setCurve } }
   - section:
-      title: methods-keyboard
-      footer: $methods.keyboardFitText
+      title: shared-advanced
       children:
-        - choice: { title: methods-fit, value: $methods.keyboardFit, options: $methods.keyboardFitOptions, action: { do: methods.setKeyboardFit } }
-  - section:
-      title: methods-string
-      footer: $methods.stringFitText
-      children:
-        - choice: { title: methods-fit, value: $methods.stringFit, options: $methods.stringFitOptions, action: { do: methods.setStringFit } }
+        - link: { title: stiffness-title, opens: stiffness }

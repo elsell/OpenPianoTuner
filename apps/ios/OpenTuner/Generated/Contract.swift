@@ -40,12 +40,15 @@ enum IconName: String, Decodable {
     case account = "account"
 }
 enum ScreenId: String, Decodable, Identifiable {
+    case account = "account"
+    case advanced = "advanced"
     case check = "check"
     case client = "client"
     case lastTuning = "lastTuning"
     case methods = "methods"
     case moveStrikes = "moveStrikes"
     case newPiano = "newPiano"
+    case newPianos = "newPianos"
     case news = "news"
     case octave = "octave"
     case piano = "piano"
@@ -56,6 +59,7 @@ enum ScreenId: String, Decodable, Identifiable {
     case selfCheck = "selfCheck"
     case settings = "settings"
     case steps = "steps"
+    case stiffness = "stiffness"
     case sweep = "sweep"
     case temperament = "temperament"
     case testPiano = "testPiano"
@@ -340,6 +344,7 @@ enum StateKey: String, Decodable {
     case settingsKeyNames = "settings.keyNames"
     case settingsKeyNamesOptions = "settings.keyNamesOptions"
     case settingsNewDetector = "settings.newDetector"
+    case settingsNewPianos = "settings.newPianos"
     case settingsStorage = "settings.storage"
     case settingsVersion = "settings.version"
     case settingsScreens = "settings.screens"
@@ -577,6 +582,7 @@ enum StateKey: String, Decodable {
     var settingsKeyNames: String = ""
     var settingsKeyNamesOptions: [Option] = []
     var settingsNewDetector: Bool = false
+    var settingsNewPianos: String = ""
     var settingsStorage: String = ""
     var settingsVersion: String = ""
     var settingsScreens: String = ""
@@ -830,6 +836,7 @@ enum StateKey: String, Decodable {
         if let v = c.settingsKeyNames { settingsKeyNames = v }
         if let v = c.settingsKeyNamesOptions { settingsKeyNamesOptions = v }
         if let v = c.settingsNewDetector { settingsNewDetector = v }
+        if let v = c.settingsNewPianos { settingsNewPianos = v }
         if let v = c.settingsStorage { settingsStorage = v }
         if let v = c.settingsVersion { settingsVersion = v }
         if let v = c.settingsScreens { settingsScreens = v }
@@ -985,6 +992,7 @@ enum StateKey: String, Decodable {
         case .settingsTheme: settingsTheme
         case .settingsLanguage: settingsLanguage
         case .settingsKeyNames: settingsKeyNames
+        case .settingsNewPianos: settingsNewPianos
         case .settingsStorage: settingsStorage
         case .settingsVersion: settingsVersion
         case .settingsScreens: settingsScreens
@@ -1335,6 +1343,7 @@ private struct StateChanges: Decodable {
     let settingsKeyNames: String?
     let settingsKeyNamesOptions: [Option]?
     let settingsNewDetector: Bool?
+    let settingsNewPianos: String?
     let settingsStorage: String?
     let settingsVersion: String?
     let settingsScreens: String?
@@ -1569,6 +1578,7 @@ private struct StateChanges: Decodable {
         case settingsKeyNames = "settings.keyNames"
         case settingsKeyNamesOptions = "settings.keyNamesOptions"
         case settingsNewDetector = "settings.newDetector"
+        case settingsNewPianos = "settings.newPianos"
         case settingsStorage = "settings.storage"
         case settingsVersion = "settings.version"
         case settingsScreens = "settings.screens"

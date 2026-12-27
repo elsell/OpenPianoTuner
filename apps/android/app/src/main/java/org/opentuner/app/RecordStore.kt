@@ -38,11 +38,12 @@ class RecordStore(context: Context) {
     fun save(record: SavedRecord) = background { write(record) }
 
     /** The review's made-up piano, in place of everything saved. Written before it returns, because the core reads it next. */
-    fun replace(json: String) {
+    fun replace(json: String, more: Map<String, String>) {
         folder.deleteRecursively()
         for (r in Json.parseToJsonElement(json).jsonArray.map { it.jsonObject }) {
             write(SavedRecord(key = r.getValue("key").jsonPrimitive.content, text = r.getValue("text").jsonPrimitive.content, blob = ByteArray(0)))
         }
+        for ((key, text) in more) write(SavedRecord(key, text, ByteArray(0)))
     }
 
     private fun write(record: SavedRecord) {

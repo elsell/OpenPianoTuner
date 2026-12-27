@@ -48,7 +48,7 @@ of two versions counts. An app adds four small services:
 - **SignIn**: show this page in the device's own browser and hand back the address it returns to with `came_back`.
 - **SaveSecret** and **DeleteSecret**: keep a text where the device keeps passwords, and give it back at the start with the records.
 
-Settings has the server's address, since anyone can run one ([backend/README.md](../backend/README.md)). An address for everyone would
+Account, in Settings, has the server's address, since anyone can run one ([backend/README.md](../backend/README.md)). An address for everyone would
 go into `SERVER` in `sync.rs`.
 
 What decides where a piano's keys should be (A4, curve, temperament, pitch raise) is in that piano's record. The app's settings hold only

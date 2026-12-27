@@ -21,7 +21,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before anything touches the model, which starts the core.
         if (savedInstanceState == null && reviewing && intent.getBooleanExtra("sample", false)) {
-            RecordStore(this).replace(assets.open("sample-piano.json").bufferedReader().use { it.readText() })
+            val sample = assets.open("sample-piano.json").bufferedReader().use { it.readText() }
+            val now = System.currentTimeMillis()
+            val account = if (!intent.getBooleanExtra("signedIn", false)) emptyMap() else mapOf(
+                "sync" to """{"v":1,"server":"tuning.example.com","library":"made-up","looked":$now,"inStep":$now}""",
+                "sign-in" to """{"pass":"made-up"}""",
+            )
+            RecordStore(this).replace(sample, account)
         }
         // Android starts the activity anew when these change.
         if (savedInstanceState != null) model.runner.languages(resources.configuration.locales.tags())
@@ -83,7 +89,8 @@ class MainActivity : ComponentActivity() {
 
     /**
      * Debug builds can be told what to show, for looking at it: `--es screen settings --es theme dark --es language en-XA`. `--es act '{"do":"test.strike"}'` does
-     * one thing, `--el pace 400` slows drawings, and `--ez sample true` on a fresh start puts a made-up piano in place of what was saved.
+     * one thing, `--el pace 400` slows drawings, and `--ez sample true` on a fresh start puts a made-up piano in place of what was saved, with `--ez signedIn true` that of
+     * someone who is signed in, without a connection.
      */
     private fun review(intent: Intent) {
         if (reviewing) model.review(intent.getStringExtra("language"), intent.getStringExtra("screen"), intent.getStringExtra("theme"), intent.getStringExtra("act"), intent.getLongExtra("pace", 16))

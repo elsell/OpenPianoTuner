@@ -23,7 +23,7 @@ interface Word { val word: String }
 enum class Tone(override val word: String) : Word { Plain("plain"), Secondary("secondary"), Muted("muted"), Accent("accent"), Good("good"), Near("near"), Off("off") }
 enum class Space(override val word: String) : Word { None("none"), Xs("xs"), S("s"), M("m"), L("l"), Xl("xl") }
 enum class IconName(override val word: String) : Word { Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Mic("mic"), MicOff("micOff"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), Close("close"), Down("down"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), Plan("plan"), History("history"), Test("test"), Larger("larger"), Smaller("smaller"), Whole("whole"), Account("account") }
-enum class ScreenId(override val word: String) : Word { Check("check"), Client("client"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), News("news"), Octave("octave"), Piano("piano"), PianoSettings("pianoSettings"), PitchRaise("pitchRaise"), Plan("plan"), Recording("recording"), SelfCheck("selfCheck"), Settings("settings"), Steps("steps"), Sweep("sweep"), Temperament("temperament"), TestPiano("testPiano"), Tune("tune") }
+enum class ScreenId(override val word: String) : Word { Account("account"), Advanced("advanced"), Check("check"), Client("client"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), NewPianos("newPianos"), News("news"), Octave("octave"), Piano("piano"), PianoSettings("pianoSettings"), PitchRaise("pitchRaise"), Plan("plan"), Recording("recording"), SelfCheck("selfCheck"), Settings("settings"), Steps("steps"), Stiffness("stiffness"), Sweep("sweep"), Temperament("temperament"), TestPiano("testPiano"), Tune("tune") }
 enum class DrawingName(override val word: String) : Word { Meter("meter"), Trace("trace"), BeatWave("beatWave"), TraceBig("traceBig"), BeatWaveBig("beatWaveBig"), Stiffness("stiffness"), Keyboard("keyboard"), TuneCurve("tuneCurve"), TimeChart("timeChart"), SweepKeyboard("sweepKeyboard"), Inharmonicity("inharmonicity"), SweepCurve("sweepCurve"), CheckWave("checkWave"), CheckGauge("checkGauge"), CheckChart("checkChart"), OctaveScale("octaveScale"), OctaveWave("octaveWave"), OctaveKeys("octaveKeys"), ClientPlot("clientPlot"), ClientKeyboard("clientKeyboard"), MethodCurves("methodCurves"), TemperamentCurves("temperamentCurves"), RaiseCurves("raiseCurves"), LastTuning("lastTuning"), Level("level"), Waveform("waveform"), Filtered("filtered"), Spectrum("spectrum"), Spectrogram("spectrogram"), Partials("partials"), Onsets("onsets"), SelfCheckKeyboard("selfCheckKeyboard") }
 enum class RowAlign(override val word: String) : Word { Center("center"), Top("top"), Baseline("baseline") }
 enum class TextStyle(override val word: String) : Word { Title("title"), Headline("headline"), Body("body"), Detail("detail"), Label("label") }
@@ -244,6 +244,7 @@ enum class StateKey(override val word: String) : Word {
     SettingsKeyNames("settings.keyNames"),
     SettingsKeyNamesOptions("settings.keyNamesOptions"),
     SettingsNewDetector("settings.newDetector"),
+    SettingsNewPianos("settings.newPianos"),
     SettingsStorage("settings.storage"),
     SettingsVersion("settings.version"),
     SettingsScreens("settings.screens"),
@@ -482,6 +483,7 @@ class LiveState {
     var settingsKeyNames: String by mutableStateOf("")
     var settingsKeyNamesOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var settingsNewDetector: Boolean by mutableStateOf(false)
+    var settingsNewPianos: String by mutableStateOf("")
     var settingsStorage: String by mutableStateOf("")
     var settingsVersion: String by mutableStateOf("")
     var settingsScreens: String by mutableStateOf("")
@@ -739,6 +741,7 @@ class LiveState {
             "settings.keyNames" -> settingsKeyNames = v.text()
             "settings.keyNamesOptions" -> settingsKeyNamesOptions = v.jsonArray.map { it.option() }
             "settings.newDetector" -> settingsNewDetector = v.bool()
+            "settings.newPianos" -> settingsNewPianos = v.text()
             "settings.storage" -> settingsStorage = v.text()
             "settings.version" -> settingsVersion = v.text()
             "settings.screens" -> settingsScreens = v.text()
@@ -895,6 +898,7 @@ class LiveState {
         StateKey.SettingsTheme -> settingsTheme
         StateKey.SettingsLanguage -> settingsLanguage
         StateKey.SettingsKeyNames -> settingsKeyNames
+        StateKey.SettingsNewPianos -> settingsNewPianos
         StateKey.SettingsStorage -> settingsStorage
         StateKey.SettingsVersion -> settingsVersion
         StateKey.SettingsScreens -> settingsScreens

@@ -25,7 +25,8 @@ struct ButtonView: View {
             let look = button { filled }.buttonBorderShape(shape)
             if leads { look.buttonStyle(.glassProminent) } else { look.buttonStyle(.glass) }
         case .form where !(n.role == .primary && live[n.fill]):
-            button { label.fontWeight(n.role == .primary ? .semibold : nil) }
+            // said in so many words, because a form gives the words beside a symbol the colour of plain text, also when it can't be pressed
+            button { label.fontWeight(n.role == .primary ? .semibold : nil).foregroundStyle(leads && live[n.enabled] ? Palette.accent : ink) }
         case .form, .formRow, .screen, .panel, .row:
             let look = button { filled }.buttonBorderShape(.capsule)
             if leads {
@@ -100,17 +101,23 @@ struct LinkView: View {
     let n: LinkNode
     @Environment(AppModel.self) private var model
     @Environment(LiveState.self) private var live
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        // very large words go under each other rather than break
+        let words = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs.points)) : AnyLayout(HStackLayout(spacing: Space.s.points))
         Button { model.act(.opening(n.opens)) } label: {
             HStack(spacing: Space.s.points) {
-                if let icon = n.icon {
-                    Label { Text(live[n.title]).foregroundStyle(Palette.text) } icon: { Image(systemName: live[icon].symbol).foregroundStyle(Palette.accent) }
-                } else {
-                    Text(live[n.title]).foregroundStyle(Palette.text)
+                words {
+                    if let icon = n.icon {
+                        Label { Text(live[n.title]).foregroundStyle(Palette.text) } icon: { Image(systemName: live[icon].symbol).foregroundStyle(Palette.accent) }
+                    } else {
+                        Text(live[n.title]).foregroundStyle(Palette.text)
+                    }
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                    if let detail = n.detail { Text(live[detail]).foregroundStyle(Palette.textSecondary) }
                 }
-                Spacer(minLength: 0)
-                if let detail = n.detail { Text(live[detail]).foregroundStyle(Palette.textSecondary) }
+                if typeSize.isAccessibilitySize { Spacer(minLength: 0) }
                 Image(systemName: "chevron.forward").font(TypeRole.label.font).foregroundStyle(Palette.textMuted).accessibilityHidden(true)
             }
             .contentShape(.rect)

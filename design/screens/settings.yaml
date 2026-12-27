@@ -3,39 +3,20 @@ layout: form
 opensAs: sheet
 body:
   - section:
-      title: settings-new-pianos
-      footer: settings-new-pianos-why
       children:
-        - numberField: { title: shared-a4, value: $settings.a4, unit: shared-hertz, min: 400, max: 480, step: 0.1, action: { do: settings.setA4 } }
-        - choice: { title: settings-curve, value: $settings.curve, options: $methods.curveOptions, action: { do: settings.setCurve } }
-        - choice: { title: settings-temperament, value: $settings.temperament, options: $settings.temperamentOptions, action: { do: settings.setTemperament } }
+        - link: { title: account-title, detail: $settings.accountTitle, icon: account, opens: account }
+  - section:
+      title: settings-pianos
+      children:
+        - link: { title: settings-this-piano, detail: $piano.name, opens: pianoSettings }
+        - link: { title: settings-new-pianos, detail: $settings.newPianos, opens: newPianos }
   - section:
       title: settings-look
       children:
         - choice: { title: settings-theme, value: $settings.theme, options: [{ id: auto, title: settings-theme-device }, { id: light, title: settings-theme-light }, { id: dark, title: settings-theme-dark }], action: { do: settings.setTheme } }
         - choice: { title: settings-language, value: $settings.language, options: $settings.languageOptions, visible: $settings.hasLanguages, action: { do: settings.setLanguage } }
         - choice: { title: settings-key-names, value: $settings.keyNames, options: $settings.keyNamesOptions, action: { do: settings.setKeyNames } }
-        - toggle: { title: shared-test-piano, detail: settings-test-piano-why, value: $app.testPiano, action: { do: settings.setTestPiano } }
   - section:
-      title: $settings.accountTitle
-      footer: $settings.accountText
       children:
-        - textField: { title: settings-server, placeholder: settings-server-example, value: $settings.server, visible: $settings.signedOut, action: { do: settings.setServer } }
-        - button: { title: settings-sign-in, icon: account, visible: $settings.signedOut, enabled: $settings.canSignIn, action: { do: settings.signIn } }
-        - button: { title: settings-sync, visible: $settings.signedIn, enabled: $settings.canSync, action: { do: settings.sync } }
-        - button: { title: settings-sign-out, role: destructive, visible: $settings.signedIn, action: { do: settings.signOut } }
-  - section:
-      title: settings-data
-      footer: $settings.storage
-      children:
-        - link: { title: settings-record, icon: mic, opens: recording }
-  - section:
-      title: settings-experiments
-      footer: settings-experiments-why
-      children:
-        - toggle: { title: settings-detector, detail: settings-detector-why, value: $settings.newDetector, action: { do: settings.setNewDetector } }
-  - section:
-      title: settings-about
-      footer: $settings.screens
-      children:
-        - link: { title: settings-news, detail: $settings.version, icon: info, opens: news }
+        - link: { title: shared-advanced, opens: advanced }
+        - link: { title: settings-news, detail: $settings.version, opens: news }
