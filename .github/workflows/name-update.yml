@@ -1,0 +1,24 @@
+name: Name update trial
+on:
+  push:
+    branches: [work/name-look2]
+permissions:
+  contents: write
+jobs:
+  ios:
+    strategy: { fail-fast: false, matrix: { on: [xcode-27, macos-26] } }
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { fetch-depth: 0 }
+      - run: |
+          git worktree add ../old v0.16.0
+          python3 tools/up/secret.py ../old/apps/ios/OpenTuner/Device/Account.swift; python3 tools/up/secret.py apps/ios/OpenPianoTuner/Device/Account.swift
+          xcodebuild -version; ls /Applications | grep Xcode
+          build() { (cd "$1/apps/ios" && ./build-core.sh sim && xcodebuild build-for-testing -project $2.xcodeproj -scheme $2 -destination 'generic/platform=iOS Simulator' -derivedDataPath build/derived ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO -quiet); }
+          build "$PWD/../old" OpenTuner && build "$PWD" OpenPianoTuner
+      - run: bash tools/up/ios.sh ../old/apps/ios/build/derived/Build/Products/Debug-iphonesimulator/OpenTuner.app apps/ios/build/derived/Build/Products/Debug-iphonesimulator/OpenPianoTuner.app pictures
+      - if: ${{ !cancelled() }}
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: tools/post-pictures.sh name-update-${{ matrix.on }} pictures
