@@ -239,8 +239,11 @@ struct TextFieldView: View {
         .contentShape(.rect)
         .onTapGesture { typing = true }
         .onChange(of: live.text(n.value), initial: true) { if !typing || live.text(n.value).isEmpty { draft = live.text(n.value) } }
-        // The keyboard would cover what comes in under the field.
-        .onChange(of: rows.count) { if typing, let last = rows.last { withAnimation { form?.scrollTo(place(last), anchor: .bottom) } } }
+        // The keyboard would cover what comes in under the field. When it is only on its way, the form makes room for the field first.
+        .task(id: typing ? rows.count : 0) {
+            guard typing, !rows.isEmpty, (try? await Task.sleep(for: .milliseconds(400))) != nil, let last = rows.last else { return }
+            withAnimation { form?.scrollTo(place(last), anchor: .bottom) }
+        }
         .onChange(of: draft) { if typing, draft != live.text(n.value) { model.act(n.action.with("value", .text(draft))) } }
     }
     private var prompt: Text? { n.placeholder.map { Text(live[$0]) } }

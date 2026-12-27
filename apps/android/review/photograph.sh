@@ -47,7 +47,7 @@ addresses() {
   for i in 1 2 3 4 5 6; do dump Address > /dev/null && break; sleep 2; done # what is typed into nothing presses buttons
   tap Address; adb shell input text '12%sch'; sleep 2; shot address-1-offer
   tap "Suggest addresses as I type"; shot address-2-lists
-  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do dump Vermont > /dev/null && break; swipe_up 7; done
+  for i in $(seq 30); do dump Vermont > /dev/null && break; swipe_up 7; done
   tap Vermont; sleep 4; shot address-3-list-kept
   adb shell input keyevent BACK; sleep 1.5
   tap Address; adb shell input keyevent MOVE_END; adb shell input text 'urch%sst,%sburl'; sleep 2; shot address-4-suggested; see "Burlington, VT 05401"
