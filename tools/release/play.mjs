@@ -33,11 +33,13 @@ async function send(status) {
   await ask(`${base}/${id}:commit`, { method: 'POST', headers });
   return versionCode;
 }
-let version, status = 'completed';
-try { version = await send(status); } catch (e) {
-  if (!/draft/i.test(e.message)) throw e;
-  status = 'draft'; version = await send(status);
-}
-console.log(status === 'draft'
-  ? `Build ${version} is waiting as a draft. Open Internal testing in Play Console and press Start rollout; later builds go out by themselves.`
-  : `Build ${version} is with the internal testers.`);
+// Only ever a draft here: starting the rollout is the owner's own step.
+const version = await send('draft');
+console.log(`Google Play took build ${version}.`);
+// Read back in an edit of its own, which is thrown away.
+const { id } = await ask(base, { method: 'POST', headers: json, body: '{}' });
+const { tracks = [] } = await ask(`${base}/${id}/tracks`, { headers });
+for (const { track: name, releases = [] } of tracks) for (const r of releases) console.log(`${name}: ${r.name ?? 'no name'}, builds ${r.versionCodes ?? 'none'}, ${r.status}`);
+const { bundles = [] } = await ask(`${base}/${id}/bundles`, { headers });
+for (const b of bundles) console.log(`bundle ${b.versionCode}, sha256 ${b.sha256}`);
+await fetch(`${base}/${id}`, { method: 'DELETE', headers });
