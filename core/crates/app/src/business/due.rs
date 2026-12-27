@@ -55,7 +55,7 @@ impl Core {
     /// All pianos with a client that are due by this day, the longest due first.
     pub(super) fn due_by(&self, day: Day) -> Vec<Due<'_>> {
         let mut due: Vec<Due> = self.store.pianos.iter().filter(|p| self.owner(&p.id).is_some()).filter_map(|p| Some(Due { piano: p, on: self.next_due(p)?, last: self.last_tuned(p) })).filter(|d| d.on <= day).collect();
-        due.sort_by_key(|d| (d.on, by_owner(self, d.piano)));
+        due.sort_by_cached_key(|d| (d.on, by_owner(self, d.piano)));
         due
     }
     /// `Tuned Dec 1, 2025. Due since Dec 1, 2026.`

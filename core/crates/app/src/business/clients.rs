@@ -1,5 +1,6 @@
 //! Clients, their pianos, and what is known of a piano beside its tuning.
 
+use std::collections::HashMap;
 use super::activity::About;
 use super::books::{Card, Client};
 use super::day::Day;
@@ -308,10 +309,16 @@ impl Core {
         (s.none, s.has) = (all.is_empty(), !all.is_empty());
         s.summary = if all.is_empty() { String::new() } else { self.word(Say::Count(all.len())) };
         s.search = self.desk.search.clone();
+        let mut owned: HashMap<&str, Vec<&Piano>> = HashMap::new();
+        for p in &self.store.pianos {
+            if let Some((id, _)) = self.owner(&p.id) {
+                owned.entry(id).or_default().push(p);
+            }
+        }
         s.list = all
             .into_iter()
             .filter_map(|(id, c)| {
-                let pianos = self.pianos_of(id);
+                let pianos = owned.remove(id).unwrap_or_default();
                 let mut texts = vec![c.name.as_str(), &c.address, &c.phone, &c.email];
                 texts.extend(pianos.iter().map(|p| p.name.as_str()));
                 if !finds(&self.desk.search, &texts) {
