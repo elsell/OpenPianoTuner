@@ -547,6 +547,27 @@ const pastWork = async () => {
   await shot('6-out');
   await context.close();
 };
+const asks = async () => {
+  for (const [colorScheme, width, height, locale] of [['light', 390, 844, 'en-US'], ['dark', 390, 844, 'es-ES'], ['light', 1180, 820, 'en-US'], ['light', 390, 844, 'ar-XB'], ['light', 360, 640, 'en-XA']]) {
+    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, colorScheme, locale });
+    const page = await context.newPage();
+    page.on('pageerror', e => problems.push(`asks: ${e.message}`));
+    await fill(page);
+    await page.goto(`${home}#/earnings/report`);
+    await page.waitForTimeout(1500);
+    const shot = name => page.screenshot({ path: join(out, `asks-${locale}-${width}-${colorScheme}-${name}.png`) });
+    const list = page.locator('main .list .item').filter({ visible: true });
+    const row = page.locator('main button.item').filter({ visible: true }).first();
+    await row.scrollIntoViewIfNeeded(); await shot('1-report');
+    await row.click(); await page.waitForTimeout(500); await shot('2-payment');
+    const d = page.locator('dialog.sheet .button.destructive').filter({ visible: true }).last();
+    await d.scrollIntoViewIfNeeded(); await shot('3-bottom'); await d.click(); await page.waitForTimeout(400); await shot('4-ask');
+    for (const p of await page.evaluate(inspect)) problems.push(`asks ${locale} ${width}: ${p}`);
+    await context.close();
+  }
+};
+for (const r of await Promise.allSettled([asks(), aDay(), pastWork()])) if (r.reason) problems.push(r.reason.message);
+console.log(problems.join('\n') || 'nothing wrong'); process.exit(0);
 for (const r of await Promise.allSettled([...looks, fingersOnGraphs(), fingersOnKeys(), aDay(), addresses(), pastWork()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
 
 // The two screens that look different for someone who is signed in.
