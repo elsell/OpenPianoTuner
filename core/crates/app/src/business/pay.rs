@@ -54,7 +54,7 @@ pub(super) fn known(how: &str) -> &'static str {
 
 // ---- Venmo ----
 
-/// The name in what was typed: `@anna-berg`, or the address of a profile. None when no name on Venmo looks like that.
+/// The name in what was typed: `@your-piano-service`, or the address of a profile. None when no name on Venmo looks like that.
 fn venmo_name(typed: &str) -> Option<&str> {
     // words-ok: parts of an address
     let after = |t: &'static str| typed.find(t).map(|at| &typed[at + t.len()..]);
