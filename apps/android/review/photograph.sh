@@ -30,9 +30,9 @@ turn() { adb shell settings put system user_rotation "$1"; sleep 3; }
 # Clients, visits and the rest of the business side.
 business() {
   for s in piano newPiano clients clientInfo clientEdit card visit inspection part photo earnings invoice invoiceLine payment shop price due reminder activity; do show $s light; shot business-$s; done
-  [ "$kind" = phone ] || return
+  [ "$kind" = phone ] || return 0
   for s in clientInfo card visit earnings invoice; do show $s dark; shot business-$s-dark; done
-  for s in clientInfo card visit inspection part earnings invoice shop due reminder; do show $s light --es language en-XA; shot business-language-$s; done
+  for s in piano clients clientInfo clientEdit card visit inspection part earnings invoice invoiceLine payment shop price due reminder activity; do show $s light --es language es-US; shot business-language-$s; done
   show card light --es language en-US; swipe_up; swipe_up; tap "Last tuned before this app"; shot business-day; adb shell input keyevent BACK; sleep 1
   show piano light; tap "Clients"; tap "Ruth Hale"; shot business-touch-1-client; see "Directions"
   tap "Practice piano"; shot business-touch-2-card; tap "Start a visit"; shot business-touch-3-visit; see "Test piano"
@@ -64,7 +64,7 @@ if [ "$kind" = phone ]; then
   adb shell settings put system font_scale 1.0; sleep 3
 
   # The made-up languages of words/README.md: long words, and right to left.
-  for l in en-XA ar-XB; do
+  for l in es-US; do
     for s in tune sweep check octave client; do
       show $s light --es language $l; case $s in tune) a=test ;; *) a=$s ;; esac
       case $s in tune | check | octave) show $s light --es language $l --es act "'{\"do\":\"$a.strike\"}'" ;; esac
