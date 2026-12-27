@@ -297,6 +297,9 @@ given-back = Given back, { $how }
 with-tip = tip of { $money }
 payment-in = Payment
 payment-back = Money given back
+payment-remove = Delete this payment
+payment-remove-back = Delete this refund
+payment-remove-why = Delete a payment that was entered by mistake or never came. If it came and you returned the money, use Give money back.
 # $money (Words) - $162.00
 refund-most = At most { $money }.
 # $money (Words) - $20.00
@@ -583,8 +586,6 @@ past-done = { $n ->
     [one] { $n } visit is in the app now.
    *[other] { $n } visits are in the app now.
 }
-# $visits (Words) - 12 visits
-past-ask-undo = This takes out { $visits }, with the clients, pianos, invoices and payments that came with them. Whatever you have worked on since stays.
 past-undone = It is all out again.
 # $n (Count) - how many visits stayed
 past-undone-but = { $n ->

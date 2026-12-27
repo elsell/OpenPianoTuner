@@ -34,5 +34,5 @@ body:
       title: today-lately
       visible: $today.hasLately
       children:
-        - list: { items: $today.lately }
+        - list: { items: $today.lately, action: { do: activity.open } }
         - link: { title: today-all-activity, icon: activity, opens: activity }

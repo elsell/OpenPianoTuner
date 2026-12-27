@@ -16,6 +16,7 @@ pub const MONTHS: usize = 12;
 const MANY: usize = 8;
 /// Things the report names.
 const MOST_ITEMS: usize = 30;
+const MOST_PAYMENTS: usize = 300;
 const PERIODS: [&str; 6] = ["month", "lastMonth", "quarter", "year", "lastYear", "all"];
 
 /// What the chart shows: for each month its first day in milliseconds and what came in, and the most of any.
@@ -49,6 +50,12 @@ struct Span {
     to: Day,
     /// How many months one of it has, or 0 for all of time.
     months: i64,
+}
+impl Span {
+    /// One without a day is in all of them, so that nothing is left out.
+    fn has(&self, day: Option<Day>) -> bool {
+        day.is_none_or(|d| self.from.is_none_or(|f| d >= f) && d < self.to)
+    }
 }
 
 impl Core {
@@ -228,6 +235,13 @@ impl Core {
         ways.sort_by_key(|w| std::cmp::Reverse(w.1.1));
         s.ways = ways.into_iter().map(|(how, (count, amount))| row(how, say::paid_how(how), times(count), amount)).collect();
 
+        // each of them, the newest first, also those in another currency
+        let books = &self.store.books;
+        let mut each: Vec<_> = books.payments.iter().filter(|p| span.has(p.1.on)).filter_map(|(id, p)| Some((id, p, books.invoices.get(&p.invoice)?))).collect();
+        each.sort_by(|a, b| b.1.on.cmp(&a.1.on).then(b.1.at.total_cmp(&a.1.at)));
+        s.payments = each.into_iter().take(MOST_PAYMENTS).map(|(id, p, i)| self.payment_row(id, p, i, true)).collect();
+        s.has_payments = !s.payments.is_empty();
+
         // what the invoices of these days were for, whether they are paid or not
         let mut items: BTreeMap<String, (String, i64, i64)> = BTreeMap::new();
         let mut invoiced = 0;
@@ -254,7 +268,7 @@ impl Core {
         let mut rows: Vec<(String, Vec<String>)> = books
             .payments
             .values()
-            .filter(|p| p.on.is_none_or(|d| span.from.is_none_or(|f| d >= f) && d < span.to))
+            .filter(|p| span.has(p.on))
             .filter_map(|p| Some((p, books.invoices.get(&p.invoice)?)))
             .map(|(p, i)| {
                 let c = i.currency();

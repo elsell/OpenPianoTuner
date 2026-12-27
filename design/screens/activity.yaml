@@ -4,4 +4,4 @@ opensAs: page
 body:
   - section:
       children:
-        - list: { items: $activity.list, empty: activity-empty }
+        - list: { items: $activity.list, action: { do: activity.open }, empty: activity-empty }

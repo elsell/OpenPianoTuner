@@ -41,11 +41,5 @@ body:
       children:
         - button: { title: invoice-copy, icon: add, action: { do: invoice.copy } }
         - button: { title: invoice-restore, icon: restart, visible: $invoice.isCancelled, action: { do: invoice.restore } }
-        - button: { title: invoice-cancel, role: destructive, visible: $invoice.canCancel, action: { do: invoice.askCancel } }
-        - text: { text: invoice-cancel-why, style: detail, visible: $invoice.askCancel }
-        - button: { title: invoice-cancel-yes, role: destructive, visible: $invoice.askCancel, action: { do: invoice.cancel } }
-        - button: { title: invoice-keep, visible: $invoice.askCancel, action: { do: invoice.keep } }
-        - button: { title: invoice-delete, role: destructive, visible: $invoice.canDelete, action: { do: invoice.askDelete } }
-        - text: { text: invoice-delete-why, style: detail, visible: $invoice.askDelete }
-        - button: { title: invoice-delete-yes, role: destructive, visible: $invoice.askDelete, action: { do: invoice.delete } }
-        - button: { title: invoice-keep, visible: $invoice.askDelete, action: { do: invoice.keep } }
+        - button: { title: invoice-cancel, role: destructive, visible: $invoice.canCancel, action: { do: invoice.cancel } }
+        - button: { title: invoice-delete, role: destructive, visible: $invoice.canDelete, action: { do: invoice.delete } }

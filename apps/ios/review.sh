@@ -17,8 +17,8 @@ found = [(d["name"], d["udid"]) for kind in json.load(sys.stdin)["devices"].valu
 print(max(found)[1])' "$1"
 }
 case "${1:-iphone}" in
-  iphone) name=iphone model='iPhone \d+ Pro$' touches=(testGraphs testTouches testSideways testWorkingDay testAddresses testPastWork) ;;
-  ipad) name=ipad model='iPad Pro 13-inch' touches=(testSideways testWorkingDay testAddresses testPastWork) ;;
+  iphone) name=iphone model='iPhone \d+ Pro$' touches=(testGraphs testTouches testSideways testWorkingDay testAddresses testPastWork testDeleting) ;;
+  ipad) name=ipad model='iPad Pro 13-inch' touches=(testSideways testWorkingDay testAddresses testPastWork testDeleting) ;;
 esac
 device="$(find_device "$model")" || { echo "no such simulator" >&2; exit 1; }
 xcrun simctl boot "$device" &
@@ -116,6 +116,10 @@ photograph_business() { # device, its name. The business side, where the app ope
     [ "$2" = ipad ] || photograph "$1" "$2-business-language-$screen" -screen $screen -AppleLanguages "(en-XA)"
   done
   photograph "$1" "$2-business-past-found" -screen pastWork -act "$past"
+  local ask
+  for ask in payment:payment.remove invoice:invoice.cancel clientEdit:clients.delete photo:photo.delete price:price.remove invoiceLine:line.remove piano:piano.startVisit account:settings.signOut; do
+    photograph "$1" "$2-business-ask-${ask%:*}" -screen ${ask%:*} -act '{"do":"'${ask#*:}'"}'
+  done
   # leaving the tuning after a strike leads to its visit, and from there to a day with work in it
   local wait='{"do":"tune.setWave","value":"trace"}'
   photograph "$1" "$2-business-left-tuning" -screen tune -act "$(printf '%s\n' '{"do":"tune.skipSweep"}' '{"do":"test.strike"}' "$wait" "$wait" "$wait" "$wait" "$wait" '{"do":"app.leave"}')"

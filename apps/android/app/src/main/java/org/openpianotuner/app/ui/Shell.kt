@@ -57,9 +57,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
@@ -97,6 +99,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import org.openpianotuner.app.AppModel
+import uniffi.openpianotuner.Question
 import org.openpianotuner.app.R
 import org.openpianotuner.app.generated.ActionCall
 import org.openpianotuner.app.generated.ActionName
@@ -148,9 +151,24 @@ fun Shell(model: AppModel) {
                 val beside = LocalRoom.current.sideBySide || model.sheets.lastOrNull()?.let(model::isHalf) == true
                 BesideSheet(model, open = beside && model.sheets.isNotEmpty())
                 BottomSheet(model, open = !beside && model.sheets.isNotEmpty())
+                model.question?.let { AskDialog(it, model::answer) }
             }
         }
     }
+}
+
+/** Asks before something that can't be undone, over an open sheet too. */
+@Composable
+private fun AskDialog(question: Question, answer: (Boolean) -> Unit) {
+    val p = LocalPalette.current
+    AlertDialog(
+        onDismissRequest = { answer(false) },
+        title = { Words(question.title, TypeRole.Title, p.text) },
+        text = if (question.text.isEmpty()) null else ({ Words(question.text, TypeRole.Body, p.textSecondary) }),
+        confirmButton = { TextButton({ answer(true) }) { Words(question.yes, TypeRole.Headline, if (question.destroys) p.off else p.accent) } },
+        dismissButton = { TextButton({ answer(false) }) { Words(question.no, TypeRole.Headline, p.accent) } },
+        containerColor = p.surface,
+    )
 }
 
 @Composable
@@ -373,7 +391,8 @@ private fun AppModel.isHalf(sheet: ScreenId) = pack.screen(sheet).opensAs == Scr
 private fun BottomSheet(model: AppModel, open: Boolean) {
     val p = LocalPalette.current
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var there by remember { mutableStateOf(false) }
+    // there from the start when the window is made anew, so that a dialog stays over it
+    var there by remember { mutableStateOf(open) }
     LaunchedEffect(open) {
         // One that was on its way out, and is needed again, comes back.
         if (open) { if (there) state.show() else there = true }

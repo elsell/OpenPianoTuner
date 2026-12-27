@@ -121,6 +121,7 @@ import UniformTypeIdentifiers
             if let screen = ScreenId(rawValue: screen) { show(tab: screen) }
         case .share(let files, let cover): ShareSheet.show(files, cover)
         case .pickFile: FilePicker.show { [core] in core.opened($0) }
+        case .ask(let question): QuestionAlert.show(question) { [weak self] yes in self?.act(ActionCall(.appAnswer, ["yes": .bool(yes)])) }
         case .stayAwake(let on): UIApplication.shared.isIdleTimerDisabled = on
         }
     }
@@ -180,6 +181,18 @@ import UniformTypeIdentifiers
         return all[place + 1]
     }
     #endif
+}
+
+/// Asks before something that can't be undone. It stands over an open sheet too. No button is the default one, so that nobody says yes
+/// with the return key before reading; Escape is a no.
+@MainActor enum QuestionAlert {
+    static func show(_ question: Question, answer: @escaping (Bool) -> Void) {
+        guard let top = UIViewController.inFront else { return answer(false) }
+        let alert = UIAlertController(title: question.title, message: question.text.isEmpty ? nil : question.text, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: question.no, style: .cancel) { _ in answer(false) })
+        alert.addAction(UIAlertAction(title: question.yes, style: question.destroys ? .destructive : .default) { _ in answer(true) })
+        top.present(alert, animated: true)
+    }
 }
 
 /// The system's own share sheet, for files the core has finished and the words that go with them.

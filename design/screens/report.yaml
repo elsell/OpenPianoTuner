@@ -13,6 +13,12 @@ body:
       children:
         - list: { items: $report.ways, empty: report-nothing }
   - section:
+      title: invoice-payments
+      footer: report-payments-why
+      visible: $report.hasPayments
+      children:
+        - list: { items: $report.payments, action: { do: invoice.openPayment } }
+  - section:
       title: report-items
       footer: $report.invoiced
       visible: $report.hasItems

@@ -291,7 +291,7 @@ const aDay = async () => {
     await page.screenshot({ path: join(out, `business-${String(++n).padStart(2, '0')}-${name}.png`) });
   };
   /** What is in front: the sheet, when one is open over the page. */
-  const front = async () => (await page.locator('dialog[open]').count()) ? page.locator('dialog[open]') : page.locator('body');
+  const front = async () => (await page.locator('dialog.ask[open]').count()) ? page.locator('dialog.ask[open]') : (await page.locator('dialog[open]').count()) ? page.locator('dialog[open]') : page.locator('body');
   const tap = async name => { await (await front()).getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true }).first().tap(); await page.waitForTimeout(350); };
   const goTo = async name => { await page.getByRole('link', { name, exact: true }).tap(); await page.waitForTimeout(350); };
   const back = async () => { await page.goBack(); await page.waitForTimeout(350); };
@@ -395,6 +395,23 @@ const aDay = async () => {
   await tap(/^Mark \$20\.00/);
   await expect('giving back did not go to the invoice', at('/clients/clientInfo/card/visit/invoice'));
   await expect('what was given back is owed again', says('$143.28'));
+  // a payment that was a mistake: asked about first, and owed again
+  await tap(/^Check/);
+  await tap('Delete this payment');
+  await expect('nothing asks before a payment goes', page.locator('dialog.ask[open]').count());
+  await shot('ask-payment');
+  await tap('Cancel');
+  await expect('Cancel deleted it', page.locator('dialog.ask[open]').count().then(n => !n));
+  await tap('Delete this payment');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  await expect('Escape is no way out of the question', page.locator('dialog.ask[open]').count().then(n => !n));
+  await expect('Escape closed the payment under the question', at('/clients/clientInfo/card/visit/invoice/payment'));
+  await tap('Delete this payment');
+  await tap('Delete');
+  await expect('a deleted payment did not lead back to the invoice', at('/clients/clientInfo/card/visit/invoice'));
+  await expect('the invoice is not owed in full again', says('$243.28'));
+  await shot('invoice-owed-again');
   await back();
   await expect('back did not go to the visit', at('/clients/clientInfo/card/visit'));
   await tap('Start tuning');
@@ -516,14 +533,14 @@ const pastWork = async () => {
   await shot('3-added');
   await button(/4 visits/).tap();
   await shot('4-ask');
-  await button('Keep it').tap();
+  await button('Cancel').tap();
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), button('Open a CSV file').tap()]);
   await chooser.setFiles({ name: 'work.csv', mimeType: 'text/csv', buffer: Buffer.from(`${list.replaceAll('\t', ';')}\n;Eli Ford;80;Tuning\n5/4/2026;Eli Ford;80;Tuning`) });
   await says('1 visit for 1 client, $80.00 in all');
   await says('No date');
   await shot('5-again');
   await button(/4 visits/).tap();
-  await button('Take it out').tap();
+  await button('Take out').tap();
   await says('It is all out again.');
   await page.goBack();
   if (await button(/^Ada Bell/).count()) problems.push('past work: a client taken out is still there');

@@ -268,6 +268,7 @@ fn main() {
     (phone.online, tablet.online) = (false, false);
     phone.strike(28);
     phone.go("piano.startVisit");
+    phone.act("app.answer", json!({ "yes": true }));
     phone.strike(61);
     tablet.set("piano.setName", format!("{church}, the grand"));
     tablet.go("sweep.unlockCurve");
@@ -363,6 +364,7 @@ fn main() {
 
     println!("-- signing out --");
     phone.go("settings.signOut");
+    phone.act("app.answer", json!({ "yes": true }));
     let names = phone.names();
     phone.sent.clear();
     phone.set("piano.setName", format!("{church}, done"));

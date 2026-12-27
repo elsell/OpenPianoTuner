@@ -35,7 +35,11 @@ business() {
   for s in clientInfo card visit inspection invoice report shop prices paying invoicePage due activity clientEdit pastWork addressLists newPiano part photo invoiceAdd invoiceLine nudge pay payment refund price reminder; do show $s light; shot business-$s; done
   show pastWork light --es act "'{\"do\":\"past.setText\",\"value\":\"Date|Customer|Charge|Notes\\n2/23/2025|Ada Bell|75.00|Tuning\\n2/7/2026|Ruth Hale|150.00|Tuning; A=435. Payment via Venmo\\n4/4/2026|Eli Ford|0.00|Follow-up\\nsoon|Eli Ford|80.00|Tuning\"}'"
   shot business-past-found; see "3 visits for 3 clients, \$225.00 in all"; tap "Add 3 visits"; shot business-past-added; see "3 visits are in the app now."
-  tap "3 visits"; shot business-past-ask; tap "Take it out"; see "It is all out again."
+  tap "3 visits"; shot business-past-ask; tap "Take out"; see "It is all out again."
+  # what can't be undone is asked about first, over the sheet it is on
+  show report light; swipe_up; shot business-report-payments; show payment light; swipe_up; tap "Delete this payment"; shot business-ask-payment; tap Cancel; see "Delete this payment"
+  tap "Delete this payment"; tap Delete; shot business-payment-deleted; see "Take payment"
+  show clientEdit light; for i in 1 2; do swipe_up; done; tap "Delete this client"; shot business-ask-client; adb shell input keyevent BACK; sleep 1; see "Delete this client"
   # leaving the tuning after a strike leads to its visit, and from there to a day with work in it
   show tune light --es act "'{\"do\":\"test.strike\"}'"; sleep 2; tap "Leave the tuning"; shot business-left-tuning; see "Go on tuning"; see "Service notes"
   adb shell input keyevent BACK; sleep 1; shot business-at-work; see "Notes, photos and invoice"

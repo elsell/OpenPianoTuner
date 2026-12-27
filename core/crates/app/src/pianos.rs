@@ -14,7 +14,6 @@ const PLAIN_LOW: std::ops::RangeInclusive<u8> = 10..=52;
 pub struct PianoForm {
     pub new_name: String,
     pub new_plain_low: Option<u8>,
-    pub ask_new_visit: bool,
 }
 impl PianoForm {
     /// An empty form for a new piano.
@@ -36,7 +35,6 @@ impl Core {
         self.store.settings.step = 0;
         self.store.save_settings();
         self.client.visit.clear();
-        self.piano_form.ask_new_visit = false;
         self.tune.lock = None;
         self.visit_changed();
     }
@@ -71,7 +69,6 @@ impl Core {
     }
     pub(crate) fn start_visit(&mut self) {
         self.save_times(true);
-        self.piano_form.ask_new_visit = false;
         let visit = self.store.new_visit(false);
         self.store.change_this_piano(|p| p.visits.push(visit));
         self.client.visit.clear();
@@ -104,7 +101,6 @@ impl Core {
         s.new_plain_low_options = plain_low_options(say::piano_plain_low_unknown());
         let here = self.store.in_visit(&visit.id).count();
         s.visit_info = self.word(say::piano_visit_info(number, visit.began, say::strikes(here)));
-        s.ask_new_visit = self.piano_form.ask_new_visit;
         s.a4 = self.store.aims().a4;
         let with_break = |text: Say| match self.curves.lowest_plain(&self.store) {
             Some(k) => say::two_sentences(text, say::piano_lowest_plain(crate::words::n(k))),

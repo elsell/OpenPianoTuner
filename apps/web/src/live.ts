@@ -5,7 +5,7 @@ import type { ActionCall, Bind, FixedOption, LiveState, Named, Option, Wording }
 import * as device from './device.ts';
 import { imagesKept, takePhoto } from './images.ts';
 import { show as showPicture } from './drawings.ts';
-import type { Effect, FromCore, ToCore, Trouble } from './messages.ts';
+import type { Effect, FromCore, Question, ToCore, Trouble } from './messages.ts';
 import * as route from './route.ts';
 import { named, speak } from './words.ts';
 
@@ -13,6 +13,14 @@ export const live = shallowReactive({}) as LiveState;
 /** The first values are in, so there is something to show. */
 export const ready = ref(false);
 export const trouble = ref<Trouble>();
+/** What the core asks now. */
+export const question = ref<Question>();
+/** Any way out of the dialog but its own button is a no. */
+export function answer(yes: boolean) {
+  if (!question.value) return;
+  question.value = undefined;
+  act({ do: 'app.answer' }, { yes });
+}
 
 const isBind = (p: unknown): p is Bind => typeof p === 'object' && p !== null && 'state' in p;
 const isNamed = (p: unknown): p is Named => typeof p === 'object' && p !== null && 'text' in p;
@@ -51,6 +59,7 @@ function perform(e: Effect): void {
     case 'share': return void device.share(e);
     case 'takePhoto': return takePhoto(e.camera);
     case 'pickFile': return device.pickFile();
+    case 'ask': question.value = e; return;
     case 'stayAwake': return void device.stayAwake(e.on);
     case 'signIn': return signIn(e.page);
     default: return e satisfies never;

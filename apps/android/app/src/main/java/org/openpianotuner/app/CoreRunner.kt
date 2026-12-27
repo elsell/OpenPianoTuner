@@ -28,6 +28,7 @@ import uniffi.openpianotuner.Effect
 import uniffi.openpianotuner.Cover
 import uniffi.openpianotuner.Export
 import uniffi.openpianotuner.Mic
+import uniffi.openpianotuner.Question
 import java.io.File
 import java.util.EnumMap
 import java.util.TimeZone
@@ -49,6 +50,8 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
         fun knock()
         fun stayAwake(on: Boolean)
         fun ask(ask: Ask)
+        /** A dialog before something that can't be undone. */
+        fun question(question: Question)
         /** New pictures of photos were saved. */
         fun photosKept()
     }
@@ -198,6 +201,7 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
             is Effect.Remind -> Unit
             is Effect.TakePhoto -> screen.ask(if (effect.camera) Ask.Camera else Ask.Photos)
             Effect.PickFile -> screen.ask(Ask.File)
+            is Effect.Ask -> screen.question(effect.question)
             is Effect.StayAwake -> screen.stayAwake(effect.on)
         }
     }

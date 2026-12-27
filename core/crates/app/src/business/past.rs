@@ -35,8 +35,6 @@ pub struct Past {
     table: Option<Table>,
     problem: Option<Say>,
     done: Option<Say>,
-    /// The entry of the one that may be taken out again.
-    undo: String,
     /// The next file that is picked is a list.
     pub(crate) wants_file: bool,
     /// Lists come with English headings everywhere.
@@ -117,7 +115,6 @@ impl Core {
         let table = table::read(&text, &self.past_rules());
         let p = &mut self.desk.past;
         (p.text, p.table, p.problem, p.done) = (text, table, None, None);
-        p.undo.clear();
         self.desk_changed();
     }
     pub(crate) fn past_text(&mut self, text: String) {
@@ -323,14 +320,9 @@ impl Core {
 
     // ---- taking it out again ----
 
-    pub(crate) fn past_ask_undo(&mut self, id: &str) {
-        self.desk.past.undo = id.to_owned();
-        self.desk_changed();
-    }
     /// Takes out what one list made. Whatever was worked on since stays, with everything it hangs on.
-    pub(crate) fn past_undo(&mut self) {
-        let id = std::mem::take(&mut self.desk.past.undo);
-        let Some(entry) = self.store.get::<Entry>(&id).filter(|e| e.what == BROUGHT_IN).cloned() else { return };
+    pub(crate) fn past_undo(&mut self, id: &str) {
+        let Some(entry) = self.store.get::<Entry>(id).filter(|e| e.what == BROUGHT_IN).cloned() else { return };
         // the same list added on two devices is one, with an entry from each
         let same: Vec<(String, f64)> = self.store.books.entries.iter().filter(|e| e.1.what == BROUGHT_IN && e.1.made == entry.made).map(|e| (e.0.clone(), e.1.changed)).collect();
         let added = same.iter().map(|e| e.1).fold(0.0, f64::max);
@@ -449,14 +441,11 @@ impl Core {
         before.reverse();
         s.before = before.iter().map(|(id, e)| Row { id: (*id).clone(), title: self.word(Say::Date(e.at)), detail: self.word(say::visits(e.visits_made())), ..Row::default() }).collect();
         s.has_before = !s.before.is_empty();
-        let undo = self.store.books.entries.get(&p.undo);
-        s.ask_undo = undo.is_some();
-        s.undo = undo.map_or(String::new(), |e| self.word(say::past_ask_undo(say::visits(e.visits_made()))));
     }
 }
 impl Entry {
     /// How many visits a list brought in.
-    pub(super) fn visits_made(&self) -> usize {
+    pub(crate) fn visits_made(&self) -> usize {
         self.made.iter().filter(|k| k.starts_with("visit/")).count()
     }
 }

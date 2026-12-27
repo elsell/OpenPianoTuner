@@ -188,9 +188,6 @@ self-check-send-why = Crea un archivo con los resultados y el sonido de cada tec
 pianos-title = Pianos
 pianos-new = Piano nuevo
 pianos-new-visit = Empezar otra visita
-pianos-new-visit-why = El antes y el después empiezan de nuevo. La curva de afinación se mantiene.
-pianos-start-visit = Empezar la visita
-pianos-keep-visit = Seguir en esta visita
 # Drops the new visit, which has nothing in it yet, and goes back to the one before.
 pianos-go-on = Seguir con la última visita
 pianos-visit = Esta visita
@@ -242,9 +239,6 @@ client-edit-note = Notas
 client-edit-note-example = Código de la puerta, estacionamiento, mascotas
 client-edit-add = Añadir cliente
 client-edit-delete = Eliminar este cliente
-client-edit-delete-why = Sus datos se borran de todos tus dispositivos. Sus pianos se quedan, con todas sus visitas y golpes, pero ya sin dueño. Sus facturas también se quedan.
-client-edit-delete-yes = Eliminar el cliente
-client-edit-keep = Conservar
 
 ## One piano, as the business knows it
 
@@ -299,9 +293,6 @@ photo-choose = Elegir fotos
 photo-of = Qué muestra
 photo-note = Nota
 photo-delete = Eliminar foto
-photo-delete-why = Se borra de todos tus dispositivos y no se puede recuperar.
-photo-delete-yes = Eliminar foto
-photo-keep = Conservarla
 
 ## Due for a tuning
 
@@ -532,6 +523,7 @@ report-taken = Cobrado
 report-ways = Cómo pagaron los clientes
 report-items = Lo que facturaste
 report-nothing = No entró nada
+report-payments-why = Pulsa uno para corregirlo o eliminarlo.
 
 invoice-nameless = Aún faltan tu nombre y tu dirección.
 invoice-nameless-button = Añadirlos
@@ -540,7 +532,7 @@ invoice-work = Trabajo
 invoice-no-lines = Aún no hay nada en ella
 invoice-add-title = Añadir a la factura
 invoice-payments = Pagos
-invoice-paid-why = Pulsa un pago para corregirlo o para devolver dinero.
+invoice-paid-why = Pulsa un pago para corregirlo, eliminarlo o devolver dinero.
 invoice-details = Detalles
 invoice-page-title = Como la recibe tu cliente
 invoice-client = Cliente
@@ -552,13 +544,8 @@ invoice-note-title = Nota en la factura
 invoice-note-example = Gracias. Hasta el año que viene.
 invoice-copy = Factura nueva como esta
 invoice-cancel = Anular factura
-invoice-cancel-why = Ya nadie debe nada por ella. Sigue en tu lista con su número y sus pagos.
-invoice-cancel-yes = Anular factura
 invoice-restore = Sí que cuenta
 invoice-delete = Eliminar factura
-invoice-delete-why = Se borra de todos tus dispositivos y no se puede recuperar.
-invoice-delete-yes = Eliminar factura
-invoice-keep = Conservarla
 
 items-search = Buscar
 items-own = Otra cosa
@@ -599,8 +586,6 @@ pay-close = Listo
 
 payment-fee = Comisión
 payment-fee-why = Lo que se quedó Venmo o tu lector de tarjetas, para tus informes.
-payment-remove = Quitar este pago
-payment-remove-why = Quita uno que nunca llegó, como un cheque sin fondos. La factura vuelve a estar sin pagar.
 
 refund-title = Devolver dinero
 refund-way = Devuelto por
@@ -671,5 +656,3 @@ past-change = Cambiar la lista
 past-trouble = No se puede añadir
 past-before = Añadido desde una lista
 past-before-why = Toca una para volver a quitarla.
-past-undo = Quitarla
-past-keep = Dejarla

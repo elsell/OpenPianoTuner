@@ -44,7 +44,6 @@ impl Core {
 
     pub(crate) fn photo_open(&mut self, id: &str) {
         self.desk.photo = id.to_owned();
-        self.desk.ask_delete = false;
         self.desk_changed();
         if self.store.sounds.fetch.contains(&format!("image/{id}")) {
             let _ = self.fetch_now(&format!("image/{id}")); // the page shows an empty frame until it is here
@@ -63,14 +62,10 @@ impl Core {
     pub(crate) fn photo_part(&mut self, part: String) {
         self.change_photo(|p| p.part = part);
     }
-    pub(crate) fn photo_ask_delete(&mut self, ask: bool) {
-        self.desk.ask_delete = ask;
-        self.desk_changed();
-    }
     pub(crate) fn photo_delete(&mut self) {
         let id = std::mem::take(&mut self.desk.photo);
         self.store.remove_photo(&id);
-        self.photo_ask_delete(false);
+        self.desk_changed();
         self.effects.push(Effect::Back);
     }
 
@@ -93,7 +88,6 @@ impl Core {
         s.note = p.note.clone();
         s.part = known(&p.part).into();
         s.part_options = std::iter::once("whole").chain(PARTS).map(|part| Choice { id: part.into(), title: self.word(say::part_name(part)), detail: String::new() }).collect();
-        s.ask_delete = self.desk.ask_delete;
     }
 }
 

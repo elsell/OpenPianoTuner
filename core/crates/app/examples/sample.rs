@@ -155,6 +155,7 @@ fn main() {
     s.now += AGO;
     s.tick();
     s.go("piano.startVisit");
+    s.act("app.answer", json!({ "yes": true }));
     pass(&mut s, |k| drift(k, 3), |k| 0.6 + f64::from(k % 5) * 0.7);
     s.go("sweep.lockCurve");
     s.set("sweep.setPass", json!("after"));

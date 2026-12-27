@@ -4,7 +4,7 @@
 //! the person looks in Venmo and says themselves that it is there.
 
 use super::activity::About;
-use super::books::{Client, Invoice, Line, Payment, Price};
+use super::books::{Client, Entry, Invoice, Line, Payment, Price};
 use super::invoices::{Stands, places};
 use super::money::{self, Currency};
 use crate::generated::{Choice, PayState, PaymentState, RefundState, Row, Screen, Tone};
@@ -13,6 +13,8 @@ use crate::{Contact, Core, Cover, Effect};
 use std::fmt::Write;
 
 pub const WAYS: [&str; 6] = ["cash", "venmo", "check", "card", "transfer", "other"];
+/// What is written down when money is given back.
+pub(super) const GAVE_BACK: &str = "gaveBack";
 /// A choice that goes on to a field to type in.
 const OWN: &str = "own";
 /// The tips there are to offer, in percent.
@@ -376,7 +378,12 @@ impl Core {
 
     // ---- one that was noted ----
 
+    /// From its invoice, or from a list of payments, where the invoice comes with it.
     pub(crate) fn payment_open(&mut self, id: &str) {
+        let Some(invoice) = self.store.get::<Payment>(id).map(|p| p.invoice.clone()) else { return };
+        if invoice != self.desk.invoice {
+            self.look_at_invoice(&invoice);
+        }
         self.desk.payment = id.to_owned();
         self.desk_changed();
         self.effects.push(Effect::Open(Screen::Payment));
@@ -391,6 +398,9 @@ impl Core {
     fn payment_read(&self, typed: f64) -> i64 {
         let amount = self.invoice().currency().read(typed);
         if self.payment().back_of.is_empty() { amount } else { -amount.abs() }
+    }
+    pub(crate) fn payment_on_desk(&self) -> &str {
+        &self.desk.payment
     }
     fn payment(&self) -> Payment {
         self.store.get::<Payment>(&self.desk.payment).cloned().unwrap_or_default()
@@ -407,13 +417,45 @@ impl Core {
         let fee = self.typed(typed);
         self.payment_set(|p| p.fee = fee);
     }
+    /// Lets go of a payment that was a mistake, with what was given back of it. Nothing says any more that it was given back, either.
     pub(crate) fn payment_remove(&mut self) {
         let id = std::mem::take(&mut self.desk.payment);
-        let backs: Vec<String> = self.store.books.payments.iter().filter(|p| p.1.back_of == id).map(|p| p.0.clone()).collect();
-        for one in backs.iter().chain([&id]) {
+        let books = &self.store.books;
+        // without one, every payment would look like money given back of it
+        if !books.payments.contains_key(&id) {
+            return;
+        }
+        let gone: Vec<(String, Payment)> = books.payments.iter().filter(|p| *p.0 == id || p.1.back_of == id).map(|p| (p.0.clone(), p.1.clone())).collect();
+        let is_about = |e: &Entry| e.what == GAVE_BACK && gone.iter().any(|(_, p)| !p.back_of.is_empty() && p.at == e.at && p.amount + p.tip == -e.amount);
+        let entries: Vec<String> = books.entries.iter().filter(|e| is_about(e.1)).map(|e| e.0.clone()).collect();
+        for (one, _) in &gone {
             self.store.remove::<Payment>(one);
         }
+        for one in &entries {
+            self.store.remove::<Entry>(one);
+        }
+        self.desk_changed();
         self.effects.push(Effect::Back);
+    }
+    /// What it means to delete the payment looked at.
+    pub(crate) fn what_goes(&self) -> Say {
+        let (p, i) = (self.payment(), self.invoice());
+        let money = |amount: i64| i.currency().say(amount);
+        if !p.back_of.is_empty() {
+            return say::ask_refund_text(money(-p.amount - p.tip));
+        }
+        let mut sums = self.sums(&p.invoice, &i);
+        sums.paid -= p.amount;
+        let number = &i.number;
+        let then = match self.stands(&i, &sums) {
+            Stands::Cancelled => None,
+            Stands::Paid => Some(say::ask_payment_still_paid(number)),
+            Stands::NotSent => Some(say::ask_payment_not_sent(number)),
+            Stands::Open | Stands::Late => Some(say::ask_payment_owed(number, money(sums.left()))),
+        };
+        let has_backs = self.store.books.payments.values().any(|b| b.back_of == self.desk.payment);
+        let more = [has_backs.then(say::ask_payment_with_refunds), then];
+        more.into_iter().flatten().fold(say::ask_payment_text(money(p.amount + p.tip)), say::two_sentences)
     }
     /// What can still be given back of a payment: of the invoice, and of the tip.
     fn returnable(&self, id: &str, p: &Payment) -> (i64, i64) {
@@ -424,29 +466,42 @@ impl Core {
     pub(super) fn payment_rows(&self, id: &str, i: &Invoice) -> Vec<Row> {
         let mut payments: Vec<_> = self.payments_of(id).collect();
         payments.sort_by(|a, b| a.1.on.cmp(&b.1.on).then(a.1.at.total_cmp(&b.1.at)));
-        let row = |(id, p): (&String, &Payment)| {
-            let how = say::paid_how(noted(&p.how));
-            let date = p.on.map_or(Say::Nothing, |d| Say::Date(self.at(d)));
-            let is_back = !p.back_of.is_empty();
-            Row {
-                id: id.clone(),
-                title: self.word(if is_back { say::given_back(how) } else { how }),
-                detail: self.word(if p.tip > 0 { say::two_facts(date, say::with_tip(i.currency().say(p.tip))) } else { date }),
-                trailing: self.word(i.currency().say(p.amount + p.tip)),
-                tone: if is_back { Tone::Muted } else { Tone::Plain },
-                ..Row::default()
-            }
+        payments.into_iter().map(|(id, p)| self.payment_row(id, p, i, false)).collect()
+    }
+    /// One payment in a list, under who paid it or, on its invoice, under how.
+    pub(super) fn payment_row(&self, id: &str, p: &Payment, i: &Invoice, with_client: bool) -> Row {
+        let how = say::paid_how(noted(&p.how));
+        let is_back = !p.back_of.is_empty();
+        let how = if is_back { say::given_back(how) } else { how };
+        let day = p.on.map(|d| Say::Date(self.at(d)));
+        let how_and_when = || day.clone().map_or(how.clone(), |d| say::two_facts(how.clone(), d));
+        let who = self.billed(i);
+        let (title, detail) = match () {
+            () if !with_client => (how.clone(), day.clone().unwrap_or_default()),
+            () if who.is_empty() => (say::invoice_number(&i.number), how_and_when()),
+            () => (Say::Text(who), how_and_when()),
         };
-        payments.into_iter().map(row).collect()
+        Row {
+            id: id.to_owned(),
+            title: self.word(title),
+            detail: self.word(if p.tip > 0 { say::two_facts(detail, say::with_tip(i.currency().say(p.tip))) } else { detail }),
+            trailing: self.word(i.currency().say(p.amount + p.tip)),
+            tone: if is_back { Tone::Muted } else { Tone::Plain },
+            ..Row::default()
+        }
     }
     pub(super) fn view_payment(&self, s: &mut PaymentState) {
-        let c = self.invoice().currency();
+        let i = self.invoice();
+        let c = i.currency();
         let p = self.payment();
-        s.is_back = !p.back_of.is_empty();
-        s.is_in = !s.is_back;
-        s.title = self.word(if s.is_back { say::payment_back() } else { say::payment_in() });
+        let who = self.billed(&i);
+        let number = say::invoice_number(&i.number);
+        s.subtitle = self.word(if who.is_empty() { number } else { say::two_facts(Say::Text(who), number) });
+        let is_back = !p.back_of.is_empty();
+        s.is_in = !is_back;
+        s.title = self.word(if is_back { say::payment_back() } else { say::payment_in() });
         // an old one can stand below 0 without having been given back
-        let shown = |amount: i64| c.plain(if s.is_back { amount.abs() } else { amount });
+        let shown = |amount: i64| c.plain(if is_back { amount.abs() } else { amount });
         (s.amount, s.tip, s.fee) = (shown(p.amount), shown(p.tip), c.plain(p.fee));
         (s.unit, s.step) = (c.code.into(), c.step());
         s.how = noted(&p.how).into();
@@ -455,6 +510,8 @@ impl Core {
         s.on = p.on.map_or(String::new(), String::from);
         s.note = p.note.clone();
         s.can_give_back = s.is_in && self.returnable(&self.desk.payment, &p) != (0, 0);
+        s.remove_title = self.word(if is_back { say::payment_remove_back() } else { say::payment_remove() });
+        s.remove_why = if is_back { String::new() } else { self.word(say::payment_remove_why()) };
     }
 
     // ---- giving money back ----
@@ -498,7 +555,7 @@ impl Core {
         let id = self.store.new_id();
         self.store.change(&id, |p| *p = back);
         let i = self.invoice();
-        self.log("gaveBack", About { client: &i.client, piano: &i.piano, money: Some((r.amount, i.currency())), ..About::default() });
+        self.log(GAVE_BACK, About { client: &i.client, piano: &i.piano, money: Some((r.amount, i.currency())), ..About::default() });
         // the payment under it too: what counts now is the invoice
         self.effects.extend([Effect::Back, Effect::Back]);
     }
