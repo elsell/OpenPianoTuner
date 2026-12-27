@@ -77,7 +77,6 @@ enum class StateKey(override val word: String) : Word {
     PianoPlainLow("piano.plainLow"),
     PianoPlainLowOptions("piano.plainLowOptions"),
     PianoVisitInfo("piano.visitInfo"),
-    PianoAskNewVisit("piano.askNewVisit"),
     PianoWrongPiano("piano.wrongPiano"),
     PianoHasWrongPiano("piano.hasWrongPiano"),
     PianoMoveIntro("piano.moveIntro"),
@@ -105,7 +104,6 @@ enum class StateKey(override val word: String) : Word {
     ClientsAddressRows("clients.addressRows"),
     ClientsFormNote("clients.formNote"),
     ClientsCanDelete("clients.canDelete"),
-    ClientsAskDelete("clients.askDelete"),
     PastAsks("past.asks"),
     PastText("past.text"),
     PastProblem("past.problem"),
@@ -123,8 +121,6 @@ enum class StateKey(override val word: String) : Word {
     PastHasDone("past.hasDone"),
     PastBefore("past.before"),
     PastHasBefore("past.hasBefore"),
-    PastAskUndo("past.askUndo"),
-    PastUndo("past.undo"),
     CardTitle("card.title"),
     CardSubtitle("card.subtitle"),
     CardDue("card.due"),
@@ -192,8 +188,6 @@ enum class StateKey(override val word: String) : Word {
     InvoiceNote("invoice.note"),
     InvoiceCanDelete("invoice.canDelete"),
     InvoiceCanCancel("invoice.canCancel"),
-    InvoiceAskDelete("invoice.askDelete"),
-    InvoiceAskCancel("invoice.askCancel"),
     InvoiceIsCancelled("invoice.isCancelled"),
     ItemsSearch("items.search"),
     ItemsHasMany("items.hasMany"),
@@ -264,8 +258,8 @@ enum class StateKey(override val word: String) : Word {
     PayDoneWord("pay.doneWord"),
     PayDoneText("pay.doneText"),
     PaymentTitle("payment.title"),
+    PaymentSubtitle("payment.subtitle"),
     PaymentIsIn("payment.isIn"),
-    PaymentIsBack("payment.isBack"),
     PaymentAmount("payment.amount"),
     PaymentTip("payment.tip"),
     PaymentFee("payment.fee"),
@@ -276,6 +270,8 @@ enum class StateKey(override val word: String) : Word {
     PaymentOn("payment.on"),
     PaymentNote("payment.note"),
     PaymentCanGiveBack("payment.canGiveBack"),
+    PaymentRemoveTitle("payment.removeTitle"),
+    PaymentRemoveWhy("payment.removeWhy"),
     RefundAmount("refund.amount"),
     RefundUnit("refund.unit"),
     RefundStep("refund.step"),
@@ -308,6 +304,8 @@ enum class StateKey(override val word: String) : Word {
     ReportBefore("report.before"),
     ReportSums("report.sums"),
     ReportWays("report.ways"),
+    ReportHasPayments("report.hasPayments"),
+    ReportPayments("report.payments"),
     ReportItems("report.items"),
     ReportInvoiced("report.invoiced"),
     ReportHasItems("report.hasItems"),
@@ -366,7 +364,6 @@ enum class StateKey(override val word: String) : Word {
     PhotoNote("photo.note"),
     PhotoPart("photo.part"),
     PhotoPartOptions("photo.partOptions"),
-    PhotoAskDelete("photo.askDelete"),
     DueSummary("due.summary"),
     DueNone("due.none"),
     DueHas("due.has"),
@@ -648,7 +645,6 @@ class LiveState {
     var pianoPlainLow: String by mutableStateOf("")
     var pianoPlainLowOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var pianoVisitInfo: String by mutableStateOf("")
-    var pianoAskNewVisit: Boolean by mutableStateOf(false)
     var pianoWrongPiano: String by mutableStateOf("")
     var pianoHasWrongPiano: Boolean by mutableStateOf(false)
     var pianoMoveIntro: String by mutableStateOf("")
@@ -676,7 +672,6 @@ class LiveState {
     var clientsAddressRows: List<Row> by mutableStateOf(emptyList<Row>())
     var clientsFormNote: String by mutableStateOf("")
     var clientsCanDelete: Boolean by mutableStateOf(false)
-    var clientsAskDelete: Boolean by mutableStateOf(false)
     var pastAsks: Boolean by mutableStateOf(false)
     var pastText: String by mutableStateOf("")
     var pastProblem: String by mutableStateOf("")
@@ -694,8 +689,6 @@ class LiveState {
     var pastHasDone: Boolean by mutableStateOf(false)
     var pastBefore: List<Row> by mutableStateOf(emptyList<Row>())
     var pastHasBefore: Boolean by mutableStateOf(false)
-    var pastAskUndo: Boolean by mutableStateOf(false)
-    var pastUndo: String by mutableStateOf("")
     var cardTitle: String by mutableStateOf("")
     var cardSubtitle: String by mutableStateOf("")
     var cardDue: String by mutableStateOf("")
@@ -763,8 +756,6 @@ class LiveState {
     var invoiceNote: String by mutableStateOf("")
     var invoiceCanDelete: Boolean by mutableStateOf(false)
     var invoiceCanCancel: Boolean by mutableStateOf(false)
-    var invoiceAskDelete: Boolean by mutableStateOf(false)
-    var invoiceAskCancel: Boolean by mutableStateOf(false)
     var invoiceIsCancelled: Boolean by mutableStateOf(false)
     var itemsSearch: String by mutableStateOf("")
     var itemsHasMany: Boolean by mutableStateOf(false)
@@ -835,8 +826,8 @@ class LiveState {
     var payDoneWord: String by mutableStateOf("")
     var payDoneText: String by mutableStateOf("")
     var paymentTitle: String by mutableStateOf("")
+    var paymentSubtitle: String by mutableStateOf("")
     var paymentIsIn: Boolean by mutableStateOf(false)
-    var paymentIsBack: Boolean by mutableStateOf(false)
     var paymentAmount: Double by mutableStateOf(0.0)
     var paymentTip: Double by mutableStateOf(0.0)
     var paymentFee: Double by mutableStateOf(0.0)
@@ -847,6 +838,8 @@ class LiveState {
     var paymentOn: String by mutableStateOf("")
     var paymentNote: String by mutableStateOf("")
     var paymentCanGiveBack: Boolean by mutableStateOf(false)
+    var paymentRemoveTitle: String by mutableStateOf("")
+    var paymentRemoveWhy: String by mutableStateOf("")
     var refundAmount: Double by mutableStateOf(0.0)
     var refundUnit: String by mutableStateOf("")
     var refundStep: Double by mutableStateOf(0.0)
@@ -879,6 +872,8 @@ class LiveState {
     var reportBefore: String by mutableStateOf("")
     var reportSums: List<Row> by mutableStateOf(emptyList<Row>())
     var reportWays: List<Row> by mutableStateOf(emptyList<Row>())
+    var reportHasPayments: Boolean by mutableStateOf(false)
+    var reportPayments: List<Row> by mutableStateOf(emptyList<Row>())
     var reportItems: List<Row> by mutableStateOf(emptyList<Row>())
     var reportInvoiced: String by mutableStateOf("")
     var reportHasItems: Boolean by mutableStateOf(false)
@@ -937,7 +932,6 @@ class LiveState {
     var photoNote: String by mutableStateOf("")
     var photoPart: String by mutableStateOf("")
     var photoPartOptions: List<Option> by mutableStateOf(emptyList<Option>())
-    var photoAskDelete: Boolean by mutableStateOf(false)
     var dueSummary: String by mutableStateOf("")
     var dueNone: Boolean by mutableStateOf(false)
     var dueHas: Boolean by mutableStateOf(false)
@@ -1242,7 +1236,6 @@ class LiveState {
             "piano.plainLow" -> pianoPlainLow = v.text()
             "piano.plainLowOptions" -> pianoPlainLowOptions = v.jsonArray.map { it.option() }
             "piano.visitInfo" -> pianoVisitInfo = v.text()
-            "piano.askNewVisit" -> pianoAskNewVisit = v.bool()
             "piano.wrongPiano" -> pianoWrongPiano = v.text()
             "piano.hasWrongPiano" -> pianoHasWrongPiano = v.bool()
             "piano.moveIntro" -> pianoMoveIntro = v.text()
@@ -1270,7 +1263,6 @@ class LiveState {
             "clients.addressRows" -> clientsAddressRows = v.jsonArray.map { it.row() }
             "clients.formNote" -> clientsFormNote = v.text()
             "clients.canDelete" -> clientsCanDelete = v.bool()
-            "clients.askDelete" -> clientsAskDelete = v.bool()
             "past.asks" -> pastAsks = v.bool()
             "past.text" -> pastText = v.text()
             "past.problem" -> pastProblem = v.text()
@@ -1288,8 +1280,6 @@ class LiveState {
             "past.hasDone" -> pastHasDone = v.bool()
             "past.before" -> pastBefore = v.jsonArray.map { it.row() }
             "past.hasBefore" -> pastHasBefore = v.bool()
-            "past.askUndo" -> pastAskUndo = v.bool()
-            "past.undo" -> pastUndo = v.text()
             "card.title" -> cardTitle = v.text()
             "card.subtitle" -> cardSubtitle = v.text()
             "card.due" -> cardDue = v.text()
@@ -1357,8 +1347,6 @@ class LiveState {
             "invoice.note" -> invoiceNote = v.text()
             "invoice.canDelete" -> invoiceCanDelete = v.bool()
             "invoice.canCancel" -> invoiceCanCancel = v.bool()
-            "invoice.askDelete" -> invoiceAskDelete = v.bool()
-            "invoice.askCancel" -> invoiceAskCancel = v.bool()
             "invoice.isCancelled" -> invoiceIsCancelled = v.bool()
             "items.search" -> itemsSearch = v.text()
             "items.hasMany" -> itemsHasMany = v.bool()
@@ -1429,8 +1417,8 @@ class LiveState {
             "pay.doneWord" -> payDoneWord = v.text()
             "pay.doneText" -> payDoneText = v.text()
             "payment.title" -> paymentTitle = v.text()
+            "payment.subtitle" -> paymentSubtitle = v.text()
             "payment.isIn" -> paymentIsIn = v.bool()
-            "payment.isBack" -> paymentIsBack = v.bool()
             "payment.amount" -> paymentAmount = v.number()
             "payment.tip" -> paymentTip = v.number()
             "payment.fee" -> paymentFee = v.number()
@@ -1441,6 +1429,8 @@ class LiveState {
             "payment.on" -> paymentOn = v.text()
             "payment.note" -> paymentNote = v.text()
             "payment.canGiveBack" -> paymentCanGiveBack = v.bool()
+            "payment.removeTitle" -> paymentRemoveTitle = v.text()
+            "payment.removeWhy" -> paymentRemoveWhy = v.text()
             "refund.amount" -> refundAmount = v.number()
             "refund.unit" -> refundUnit = v.text()
             "refund.step" -> refundStep = v.number()
@@ -1473,6 +1463,8 @@ class LiveState {
             "report.before" -> reportBefore = v.text()
             "report.sums" -> reportSums = v.jsonArray.map { it.row() }
             "report.ways" -> reportWays = v.jsonArray.map { it.row() }
+            "report.hasPayments" -> reportHasPayments = v.bool()
+            "report.payments" -> reportPayments = v.jsonArray.map { it.row() }
             "report.items" -> reportItems = v.jsonArray.map { it.row() }
             "report.invoiced" -> reportInvoiced = v.text()
             "report.hasItems" -> reportHasItems = v.bool()
@@ -1531,7 +1523,6 @@ class LiveState {
             "photo.note" -> photoNote = v.text()
             "photo.part" -> photoPart = v.text()
             "photo.partOptions" -> photoPartOptions = v.jsonArray.map { it.option() }
-            "photo.askDelete" -> photoAskDelete = v.bool()
             "due.summary" -> dueSummary = v.text()
             "due.none" -> dueNone = v.bool()
             "due.has" -> dueHas = v.bool()
@@ -1811,7 +1802,6 @@ class LiveState {
         StateKey.PastMore -> pastMore
         StateKey.PastAdd -> pastAdd
         StateKey.PastDone -> pastDone
-        StateKey.PastUndo -> pastUndo
         StateKey.CardTitle -> cardTitle
         StateKey.CardSubtitle -> cardSubtitle
         StateKey.CardDue -> cardDue
@@ -1872,10 +1862,13 @@ class LiveState {
         StateKey.PayDoneWord -> payDoneWord
         StateKey.PayDoneText -> payDoneText
         StateKey.PaymentTitle -> paymentTitle
+        StateKey.PaymentSubtitle -> paymentSubtitle
         StateKey.PaymentUnit -> paymentUnit
         StateKey.PaymentHow -> paymentHow
         StateKey.PaymentOn -> paymentOn
         StateKey.PaymentNote -> paymentNote
+        StateKey.PaymentRemoveTitle -> paymentRemoveTitle
+        StateKey.PaymentRemoveWhy -> paymentRemoveWhy
         StateKey.RefundUnit -> refundUnit
         StateKey.RefundHow -> refundHow
         StateKey.RefundNote -> refundNote
@@ -2072,7 +2065,6 @@ class LiveState {
         StateKey.PianosHasMany -> pianosHasMany
         StateKey.PianoHasMany -> pianoHasMany
         StateKey.PianoCanGoOn -> pianoCanGoOn
-        StateKey.PianoAskNewVisit -> pianoAskNewVisit
         StateKey.PianoHasWrongPiano -> pianoHasWrongPiano
         StateKey.PianoCanMove -> pianoCanMove
         StateKey.ClientsNone -> clientsNone
@@ -2080,7 +2072,6 @@ class LiveState {
         StateKey.ClientsIsNew -> clientsIsNew
         StateKey.ClientsCanAdd -> clientsCanAdd
         StateKey.ClientsCanDelete -> clientsCanDelete
-        StateKey.ClientsAskDelete -> clientsAskDelete
         StateKey.PastAsks -> pastAsks
         StateKey.PastHasProblem -> pastHasProblem
         StateKey.PastHas -> pastHas
@@ -2089,7 +2080,6 @@ class LiveState {
         StateKey.PastCanAdd -> pastCanAdd
         StateKey.PastHasDone -> pastHasDone
         StateKey.PastHasBefore -> pastHasBefore
-        StateKey.PastAskUndo -> pastAskUndo
         StateKey.CardCanLook -> cardCanLook
         StateKey.CardHasClient -> cardHasClient
         StateKey.CardHasYears -> cardHasYears
@@ -2111,8 +2101,6 @@ class LiveState {
         StateKey.InvoiceCanRemind -> invoiceCanRemind
         StateKey.InvoiceCanDelete -> invoiceCanDelete
         StateKey.InvoiceCanCancel -> invoiceCanCancel
-        StateKey.InvoiceAskDelete -> invoiceAskDelete
-        StateKey.InvoiceAskCancel -> invoiceAskCancel
         StateKey.InvoiceIsCancelled -> invoiceIsCancelled
         StateKey.ItemsHasMany -> itemsHasMany
         StateKey.ItemsCanTakeOff -> itemsCanTakeOff
@@ -2140,7 +2128,6 @@ class LiveState {
         StateKey.PayCanDone -> payCanDone
         StateKey.PayIsDone -> payIsDone
         StateKey.PaymentIsIn -> paymentIsIn
-        StateKey.PaymentIsBack -> paymentIsBack
         StateKey.PaymentCanGiveBack -> paymentCanGiveBack
         StateKey.RefundCanDone -> refundCanDone
         StateKey.EarningsNone -> earningsNone
@@ -2149,6 +2136,7 @@ class LiveState {
         StateKey.EarningsCanRemind -> earningsCanRemind
         StateKey.EarningsRemind -> earningsRemind
         StateKey.EarningsRefused -> earningsRefused
+        StateKey.ReportHasPayments -> reportHasPayments
         StateKey.ReportHasItems -> reportHasItems
         StateKey.ReportCanExport -> reportCanExport
         StateKey.ShopHasTax -> shopHasTax
@@ -2164,7 +2152,6 @@ class LiveState {
         StateKey.PartHasAgainst -> partHasAgainst
         StateKey.PhotoCamera -> photoCamera
         StateKey.PhotoHasTrouble -> photoHasTrouble
-        StateKey.PhotoAskDelete -> photoAskDelete
         StateKey.DueNone -> dueNone
         StateKey.DueHas -> dueHas
         StateKey.DueCanRemind -> dueCanRemind
@@ -2303,6 +2290,7 @@ class LiveState {
         StateKey.EarningsList -> earningsList
         StateKey.ReportSums -> reportSums
         StateKey.ReportWays -> reportWays
+        StateKey.ReportPayments -> reportPayments
         StateKey.ReportItems -> reportItems
         StateKey.ShopAddressRows -> shopAddressRows
         StateKey.ShopPrices -> shopPrices
@@ -2374,6 +2362,7 @@ enum class ActionName(override val word: String) : Word {
     AppToggleMic("app.toggleMic"),
     AppShowWrongPiano("app.showWrongPiano"),
     AppClearNotice("app.clearNotice"),
+    AppAnswer("app.answer"),
     NewsToggle("news.toggle"),
     TodayGoOn("today.goOn"),
     TodayOpenVisit("today.openVisit"),
@@ -2386,8 +2375,6 @@ enum class ActionName(override val word: String) : Word {
     PianoSetPlainLow("piano.setPlainLow"),
     PianoSetA4("piano.setA4"),
     PianoExport("piano.export"),
-    PianoAskNewVisit("piano.askNewVisit"),
-    PianoCancelNewVisit("piano.cancelNewVisit"),
     PianoStartVisit("piano.startVisit"),
     PianoToggleMoveGroup("piano.toggleMoveGroup"),
     PianoSetMoveTo("piano.setMoveTo"),
@@ -2407,8 +2394,6 @@ enum class ActionName(override val word: String) : Word {
     ClientsPickAddress("clients.pickAddress"),
     ClientsSetNote("clients.setNote"),
     ClientsAdd("clients.add"),
-    ClientsAskDelete("clients.askDelete"),
-    ClientsKeep("clients.keep"),
     ClientsDelete("clients.delete"),
     ClientsReach("clients.reach"),
     ClientsAddPiano("clients.addPiano"),
@@ -2416,9 +2401,7 @@ enum class ActionName(override val word: String) : Word {
     PastPickFile("past.pickFile"),
     PastChange("past.change"),
     PastAdd("past.add"),
-    PastAskUndo("past.askUndo"),
     PastUndo("past.undo"),
-    PastKeep("past.keep"),
     CardOpen("card.open"),
     CardStart("card.start"),
     CardVisit("card.visit"),
@@ -2450,8 +2433,6 @@ enum class ActionName(override val word: String) : Word {
     PhotoOpen("photo.open"),
     PhotoSetNote("photo.setNote"),
     PhotoSetPart("photo.setPart"),
-    PhotoAskDelete("photo.askDelete"),
-    PhotoKeep("photo.keep"),
     PhotoDelete("photo.delete"),
     InvoiceOfVisit("invoice.ofVisit"),
     InvoiceOfClient("invoice.ofClient"),
@@ -2470,9 +2451,6 @@ enum class ActionName(override val word: String) : Word {
     InvoiceSetOn("invoice.setOn"),
     InvoiceSetDue("invoice.setDue"),
     InvoiceSetNote("invoice.setNote"),
-    InvoiceAskDelete("invoice.askDelete"),
-    InvoiceAskCancel("invoice.askCancel"),
-    InvoiceKeep("invoice.keep"),
     InvoiceDelete("invoice.delete"),
     InvoiceCancel("invoice.cancel"),
     InvoiceRestore("invoice.restore"),
@@ -2557,6 +2535,7 @@ enum class ActionName(override val word: String) : Word {
     DueSetUsual("due.setUsual"),
     DueSetRemind("due.setRemind"),
     ActivityOfClient("activity.ofClient"),
+    ActivityOpen("activity.open"),
     TuneStep("tune.step"),
     TuneToggleLock("tune.toggleLock"),
     TuneStopFollowing("tune.stopFollowing"),

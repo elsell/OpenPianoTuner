@@ -365,6 +365,7 @@ fn main() {
     let photo = phone.kept.keys().find(|k| k.starts_with("photo/")).expect("a photo")["photo/".len()..].to_owned();
     phone.act("photo.open", json!({ "id": photo }));
     phone.go("photo.delete");
+    phone.act("app.answer", json!({ "yes": true }));
     phone.sync();
     phone.wait(30.0);
     tablet.sync();
@@ -443,6 +444,7 @@ fn main() {
                     if let Some(id) = p.kept.iter().find(|(k, r)| k.starts_with("photo/") && !r.text.contains("\"deleted\":true")).map(|k| k.0["photo/".len()..].to_owned()) {
                         p.act("photo.open", json!({ "id": id }));
                         p.go("photo.delete");
+                        p.act("app.answer", json!({ "yes": true }));
                     }
                 }
                 _ => p.strike(57),
@@ -502,8 +504,8 @@ fn main() {
     check("What came in counts once", two[0].text("report.taken") == "$170.00");
     let listed = two[0].state["past.before"].as_array().cloned().unwrap_or_default();
     check("It is listed once", listed.len() == 1);
-    two[0].act("past.askUndo", json!({ "id": listed[0]["id"] }));
-    two[0].go("past.undo");
+    two[0].act("past.undo", json!({ "id": listed[0]["id"] }));
+    two[0].act("app.answer", json!({ "yes": true }));
     two.iter_mut().for_each(|p| p.sync());
     two.iter_mut().for_each(|p| p.wait(60.0));
     println!("      {}", two[0].text("past.done"));

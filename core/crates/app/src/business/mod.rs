@@ -26,6 +26,7 @@ use crate::generated::{Screen, State};
 use crate::store::{Pass, Piano, Visit};
 use crate::words::Say;
 pub use photos::known as known_part;
+pub(crate) use books::{Entry, Payment};
 use books::{Client, Invoice, Photo};
 pub use day::Day;
 use std::collections::HashMap;
@@ -52,15 +53,6 @@ impl Struck {
     }
 }
 
-/// What the person has to say yes to before it is done.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub enum Asked {
-    #[default]
-    Nothing,
-    Delete,
-    Cancel,
-}
-
 /// What the business screens are looking at.
 #[derive(Default)]
 pub struct Desk {
@@ -74,7 +66,6 @@ pub struct Desk {
     new_piano_of: String,
     search: String,
     piano_search: String,
-    ask_delete: bool,
     /// The part of the piano looked at, and the photo.
     part: String,
     photo: String,
@@ -88,7 +79,6 @@ pub struct Desk {
     price: String,
     /// An invoice that nothing is on yet. It is saved once there is.
     fresh: Option<(String, Invoice)>,
-    asked: Asked,
     item_search: String,
     /// The page of the invoice that shows, and the message that asks for the money, once the person changed it.
     page: usize,
@@ -193,7 +183,7 @@ impl Core {
         let payment = self.payments_of(&self.desk.invoice).next().map(|p| p.0.clone());
         self.desk.payment = payment.unwrap_or_default();
         self.desk.price = self.prices().first().map_or(String::new(), |p| p.0.into());
-        (self.desk.line, self.desk.page, self.desk.asked, self.desk.nudge) = (0, 0, Asked::Nothing, None);
+        (self.desk.line, self.desk.page, self.desk.nudge) = (0, 0, None);
         self.desk.till = pay::Till::default();
         let photos = self.store.books.photos.iter().filter(|p| p.1.piano == self.desk.piano);
         self.desk.photo = photos.max_by(|a, b| a.1.at.total_cmp(&b.1.at)).map_or(String::new(), |p| p.0.clone());

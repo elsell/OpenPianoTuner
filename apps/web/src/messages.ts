@@ -20,6 +20,9 @@ export type ToCore =
 
 export type Picture = { drawing: DrawingName; strokes: Float32Array; words: string[] };
 
+/** What a dialog asks before something that can't be undone. */
+export type Question = { title: string; text: string; yes: string; no: string; destroys: boolean };
+
 /** What only the window can do for the core. Records and questions to a server are the worker's own business. */
 export type Effect =
   | { do: 'startMic' }
@@ -35,6 +38,7 @@ export type Effect =
   | { do: 'share'; files: { name: string; data: Uint8Array<ArrayBuffer> }[]; to: string; subject: string; text: string }
   | { do: 'takePhoto'; camera: boolean }
   | { do: 'pickFile' }
+  | ({ do: 'ask' } & Question)
   | { do: 'stayAwake'; on: boolean }
   | { do: 'signIn'; page: string };
 

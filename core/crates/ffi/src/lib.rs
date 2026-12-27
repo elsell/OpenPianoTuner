@@ -30,6 +30,15 @@ pub struct SavedRecord {
     pub text: String,
     pub blob: Vec<u8>,
 }
+/// What a dialog asks. `text` may be empty.
+#[derive(uniffi::Record)]
+pub struct Question {
+    pub title: String,
+    pub text: String,
+    pub yes: String,
+    pub no: String,
+    pub destroys: bool,
+}
 #[derive(uniffi::Enum)]
 pub enum Mic {
     On,
@@ -82,6 +91,8 @@ pub enum Effect {
     Share { files: Vec<Export>, cover: Cover },
     /// Let the person pick a file, and pass what is in it to `opened`. Do nothing when they pick none.
     PickFile,
+    /// Ask this in a dialog over everything, then call `act` with `app.answer`.
+    Ask { question: Question },
     StayAwake { on: bool },
 }
 #[derive(uniffi::Record)]
@@ -276,6 +287,7 @@ fn effect(e: app::Effect) -> Effect {
         app::Effect::ShowTab(s) => Effect::ShowTab { screen: s.word().to_owned() },
         app::Effect::Share { files, cover: c } => Effect::Share { files: files.into_iter().map(|f| Export { name: f.name, data: f.data }).collect(), cover: Cover { to: c.to, subject: c.subject, text: c.text } },
         app::Effect::PickFile => Effect::PickFile,
+        app::Effect::Ask(q) => Effect::Ask { question: Question { title: q.title, text: q.text, yes: q.yes, no: q.no, destroys: q.destroys } },
         app::Effect::StayAwake(on) => Effect::StayAwake { on },
     }
 }

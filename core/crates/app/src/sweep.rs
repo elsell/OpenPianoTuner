@@ -142,6 +142,9 @@ impl Default for Sweep {
     }
 }
 impl Sweep {
+    pub(crate) fn has_strikes(&self) -> bool {
+        self.keys.values().any(|k| !k.strikes.is_empty())
+    }
     fn next(&self, from: u8) -> Option<u8> {
         let waits = |n: &u8| self.keys.get(n).is_none_or(|k| k.quality == Quality::Waiting);
         (from..=88).find(waits).or_else(|| (1..from).find(waits))

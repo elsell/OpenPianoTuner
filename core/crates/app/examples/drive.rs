@@ -147,8 +147,8 @@ fn main() {
     }
 
     println!("\n-- sweep --");
-    s.go("piano.askNewVisit");
     s.go("piano.startVisit");
+    s.act("app.answer", json!({ "yes": true }));
     s.act("app.tab", json!({ "tab": "sweep" }));
     s.say("", &["sweep.message", "sweep.key", "sweep.curveTitle"]);
     let mut strikes = 0;
@@ -192,8 +192,8 @@ fn main() {
     }
 
     println!("\n-- tune: mutes going in and out, with nothing tapped --");
-    s.go("piano.askNewVisit");
     s.go("piano.startVisit");
+    s.act("app.answer", json!({ "yes": true }));
     s.act("app.tab", json!({ "tab": "tune" }));
     s.go("app.toggleMic");
     s.core.mic(Mic::On);

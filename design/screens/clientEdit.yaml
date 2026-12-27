@@ -14,7 +14,4 @@ body:
   - section:
       visible: $clients.canDelete
       children:
-        - button: { title: client-edit-delete, role: destructive, visible: "!$clients.askDelete", action: { do: clients.askDelete } }
-        - text: { text: client-edit-delete-why, style: detail, visible: $clients.askDelete }
-        - button: { title: client-edit-delete-yes, role: destructive, visible: $clients.askDelete, action: { do: clients.delete } }
-        - button: { title: client-edit-keep, visible: $clients.askDelete, action: { do: clients.keep } }
+        - button: { title: client-edit-delete, role: destructive, action: { do: clients.delete } }

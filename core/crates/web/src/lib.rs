@@ -173,6 +173,7 @@ fn effect(e: app::Effect) -> JsValue {
             object(&[("do", "share".into()), ("files", files.into()), ("to", cover.to.into()), ("subject", cover.subject.into()), ("text", cover.text.into())])
         }
         app::Effect::PickFile => object(&[("do", "pickFile".into())]),
+        app::Effect::Ask(q) => object(&[("do", "ask".into()), ("title", q.title.into()), ("text", q.text.into()), ("yes", q.yes.into()), ("no", q.no.into()), ("destroys", q.destroys.into())]),
         app::Effect::StayAwake(on) => object(&[("do", "stayAwake".into()), ("on", on.into())]),
     }
 }
