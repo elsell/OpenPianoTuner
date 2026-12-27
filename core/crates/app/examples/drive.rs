@@ -46,6 +46,10 @@ impl Session {
             match e {
                 Effect::Save(r) => drop(self.kept.insert(r.key.clone(), r)),
                 Effect::Delete { key } => drop(self.kept.remove(&key)),
+                Effect::Load { key } => {
+                    let file = self.kept.get(&key).map(|r| r.blob.clone());
+                    self.core.loaded(&key, file);
+                }
                 Effect::Play { samples, rate } => self.effects.push(format!("play {:.1} s", samples.len() as f64 / rate)),
                 Effect::Share(files) => self.effects.extend(files.iter().map(|f| format!("share {}, {} bytes", f.name, f.data.len()))),
                 e => self.effects.push(format!("{e:?}")),
@@ -347,6 +351,7 @@ fn main() {
     s.say("", &["recording.session", "recording.total", "recording.parts"]);
     s.effects.clear();
     s.go("recording.export");
+    s.wait(1.0);
     println!("{:?}", s.effects);
     assert!(s.effects.iter().any(|e| e.starts_with("share")));
 

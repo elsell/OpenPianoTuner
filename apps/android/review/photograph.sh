@@ -33,7 +33,7 @@ business() {
   show today light
   for s in clientInfo card visit inspection invoice shop due activity clientEdit newPiano part photo invoiceLine payment price reminder; do show $s light; shot business-$s; done
   # leaving the tuning after a strike leads to its visit, and from there to a day with work in it
-  show tune light --es act "'{\"do\":\"test.strike\"}'"; sleep 2; tap "Leave the tuning"; shot business-left-tuning; see "Go on tuning"; see "Notes"
+  show tune light --es act "'{\"do\":\"test.strike\"}'"; sleep 2; tap "Leave the tuning"; shot business-left-tuning; see "Go on tuning"; see "Service notes"
   adb shell input keyevent BACK; sleep 1; shot business-at-work; see "Notes, photos and invoice"
   tap "Go on tuning"; shot business-back-at-work; see "Leave the tuning"
   adb shell input keyevent BACK; sleep 1; see "Go on tuning"
@@ -43,7 +43,7 @@ business() {
   show today light --es language ar-XB; shot business-right-to-left
   show card light --es language en-US; swipe_up; swipe_up; tap "Last tuned before this app"; shot business-day; adb shell input keyevent BACK; sleep 1
   show today light; tap "Clients"; shot business-touch-1-clients; tap "Ruth Hale"; shot business-touch-2-client; see "Directions"
-  tap "Practice piano"; shot business-touch-3-card; tap "Start tuning"; shot business-touch-4-tuning; see "Octave"; see "Leave the tuning"
+  tap "Practice piano"; shot business-touch-3-card; tap "Go on tuning"; shot business-touch-4-tuning; see "Octave"; see "Leave the tuning"
   tap "Leave the tuning"; shot business-touch-5-left
   show today light; tap "Clients"; tap "Ruth Hale"; tap "Practice piano"; tap "Back"; see "Directions"; adb shell input keyevent BACK; sleep 1; see "Find"; adb shell input keyevent BACK; sleep 1; see "Start tuning"
   show visit light; swipe_up; swipe_up; shot business-visit-photos; show part light; tap "Choose photos"; sleep 2; shot business-choose; adb shell input keyevent BACK; sleep 1
