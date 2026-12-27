@@ -547,7 +547,8 @@ pianos = [{ $count ->
         [one] { $count } þîåñö
        *[other] { $count } þîåñöš
     } on]
-settings-screens-info = [Šçŕééñš 1, ƀûîļţ îñ one two]
+settings-screens-own = [Ţĥé šçŕééñš ţĥîš ṽéŕšîöñ çåḿé ŵîţĥ. one two thre]
+settings-screens-newer = [Ñéŵéŕ šçŕééñš, ƒŕöḿ { $day }. one two t]
 news-new = [Ñéŵ o]
 app-stop = [Šţöþ o]
 app-listen = [Ļîšţéñ on]

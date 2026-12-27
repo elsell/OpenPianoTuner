@@ -1,12 +1,21 @@
 // Where we are lives in the address: #/tab/sheet/sheet. Back closes a sheet, and a link opens a screen.
-import { computed, ref, watch } from 'vue';
+import { computed, ref, shallowReactive, watch } from 'vue';
 import type { Pack, Screen, ScreenId } from './generated/contract.ts';
 import file from './generated/screens.json';
 import { toCore } from './live.ts';
 
 const pack = file as unknown as Pack;
 export const { start, tabs } = pack.app;
-export const screens = Object.fromEntries(pack.screens.map(s => [s.id, s])) as Record<ScreenId, Screen>;
+const own = Object.fromEntries(pack.screens.map(s => [s.id, s])) as Record<ScreenId, Screen>;
+export const screens = shallowReactive({ ...own });
+let renewed = false;
+/** Puts newer screens in place of the ones this app came with, or none. */
+export function renew(newer: Screen[]) {
+  renewed = newer.length > 0;
+  Object.assign(screens, own, Object.fromEntries(newer.map(s => [s.id, s])));
+}
+/** Something couldn't be drawn. If newer screens are in use, they may be why. */
+export const doubt = () => { if (renewed) toCore({ do: 'refuseScreens' }); };
 const isTab = (id: string) => tabs.some(t => t.screen === id);
 
 function read(): ScreenId[] {

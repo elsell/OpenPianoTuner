@@ -22,7 +22,7 @@ ${w.map(x => `            ${name}::${pascal(x)} => "${x}",`).join('\n')}
     }
 }`;
 
-export function rust(d: Design): string {
+export function rust(d: Design, fits: string, hash: string): string {
   const groups = [...new Set(d.state.map(s => s.group))];
   const of = (g: string) => d.state.filter(s => s.group === g);
   const argType: Record<string, string> = { text: 'String', number: 'f64', int: 'i64', bool: 'bool', screen: 'Screen' };
@@ -36,6 +36,15 @@ use crate::json::{Args, Object, write_value};
 ${wordEnum('Tone', 'What a value means, which is the only way to give it a colour.', Object.keys(d.tokens.tones))}
 ${wordEnum('Icon', 'The icons a control can carry.', Object.keys(d.tokens.icons))}
 ${wordEnum('Screen', 'Every screen.', d.screens.map(s => s.id))}
+impl Screen {
+    /// It listens to the piano, so it only ever changes with the app.
+    pub fn is_live(self) -> bool {
+        matches!(self, ${d.screens.filter(s => s.live).map(s => `Screen::${pascal(s.id)}`).join(' | ')})
+    }
+}
+/// What a pack of newer screens has to say to be for this app, and what the screens and words are that it came with (design/src/pack.ts).
+pub const FITS: &str = "${fits}";
+pub const HASH: &str = "${hash}";
 ${wordEnum('Drawing', 'Every picture the core draws.', d.drawings)}
 ${wordEnum('Ink', 'The colours a drawing can use, in the order the apps know them by.', Object.keys(d.tokens.colors))}
 ${wordEnum('TypeRole', 'The text roles a drawing can use, in the order the apps know them by.', Object.keys(d.tokens.type))}

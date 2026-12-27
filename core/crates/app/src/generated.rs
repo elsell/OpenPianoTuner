@@ -167,6 +167,15 @@ impl Screen {
         Screen::ALL.into_iter().find(|v| v.word() == word)
     }
 }
+impl Screen {
+    /// It listens to the piano, so it only ever changes with the app.
+    pub fn is_live(self) -> bool {
+        matches!(self, Screen::Check | Screen::Client | Screen::Octave | Screen::Recording | Screen::SelfCheck | Screen::Sweep | Screen::Tune)
+    }
+}
+/// What a pack of newer screens has to say to be for this app, and what the screens and words are that it came with (design/src/pack.ts).
+pub const FITS: &str = "c7fd3cfcd05f5583";
+pub const HASH: &str = "aee357f50a4b721f";
 /// Every picture the core draws.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Drawing {
