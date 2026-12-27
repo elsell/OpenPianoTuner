@@ -1,0 +1,37 @@
+import { createServer } from 'node:http';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { extname, join, resolve } from 'node:path';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(resolve('apps/web/package.json'))('playwright');
+const out = process.argv[2], dist = resolve('apps/web/dist'); mkdirSync(out, { recursive: true });
+const kinds = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const server = createServer((q, r) => { const p = join(dist, new URL(q.url, 'http://x').pathname.replace(/\/$/, '/index.html')); try { r.writeHead(200, { 'content-type': kinds[extname(p)] ?? 'application/octet-stream' }).end(readFileSync(p)); } catch { r.writeHead(404).end(); } });
+await new Promise(d => server.listen(8080, '127.0.0.1', d));
+const publish = k => console.log(execFileSync('tools/trial/publish.sh', [k, 'trial-screens-web'], { encoding: 'utf8' }).trim());
+const wait = s => new Promise(d => setTimeout(d, s * 1000));
+const browser = await chromium.launch();
+const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'allow' });
+let page;
+async function look(name) {
+  await page?.close();
+  page = await context.newPage();
+  page.on('console', m => m.type() === 'error' && console.log('  console:', m.text().slice(0, 200)));
+  page.on('request', q => q.url().includes('raw.github') && console.log('  asked:', q.url().split('/').slice(-2).join('/')));
+  await page.goto('http://localhost:8080/');
+  await page.waitForSelector('main .screen');
+  await wait(8);
+  await page.evaluate(() => { location.hash = '#/tune/settings'; });
+  await wait(2);
+  const text = await page.evaluate(() => document.querySelector('dialog[open]')?.innerText ?? '');
+  console.log(`${name}: ${text.includes('Changed without a new version') ? 'NEW screens' : text.includes('Changed by someone') ? 'TAMPERED' : 'own screens'}; ${/(Newer screens[^\n]*|The screens this[^\n]*)/.exec(text)?.[0]}`);
+  await page.screenshot({ path: join(out, `${name}.png`) });
+  await wait(6);
+}
+await look('1-before');
+publish('good'); await wait(310);
+await look('2-newer-screens');
+await context.setOffline(true); await look('3-without-a-connection'); await context.setOffline(false);
+publish('torn'); await wait(310); await look('4-after-a-torn-pack');
+publish('undrawable'); await wait(310); await look('5-with-a-pack-it-cannot-draw'); await look('6-and-again');
+await browser.close(); server.close();
