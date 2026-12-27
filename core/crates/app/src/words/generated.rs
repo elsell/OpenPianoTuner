@@ -13,7 +13,7 @@ pub static LANGUAGES: [Language; 3] = [
 ];
 
 /// The texts that screens and apps show as they are, with what an app fills in. They get all of them at the start and when the language changes.
-pub static SHOWN: [(&str, &[&str]); 463] = [
+pub static SHOWN: [(&str, &[&str]); 465] = [
     ("app-back", &[]),
     ("app-close", &[]),
     ("app-waiting", &[]),
@@ -21,6 +21,8 @@ pub static SHOWN: [(&str, &[&str]); 463] = [
     ("app-choose", &[]),
     ("app-photo-elsewhere", &[]),
     ("app-clear", &[]),
+    ("app-open", &[]),
+    ("app-folded", &[]),
     ("app-controls", &[]),
     ("app-screens", &[]),
     ("app-more", &[]),
@@ -3178,6 +3180,34 @@ pub mod say {
     // New
     pub fn news_new() -> Say {
         Say::Message("news-new", vec![])
+    }
+
+    // Version { $version }
+    pub fn news_version(version: &str) -> Say {
+        Say::Message("news-version", vec![("version", Say::Text(version.to_owned()))])
+    }
+
+    // { $n ->
+    //         [one] { $day }, { $n } change
+    //        *[other] { $day }, { $n } changes
+    //     }
+    pub fn news_about(day: f64, n: usize) -> Say {
+        Say::Message("news-about", vec![("day", Say::Day(day)), ("n", Say::Count(n))])
+    }
+
+    // Fixed
+    pub fn news_fixed() -> Say {
+        Say::Message("news-fixed", vec![])
+    }
+
+    // Faster
+    pub fn news_faster() -> Say {
+        Say::Message("news-faster", vec![])
+    }
+
+    // Taken back
+    pub fn news_taken_back() -> Say {
+        Say::Message("news-taken-back", vec![])
     }
 
     // Stop

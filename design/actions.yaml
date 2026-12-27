@@ -8,6 +8,7 @@ app.leave: {} # out of the tuning, to the visit it belongs to
 app.toggleMic: {}
 app.showWrongPiano: {}
 app.clearNotice: {}
+news.toggle: { id: text } # opens or closes the notes of one version
 
 today.goOn: {} # with the tuning
 today.openVisit: {}
