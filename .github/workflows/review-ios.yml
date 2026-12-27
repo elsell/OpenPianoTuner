@@ -2,7 +2,7 @@ name: Review iOS
 # Builds the app and photographs it on an iPhone and an iPad, so that it can be looked at without a Mac.
 on:
   push:
-    branches: [work/ios] # not main: its builds for TestFlight need the few Macs there are
+    branches: [work/gaps-look3] # not main: its builds for TestFlight need the few Macs there are
     paths: ['apps/ios/**', 'core/**', 'design/**', 'review/**', 'tools/post-pictures.sh', '.github/workflows/review-ios.yml']
   workflow_dispatch:
 concurrency:
@@ -14,9 +14,11 @@ jobs:
   review:
     strategy:
       fail-fast: false
-      matrix: { device: [iphone, ipad], part: [pictures, touches], include: [{ device: iphone, part: graphs }, { device: iphone, part: languages }] }
+      matrix: { device: [iphone, ipad], part: [gaps] }
     runs-on: xcode-27
     timeout-minutes: 40
+    env:
+      OPENTUNER_NEWS: "0.8.0\tDec 27\tOnce a key is in tune, Tune offers another key to check it with.\n0.8.0\tDec 27\tA new piano starts with the sweep.\n0.7.0\tDec 26\tPianos have a page of their own."
     steps:
       - uses: actions/checkout@v5
       - run: xcodebuild -version
@@ -59,7 +61,7 @@ jobs:
       - name: Post the pictures
         if: ${{ !cancelled() && hashFiles('apps/ios/build/review/*.png') != '' }}
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: tools/post-pictures.sh ${{ matrix.device }}-${{ matrix.part }} apps/ios/build/review
+        run: tools/post-pictures.sh gaps-${{ matrix.device }}-${{ matrix.part }} apps/ios/build/review
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
