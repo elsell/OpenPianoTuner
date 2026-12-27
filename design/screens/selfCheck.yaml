@@ -14,7 +14,7 @@ body:
       visible: $client.selfRunning
       children:
         - button: { title: $app.micTitle, icon: $app.micIcon, active: $app.micOn, role: primary, fill: true, grow: 1, action: { do: app.toggleMic } }
-        - button: { title: self-check-skip, fill: true, grow: 1, action: { do: client.skipKey } }
+        - button: { title: self-check-skip, icon: skip, fill: true, grow: 1, action: { do: client.skipKey } }
   - section:
       title: self-check-results
       visible: $client.selfDone

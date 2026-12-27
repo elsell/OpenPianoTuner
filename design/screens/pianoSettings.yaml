@@ -21,4 +21,4 @@ body:
       title: piano-settings-strikes
       children:
         - button: { title: piano-settings-export, icon: share, action: { do: piano.export } }
-        - link: { title: piano-settings-move, opens: moveStrikes }
+        - link: { title: piano-settings-move, icon: move, opens: moveStrikes }

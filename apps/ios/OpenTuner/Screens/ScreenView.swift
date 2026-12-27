@@ -14,12 +14,13 @@ struct ScreenView: View {
             .navigationSubtitle(screen.titleOpens == nil ? subtitle : "")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                let buttons = screen.toolbar.filter { $0.shows(live) }
                 if let opens = screen.titleOpens {
-                    ToolbarItem(placement: .topBarLeading) { TitleButton(title: live[screen.title], subtitle: subtitle) { model.act(.opening(opens)) } }
+                    ToolbarItem(placement: .topBarLeading) { TitleButton(title: live[screen.title], subtitle: subtitle, buttons: buttons.count) { model.act(.opening(opens)) } }
                         .sharedBackgroundVisibility(.hidden)
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    ForEach(screen.toolbar.filter { $0.shows(live) }) { NodeView(node: $0) }
+                    ForEach(buttons) { NodeView(node: $0) }
                 }
             }
             .environment(\.place, .toolbar)
@@ -180,12 +181,19 @@ private struct Fitted: View {
 private struct TitleButton: View {
     let title: String
     let subtitle: String
+    /// How many buttons stand beside it.
+    let buttons: Int
     let open: () -> Void
     @Environment(\.window) private var window
+    /// Never so wide that the last button, Settings, goes into a menu for want of room.
+    private var widest: CGFloat {
+        let left = window.width - CGFloat(buttons) * (Touch.least + Space.m.points) - 3 * Space.l.points - Space.xs.points
+        return max(0, min(left, window.width * (window.isWide ? 0.25 : 0.36)))
+    }
 
     var body: some View {
         Button(action: open) {
-            AtMost(width: window.width * (window.isWide ? 0.25 : 0.36)) { words }
+            AtMost(width: widest) { words }
                 .frame(minHeight: Touch.least)
                 .contentShape(.rect)
         }
@@ -202,6 +210,7 @@ private struct TitleButton: View {
             if !subtitle.isEmpty { Text(subtitle).font(TypeRole.label.font).foregroundStyle(Palette.textSecondary) }
         }
         .lineLimit(1)
+        .minimumScaleFactor(0.85)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }

@@ -10,20 +10,21 @@ import androidx.compose.ui.res.painterResource
 import org.opentuner.app.R
 import org.opentuner.app.generated.IconName
 
-/** Material Symbols, as `symbol` in the generated tokens names them. Only the ones in use are in the app. */
+/** Material Symbols and the design's own drawings, as `symbol` in the generated tokens names them. Only the ones in use are in the app. */
 @get:DrawableRes
 private val IconName.drawable: Int
     get() = when (this) {
-        IconName.Sweep, IconName.Piano -> R.drawable.symbol_piano
-        IconName.Tune -> R.drawable.symbol_graphic_eq
-        IconName.Check -> R.drawable.symbol_rule
-        IconName.Octave -> R.drawable.symbol_height
+        IconName.Sweep -> R.drawable.symbol_piano
+        IconName.Tune -> R.drawable.symbol_tuning_fork
+        IconName.Check -> R.drawable.symbol_hearing
+        IconName.Octave -> R.drawable.symbol_arrow_range
         IconName.Client -> R.drawable.symbol_assignment_ind
         IconName.Settings -> R.drawable.symbol_settings
         IconName.Previous -> R.drawable.symbol_chevron_left
         IconName.Next -> R.drawable.symbol_chevron_right
         IconName.Mic -> R.drawable.symbol_mic
-        IconName.MicOff -> R.drawable.symbol_mic_off
+        IconName.Recording -> R.drawable.symbol_graphic_eq
+        IconName.Skip -> R.drawable.symbol_skip_next
         IconName.Lock -> R.drawable.symbol_lock
         IconName.Unlock -> R.drawable.symbol_lock_open
         IconName.Play -> R.drawable.symbol_play_arrow
@@ -37,10 +38,13 @@ private val IconName.drawable: Int
         IconName.CheckMark -> R.drawable.symbol_check
         IconName.Warning -> R.drawable.symbol_warning
         IconName.Info -> R.drawable.symbol_info
-        IconName.Methods -> R.drawable.symbol_tune
+        IconName.Methods -> R.drawable.symbol_tuning_curve
         IconName.Plan -> R.drawable.symbol_checklist
+        IconName.Move -> R.drawable.symbol_move_on
         IconName.History -> R.drawable.symbol_history
         IconName.Test -> R.drawable.symbol_play_circle
+        IconName.SelfCheck -> R.drawable.symbol_stethoscope
+        IconName.Present -> R.drawable.symbol_co_present
         IconName.Larger -> R.drawable.symbol_open_in_full
         IconName.Smaller -> R.drawable.symbol_close_fullscreen
         IconName.Whole -> R.drawable.symbol_zoom_out

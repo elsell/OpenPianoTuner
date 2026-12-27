@@ -10,10 +10,12 @@ const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 /** Worked out for each release (docs/releases.md). */
 const version = process.env.VERSION ?? '0.0.0';
 
-/** Only the icons the design names, and the two the shell itself needs. */
+/** Only the icons the design names, and the two the shell itself needs. The design's own drawings come before lucide's. */
 function iconSet(): Plugin {
   const all = { ...icons, close: 'x', down: 'chevron-down' };
-  const inside = (name: string) => /<svg[^>]*>([\s\S]*)<\/svg>/.exec(readFileSync(here(`node_modules/lucide-static/icons/${name}.svg`), 'utf8'))![1]!.replace(/\s+/g, ' ').trim();
+  const own = readdirSync(here('../../design/icons'));
+  const file = (name: string) => here(own.includes(`${name}.svg`) ? `../../design/icons/${name}.svg` : `node_modules/lucide-static/icons/${name}.svg`);
+  const inside = (name: string) => /<svg[^>]*>([\s\S]*)<\/svg>/.exec(readFileSync(file(name), 'utf8'))![1]!.replace(/\s+/g, ' ').trim();
   return {
     name: 'icons',
     resolveId: id => (id === 'virtual:icons' ? '\0icons' : undefined),

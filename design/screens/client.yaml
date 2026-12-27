@@ -4,8 +4,8 @@ titleOpens: piano
 layout: fixed
 live: true
 toolbar:
-  - { title: client-self-check, icon: check, action: { do: client.startSelfCheck }, visible: $client.working }
-  - { title: client-show, icon: client, action: { do: client.present }, visible: $client.working }
+  - { title: client-self-check, icon: selfCheck, action: { do: client.startSelfCheck }, visible: $client.working }
+  - { title: client-show, icon: present, action: { do: client.present }, visible: $client.working }
   - { title: shared-done, icon: check_mark, action: { do: client.stopPresenting }, visible: $client.presenting }
   - { title: shared-settings, icon: settings, action: { do: app.open, screen: settings }, visible: $client.working }
 body:
