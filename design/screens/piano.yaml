@@ -12,6 +12,7 @@ body:
         - text: { text: pianos-new-visit-why, style: detail, visible: $piano.askNewVisit }
         - button: { title: pianos-start-visit, role: primary, visible: $piano.askNewVisit, action: { do: piano.startVisit } }
         - button: { title: pianos-keep-visit, visible: $piano.askNewVisit, action: { do: piano.cancelNewVisit } }
+        - button: { title: pianos-self-check, icon: client, action: { do: client.openSelfCheck } }
         - link: { title: pianos-settings, icon: settings, opens: pianoSettings }
   - section:
       title: pianos-open

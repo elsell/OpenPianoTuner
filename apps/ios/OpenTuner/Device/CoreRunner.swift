@@ -51,6 +51,9 @@ enum Log {
     func cameBack(_ address: String) {
         queue.async { [core] in core.cameBack(address: address) }
     }
+    func opened(_ file: Data) {
+        queue.async { [core] in core.opened(data: file) }
+    }
     nonisolated func pass(_ news: Sound.News) {
         queue.async { [core] in
             switch news {

@@ -90,8 +90,12 @@ struct Measuring {
     unsure: Option<u8>,
     decided: bool,
 }
-enum Outcome {
+pub(crate) enum Outcome {
     None,
+    /// Two keys were struck together, and still ring.
+    Checking(Say),
+    /// What their beats said, and how good that is.
+    Checked(Say, Say, Tone),
     Settled,
     Again(Say),
     Ignored(Say),
@@ -129,7 +133,7 @@ pub struct Tune {
     held: Option<Held>,
     ringing: Vec<Ringing>,
     measuring: Option<Measuring>,
-    outcome: Outcome,
+    pub(crate) outcome: Outcome,
     decisions: VecDeque<Decision>,
     /// What the sound being decided on had to reach to count, and the other keys it could have been.
     weighed: Option<(Number, Vec<Say>)>,
@@ -184,6 +188,10 @@ impl Tune {
     /// The key that needs the least proof now.
     pub fn expected(&self) -> u8 {
         self.held.as_ref().map(|h| h.strike.key).or(self.taken.as_ref().map(|t| t.key)).unwrap_or(self.key)
+    }
+    /// The key of the last strike that counted.
+    pub fn taken_key(&self) -> Option<u8> {
+        self.taken.as_ref().map(|t| t.key)
     }
     pub fn held_key(&self) -> Option<u8> {
         self.held.as_ref().map(|h| h.strike.key)
@@ -240,6 +248,12 @@ impl Core {
     /// How far past the target to aim on Tune.
     pub(crate) fn aim(&self, n: u8) -> f64 {
         if self.tab == Screen::Tune { self.curves.aim(n) } else { 0.0 }
+    }
+    /// The key on screen, once it is in tune.
+    pub(crate) fn tuned_key(&self) -> Option<u8> {
+        let shown = &self.tune.shown;
+        let settled = matches!(shown.look, Look::First | Look::Whole | Look::Follow);
+        shown.key.zip(shown.cents).filter(|(n, c)| settled && self.tune.tone(c - self.aim(*n)) == Tone::Good).map(|s| s.0)
     }
     pub(crate) fn stop_following(&mut self) {
         self.ear.detector.release();
@@ -370,7 +384,7 @@ impl Core {
         if self.tune.held.as_ref().is_some_and(|h| self.now - h.at > HELD_FOR) {
             self.tune.held = None;
         }
-        if self.octave_strike(&strike) {
+        if self.octave_strike(&strike) || self.check_strike(&strike) {
             self.tune.measuring = None;
             return;
         }
@@ -621,7 +635,12 @@ impl Core {
             if let Some(why) = &apart {
                 return (say::tune_strings_apart(), why.clone(), Tone::Near, progress);
             }
-            let mut why = if t.is_live(now) { say::tune_following_live() } else { say::tune_following_wait() };
+            let live = t.is_live(now);
+            let hard = self.hard_words(f.key).filter(|_| self.tuned_key().is_none());
+            if let Some(why) = hard {
+                return (say::tune_following(f.key), why, Tone::Accent, progress);
+            }
+            let mut why = if live { say::tune_following_live() } else { say::tune_following_wait() };
             if let Some((c, sigma)) = f.strike.filter(|_| !t.is_live(now)) {
                 why = say::tune_following_strike(words::cents(c - self.aim(f.key)), words::give_or_take(sigma), number(f.latency, 1));
             }
@@ -653,11 +672,13 @@ impl Core {
                     return (say::tune_settled(), why, Tone::Plain, 1.0);
                 }
             }
+            Outcome::Checking(why) => return (say::tune_checking(), why.clone(), Tone::Accent, 1.0),
+            Outcome::Checked(word, why, tone) => return (word.clone(), why.clone(), *tone, 1.0),
             Outcome::Ignored(why) => return (say::tune_ignored(), why.clone(), Tone::Muted, 0.0),
             Outcome::None => {}
         }
         match (self.ear.is_open(), t.lock) {
-            (true, Some(n)) => (say::tune_listening_for(n), say::tune_listening_for_why(), Tone::Secondary, 0.0),
+            (true, Some(n)) => (say::tune_listening_for(n), self.hard_words(n).unwrap_or_else(say::tune_listening_for_why), Tone::Secondary, 0.0),
             (true, None) => (say::tune_listening(), say::tune_listening_why(), Tone::Secondary, 0.0),
             (false, _) if self.store.settings.test_piano => (say::tune_ready(), say::tune_ready_why_test(), Tone::Secondary, 0.0),
             (false, _) => (say::tune_ready(), say::tune_ready_why(), Tone::Secondary, 0.0),
@@ -764,6 +785,14 @@ impl Core {
             _ => say::graph_filtered_around(number(self.ear.wave.frequency(), 0)),
         });
         s.decisions_detail = if shown.reading.is_some() { self.word(say::graph_decisions(number(shown.sure, 3))) } else { String::new() };
+        let check = self.suggested_check().filter(|_| self.tab == Screen::Tune);
+        s.has_check = check.is_some();
+        s.check_title = check.map_or(String::new(), |c| self.word(say::tune_check_with(c.1)));
+        s.needs_sweep = self.needs_sweep();
+        s.is_open = !s.needs_sweep;
+        let measured = self.curves.latest_live().map_or(0, |l| l.strings.len());
+        s.sweep_why = self.word(if measured > 0 { say::tune_sweep_why_some(say::keys(measured)) } else { say::tune_sweep_why() });
+        s.sweep_button = self.word(if measured > 0 { say::tune_sweep_go_on() } else { say::tune_sweep_start() });
         s.history = here.map_or(Vec::new(), |k| {
             let row = |x: &&Strike| Row {
                 id: x.id.clone(),
@@ -796,8 +825,29 @@ impl Core {
             })
             .collect();
     }
+    /// Tuning waits for the sweep: this piano's own strings say where its keys belong. It doesn't stop a visit whose tuning began, nor
+    /// someone who goes by a table or chose to go on without.
+    pub(crate) fn needs_sweep(&self) -> bool {
+        let visit = self.store.visit();
+        let began = || self.store.time_log(&visit.id).is_some_and(|l| !l.readings.is_empty());
+        self.store.piano().lock.is_none() && !visit.unswept && Table::from_id(&self.store.aims().curve).is_none() && !began()
+    }
+    pub(crate) fn skip_sweep(&mut self) {
+        let visit = self.store.visit().id.clone();
+        self.store.change_this_piano(|p| p.visits.iter_mut().filter(|v| v.id == visit).for_each(|v| v.unswept = true));
+    }
+    /// Goes to the sweep, and listens.
+    pub(crate) fn sweep_first(&mut self) {
+        self.show_tab(Screen::Sweep);
+        if !self.ear.mic_on {
+            self.effects.push(Effect::StartMic);
+        }
+    }
     /// What needs saying above the note, and what its button does.
     fn banner(&self) -> Option<Banner> {
+        if self.needs_sweep() {
+            return None;
+        }
         let set = self.store.aims();
         if let Some(table) = Table::from_id(&set.curve) {
             let name = match table {
@@ -831,7 +881,7 @@ impl Core {
         Some(Banner { words, button: say::banner_sweep_button(), tone: Tone::Accent, does: Does::Sweep })
     }
     fn view_banner(&self, s: &mut TuneState) {
-        let step = self.step_words();
+        let step = self.step_words().filter(|_| !self.needs_sweep());
         s.has_step = step.is_some();
         s.step = self.word(step.unwrap_or_default());
         let banner = self.banner();

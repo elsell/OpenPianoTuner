@@ -10,6 +10,7 @@ app.clearNotice: {}
 
 piano.open: { id: text }
 piano.setNewName: { value: text }
+piano.setNewPlainLow: { value: text }
 piano.add: {}
 piano.setName: { value: text }
 piano.setPlainLow: { value: text }
@@ -27,6 +28,9 @@ tune.step: { by: int }
 tune.toggleLock: {}
 tune.stopFollowing: {}
 tune.setWave: { value: text }
+tune.skipSweep: {} # tunes without one until the next visit
+tune.sweepFirst: {}
+tune.check: {}
 tune.pickKey: { x: number, y: number } # from a drawing: where it was tapped, 0 to 1
 tune.slideKey: { x: number } # the finger that picked a key moved on
 tune.playStrike: { id: text }
@@ -54,6 +58,7 @@ check.slideKey: { x: number }
 check.setInterval: { value: text }
 check.setOffBy: { value: number }
 check.strike: {}
+check.play: { id: text } # a saved check
 
 octave.setTestKey: { value: text }
 octave.setTestWidth: { value: number }
@@ -69,6 +74,8 @@ client.playAll: {}
 client.startSelfCheck: {}
 client.stopSelfCheck: {}
 client.skipKey: {}
+client.sendSelfCheck: {}
+client.openSelfCheck: {} # one a client sent as a file
 
 methods.setCurve: { value: text }
 methods.setShowSweep: { value: bool }

@@ -4,6 +4,8 @@
 
 app-back = Back
 app-close = Close
+# What a screen reader says of a button with a dot on it.
+app-waiting = Something new
 app-done = Done
 app-choose = Choose
 # What a screen reader calls the buttons at the bottom of a screen.
