@@ -12,12 +12,13 @@ struct Session {
     now: f64,
     state: Map<String, Value>,
     kept: BTreeMap<String, Record>,
+    asked: Option<openpianotuner_app::Question>,
 }
 impl Session {
     fn new(kept: BTreeMap<String, Record>, now: f64) -> Session {
         let mut core = Core::new(Device { app: "Open Piano Tuner 0.1.0".into(), minutes_from_utc: -300, clock_24_hours: false, languages: Vec::new(), camera: true, reminds: true, back: "opentuner://signed-in".into(), seed: [7; 32] });
         core.restore(kept.values().filter(|r| !r.key.starts_with("image/")).cloned().collect());
-        let mut s = Session { core, now, state: Map::new(), kept };
+        let mut s = Session { core, now, state: Map::new(), kept, asked: None };
         s.wait(20.0);
         s
     }
@@ -38,6 +39,10 @@ impl Session {
                         let _ = std::fs::write(std::env::temp_dir().join(&f.name), &f.data);
                     }
                 }
+                Effect::Ask(q) => {
+                    println!("    → {} | {} | [{}] [{}]", q.title, q.text, q.no, q.yes);
+                    self.asked = Some(q);
+                }
                 Effect::Remind(all) => println!("    → {} reminders, first {:?}", all.len(), all.first().map(|r| (((r.at - self.now) / 3_600_000.0).round(), &r.title, &r.text))),
                 Effect::ShowTab(_) | Effect::StartMic | Effect::StopMic | Effect::Open(_) | Effect::Close | Effect::Back | Effect::Reach(_) | Effect::TakePhoto { .. } => println!("    → {e:?}"),
                 _ => {}
@@ -50,6 +55,14 @@ impl Session {
         action["do"] = name.into();
         self.core.act(&action.to_string());
         self.wait(20.0);
+    }
+    /// What the person presses in the dialog.
+    fn answer(&mut self, yes: bool) {
+        assert!(self.asked.take().is_some(), "nothing was asked");
+        self.act("app.answer", json!({ "yes": yes }));
+    }
+    fn count(&self, kind: &str) -> usize {
+        self.kept.iter().filter(|(k, r)| k.starts_with(kind) && !r.text.contains("\"deleted\":true")).count()
     }
     /// The camera or the person's own photos answer with this one.
     fn photo(&mut self) {
@@ -79,6 +92,64 @@ impl Session {
     fn first(&self, list: &str) -> Value {
         json!({ "id": self.state[list][0]["id"] })
     }
+}
+
+/// From its invoice, from the report and from what was done lately; on a copy, so that the rest goes on as it was.
+fn deleting(mut s: Session) {
+    let texts = |s: &Session, key: &str, field: &str| s.state[key].as_array().map_or(Vec::new(), |all| all.iter().map(|r| r[field].as_str().unwrap_or("").to_owned()).collect::<Vec<_>>());
+    s.show(&["report.payments", "today.lately", "activity.list", "earnings.month"]);
+    let ids = texts(&s, "activity.list", "id");
+    assert_eq!(ids.iter().collect::<std::collections::HashSet<_>>().len(), ids.len(), "every line has an id of its own");
+    let before = s.count("payment/");
+    let with_refund = texts(&s, "report.payments", "detail").iter().position(|d| d.starts_with("Venmo")).expect("it was paid with Venmo");
+    s.act("invoice.openPayment", json!({ "id": s.state["report.payments"][with_refund]["id"] }));
+    s.show(&["payment.title", "payment.subtitle", "payment.amount", "payment.removeTitle", "payment.removeWhy"]);
+    s.act("payment.remove", json!({}));
+    s.answer(false);
+    assert_eq!(s.count("payment/"), before);
+    s.act("payment.remove", json!({}));
+    s.act("app.close", json!({}));
+    s.answer(true);
+    assert_eq!(s.count("payment/"), before, "an answer about something that isn't looked at any more does nothing");
+    s.act("invoice.openPayment", json!({ "id": s.state["report.payments"][with_refund]["id"] }));
+    s.act("payment.remove", json!({}));
+    s.answer(true);
+    assert_eq!(s.count("payment/"), before - 2, "with what was given back of it");
+    s.show(&["invoice.standing", "invoice.canPay", "invoice.payments", "earnings.owed", "earnings.month", "report.taken", "report.sums", "report.payments", "activity.list"]);
+    s.is("invoice.canPay", true);
+    assert!(!texts(&s, "activity.list", "title").iter().any(|t| t.starts_with("Gave")), "nothing was given back any more");
+    println!("  the other one, from what was done lately");
+    let paid = texts(&s, "today.lately", "id").into_iter().find(|id| id.starts_with("payment/")).expect("a payment");
+    s.act("activity.open", json!({ "id": paid }));
+    s.act("payment.remove", json!({}));
+    s.answer(true);
+    assert_eq!(s.count("payment/"), before - 3);
+    s.is("report.hasPayments", false);
+    s.show(&["invoice.standing", "invoice.sums", "earnings.owed", "earnings.month"]);
+    println!("  each of the other lines leads somewhere");
+    for id in texts(&s, "activity.list", "id") {
+        s.act("activity.open", json!({ "id": id }));
+    }
+    println!("  a line of the invoice, a price, and starting again");
+    let lines = s.state["invoice.lines"].as_array().map_or(0, Vec::len);
+    s.act("invoice.openLine", json!({ "id": "0" }));
+    s.act("line.remove", json!({}));
+    s.answer(true);
+    assert_eq!(s.state["invoice.lines"].as_array().map_or(0, Vec::len), lines - 1);
+    s.act("invoice.addOwn", json!({}));
+    s.act("line.remove", json!({}));
+    assert!(s.asked.is_none(), "an empty line just goes");
+    let price = s.first("shop.prices");
+    let prices = s.count("price/");
+    s.act("shop.openPrice", price);
+    s.act("price.remove", json!({}));
+    s.answer(true);
+    assert_eq!(s.count("price/"), prices - 1);
+    s.act("sweep.restart", json!({}));
+    s.act("piano.startVisit", json!({}));
+    s.answer(false);
+    s.act("settings.signOut", json!({}));
+    s.answer(false);
 }
 
 fn main() {
@@ -160,6 +231,7 @@ fn main() {
     s.set("photo.setNote", "Rust on the bass strings");
     s.show(&["photo.title", "photo.subtitle", "photo.one", "card.photos"]);
     s.act("photo.delete", json!({}));
+    s.answer(true);
     s.show(&["service.photos", "activity.list"]);
     println!("  images kept: {:?}", s.kept.keys().filter(|k| k.starts_with("image/")).count());
     s.act("due.setRemind", json!({ "value": true }));
@@ -244,6 +316,8 @@ fn main() {
     s.is("invoice.canPay", false);
     s.show(&["invoice.standing", "invoice.payments", "earnings.month", "report.taken", "report.before", "report.sums", "report.ways", "report.items", "report.invoiced"]);
     s.act("report.export", json!({}));
+    println!("\nPayments that were a mistake");
+    deleting(Session::new(s.kept.clone(), s.now));
     println!("\nWork without an invoice, a cancelled one, and one that is late");
     s.act("pay.quick", json!({}));
     s.show(&["pay.itemOptions", "pay.openInvoices", "pay.canDone"]);
@@ -268,8 +342,8 @@ fn main() {
     s.act("invoice.copy", json!({}));
     s.show(&["invoice.title", "invoice.lines", "invoice.standing", "invoice.canDelete", "invoice.canCancel"]);
     s.act("invoice.share", json!({}));
-    s.act("invoice.askCancel", json!({}));
     s.act("invoice.cancel", json!({}));
+    s.answer(true);
     s.set("earnings.show", "all");
     s.show(&["invoice.standing", "invoice.canPay", "invoice.canShare", "earnings.owed", "earnings.list", "activity.list"]);
     s.act("earnings.pickMonth", json!({ "x": 0.1, "y": 0.5 }));
@@ -291,5 +365,9 @@ fn main() {
     s.act("clients.open", client);
     s.act("clients.edit", json!({}));
     s.act("clients.delete", json!({}));
+    s.answer(false);
+    assert_eq!(s.state["clients.list"].as_array().map(Vec::len), Some(1), "a no leaves everything as it is");
+    s.act("clients.delete", json!({}));
+    s.answer(true);
     s.show(&["clients.none", "card.subtitle", "due.none", "activity.list"]);
 }

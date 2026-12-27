@@ -1,4 +1,6 @@
+# A payment that was noted, to correct it, give money back, or delete one that was a mistake.
 title: $payment.title
+subtitle: $payment.subtitle
 layout: form
 opensAs: sheet
 body:
@@ -15,12 +17,7 @@ body:
       children:
         - numberField: { title: payment-fee, value: $payment.fee, unit: $payment.unit, min: 0, max: 10000000, step: $payment.step, action: { do: payment.setFee } }
   - section:
-      footer: payment-remove-why
-      visible: $payment.isIn
+      footer: $payment.removeWhy
       children:
         - button: { title: refund-title, icon: restart, visible: $payment.canGiveBack, action: { do: refund.open } }
-        - button: { title: payment-remove, role: destructive, action: { do: payment.remove } }
-  - section:
-      visible: $payment.isBack
-      children:
-        - button: { title: payment-remove, role: destructive, action: { do: payment.remove } }
+        - button: { title: $payment.removeTitle, role: destructive, action: { do: payment.remove } }

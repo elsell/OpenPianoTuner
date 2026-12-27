@@ -188,9 +188,6 @@ self-check-send-why = This makes a file with the results and the sound of each k
 pianos-title = Pianos
 pianos-new = New piano
 pianos-new-visit = Start a new visit
-pianos-new-visit-why = Before and after begin again. The tuning curve carries over.
-pianos-start-visit = Start the visit
-pianos-keep-visit = Keep this visit
 # Drops the new visit, which has nothing in it yet, and goes back to the one before.
 pianos-go-on = Go on with the last visit instead
 pianos-visit = This visit
@@ -242,9 +239,6 @@ client-edit-note = Notes
 client-edit-note-example = Door code, parking, pets
 client-edit-add = Add client
 client-edit-delete = Delete this client
-client-edit-delete-why = Their details go from all your devices. Their pianos stay, with every visit and strike, and belong to nobody then. Their invoices stay too.
-client-edit-delete-yes = Delete the client
-client-edit-keep = Keep
 
 ## One piano, as the business knows it
 
@@ -299,9 +293,6 @@ photo-choose = Choose photos
 photo-of = What it shows
 photo-note = Note
 photo-delete = Delete photo
-photo-delete-why = It goes from all your devices, and can't be brought back.
-photo-delete-yes = Delete photo
-photo-keep = Keep it
 
 ## Due for a tuning
 
@@ -532,6 +523,7 @@ report-taken = Came in
 report-ways = How clients paid
 report-items = What you invoiced
 report-nothing = Nothing came in
+report-payments-why = Tap one to correct or delete it.
 
 invoice-nameless = Your own name and address aren't on it yet.
 invoice-nameless-button = Add them
@@ -540,7 +532,7 @@ invoice-work = Work
 invoice-no-lines = Nothing on it yet
 invoice-add-title = Add to the invoice
 invoice-payments = Payments
-invoice-paid-why = Tap a payment to correct it or to give money back.
+invoice-paid-why = Tap a payment to correct or delete it, or to give money back.
 invoice-details = Details
 invoice-page-title = As your client gets it
 invoice-client = Client
@@ -552,13 +544,8 @@ invoice-note-title = Note on the invoice
 invoice-note-example = Thank you. See you next year.
 invoice-copy = New invoice like this one
 invoice-cancel = Cancel invoice
-invoice-cancel-why = Nobody owes anything for it any more. It stays in your list with its number and its payments.
-invoice-cancel-yes = Cancel invoice
 invoice-restore = It counts after all
 invoice-delete = Delete invoice
-invoice-delete-why = It goes from all your devices, and can't be brought back.
-invoice-delete-yes = Delete invoice
-invoice-keep = Keep it
 
 items-search = Find
 items-own = Something else
@@ -599,8 +586,6 @@ pay-close = Done
 
 payment-fee = Fee
 payment-fee-why = What Venmo or your card reader kept of it, for your reports.
-payment-remove = Remove this payment
-payment-remove-why = Remove one that never came, like a check that wasn't good. The invoice is unpaid again.
 
 refund-title = Give money back
 refund-way = Given back by
@@ -671,5 +656,3 @@ past-change = Change the list
 past-trouble = Can't be added
 past-before = Added from a list
 past-before-why = Tap one to take it out again.
-past-undo = Take it out
-past-keep = Keep it

@@ -1,6 +1,6 @@
 //! The whole app: takes in sound and touches, and gives back what changed.
 
-use crate::business::{Asked, Day, Desk};
+use crate::business::{Day, Desk};
 use crate::charts::Charts;
 use crate::graphs::Graphs;
 use crate::check::Checking;
@@ -60,6 +60,8 @@ pub struct Core {
     pub(crate) octaves: Octaves,
     pub(crate) client: Client,
     pub(crate) self_check: Option<SelfCheck>,
+    /// What waits for a yes.
+    pub(crate) asked: Option<Action>,
     pub(crate) timing: Timing,
     pub(crate) which: Which,
     pub(crate) compared: Compared,
@@ -114,6 +116,7 @@ impl Core {
             octaves: Octaves::default(),
             client: Client::default(),
             self_check: None,
+            asked: None,
             timing: Timing::default(),
             which: Which::default(),
             compared: Compared::default(),
@@ -390,6 +393,21 @@ impl Core {
         }
     }
     fn do_action(&mut self, action: Action) {
+        if let Action::AppAnswer { yes } = action {
+            if let Some(asked) = self.asked.take().filter(|_| yes) {
+                self.do_now(asked);
+            }
+            return;
+        }
+        // what was asked about may not be what is looked at any more
+        if matches!(action, Action::AppOpen { .. } | Action::AppClose | Action::AppTab { .. } | Action::AppLeave) {
+            self.asked = None;
+        }
+        if !self.asks_first(&action) {
+            self.do_now(action);
+        }
+    }
+    fn do_now(&mut self, action: Action) {
         use crate::charts::keyboard;
         let on_keyboard = |x: f64, y: f64| keyboard::key_at(x, y);
         match action {
@@ -428,7 +446,6 @@ impl Core {
             Action::AppClose => {
                 self.recording_pause();
                 self.self_check_stop(false);
-                self.piano_form.ask_new_visit = false;
                 self.effects.push(Effect::Close);
             }
             Action::AppTab { tab } => {
@@ -443,6 +460,7 @@ impl Core {
                 self.effects.push(Effect::Open(Screen::MoveStrikes));
             }
             Action::AppClearNotice => self.notice = None,
+            Action::AppAnswer { .. } => {}
             Action::NewsToggle { id } => self.turn_news(id),
 
             Action::TodayGoOn => self.to_tuning(),
@@ -466,8 +484,6 @@ impl Core {
                 }
             }
             Action::PianoSetPlainLow { value } => self.set_plain_low(&value),
-            Action::PianoAskNewVisit => self.piano_form.ask_new_visit = true,
-            Action::PianoCancelNewVisit => self.piano_form.ask_new_visit = false,
             Action::PianoStartVisit => {
                 self.effects.push(Effect::Close);
                 self.start_visit();
@@ -491,8 +507,6 @@ impl Core {
             Action::ClientsPickAddress { id } => self.address_pick(Whose::Client, &id),
             Action::ClientsSetNote { value } => self.client_set(|c| c.note = value),
             Action::ClientsAdd => self.client_add(),
-            Action::ClientsAskDelete => self.client_ask_delete(true),
-            Action::ClientsKeep => self.client_ask_delete(false),
             Action::ClientsDelete => self.client_delete(),
             Action::ClientsReach { id } => self.client_reach(&id),
             Action::ClientsAddPiano => self.client_add_piano(),
@@ -501,9 +515,7 @@ impl Core {
             Action::PastPickFile => self.past_pick_file(),
             Action::PastChange => self.past_change(),
             Action::PastAdd => self.past_add(),
-            Action::PastAskUndo { id } => self.past_ask_undo(&id),
-            Action::PastUndo => self.past_undo(),
-            Action::PastKeep => self.past_ask_undo(""),
+            Action::PastUndo { id } => self.past_undo(&id),
 
             Action::CardOpen { id } => self.card_open(&id),
             Action::CardStart => self.card_go(true),
@@ -537,8 +549,6 @@ impl Core {
             Action::PhotoOpen { id } => self.photo_open(&id),
             Action::PhotoSetNote { value } => self.photo_note(value),
             Action::PhotoSetPart { value } => self.photo_part(value),
-            Action::PhotoAskDelete => self.photo_ask_delete(true),
-            Action::PhotoKeep => self.photo_ask_delete(false),
             Action::PhotoDelete => self.photo_delete(),
             Action::InvoiceOfVisit => self.invoice_of_visit(),
             Action::InvoiceOfClient => self.invoice_of_client(),
@@ -550,7 +560,6 @@ impl Core {
             Action::InvoiceCopy => self.invoice_copy(),
             Action::InvoiceSetClient { value } => self.invoice_client(value),
             Action::InvoiceTurnPage => self.turn_page(),
-            Action::InvoiceAskCancel => self.invoice_ask(Asked::Cancel),
             Action::InvoiceCancel => self.invoice_cancel(),
             Action::InvoiceRestore => self.invoice_restore(),
             Action::ItemsSetSearch { value } => self.items_search(value),
@@ -583,8 +592,6 @@ impl Core {
             Action::InvoiceSetOn { value } => self.invoice_set(|i| i.on = Day::read(&value).or(i.on)),
             Action::InvoiceSetDue { value } => self.invoice_set(|i| i.due = Day::read(&value)),
             Action::InvoiceSetNote { value } => self.invoice_set(|i| i.note = value),
-            Action::InvoiceAskDelete => self.invoice_ask(Asked::Delete),
-            Action::InvoiceKeep => self.invoice_ask(Asked::Nothing),
             Action::InvoiceDelete => self.invoice_delete(),
             Action::LineSetText { value } => self.line_set(|l| l.text = value),
             Action::LineSetEach { value } => self.line_each(value),
@@ -646,6 +653,7 @@ impl Core {
             Action::DueSetUsual { value } => self.set_usual_months(&value),
 
             Action::ActivityOfClient => self.activity_of_client(),
+            Action::ActivityOpen { id } => self.activity_open(&id),
 
             Action::TuneStep { by } => self.step_key(by),
             Action::TuneToggleLock => {

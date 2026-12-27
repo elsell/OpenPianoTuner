@@ -45,8 +45,9 @@ fn main() {
         act(&mut core, name, args);
         println!("  {what:<32} {:.1} ms", from.elapsed().as_secs_f64() * 1000.0);
     };
+    timed("asking about a new visit", "piano.startVisit", json!({}));
     // a new visit counts every strike so far
-    timed("a new visit, octave blend", "piano.startVisit", json!({}));
+    timed("a new visit, octave blend", "app.answer", json!({ "yes": true }));
     for (what, id) in CURVES {
         timed(what, "methods.setCurve", json!({ "value": id }));
     }

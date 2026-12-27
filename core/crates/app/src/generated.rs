@@ -305,13 +305,13 @@ impl Screen {
     }
 }
 /// What a pack of newer screens has to say to be for this app, and what the screens and words are that it came with (design/src/pack.ts).
-pub const FITS: &str = "50396f1c981c35f3";
-pub const HASH: &str = "50398446c65a1882";
+pub const FITS: &str = "2943d70375bff5c4";
+pub const HASH: &str = "cdc7a81382bb298a";
 /// What a screen can name: components, actions and live values, by the field that names them.
 pub const NAMES: [(&str, &[&str]); 3] = [
     ("type", &["row", "split", "panel", "section", "text", "stat", "badge", "banner", "empty", "button", "choice", "toggle", "slider", "numberField", "textField", "dateField", "link", "list", "groupedList", "photos", "status", "reading", "graphs", "graph", "drawing"]),
-    ("do", &["app.open", "app.close", "app.tab", "app.leave", "app.toggleMic", "app.showWrongPiano", "app.clearNotice", "news.toggle", "today.goOn", "today.openVisit", "pianos.setSearch", "piano.open", "piano.setNewName", "piano.setNewPlainLow", "piano.add", "piano.setName", "piano.setPlainLow", "piano.setA4", "piano.export", "piano.askNewVisit", "piano.cancelNewVisit", "piano.startVisit", "piano.toggleMoveGroup", "piano.setMoveTo", "piano.move", "piano.setSearch", "piano.goOn", "piano.keepStrikes", "clients.setSearch", "clients.open", "clients.new", "clients.newForPiano", "clients.edit", "clients.setName", "clients.setPhone", "clients.setEmail", "clients.setAddress", "clients.pickAddress", "clients.setNote", "clients.add", "clients.askDelete", "clients.keep", "clients.delete", "clients.reach", "clients.addPiano", "past.setText", "past.pickFile", "past.change", "past.add", "past.askUndo", "past.undo", "past.keep", "card.open", "card.start", "card.visit", "card.look", "card.openSelfCheck", "card.setClient", "card.setNewClient", "card.openClient", "card.setMaker", "card.setSerial", "card.setYear", "card.takeYear", "card.setPlace", "card.setEvery", "card.setTunedBefore", "card.setNext", "service.open", "service.tune", "service.openClient", "service.setNote", "service.setTuned", "inspection.pick", "inspection.open", "inspection.restFine", "part.setHow", "part.setNote", "photo.take", "photo.choose", "photo.open", "photo.setNote", "photo.setPart", "photo.askDelete", "photo.keep", "photo.delete", "invoice.ofVisit", "invoice.ofClient", "invoice.ofNobody", "invoice.open", "invoice.copy", "invoice.add", "invoice.addOwn", "invoice.addOff", "invoice.openLine", "invoice.share", "invoice.turnPage", "invoice.openPayment", "invoice.setClient", "invoice.setNumber", "invoice.setOn", "invoice.setDue", "invoice.setNote", "invoice.askDelete", "invoice.askCancel", "invoice.keep", "invoice.delete", "invoice.cancel", "invoice.restore", "items.setSearch", "line.setText", "line.setCount", "line.setEach", "line.setTaxed", "line.setOffKind", "line.setOffRate", "line.setOffAmount", "line.keep", "line.remove", "nudge.open", "nudge.setLetter", "nudge.send", "nudge.share", "pay.open", "pay.ofVisit", "pay.quick", "pay.for", "pay.setItem", "pay.setPrice", "pay.setClient", "pay.setAmount", "pay.setTip", "pay.setOwnTip", "pay.setHow", "pay.setGiven", "pay.setOwnGiven", "pay.setNote", "pay.sendLink", "pay.done", "pay.undo", "pay.close", "payment.setAmount", "payment.setTip", "payment.setFee", "payment.setHow", "payment.setOn", "payment.setNote", "payment.remove", "refund.open", "refund.setAmount", "refund.setHow", "refund.setNote", "refund.done", "earnings.show", "earnings.setSearch", "earnings.pickMonth", "earnings.setRemind", "report.setPeriod", "report.export", "shop.setName", "shop.setAddress", "shop.pickAddress", "areas.toggle", "shop.setPhone", "shop.setEmail", "shop.setTaxNumber", "shop.setTax", "shop.setTaxRate", "shop.setTerms", "shop.setHowToPay", "shop.setCurrency", "shop.setVenmo", "shop.setVenmoBusiness", "shop.tryVenmo", "shop.setTips", "shop.openPrice", "shop.addPrice", "price.setName", "price.setAmount", "price.setTaxed", "price.setUsual", "price.remove", "due.open", "due.setLetter", "due.send", "due.later", "due.openCard", "due.setUsual", "due.setRemind", "activity.ofClient", "tune.step", "tune.toggleLock", "tune.stopFollowing", "tune.setWave", "tune.skipSweep", "tune.sweepFirst", "tune.check", "tune.pickKey", "tune.slideKey", "tune.playStrike", "tune.banner", "tune.nextStep", "tune.previousStep", "tune.showGraph", "tune.sizeGraph", "tune.tapGraph", "tune.zoomGraph", "tune.wholeGraph", "sweep.setPass", "sweep.pickKey", "sweep.slideKey", "sweep.restart", "sweep.redoWeak", "sweep.skip", "sweep.lockCurve", "sweep.unlockCurve", "check.step", "check.pickKey", "check.slideKey", "check.setInterval", "check.setOffBy", "check.strike", "check.play", "octave.setTestKey", "octave.setTestWidth", "octave.strike", "client.setVisit", "client.setView", "client.present", "client.stopPresenting", "client.pickKey", "client.pickPlot", "client.playAll", "client.startSelfCheck", "client.stopSelfCheck", "client.skipKey", "client.sendSelfCheck", "methods.setCurve", "methods.setShowSweep", "methods.setKeyboardFit", "methods.setStringFit", "methods.reset", "plan.setTemperament", "plan.setRaise", "plan.setCap", "plan.setKind", "plan.setOrder", "plan.reset", "steps.go", "settings.setA4", "settings.setCurve", "settings.setTemperament", "settings.setTheme", "settings.setLanguage", "settings.setKeyNames", "settings.setTestPiano", "settings.setNewDetector", "settings.setMobileData", "settings.setServer", "settings.signIn", "settings.signOut", "settings.sync", "test.setKey", "test.setStrings", "test.setOff", "test.setSpread", "test.strike", "test.closer", "test.next", "test.noise", "test.stop", "recording.setCondition", "recording.newSession", "recording.start", "recording.pause", "recording.ready", "recording.done", "recording.skip", "recording.export"]),
-    ("state", &["app.micOn", "app.micTitle", "app.micIcon", "app.notice", "app.hasNotice", "app.testPiano", "today.date", "today.isWorking", "today.visit", "today.struck", "today.pianos", "today.due", "today.unpaid", "today.hasUnpaid", "today.lately", "today.hasLately", "pianos.list", "pianos.search", "pianos.hasMany", "piano.name", "piano.visit", "piano.list", "piano.search", "piano.hasMany", "piano.canGoOn", "piano.newName", "piano.newPlainLow", "piano.newPlainLowOptions", "piano.rename", "piano.a4", "piano.strings", "piano.plainLow", "piano.plainLowOptions", "piano.visitInfo", "piano.askNewVisit", "piano.wrongPiano", "piano.hasWrongPiano", "piano.moveIntro", "piano.moveGroups", "piano.moveTo", "piano.moveToOptions", "piano.canMove", "clients.none", "clients.has", "clients.search", "clients.list", "clients.title", "clients.ways", "clients.note", "clients.pianos", "clients.visits", "clients.invoices", "clients.formTitle", "clients.isNew", "clients.canAdd", "clients.name", "clients.phone", "clients.email", "clients.address", "clients.addressRows", "clients.formNote", "clients.canDelete", "clients.askDelete", "past.asks", "past.text", "past.problem", "past.hasProblem", "past.has", "past.summary", "past.more", "past.hasMore", "past.rows", "past.trouble", "past.hasTrouble", "past.canAdd", "past.add", "past.done", "past.hasDone", "past.before", "past.hasBefore", "past.askUndo", "past.undo", "card.title", "card.subtitle", "card.due", "card.startTitle", "card.visitTitle", "card.canLook", "card.client", "card.clientOptions", "card.newClient", "card.hasClient", "card.maker", "card.serial", "card.year", "card.hasYears", "card.years", "card.hasNoYear", "card.noYear", "card.place", "card.every", "card.everyOptions", "card.tunedBefore", "card.next", "card.hasPhotos", "card.photos", "card.visits", "service.title", "service.subtitle", "service.summary", "service.struck", "service.tuneTitle", "service.canTune", "service.client", "service.hasClient", "service.note", "service.tuned", "service.photos", "service.invoiced", "service.notInvoiced", "service.canPay", "service.invoice", "invoice.title", "invoice.subtitle", "invoice.client", "invoice.clientOptions", "invoice.nameless", "invoice.big", "invoice.bigTitle", "invoice.standing", "invoice.tone", "invoice.isChanged", "invoice.lines", "invoice.sums", "invoice.hasSums", "invoice.hasPaid", "invoice.payments", "invoice.canEdit", "invoice.canShare", "invoice.shareTitle", "invoice.canPay", "invoice.canRemind", "invoice.pageTitle", "invoice.number", "invoice.on", "invoice.due", "invoice.note", "invoice.canDelete", "invoice.canCancel", "invoice.askDelete", "invoice.askCancel", "invoice.isCancelled", "items.search", "items.hasMany", "items.list", "items.canTakeOff", "line.isItem", "line.isOff", "line.text", "line.count", "line.each", "line.amount", "line.unit", "line.step", "line.hasTax", "line.taxed", "line.offKind", "line.offPercent", "line.offFixed", "line.offRate", "line.offAmount", "line.canKeep", "nudge.title", "nudge.subtitle", "nudge.text", "nudge.letter", "nudge.ways", "pay.subtitle", "pay.unit", "pay.step", "pay.total", "pay.totalDetail", "pay.isOpen", "pay.isPart", "pay.isQuick", "pay.item", "pay.itemOptions", "pay.hasPrice", "pay.price", "pay.client", "pay.clientOptions", "pay.hasOpenInvoices", "pay.openInvoices", "pay.amount", "pay.rest", "pay.hasTips", "pay.tip", "pay.tipOptions", "pay.hasOwnTip", "pay.ownTip", "pay.canPickWay", "pay.how", "pay.howOptions", "pay.hasCash", "pay.given", "pay.givenOptions", "pay.hasOwnGiven", "pay.ownGiven", "pay.hasChange", "pay.change", "pay.hasCode", "pay.codeTitle", "pay.needsVenmo", "pay.hasNote", "pay.note", "pay.canDone", "pay.doneTitle", "pay.isDone", "pay.doneWord", "pay.doneText", "payment.title", "payment.isIn", "payment.isBack", "payment.amount", "payment.tip", "payment.fee", "payment.unit", "payment.step", "payment.how", "payment.howOptions", "payment.on", "payment.note", "payment.canGiveBack", "refund.amount", "refund.unit", "refund.step", "refund.how", "refund.howOptions", "refund.note", "refund.most", "refund.canDone", "refund.doneTitle", "earnings.summary", "earnings.none", "earnings.has", "earnings.month", "earnings.yearTitle", "earnings.year", "earnings.owed", "earnings.owedDetail", "earnings.owedTone", "earnings.show", "earnings.hasMany", "earnings.search", "earnings.list", "earnings.empty", "earnings.canRemind", "earnings.remind", "earnings.refused", "report.period", "report.periodOptions", "report.taken", "report.before", "report.sums", "report.ways", "report.items", "report.invoiced", "report.hasItems", "report.canExport", "shop.name", "shop.address", "shop.addressRows", "shop.phone", "shop.email", "shop.taxNumber", "shop.tax", "shop.taxRate", "shop.hasTax", "shop.terms", "shop.termsOptions", "shop.howToPay", "shop.paying", "shop.canVenmo", "shop.venmo", "shop.venmoWrong", "shop.hasVenmo", "shop.venmoBusiness", "shop.tips", "shop.tipsOptions", "shop.currency", "shop.currencyOptions", "shop.prices", "shop.pricesDetail", "shop.priceName", "shop.priceAmount", "shop.priceUnit", "shop.priceStep", "shop.priceTaxed", "shop.priceUsual", "inspection.summary", "inspection.finish", "inspection.canFinish", "inspection.hasMeasured", "inspection.notMeasured", "inspection.measured", "inspection.parts", "part.title", "part.subtitle", "part.how", "part.howOptions", "part.against", "part.hasAgainst", "part.note", "part.photos", "photo.camera", "photo.trouble", "photo.hasTrouble", "photo.title", "photo.subtitle", "photo.one", "photo.note", "photo.part", "photo.partOptions", "photo.askDelete", "due.summary", "due.none", "due.has", "due.list", "due.soon", "due.canRemind", "due.remind", "due.refused", "due.usual", "due.usualOptions", "due.title", "due.subtitle", "due.text", "due.letter", "due.ways", "due.laterOptions", "due.later", "activity.title", "activity.list", "tune.word", "tune.why", "tune.tone", "tune.strong", "tune.progress", "tune.letter", "tune.accidental", "tune.octave", "tune.noteTone", "tune.cents", "tune.centsTone", "tune.centsDetail", "tune.following", "tune.unison", "tune.unisonTone", "tune.target", "tune.ring", "tune.wave", "tune.waveDetail", "tune.isTrace", "tune.isBeats", "tune.locked", "tune.lockTitle", "tune.lockIcon", "tune.keysSummary", "tune.graph", "tune.graphBig", "tune.graphZoomed", "tune.curveDetail", "tune.keyDetail", "tune.timeDetail", "tune.spectrumDetail", "tune.partialsDetail", "tune.stiffnessDetail", "tune.soundDetail", "tune.filteredDetail", "tune.risesDetail", "tune.decisionsDetail", "tune.traceDetail", "tune.beatsDetail", "tune.history", "tune.banner", "tune.bannerButton", "tune.bannerTone", "tune.hasBanner", "tune.needsSweep", "tune.isOpen", "tune.sweepWhy", "tune.sweepButton", "tune.checkTitle", "tune.hasCheck", "tune.step", "tune.hasStep", "tune.decisions", "sweep.pass", "sweep.count", "sweep.time", "sweep.perKey", "sweep.key", "sweep.keyState", "sweep.keyTone", "sweep.partials", "sweep.stiffness", "sweep.fit", "sweep.tries", "sweep.message", "sweep.messageTone", "sweep.stiffnessTitle", "sweep.curveTitle", "sweep.curveState", "sweep.curveTone", "sweep.locked", "sweep.unlocked", "sweep.canLock", "sweep.hasWeak", "check.key", "check.keyDetail", "check.intervals", "check.interval", "check.title", "check.expected", "check.heard", "check.heardTone", "check.sure", "check.verdict", "check.verdictTone", "check.offBy", "check.offByShown", "check.saved", "octave.name", "octave.width", "octave.widthTone", "octave.widthDetail", "octave.stage", "octave.stageTone", "octave.verdict", "octave.pairs", "octave.guide", "octave.has", "octave.none", "octave.log", "octave.testKey", "octave.testWidth", "octave.testWidthShown", "client.title", "client.subtitle", "client.visit", "client.visits", "client.view", "client.presenting", "client.working", "client.averageTitle", "client.average", "client.averageDetail", "client.within", "client.withinDetail", "client.clean", "client.cleanDetail", "client.has", "client.none", "client.playing", "client.playTitle", "client.playIcon", "client.selfTitle", "client.selfProgress", "client.selfKey", "client.selfWhere", "client.selfMessage", "client.selfTone", "client.selfRunning", "client.selfDone", "client.selfResults", "client.selfCanSend", "methods.curve", "methods.curveOptions", "methods.curveText", "methods.keyboardFit", "methods.keyboardFitOptions", "methods.keyboardFitText", "methods.stringFit", "methods.stringFitOptions", "methods.stringFitText", "methods.showSweep", "methods.hasSweep", "methods.sweepDetail", "methods.curveName", "methods.changed", "plan.temperament", "plan.temperamentOptions", "plan.temperamentName", "plan.temperamentText", "plan.temperamentGraph", "plan.temperamentCents", "plan.raise", "plan.raiseOptions", "plan.raiseName", "plan.raiseText", "plan.raiseGraph", "plan.raiseOn", "plan.cap", "plan.kind", "plan.raiseWarning", "plan.hasRaiseWarning", "plan.order", "plan.orderOptions", "plan.orderText", "plan.changed", "steps.title", "steps.list", "last.headline", "last.summary", "last.has", "last.none", "last.methods", "settings.a4", "settings.curve", "settings.temperament", "settings.temperamentOptions", "settings.theme", "settings.language", "settings.languageOptions", "settings.hasLanguages", "settings.keyNames", "settings.keyNamesOptions", "settings.newDetector", "settings.newPianos", "settings.storage", "settings.version", "settings.screens", "settings.server", "settings.accountTitle", "settings.accountText", "settings.signedIn", "settings.signedOut", "settings.canSignIn", "settings.canSync", "settings.files", "settings.mobileData", "settings.asksMobileData", "settings.filesOnly", "test.key", "test.keyOptions", "test.strings", "test.off", "test.offShown", "test.spread", "test.spreadShown", "recording.session", "recording.condition", "recording.parts", "recording.total", "recording.running", "recording.idle", "recording.big", "recording.how", "recording.progress", "recording.message", "recording.messageTone", "recording.needsReady", "recording.needsDone", "news.unread", "news.list", "areas.list"]),
+    ("do", &["app.open", "app.close", "app.tab", "app.leave", "app.toggleMic", "app.showWrongPiano", "app.clearNotice", "app.answer", "news.toggle", "today.goOn", "today.openVisit", "pianos.setSearch", "piano.open", "piano.setNewName", "piano.setNewPlainLow", "piano.add", "piano.setName", "piano.setPlainLow", "piano.setA4", "piano.export", "piano.startVisit", "piano.toggleMoveGroup", "piano.setMoveTo", "piano.move", "piano.setSearch", "piano.goOn", "piano.keepStrikes", "clients.setSearch", "clients.open", "clients.new", "clients.newForPiano", "clients.edit", "clients.setName", "clients.setPhone", "clients.setEmail", "clients.setAddress", "clients.pickAddress", "clients.setNote", "clients.add", "clients.delete", "clients.reach", "clients.addPiano", "past.setText", "past.pickFile", "past.change", "past.add", "past.undo", "card.open", "card.start", "card.visit", "card.look", "card.openSelfCheck", "card.setClient", "card.setNewClient", "card.openClient", "card.setMaker", "card.setSerial", "card.setYear", "card.takeYear", "card.setPlace", "card.setEvery", "card.setTunedBefore", "card.setNext", "service.open", "service.tune", "service.openClient", "service.setNote", "service.setTuned", "inspection.pick", "inspection.open", "inspection.restFine", "part.setHow", "part.setNote", "photo.take", "photo.choose", "photo.open", "photo.setNote", "photo.setPart", "photo.delete", "invoice.ofVisit", "invoice.ofClient", "invoice.ofNobody", "invoice.open", "invoice.copy", "invoice.add", "invoice.addOwn", "invoice.addOff", "invoice.openLine", "invoice.share", "invoice.turnPage", "invoice.openPayment", "invoice.setClient", "invoice.setNumber", "invoice.setOn", "invoice.setDue", "invoice.setNote", "invoice.delete", "invoice.cancel", "invoice.restore", "items.setSearch", "line.setText", "line.setCount", "line.setEach", "line.setTaxed", "line.setOffKind", "line.setOffRate", "line.setOffAmount", "line.keep", "line.remove", "nudge.open", "nudge.setLetter", "nudge.send", "nudge.share", "pay.open", "pay.ofVisit", "pay.quick", "pay.for", "pay.setItem", "pay.setPrice", "pay.setClient", "pay.setAmount", "pay.setTip", "pay.setOwnTip", "pay.setHow", "pay.setGiven", "pay.setOwnGiven", "pay.setNote", "pay.sendLink", "pay.done", "pay.undo", "pay.close", "payment.setAmount", "payment.setTip", "payment.setFee", "payment.setHow", "payment.setOn", "payment.setNote", "payment.remove", "refund.open", "refund.setAmount", "refund.setHow", "refund.setNote", "refund.done", "earnings.show", "earnings.setSearch", "earnings.pickMonth", "earnings.setRemind", "report.setPeriod", "report.export", "shop.setName", "shop.setAddress", "shop.pickAddress", "areas.toggle", "shop.setPhone", "shop.setEmail", "shop.setTaxNumber", "shop.setTax", "shop.setTaxRate", "shop.setTerms", "shop.setHowToPay", "shop.setCurrency", "shop.setVenmo", "shop.setVenmoBusiness", "shop.tryVenmo", "shop.setTips", "shop.openPrice", "shop.addPrice", "price.setName", "price.setAmount", "price.setTaxed", "price.setUsual", "price.remove", "due.open", "due.setLetter", "due.send", "due.later", "due.openCard", "due.setUsual", "due.setRemind", "activity.ofClient", "activity.open", "tune.step", "tune.toggleLock", "tune.stopFollowing", "tune.setWave", "tune.skipSweep", "tune.sweepFirst", "tune.check", "tune.pickKey", "tune.slideKey", "tune.playStrike", "tune.banner", "tune.nextStep", "tune.previousStep", "tune.showGraph", "tune.sizeGraph", "tune.tapGraph", "tune.zoomGraph", "tune.wholeGraph", "sweep.setPass", "sweep.pickKey", "sweep.slideKey", "sweep.restart", "sweep.redoWeak", "sweep.skip", "sweep.lockCurve", "sweep.unlockCurve", "check.step", "check.pickKey", "check.slideKey", "check.setInterval", "check.setOffBy", "check.strike", "check.play", "octave.setTestKey", "octave.setTestWidth", "octave.strike", "client.setVisit", "client.setView", "client.present", "client.stopPresenting", "client.pickKey", "client.pickPlot", "client.playAll", "client.startSelfCheck", "client.stopSelfCheck", "client.skipKey", "client.sendSelfCheck", "methods.setCurve", "methods.setShowSweep", "methods.setKeyboardFit", "methods.setStringFit", "methods.reset", "plan.setTemperament", "plan.setRaise", "plan.setCap", "plan.setKind", "plan.setOrder", "plan.reset", "steps.go", "settings.setA4", "settings.setCurve", "settings.setTemperament", "settings.setTheme", "settings.setLanguage", "settings.setKeyNames", "settings.setTestPiano", "settings.setNewDetector", "settings.setMobileData", "settings.setServer", "settings.signIn", "settings.signOut", "settings.sync", "test.setKey", "test.setStrings", "test.setOff", "test.setSpread", "test.strike", "test.closer", "test.next", "test.noise", "test.stop", "recording.setCondition", "recording.newSession", "recording.start", "recording.pause", "recording.ready", "recording.done", "recording.skip", "recording.export"]),
+    ("state", &["app.micOn", "app.micTitle", "app.micIcon", "app.notice", "app.hasNotice", "app.testPiano", "today.date", "today.isWorking", "today.visit", "today.struck", "today.pianos", "today.due", "today.unpaid", "today.hasUnpaid", "today.lately", "today.hasLately", "pianos.list", "pianos.search", "pianos.hasMany", "piano.name", "piano.visit", "piano.list", "piano.search", "piano.hasMany", "piano.canGoOn", "piano.newName", "piano.newPlainLow", "piano.newPlainLowOptions", "piano.rename", "piano.a4", "piano.strings", "piano.plainLow", "piano.plainLowOptions", "piano.visitInfo", "piano.wrongPiano", "piano.hasWrongPiano", "piano.moveIntro", "piano.moveGroups", "piano.moveTo", "piano.moveToOptions", "piano.canMove", "clients.none", "clients.has", "clients.search", "clients.list", "clients.title", "clients.ways", "clients.note", "clients.pianos", "clients.visits", "clients.invoices", "clients.formTitle", "clients.isNew", "clients.canAdd", "clients.name", "clients.phone", "clients.email", "clients.address", "clients.addressRows", "clients.formNote", "clients.canDelete", "past.asks", "past.text", "past.problem", "past.hasProblem", "past.has", "past.summary", "past.more", "past.hasMore", "past.rows", "past.trouble", "past.hasTrouble", "past.canAdd", "past.add", "past.done", "past.hasDone", "past.before", "past.hasBefore", "card.title", "card.subtitle", "card.due", "card.startTitle", "card.visitTitle", "card.canLook", "card.client", "card.clientOptions", "card.newClient", "card.hasClient", "card.maker", "card.serial", "card.year", "card.hasYears", "card.years", "card.hasNoYear", "card.noYear", "card.place", "card.every", "card.everyOptions", "card.tunedBefore", "card.next", "card.hasPhotos", "card.photos", "card.visits", "service.title", "service.subtitle", "service.summary", "service.struck", "service.tuneTitle", "service.canTune", "service.client", "service.hasClient", "service.note", "service.tuned", "service.photos", "service.invoiced", "service.notInvoiced", "service.canPay", "service.invoice", "invoice.title", "invoice.subtitle", "invoice.client", "invoice.clientOptions", "invoice.nameless", "invoice.big", "invoice.bigTitle", "invoice.standing", "invoice.tone", "invoice.isChanged", "invoice.lines", "invoice.sums", "invoice.hasSums", "invoice.hasPaid", "invoice.payments", "invoice.canEdit", "invoice.canShare", "invoice.shareTitle", "invoice.canPay", "invoice.canRemind", "invoice.pageTitle", "invoice.number", "invoice.on", "invoice.due", "invoice.note", "invoice.canDelete", "invoice.canCancel", "invoice.isCancelled", "items.search", "items.hasMany", "items.list", "items.canTakeOff", "line.isItem", "line.isOff", "line.text", "line.count", "line.each", "line.amount", "line.unit", "line.step", "line.hasTax", "line.taxed", "line.offKind", "line.offPercent", "line.offFixed", "line.offRate", "line.offAmount", "line.canKeep", "nudge.title", "nudge.subtitle", "nudge.text", "nudge.letter", "nudge.ways", "pay.subtitle", "pay.unit", "pay.step", "pay.total", "pay.totalDetail", "pay.isOpen", "pay.isPart", "pay.isQuick", "pay.item", "pay.itemOptions", "pay.hasPrice", "pay.price", "pay.client", "pay.clientOptions", "pay.hasOpenInvoices", "pay.openInvoices", "pay.amount", "pay.rest", "pay.hasTips", "pay.tip", "pay.tipOptions", "pay.hasOwnTip", "pay.ownTip", "pay.canPickWay", "pay.how", "pay.howOptions", "pay.hasCash", "pay.given", "pay.givenOptions", "pay.hasOwnGiven", "pay.ownGiven", "pay.hasChange", "pay.change", "pay.hasCode", "pay.codeTitle", "pay.needsVenmo", "pay.hasNote", "pay.note", "pay.canDone", "pay.doneTitle", "pay.isDone", "pay.doneWord", "pay.doneText", "payment.title", "payment.subtitle", "payment.isIn", "payment.amount", "payment.tip", "payment.fee", "payment.unit", "payment.step", "payment.how", "payment.howOptions", "payment.on", "payment.note", "payment.canGiveBack", "payment.removeTitle", "payment.removeWhy", "refund.amount", "refund.unit", "refund.step", "refund.how", "refund.howOptions", "refund.note", "refund.most", "refund.canDone", "refund.doneTitle", "earnings.summary", "earnings.none", "earnings.has", "earnings.month", "earnings.yearTitle", "earnings.year", "earnings.owed", "earnings.owedDetail", "earnings.owedTone", "earnings.show", "earnings.hasMany", "earnings.search", "earnings.list", "earnings.empty", "earnings.canRemind", "earnings.remind", "earnings.refused", "report.period", "report.periodOptions", "report.taken", "report.before", "report.sums", "report.ways", "report.hasPayments", "report.payments", "report.items", "report.invoiced", "report.hasItems", "report.canExport", "shop.name", "shop.address", "shop.addressRows", "shop.phone", "shop.email", "shop.taxNumber", "shop.tax", "shop.taxRate", "shop.hasTax", "shop.terms", "shop.termsOptions", "shop.howToPay", "shop.paying", "shop.canVenmo", "shop.venmo", "shop.venmoWrong", "shop.hasVenmo", "shop.venmoBusiness", "shop.tips", "shop.tipsOptions", "shop.currency", "shop.currencyOptions", "shop.prices", "shop.pricesDetail", "shop.priceName", "shop.priceAmount", "shop.priceUnit", "shop.priceStep", "shop.priceTaxed", "shop.priceUsual", "inspection.summary", "inspection.finish", "inspection.canFinish", "inspection.hasMeasured", "inspection.notMeasured", "inspection.measured", "inspection.parts", "part.title", "part.subtitle", "part.how", "part.howOptions", "part.against", "part.hasAgainst", "part.note", "part.photos", "photo.camera", "photo.trouble", "photo.hasTrouble", "photo.title", "photo.subtitle", "photo.one", "photo.note", "photo.part", "photo.partOptions", "due.summary", "due.none", "due.has", "due.list", "due.soon", "due.canRemind", "due.remind", "due.refused", "due.usual", "due.usualOptions", "due.title", "due.subtitle", "due.text", "due.letter", "due.ways", "due.laterOptions", "due.later", "activity.title", "activity.list", "tune.word", "tune.why", "tune.tone", "tune.strong", "tune.progress", "tune.letter", "tune.accidental", "tune.octave", "tune.noteTone", "tune.cents", "tune.centsTone", "tune.centsDetail", "tune.following", "tune.unison", "tune.unisonTone", "tune.target", "tune.ring", "tune.wave", "tune.waveDetail", "tune.isTrace", "tune.isBeats", "tune.locked", "tune.lockTitle", "tune.lockIcon", "tune.keysSummary", "tune.graph", "tune.graphBig", "tune.graphZoomed", "tune.curveDetail", "tune.keyDetail", "tune.timeDetail", "tune.spectrumDetail", "tune.partialsDetail", "tune.stiffnessDetail", "tune.soundDetail", "tune.filteredDetail", "tune.risesDetail", "tune.decisionsDetail", "tune.traceDetail", "tune.beatsDetail", "tune.history", "tune.banner", "tune.bannerButton", "tune.bannerTone", "tune.hasBanner", "tune.needsSweep", "tune.isOpen", "tune.sweepWhy", "tune.sweepButton", "tune.checkTitle", "tune.hasCheck", "tune.step", "tune.hasStep", "tune.decisions", "sweep.pass", "sweep.count", "sweep.time", "sweep.perKey", "sweep.key", "sweep.keyState", "sweep.keyTone", "sweep.partials", "sweep.stiffness", "sweep.fit", "sweep.tries", "sweep.message", "sweep.messageTone", "sweep.stiffnessTitle", "sweep.curveTitle", "sweep.curveState", "sweep.curveTone", "sweep.locked", "sweep.unlocked", "sweep.canLock", "sweep.hasWeak", "check.key", "check.keyDetail", "check.intervals", "check.interval", "check.title", "check.expected", "check.heard", "check.heardTone", "check.sure", "check.verdict", "check.verdictTone", "check.offBy", "check.offByShown", "check.saved", "octave.name", "octave.width", "octave.widthTone", "octave.widthDetail", "octave.stage", "octave.stageTone", "octave.verdict", "octave.pairs", "octave.guide", "octave.has", "octave.none", "octave.log", "octave.testKey", "octave.testWidth", "octave.testWidthShown", "client.title", "client.subtitle", "client.visit", "client.visits", "client.view", "client.presenting", "client.working", "client.averageTitle", "client.average", "client.averageDetail", "client.within", "client.withinDetail", "client.clean", "client.cleanDetail", "client.has", "client.none", "client.playing", "client.playTitle", "client.playIcon", "client.selfTitle", "client.selfProgress", "client.selfKey", "client.selfWhere", "client.selfMessage", "client.selfTone", "client.selfRunning", "client.selfDone", "client.selfResults", "client.selfCanSend", "methods.curve", "methods.curveOptions", "methods.curveText", "methods.keyboardFit", "methods.keyboardFitOptions", "methods.keyboardFitText", "methods.stringFit", "methods.stringFitOptions", "methods.stringFitText", "methods.showSweep", "methods.hasSweep", "methods.sweepDetail", "methods.curveName", "methods.changed", "plan.temperament", "plan.temperamentOptions", "plan.temperamentName", "plan.temperamentText", "plan.temperamentGraph", "plan.temperamentCents", "plan.raise", "plan.raiseOptions", "plan.raiseName", "plan.raiseText", "plan.raiseGraph", "plan.raiseOn", "plan.cap", "plan.kind", "plan.raiseWarning", "plan.hasRaiseWarning", "plan.order", "plan.orderOptions", "plan.orderText", "plan.changed", "steps.title", "steps.list", "last.headline", "last.summary", "last.has", "last.none", "last.methods", "settings.a4", "settings.curve", "settings.temperament", "settings.temperamentOptions", "settings.theme", "settings.language", "settings.languageOptions", "settings.hasLanguages", "settings.keyNames", "settings.keyNamesOptions", "settings.newDetector", "settings.newPianos", "settings.storage", "settings.version", "settings.screens", "settings.server", "settings.accountTitle", "settings.accountText", "settings.signedIn", "settings.signedOut", "settings.canSignIn", "settings.canSync", "settings.files", "settings.mobileData", "settings.asksMobileData", "settings.filesOnly", "test.key", "test.keyOptions", "test.strings", "test.off", "test.offShown", "test.spread", "test.spreadShown", "recording.session", "recording.condition", "recording.parts", "recording.total", "recording.running", "recording.idle", "recording.big", "recording.how", "recording.progress", "recording.message", "recording.messageTone", "recording.needsReady", "recording.needsDone", "news.unread", "news.list", "areas.list"]),
 ];
 /// Every picture the core draws.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -577,7 +577,6 @@ pub struct PianoState {
     pub plain_low: String,
     pub plain_low_options: Vec<Choice>,
     pub visit_info: String,
-    pub ask_new_visit: bool,
     pub wrong_piano: String,
     pub has_wrong_piano: bool,
     pub move_intro: String,
@@ -608,7 +607,6 @@ pub struct ClientsState {
     pub address_rows: Vec<Row>,
     pub form_note: String,
     pub can_delete: bool,
-    pub ask_delete: bool,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct PastState {
@@ -629,8 +627,6 @@ pub struct PastState {
     pub has_done: bool,
     pub before: Vec<Row>,
     pub has_before: bool,
-    pub ask_undo: bool,
-    pub undo: String,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CardState {
@@ -707,8 +703,6 @@ pub struct InvoiceState {
     pub note: String,
     pub can_delete: bool,
     pub can_cancel: bool,
-    pub ask_delete: bool,
-    pub ask_cancel: bool,
     pub is_cancelled: bool,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -794,8 +788,8 @@ pub struct PayState {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct PaymentState {
     pub title: String,
+    pub subtitle: String,
     pub is_in: bool,
-    pub is_back: bool,
     pub amount: f64,
     pub tip: f64,
     pub fee: f64,
@@ -806,6 +800,8 @@ pub struct PaymentState {
     pub on: String,
     pub note: String,
     pub can_give_back: bool,
+    pub remove_title: String,
+    pub remove_why: String,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct RefundState {
@@ -847,6 +843,8 @@ pub struct ReportState {
     pub before: String,
     pub sums: Vec<Row>,
     pub ways: Vec<Row>,
+    pub has_payments: bool,
+    pub payments: Vec<Row>,
     pub items: Vec<Row>,
     pub invoiced: String,
     pub has_items: bool,
@@ -917,7 +915,6 @@ pub struct PhotoState {
     pub note: String,
     pub part: String,
     pub part_options: Vec<Choice>,
-    pub ask_delete: bool,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DueState {
@@ -1288,7 +1285,6 @@ impl State {
         if shown.is_none_or(|s| s.piano.plain_low != self.piano.plain_low) { write_value(out, "piano.plainLow", &self.piano.plain_low); }
         if shown.is_none_or(|s| s.piano.plain_low_options != self.piano.plain_low_options) { write_value(out, "piano.plainLowOptions", &self.piano.plain_low_options); }
         if shown.is_none_or(|s| s.piano.visit_info != self.piano.visit_info) { write_value(out, "piano.visitInfo", &self.piano.visit_info); }
-        if shown.is_none_or(|s| s.piano.ask_new_visit != self.piano.ask_new_visit) { write_value(out, "piano.askNewVisit", &self.piano.ask_new_visit); }
         if shown.is_none_or(|s| s.piano.wrong_piano != self.piano.wrong_piano) { write_value(out, "piano.wrongPiano", &self.piano.wrong_piano); }
         if shown.is_none_or(|s| s.piano.has_wrong_piano != self.piano.has_wrong_piano) { write_value(out, "piano.hasWrongPiano", &self.piano.has_wrong_piano); }
         if shown.is_none_or(|s| s.piano.move_intro != self.piano.move_intro) { write_value(out, "piano.moveIntro", &self.piano.move_intro); }
@@ -1316,7 +1312,6 @@ impl State {
         if shown.is_none_or(|s| s.clients.address_rows != self.clients.address_rows) { write_value(out, "clients.addressRows", &self.clients.address_rows); }
         if shown.is_none_or(|s| s.clients.form_note != self.clients.form_note) { write_value(out, "clients.formNote", &self.clients.form_note); }
         if shown.is_none_or(|s| s.clients.can_delete != self.clients.can_delete) { write_value(out, "clients.canDelete", &self.clients.can_delete); }
-        if shown.is_none_or(|s| s.clients.ask_delete != self.clients.ask_delete) { write_value(out, "clients.askDelete", &self.clients.ask_delete); }
         if shown.is_none_or(|s| s.past.asks != self.past.asks) { write_value(out, "past.asks", &self.past.asks); }
         if shown.is_none_or(|s| s.past.text != self.past.text) { write_value(out, "past.text", &self.past.text); }
         if shown.is_none_or(|s| s.past.problem != self.past.problem) { write_value(out, "past.problem", &self.past.problem); }
@@ -1334,8 +1329,6 @@ impl State {
         if shown.is_none_or(|s| s.past.has_done != self.past.has_done) { write_value(out, "past.hasDone", &self.past.has_done); }
         if shown.is_none_or(|s| s.past.before != self.past.before) { write_value(out, "past.before", &self.past.before); }
         if shown.is_none_or(|s| s.past.has_before != self.past.has_before) { write_value(out, "past.hasBefore", &self.past.has_before); }
-        if shown.is_none_or(|s| s.past.ask_undo != self.past.ask_undo) { write_value(out, "past.askUndo", &self.past.ask_undo); }
-        if shown.is_none_or(|s| s.past.undo != self.past.undo) { write_value(out, "past.undo", &self.past.undo); }
         if shown.is_none_or(|s| s.card.title != self.card.title) { write_value(out, "card.title", &self.card.title); }
         if shown.is_none_or(|s| s.card.subtitle != self.card.subtitle) { write_value(out, "card.subtitle", &self.card.subtitle); }
         if shown.is_none_or(|s| s.card.due != self.card.due) { write_value(out, "card.due", &self.card.due); }
@@ -1403,8 +1396,6 @@ impl State {
         if shown.is_none_or(|s| s.invoice.note != self.invoice.note) { write_value(out, "invoice.note", &self.invoice.note); }
         if shown.is_none_or(|s| s.invoice.can_delete != self.invoice.can_delete) { write_value(out, "invoice.canDelete", &self.invoice.can_delete); }
         if shown.is_none_or(|s| s.invoice.can_cancel != self.invoice.can_cancel) { write_value(out, "invoice.canCancel", &self.invoice.can_cancel); }
-        if shown.is_none_or(|s| s.invoice.ask_delete != self.invoice.ask_delete) { write_value(out, "invoice.askDelete", &self.invoice.ask_delete); }
-        if shown.is_none_or(|s| s.invoice.ask_cancel != self.invoice.ask_cancel) { write_value(out, "invoice.askCancel", &self.invoice.ask_cancel); }
         if shown.is_none_or(|s| s.invoice.is_cancelled != self.invoice.is_cancelled) { write_value(out, "invoice.isCancelled", &self.invoice.is_cancelled); }
         if shown.is_none_or(|s| s.items.search != self.items.search) { write_value(out, "items.search", &self.items.search); }
         if shown.is_none_or(|s| s.items.has_many != self.items.has_many) { write_value(out, "items.hasMany", &self.items.has_many); }
@@ -1475,8 +1466,8 @@ impl State {
         if shown.is_none_or(|s| s.pay.done_word != self.pay.done_word) { write_value(out, "pay.doneWord", &self.pay.done_word); }
         if shown.is_none_or(|s| s.pay.done_text != self.pay.done_text) { write_value(out, "pay.doneText", &self.pay.done_text); }
         if shown.is_none_or(|s| s.payment.title != self.payment.title) { write_value(out, "payment.title", &self.payment.title); }
+        if shown.is_none_or(|s| s.payment.subtitle != self.payment.subtitle) { write_value(out, "payment.subtitle", &self.payment.subtitle); }
         if shown.is_none_or(|s| s.payment.is_in != self.payment.is_in) { write_value(out, "payment.isIn", &self.payment.is_in); }
-        if shown.is_none_or(|s| s.payment.is_back != self.payment.is_back) { write_value(out, "payment.isBack", &self.payment.is_back); }
         if shown.is_none_or(|s| s.payment.amount != self.payment.amount) { write_value(out, "payment.amount", &self.payment.amount); }
         if shown.is_none_or(|s| s.payment.tip != self.payment.tip) { write_value(out, "payment.tip", &self.payment.tip); }
         if shown.is_none_or(|s| s.payment.fee != self.payment.fee) { write_value(out, "payment.fee", &self.payment.fee); }
@@ -1487,6 +1478,8 @@ impl State {
         if shown.is_none_or(|s| s.payment.on != self.payment.on) { write_value(out, "payment.on", &self.payment.on); }
         if shown.is_none_or(|s| s.payment.note != self.payment.note) { write_value(out, "payment.note", &self.payment.note); }
         if shown.is_none_or(|s| s.payment.can_give_back != self.payment.can_give_back) { write_value(out, "payment.canGiveBack", &self.payment.can_give_back); }
+        if shown.is_none_or(|s| s.payment.remove_title != self.payment.remove_title) { write_value(out, "payment.removeTitle", &self.payment.remove_title); }
+        if shown.is_none_or(|s| s.payment.remove_why != self.payment.remove_why) { write_value(out, "payment.removeWhy", &self.payment.remove_why); }
         if shown.is_none_or(|s| s.refund.amount != self.refund.amount) { write_value(out, "refund.amount", &self.refund.amount); }
         if shown.is_none_or(|s| s.refund.unit != self.refund.unit) { write_value(out, "refund.unit", &self.refund.unit); }
         if shown.is_none_or(|s| s.refund.step != self.refund.step) { write_value(out, "refund.step", &self.refund.step); }
@@ -1519,6 +1512,8 @@ impl State {
         if shown.is_none_or(|s| s.report.before != self.report.before) { write_value(out, "report.before", &self.report.before); }
         if shown.is_none_or(|s| s.report.sums != self.report.sums) { write_value(out, "report.sums", &self.report.sums); }
         if shown.is_none_or(|s| s.report.ways != self.report.ways) { write_value(out, "report.ways", &self.report.ways); }
+        if shown.is_none_or(|s| s.report.has_payments != self.report.has_payments) { write_value(out, "report.hasPayments", &self.report.has_payments); }
+        if shown.is_none_or(|s| s.report.payments != self.report.payments) { write_value(out, "report.payments", &self.report.payments); }
         if shown.is_none_or(|s| s.report.items != self.report.items) { write_value(out, "report.items", &self.report.items); }
         if shown.is_none_or(|s| s.report.invoiced != self.report.invoiced) { write_value(out, "report.invoiced", &self.report.invoiced); }
         if shown.is_none_or(|s| s.report.has_items != self.report.has_items) { write_value(out, "report.hasItems", &self.report.has_items); }
@@ -1577,7 +1572,6 @@ impl State {
         if shown.is_none_or(|s| s.photo.note != self.photo.note) { write_value(out, "photo.note", &self.photo.note); }
         if shown.is_none_or(|s| s.photo.part != self.photo.part) { write_value(out, "photo.part", &self.photo.part); }
         if shown.is_none_or(|s| s.photo.part_options != self.photo.part_options) { write_value(out, "photo.partOptions", &self.photo.part_options); }
-        if shown.is_none_or(|s| s.photo.ask_delete != self.photo.ask_delete) { write_value(out, "photo.askDelete", &self.photo.ask_delete); }
         if shown.is_none_or(|s| s.due.summary != self.due.summary) { write_value(out, "due.summary", &self.due.summary); }
         if shown.is_none_or(|s| s.due.none != self.due.none) { write_value(out, "due.none", &self.due.none); }
         if shown.is_none_or(|s| s.due.has != self.due.has) { write_value(out, "due.has", &self.due.has); }
@@ -1833,6 +1827,7 @@ pub enum Action {
     AppToggleMic,
     AppShowWrongPiano,
     AppClearNotice,
+    AppAnswer { yes: bool },
     NewsToggle { id: String },
     TodayGoOn,
     TodayOpenVisit,
@@ -1845,8 +1840,6 @@ pub enum Action {
     PianoSetPlainLow { value: String },
     PianoSetA4 { value: f64 },
     PianoExport,
-    PianoAskNewVisit,
-    PianoCancelNewVisit,
     PianoStartVisit,
     PianoToggleMoveGroup { id: String },
     PianoSetMoveTo { value: String },
@@ -1866,8 +1859,6 @@ pub enum Action {
     ClientsPickAddress { id: String },
     ClientsSetNote { value: String },
     ClientsAdd,
-    ClientsAskDelete,
-    ClientsKeep,
     ClientsDelete,
     ClientsReach { id: String },
     ClientsAddPiano,
@@ -1875,9 +1866,7 @@ pub enum Action {
     PastPickFile,
     PastChange,
     PastAdd,
-    PastAskUndo { id: String },
-    PastUndo,
-    PastKeep,
+    PastUndo { id: String },
     CardOpen { id: String },
     CardStart,
     CardVisit,
@@ -1909,8 +1898,6 @@ pub enum Action {
     PhotoOpen { id: String },
     PhotoSetNote { value: String },
     PhotoSetPart { value: String },
-    PhotoAskDelete,
-    PhotoKeep,
     PhotoDelete,
     InvoiceOfVisit,
     InvoiceOfClient,
@@ -1929,9 +1916,6 @@ pub enum Action {
     InvoiceSetOn { value: String },
     InvoiceSetDue { value: String },
     InvoiceSetNote { value: String },
-    InvoiceAskDelete,
-    InvoiceAskCancel,
-    InvoiceKeep,
     InvoiceDelete,
     InvoiceCancel,
     InvoiceRestore,
@@ -2016,6 +2000,7 @@ pub enum Action {
     DueSetUsual { value: String },
     DueSetRemind { value: bool },
     ActivityOfClient,
+    ActivityOpen { id: String },
     TuneStep { by: i64 },
     TuneToggleLock,
     TuneStopFollowing,
@@ -2117,6 +2102,7 @@ impl Action {
             "app.toggleMic" => Action::AppToggleMic,
             "app.showWrongPiano" => Action::AppShowWrongPiano,
             "app.clearNotice" => Action::AppClearNotice,
+            "app.answer" => Action::AppAnswer { yes: args.boolean("yes")? },
             "news.toggle" => Action::NewsToggle { id: args.text("id")? },
             "today.goOn" => Action::TodayGoOn,
             "today.openVisit" => Action::TodayOpenVisit,
@@ -2129,8 +2115,6 @@ impl Action {
             "piano.setPlainLow" => Action::PianoSetPlainLow { value: args.text("value")? },
             "piano.setA4" => Action::PianoSetA4 { value: args.number("value")? },
             "piano.export" => Action::PianoExport,
-            "piano.askNewVisit" => Action::PianoAskNewVisit,
-            "piano.cancelNewVisit" => Action::PianoCancelNewVisit,
             "piano.startVisit" => Action::PianoStartVisit,
             "piano.toggleMoveGroup" => Action::PianoToggleMoveGroup { id: args.text("id")? },
             "piano.setMoveTo" => Action::PianoSetMoveTo { value: args.text("value")? },
@@ -2150,8 +2134,6 @@ impl Action {
             "clients.pickAddress" => Action::ClientsPickAddress { id: args.text("id")? },
             "clients.setNote" => Action::ClientsSetNote { value: args.text("value")? },
             "clients.add" => Action::ClientsAdd,
-            "clients.askDelete" => Action::ClientsAskDelete,
-            "clients.keep" => Action::ClientsKeep,
             "clients.delete" => Action::ClientsDelete,
             "clients.reach" => Action::ClientsReach { id: args.text("id")? },
             "clients.addPiano" => Action::ClientsAddPiano,
@@ -2159,9 +2141,7 @@ impl Action {
             "past.pickFile" => Action::PastPickFile,
             "past.change" => Action::PastChange,
             "past.add" => Action::PastAdd,
-            "past.askUndo" => Action::PastAskUndo { id: args.text("id")? },
-            "past.undo" => Action::PastUndo,
-            "past.keep" => Action::PastKeep,
+            "past.undo" => Action::PastUndo { id: args.text("id")? },
             "card.open" => Action::CardOpen { id: args.text("id")? },
             "card.start" => Action::CardStart,
             "card.visit" => Action::CardVisit,
@@ -2193,8 +2173,6 @@ impl Action {
             "photo.open" => Action::PhotoOpen { id: args.text("id")? },
             "photo.setNote" => Action::PhotoSetNote { value: args.text("value")? },
             "photo.setPart" => Action::PhotoSetPart { value: args.text("value")? },
-            "photo.askDelete" => Action::PhotoAskDelete,
-            "photo.keep" => Action::PhotoKeep,
             "photo.delete" => Action::PhotoDelete,
             "invoice.ofVisit" => Action::InvoiceOfVisit,
             "invoice.ofClient" => Action::InvoiceOfClient,
@@ -2213,9 +2191,6 @@ impl Action {
             "invoice.setOn" => Action::InvoiceSetOn { value: args.text("value")? },
             "invoice.setDue" => Action::InvoiceSetDue { value: args.text("value")? },
             "invoice.setNote" => Action::InvoiceSetNote { value: args.text("value")? },
-            "invoice.askDelete" => Action::InvoiceAskDelete,
-            "invoice.askCancel" => Action::InvoiceAskCancel,
-            "invoice.keep" => Action::InvoiceKeep,
             "invoice.delete" => Action::InvoiceDelete,
             "invoice.cancel" => Action::InvoiceCancel,
             "invoice.restore" => Action::InvoiceRestore,
@@ -2300,6 +2275,7 @@ impl Action {
             "due.setUsual" => Action::DueSetUsual { value: args.text("value")? },
             "due.setRemind" => Action::DueSetRemind { value: args.boolean("value")? },
             "activity.ofClient" => Action::ActivityOfClient,
+            "activity.open" => Action::ActivityOpen { id: args.text("id")? },
             "tune.step" => Action::TuneStep { by: args.int("by")? },
             "tune.toggleLock" => Action::TuneToggleLock,
             "tune.stopFollowing" => Action::TuneStopFollowing,

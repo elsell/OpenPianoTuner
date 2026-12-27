@@ -187,13 +187,46 @@ import XCTest
         XCTAssert(before.waitForExistence(timeout: 10), "What was added isn't listed")
         for _ in 0..<4 where !before.isHittable { app.swipeUp() }
         before.tap()
+        XCTAssert(app.alerts.firstMatch.waitForExistence(timeout: 10), "Nothing asks before the list goes")
         keep("past-6-ask")
-        tap("Take it out")
+        app.alerts.buttons["Take out"].tap()
         XCTAssert(app.staticTexts["It is all out again."].waitForExistence(timeout: 10), "It wasn't taken out")
         app.navigationBars.buttons["Close"].firstMatch.tap()
         see("Clients")
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ada Bell'")).firstMatch.exists, "A client taken out is still there")
         keep("past-7-out")
+    }
+
+    /// A payment that was a mistake, found in the report: asked about first, over the sheet it is on.
+    func testDeleting() {
+        XCUIDevice.shared.orientation = .portrait
+        app.launchArguments = ["-screen", "report", "-act", "{\"do\":\"report.setPeriod\",\"value\":\"all\"}"]
+        app.launch()
+        XCTAssert(app.navigationBars["Report"].waitForExistence(timeout: 30), "The report didn't open")
+        let payments = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ruth Hale'"))
+        for _ in 0..<6 where !payments.firstMatch.isHittable { app.swipeUp() }
+        keep("delete-1-report")
+        let before = payments.count
+        payments.firstMatch.tap()
+        see("Payment")
+        let delete = app.buttons["Delete this payment"].firstMatch
+        for _ in 0..<4 where !delete.isHittable { app.swipeUp() }
+        keep("delete-2-payment")
+        delete.tap()
+        let alert = app.alerts["Delete this payment?"]
+        XCTAssert(alert.waitForExistence(timeout: 10), "Nothing asks before a payment goes")
+        Thread.sleep(forTimeInterval: 1)
+        keep("delete-3-ask")
+        alert.buttons["Cancel"].tap()
+        expect(alert, "exists == false", "Cancel didn't close the question")
+        XCTAssert(delete.exists, "Cancel deleted the payment")
+        delete.tap()
+        XCTAssert(alert.waitForExistence(timeout: 10), "It asks only once")
+        alert.buttons["Delete"].tap()
+        XCTAssert(app.navigationBars["Report"].waitForExistence(timeout: 10), "The report didn't come back")
+        Thread.sleep(forTimeInterval: 1)
+        keep("delete-4-gone")
+        XCTAssertEqual(payments.count, before - 1, "The payment is still there")
     }
 
     /// simctl can't turn a device, so these pictures are taken here.

@@ -233,7 +233,6 @@ enum StateKey: String, Decodable {
     case pianoPlainLow = "piano.plainLow"
     case pianoPlainLowOptions = "piano.plainLowOptions"
     case pianoVisitInfo = "piano.visitInfo"
-    case pianoAskNewVisit = "piano.askNewVisit"
     case pianoWrongPiano = "piano.wrongPiano"
     case pianoHasWrongPiano = "piano.hasWrongPiano"
     case pianoMoveIntro = "piano.moveIntro"
@@ -261,7 +260,6 @@ enum StateKey: String, Decodable {
     case clientsAddressRows = "clients.addressRows"
     case clientsFormNote = "clients.formNote"
     case clientsCanDelete = "clients.canDelete"
-    case clientsAskDelete = "clients.askDelete"
     case pastAsks = "past.asks"
     case pastText = "past.text"
     case pastProblem = "past.problem"
@@ -279,8 +277,6 @@ enum StateKey: String, Decodable {
     case pastHasDone = "past.hasDone"
     case pastBefore = "past.before"
     case pastHasBefore = "past.hasBefore"
-    case pastAskUndo = "past.askUndo"
-    case pastUndo = "past.undo"
     case cardTitle = "card.title"
     case cardSubtitle = "card.subtitle"
     case cardDue = "card.due"
@@ -348,8 +344,6 @@ enum StateKey: String, Decodable {
     case invoiceNote = "invoice.note"
     case invoiceCanDelete = "invoice.canDelete"
     case invoiceCanCancel = "invoice.canCancel"
-    case invoiceAskDelete = "invoice.askDelete"
-    case invoiceAskCancel = "invoice.askCancel"
     case invoiceIsCancelled = "invoice.isCancelled"
     case itemsSearch = "items.search"
     case itemsHasMany = "items.hasMany"
@@ -420,8 +414,8 @@ enum StateKey: String, Decodable {
     case payDoneWord = "pay.doneWord"
     case payDoneText = "pay.doneText"
     case paymentTitle = "payment.title"
+    case paymentSubtitle = "payment.subtitle"
     case paymentIsIn = "payment.isIn"
-    case paymentIsBack = "payment.isBack"
     case paymentAmount = "payment.amount"
     case paymentTip = "payment.tip"
     case paymentFee = "payment.fee"
@@ -432,6 +426,8 @@ enum StateKey: String, Decodable {
     case paymentOn = "payment.on"
     case paymentNote = "payment.note"
     case paymentCanGiveBack = "payment.canGiveBack"
+    case paymentRemoveTitle = "payment.removeTitle"
+    case paymentRemoveWhy = "payment.removeWhy"
     case refundAmount = "refund.amount"
     case refundUnit = "refund.unit"
     case refundStep = "refund.step"
@@ -464,6 +460,8 @@ enum StateKey: String, Decodable {
     case reportBefore = "report.before"
     case reportSums = "report.sums"
     case reportWays = "report.ways"
+    case reportHasPayments = "report.hasPayments"
+    case reportPayments = "report.payments"
     case reportItems = "report.items"
     case reportInvoiced = "report.invoiced"
     case reportHasItems = "report.hasItems"
@@ -522,7 +520,6 @@ enum StateKey: String, Decodable {
     case photoNote = "photo.note"
     case photoPart = "photo.part"
     case photoPartOptions = "photo.partOptions"
-    case photoAskDelete = "photo.askDelete"
     case dueSummary = "due.summary"
     case dueNone = "due.none"
     case dueHas = "due.has"
@@ -803,7 +800,6 @@ enum StateKey: String, Decodable {
     var pianoPlainLow: String = ""
     var pianoPlainLowOptions: [Option] = []
     var pianoVisitInfo: String = ""
-    var pianoAskNewVisit: Bool = false
     var pianoWrongPiano: String = ""
     var pianoHasWrongPiano: Bool = false
     var pianoMoveIntro: String = ""
@@ -831,7 +827,6 @@ enum StateKey: String, Decodable {
     var clientsAddressRows: [Row] = []
     var clientsFormNote: String = ""
     var clientsCanDelete: Bool = false
-    var clientsAskDelete: Bool = false
     var pastAsks: Bool = false
     var pastText: String = ""
     var pastProblem: String = ""
@@ -849,8 +844,6 @@ enum StateKey: String, Decodable {
     var pastHasDone: Bool = false
     var pastBefore: [Row] = []
     var pastHasBefore: Bool = false
-    var pastAskUndo: Bool = false
-    var pastUndo: String = ""
     var cardTitle: String = ""
     var cardSubtitle: String = ""
     var cardDue: String = ""
@@ -918,8 +911,6 @@ enum StateKey: String, Decodable {
     var invoiceNote: String = ""
     var invoiceCanDelete: Bool = false
     var invoiceCanCancel: Bool = false
-    var invoiceAskDelete: Bool = false
-    var invoiceAskCancel: Bool = false
     var invoiceIsCancelled: Bool = false
     var itemsSearch: String = ""
     var itemsHasMany: Bool = false
@@ -990,8 +981,8 @@ enum StateKey: String, Decodable {
     var payDoneWord: String = ""
     var payDoneText: String = ""
     var paymentTitle: String = ""
+    var paymentSubtitle: String = ""
     var paymentIsIn: Bool = false
-    var paymentIsBack: Bool = false
     var paymentAmount: Double = 0
     var paymentTip: Double = 0
     var paymentFee: Double = 0
@@ -1002,6 +993,8 @@ enum StateKey: String, Decodable {
     var paymentOn: String = ""
     var paymentNote: String = ""
     var paymentCanGiveBack: Bool = false
+    var paymentRemoveTitle: String = ""
+    var paymentRemoveWhy: String = ""
     var refundAmount: Double = 0
     var refundUnit: String = ""
     var refundStep: Double = 0
@@ -1034,6 +1027,8 @@ enum StateKey: String, Decodable {
     var reportBefore: String = ""
     var reportSums: [Row] = []
     var reportWays: [Row] = []
+    var reportHasPayments: Bool = false
+    var reportPayments: [Row] = []
     var reportItems: [Row] = []
     var reportInvoiced: String = ""
     var reportHasItems: Bool = false
@@ -1092,7 +1087,6 @@ enum StateKey: String, Decodable {
     var photoNote: String = ""
     var photoPart: String = ""
     var photoPartOptions: [Option] = []
-    var photoAskDelete: Bool = false
     var dueSummary: String = ""
     var dueNone: Bool = false
     var dueHas: Bool = false
@@ -1391,7 +1385,6 @@ enum StateKey: String, Decodable {
         if let v = c.pianoPlainLow { pianoPlainLow = v }
         if let v = c.pianoPlainLowOptions { pianoPlainLowOptions = v }
         if let v = c.pianoVisitInfo { pianoVisitInfo = v }
-        if let v = c.pianoAskNewVisit { pianoAskNewVisit = v }
         if let v = c.pianoWrongPiano { pianoWrongPiano = v }
         if let v = c.pianoHasWrongPiano { pianoHasWrongPiano = v }
         if let v = c.pianoMoveIntro { pianoMoveIntro = v }
@@ -1419,7 +1412,6 @@ enum StateKey: String, Decodable {
         if let v = c.clientsAddressRows { clientsAddressRows = v }
         if let v = c.clientsFormNote { clientsFormNote = v }
         if let v = c.clientsCanDelete { clientsCanDelete = v }
-        if let v = c.clientsAskDelete { clientsAskDelete = v }
         if let v = c.pastAsks { pastAsks = v }
         if let v = c.pastText { pastText = v }
         if let v = c.pastProblem { pastProblem = v }
@@ -1437,8 +1429,6 @@ enum StateKey: String, Decodable {
         if let v = c.pastHasDone { pastHasDone = v }
         if let v = c.pastBefore { pastBefore = v }
         if let v = c.pastHasBefore { pastHasBefore = v }
-        if let v = c.pastAskUndo { pastAskUndo = v }
-        if let v = c.pastUndo { pastUndo = v }
         if let v = c.cardTitle { cardTitle = v }
         if let v = c.cardSubtitle { cardSubtitle = v }
         if let v = c.cardDue { cardDue = v }
@@ -1506,8 +1496,6 @@ enum StateKey: String, Decodable {
         if let v = c.invoiceNote { invoiceNote = v }
         if let v = c.invoiceCanDelete { invoiceCanDelete = v }
         if let v = c.invoiceCanCancel { invoiceCanCancel = v }
-        if let v = c.invoiceAskDelete { invoiceAskDelete = v }
-        if let v = c.invoiceAskCancel { invoiceAskCancel = v }
         if let v = c.invoiceIsCancelled { invoiceIsCancelled = v }
         if let v = c.itemsSearch { itemsSearch = v }
         if let v = c.itemsHasMany { itemsHasMany = v }
@@ -1578,8 +1566,8 @@ enum StateKey: String, Decodable {
         if let v = c.payDoneWord { payDoneWord = v }
         if let v = c.payDoneText { payDoneText = v }
         if let v = c.paymentTitle { paymentTitle = v }
+        if let v = c.paymentSubtitle { paymentSubtitle = v }
         if let v = c.paymentIsIn { paymentIsIn = v }
-        if let v = c.paymentIsBack { paymentIsBack = v }
         if let v = c.paymentAmount { paymentAmount = v }
         if let v = c.paymentTip { paymentTip = v }
         if let v = c.paymentFee { paymentFee = v }
@@ -1590,6 +1578,8 @@ enum StateKey: String, Decodable {
         if let v = c.paymentOn { paymentOn = v }
         if let v = c.paymentNote { paymentNote = v }
         if let v = c.paymentCanGiveBack { paymentCanGiveBack = v }
+        if let v = c.paymentRemoveTitle { paymentRemoveTitle = v }
+        if let v = c.paymentRemoveWhy { paymentRemoveWhy = v }
         if let v = c.refundAmount { refundAmount = v }
         if let v = c.refundUnit { refundUnit = v }
         if let v = c.refundStep { refundStep = v }
@@ -1622,6 +1612,8 @@ enum StateKey: String, Decodable {
         if let v = c.reportBefore { reportBefore = v }
         if let v = c.reportSums { reportSums = v }
         if let v = c.reportWays { reportWays = v }
+        if let v = c.reportHasPayments { reportHasPayments = v }
+        if let v = c.reportPayments { reportPayments = v }
         if let v = c.reportItems { reportItems = v }
         if let v = c.reportInvoiced { reportInvoiced = v }
         if let v = c.reportHasItems { reportHasItems = v }
@@ -1680,7 +1672,6 @@ enum StateKey: String, Decodable {
         if let v = c.photoNote { photoNote = v }
         if let v = c.photoPart { photoPart = v }
         if let v = c.photoPartOptions { photoPartOptions = v }
-        if let v = c.photoAskDelete { photoAskDelete = v }
         if let v = c.dueSummary { dueSummary = v }
         if let v = c.dueNone { dueNone = v }
         if let v = c.dueHas { dueHas = v }
@@ -1959,7 +1950,6 @@ enum StateKey: String, Decodable {
         case .pastMore: pastMore
         case .pastAdd: pastAdd
         case .pastDone: pastDone
-        case .pastUndo: pastUndo
         case .cardTitle: cardTitle
         case .cardSubtitle: cardSubtitle
         case .cardDue: cardDue
@@ -2020,10 +2010,13 @@ enum StateKey: String, Decodable {
         case .payDoneWord: payDoneWord
         case .payDoneText: payDoneText
         case .paymentTitle: paymentTitle
+        case .paymentSubtitle: paymentSubtitle
         case .paymentUnit: paymentUnit
         case .paymentHow: paymentHow
         case .paymentOn: paymentOn
         case .paymentNote: paymentNote
+        case .paymentRemoveTitle: paymentRemoveTitle
+        case .paymentRemoveWhy: paymentRemoveWhy
         case .refundUnit: refundUnit
         case .refundHow: refundHow
         case .refundNote: refundNote
@@ -2222,7 +2215,6 @@ enum StateKey: String, Decodable {
         case .pianosHasMany: pianosHasMany
         case .pianoHasMany: pianoHasMany
         case .pianoCanGoOn: pianoCanGoOn
-        case .pianoAskNewVisit: pianoAskNewVisit
         case .pianoHasWrongPiano: pianoHasWrongPiano
         case .pianoCanMove: pianoCanMove
         case .clientsNone: clientsNone
@@ -2230,7 +2222,6 @@ enum StateKey: String, Decodable {
         case .clientsIsNew: clientsIsNew
         case .clientsCanAdd: clientsCanAdd
         case .clientsCanDelete: clientsCanDelete
-        case .clientsAskDelete: clientsAskDelete
         case .pastAsks: pastAsks
         case .pastHasProblem: pastHasProblem
         case .pastHas: pastHas
@@ -2239,7 +2230,6 @@ enum StateKey: String, Decodable {
         case .pastCanAdd: pastCanAdd
         case .pastHasDone: pastHasDone
         case .pastHasBefore: pastHasBefore
-        case .pastAskUndo: pastAskUndo
         case .cardCanLook: cardCanLook
         case .cardHasClient: cardHasClient
         case .cardHasYears: cardHasYears
@@ -2261,8 +2251,6 @@ enum StateKey: String, Decodable {
         case .invoiceCanRemind: invoiceCanRemind
         case .invoiceCanDelete: invoiceCanDelete
         case .invoiceCanCancel: invoiceCanCancel
-        case .invoiceAskDelete: invoiceAskDelete
-        case .invoiceAskCancel: invoiceAskCancel
         case .invoiceIsCancelled: invoiceIsCancelled
         case .itemsHasMany: itemsHasMany
         case .itemsCanTakeOff: itemsCanTakeOff
@@ -2290,7 +2278,6 @@ enum StateKey: String, Decodable {
         case .payCanDone: payCanDone
         case .payIsDone: payIsDone
         case .paymentIsIn: paymentIsIn
-        case .paymentIsBack: paymentIsBack
         case .paymentCanGiveBack: paymentCanGiveBack
         case .refundCanDone: refundCanDone
         case .earningsNone: earningsNone
@@ -2299,6 +2286,7 @@ enum StateKey: String, Decodable {
         case .earningsCanRemind: earningsCanRemind
         case .earningsRemind: earningsRemind
         case .earningsRefused: earningsRefused
+        case .reportHasPayments: reportHasPayments
         case .reportHasItems: reportHasItems
         case .reportCanExport: reportCanExport
         case .shopHasTax: shopHasTax
@@ -2314,7 +2302,6 @@ enum StateKey: String, Decodable {
         case .partHasAgainst: partHasAgainst
         case .photoCamera: photoCamera
         case .photoHasTrouble: photoHasTrouble
-        case .photoAskDelete: photoAskDelete
         case .dueNone: dueNone
         case .dueHas: dueHas
         case .dueCanRemind: dueCanRemind
@@ -2461,6 +2448,7 @@ enum StateKey: String, Decodable {
         case .earningsList: earningsList
         case .reportSums: reportSums
         case .reportWays: reportWays
+        case .reportPayments: reportPayments
         case .reportItems: reportItems
         case .shopAddressRows: shopAddressRows
         case .shopPrices: shopPrices
@@ -2562,7 +2550,6 @@ private struct StateChanges: Decodable {
     let pianoPlainLow: String?
     let pianoPlainLowOptions: [Option]?
     let pianoVisitInfo: String?
-    let pianoAskNewVisit: Bool?
     let pianoWrongPiano: String?
     let pianoHasWrongPiano: Bool?
     let pianoMoveIntro: String?
@@ -2590,7 +2577,6 @@ private struct StateChanges: Decodable {
     let clientsAddressRows: [Row]?
     let clientsFormNote: String?
     let clientsCanDelete: Bool?
-    let clientsAskDelete: Bool?
     let pastAsks: Bool?
     let pastText: String?
     let pastProblem: String?
@@ -2608,8 +2594,6 @@ private struct StateChanges: Decodable {
     let pastHasDone: Bool?
     let pastBefore: [Row]?
     let pastHasBefore: Bool?
-    let pastAskUndo: Bool?
-    let pastUndo: String?
     let cardTitle: String?
     let cardSubtitle: String?
     let cardDue: String?
@@ -2677,8 +2661,6 @@ private struct StateChanges: Decodable {
     let invoiceNote: String?
     let invoiceCanDelete: Bool?
     let invoiceCanCancel: Bool?
-    let invoiceAskDelete: Bool?
-    let invoiceAskCancel: Bool?
     let invoiceIsCancelled: Bool?
     let itemsSearch: String?
     let itemsHasMany: Bool?
@@ -2749,8 +2731,8 @@ private struct StateChanges: Decodable {
     let payDoneWord: String?
     let payDoneText: String?
     let paymentTitle: String?
+    let paymentSubtitle: String?
     let paymentIsIn: Bool?
-    let paymentIsBack: Bool?
     let paymentAmount: Double?
     let paymentTip: Double?
     let paymentFee: Double?
@@ -2761,6 +2743,8 @@ private struct StateChanges: Decodable {
     let paymentOn: String?
     let paymentNote: String?
     let paymentCanGiveBack: Bool?
+    let paymentRemoveTitle: String?
+    let paymentRemoveWhy: String?
     let refundAmount: Double?
     let refundUnit: String?
     let refundStep: Double?
@@ -2793,6 +2777,8 @@ private struct StateChanges: Decodable {
     let reportBefore: String?
     let reportSums: [Row]?
     let reportWays: [Row]?
+    let reportHasPayments: Bool?
+    let reportPayments: [Row]?
     let reportItems: [Row]?
     let reportInvoiced: String?
     let reportHasItems: Bool?
@@ -2851,7 +2837,6 @@ private struct StateChanges: Decodable {
     let photoNote: String?
     let photoPart: String?
     let photoPartOptions: [Option]?
-    let photoAskDelete: Bool?
     let dueSummary: String?
     let dueNone: Bool?
     let dueHas: Bool?
@@ -3129,7 +3114,6 @@ private struct StateChanges: Decodable {
         case pianoPlainLow = "piano.plainLow"
         case pianoPlainLowOptions = "piano.plainLowOptions"
         case pianoVisitInfo = "piano.visitInfo"
-        case pianoAskNewVisit = "piano.askNewVisit"
         case pianoWrongPiano = "piano.wrongPiano"
         case pianoHasWrongPiano = "piano.hasWrongPiano"
         case pianoMoveIntro = "piano.moveIntro"
@@ -3157,7 +3141,6 @@ private struct StateChanges: Decodable {
         case clientsAddressRows = "clients.addressRows"
         case clientsFormNote = "clients.formNote"
         case clientsCanDelete = "clients.canDelete"
-        case clientsAskDelete = "clients.askDelete"
         case pastAsks = "past.asks"
         case pastText = "past.text"
         case pastProblem = "past.problem"
@@ -3175,8 +3158,6 @@ private struct StateChanges: Decodable {
         case pastHasDone = "past.hasDone"
         case pastBefore = "past.before"
         case pastHasBefore = "past.hasBefore"
-        case pastAskUndo = "past.askUndo"
-        case pastUndo = "past.undo"
         case cardTitle = "card.title"
         case cardSubtitle = "card.subtitle"
         case cardDue = "card.due"
@@ -3244,8 +3225,6 @@ private struct StateChanges: Decodable {
         case invoiceNote = "invoice.note"
         case invoiceCanDelete = "invoice.canDelete"
         case invoiceCanCancel = "invoice.canCancel"
-        case invoiceAskDelete = "invoice.askDelete"
-        case invoiceAskCancel = "invoice.askCancel"
         case invoiceIsCancelled = "invoice.isCancelled"
         case itemsSearch = "items.search"
         case itemsHasMany = "items.hasMany"
@@ -3316,8 +3295,8 @@ private struct StateChanges: Decodable {
         case payDoneWord = "pay.doneWord"
         case payDoneText = "pay.doneText"
         case paymentTitle = "payment.title"
+        case paymentSubtitle = "payment.subtitle"
         case paymentIsIn = "payment.isIn"
-        case paymentIsBack = "payment.isBack"
         case paymentAmount = "payment.amount"
         case paymentTip = "payment.tip"
         case paymentFee = "payment.fee"
@@ -3328,6 +3307,8 @@ private struct StateChanges: Decodable {
         case paymentOn = "payment.on"
         case paymentNote = "payment.note"
         case paymentCanGiveBack = "payment.canGiveBack"
+        case paymentRemoveTitle = "payment.removeTitle"
+        case paymentRemoveWhy = "payment.removeWhy"
         case refundAmount = "refund.amount"
         case refundUnit = "refund.unit"
         case refundStep = "refund.step"
@@ -3360,6 +3341,8 @@ private struct StateChanges: Decodable {
         case reportBefore = "report.before"
         case reportSums = "report.sums"
         case reportWays = "report.ways"
+        case reportHasPayments = "report.hasPayments"
+        case reportPayments = "report.payments"
         case reportItems = "report.items"
         case reportInvoiced = "report.invoiced"
         case reportHasItems = "report.hasItems"
@@ -3418,7 +3401,6 @@ private struct StateChanges: Decodable {
         case photoNote = "photo.note"
         case photoPart = "photo.part"
         case photoPartOptions = "photo.partOptions"
-        case photoAskDelete = "photo.askDelete"
         case dueSummary = "due.summary"
         case dueNone = "due.none"
         case dueHas = "due.has"
@@ -3672,6 +3654,7 @@ enum ActionName: String, Codable {
     case appToggleMic = "app.toggleMic"
     case appShowWrongPiano = "app.showWrongPiano"
     case appClearNotice = "app.clearNotice"
+    case appAnswer = "app.answer"
     case newsToggle = "news.toggle"
     case todayGoOn = "today.goOn"
     case todayOpenVisit = "today.openVisit"
@@ -3684,8 +3667,6 @@ enum ActionName: String, Codable {
     case pianoSetPlainLow = "piano.setPlainLow"
     case pianoSetA4 = "piano.setA4"
     case pianoExport = "piano.export"
-    case pianoAskNewVisit = "piano.askNewVisit"
-    case pianoCancelNewVisit = "piano.cancelNewVisit"
     case pianoStartVisit = "piano.startVisit"
     case pianoToggleMoveGroup = "piano.toggleMoveGroup"
     case pianoSetMoveTo = "piano.setMoveTo"
@@ -3705,8 +3686,6 @@ enum ActionName: String, Codable {
     case clientsPickAddress = "clients.pickAddress"
     case clientsSetNote = "clients.setNote"
     case clientsAdd = "clients.add"
-    case clientsAskDelete = "clients.askDelete"
-    case clientsKeep = "clients.keep"
     case clientsDelete = "clients.delete"
     case clientsReach = "clients.reach"
     case clientsAddPiano = "clients.addPiano"
@@ -3714,9 +3693,7 @@ enum ActionName: String, Codable {
     case pastPickFile = "past.pickFile"
     case pastChange = "past.change"
     case pastAdd = "past.add"
-    case pastAskUndo = "past.askUndo"
     case pastUndo = "past.undo"
-    case pastKeep = "past.keep"
     case cardOpen = "card.open"
     case cardStart = "card.start"
     case cardVisit = "card.visit"
@@ -3748,8 +3725,6 @@ enum ActionName: String, Codable {
     case photoOpen = "photo.open"
     case photoSetNote = "photo.setNote"
     case photoSetPart = "photo.setPart"
-    case photoAskDelete = "photo.askDelete"
-    case photoKeep = "photo.keep"
     case photoDelete = "photo.delete"
     case invoiceOfVisit = "invoice.ofVisit"
     case invoiceOfClient = "invoice.ofClient"
@@ -3768,9 +3743,6 @@ enum ActionName: String, Codable {
     case invoiceSetOn = "invoice.setOn"
     case invoiceSetDue = "invoice.setDue"
     case invoiceSetNote = "invoice.setNote"
-    case invoiceAskDelete = "invoice.askDelete"
-    case invoiceAskCancel = "invoice.askCancel"
-    case invoiceKeep = "invoice.keep"
     case invoiceDelete = "invoice.delete"
     case invoiceCancel = "invoice.cancel"
     case invoiceRestore = "invoice.restore"
@@ -3855,6 +3827,7 @@ enum ActionName: String, Codable {
     case dueSetUsual = "due.setUsual"
     case dueSetRemind = "due.setRemind"
     case activityOfClient = "activity.ofClient"
+    case activityOpen = "activity.open"
     case tuneStep = "tune.step"
     case tuneToggleLock = "tune.toggleLock"
     case tuneStopFollowing = "tune.stopFollowing"

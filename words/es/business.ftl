@@ -317,6 +317,9 @@ given-back = Devolución, { $how }
 with-tip = propina de { $money }
 payment-in = Pago
 payment-back = Dinero devuelto
+payment-remove = Eliminar este pago
+payment-remove-back = Eliminar esta devolución
+payment-remove-why = Elimina un pago anotado por error o que nunca llegó. Si llegó y devolviste el dinero, usa Devolver dinero.
 # $money (Words) - $162.00
 refund-most = Como mucho { $money }.
 # $money (Words) - $20.00
@@ -608,8 +611,6 @@ past-done = { $n ->
     [one] { $n } visita ya está en la aplicación.
    *[other] { $n } visitas ya están en la aplicación.
 }
-# $visits (Words) - 12 visits
-past-ask-undo = Esto quita { $visits }, con los clientes, pianos, facturas y pagos que llegaron con ellas. Lo que hayas tocado desde entonces se queda.
 past-undone = Se ha quitado todo.
 # $n (Count) - how many visits stayed
 past-undone-but = { $n ->

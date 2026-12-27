@@ -11,6 +11,7 @@ pub mod json;
 
 mod addresses;
 mod app;
+mod asks;
 mod business;
 mod charts;
 mod check;
@@ -45,6 +46,7 @@ mod words;
 pub mod years;
 
 pub use app::Core;
+pub use asks::Question;
 pub use generated::{Drawing, Screen};
 pub use ink::Picture;
 
@@ -142,6 +144,9 @@ pub enum Effect {
     Share { files: Vec<File>, cover: Cover },
     /// Let the person pick a file, then call `opened` with what is in it. Nothing when they pick none.
     PickFile,
+    /// Ask this in the platform's own dialog, over everything, then call `act` with `app.answer`. Any way out of it but the button
+    /// that does it is a no.
+    Ask(Question),
     /// Keep the screen on, or let it sleep again.
     StayAwake(bool),
 }

@@ -6,7 +6,7 @@ use super::books::{Client, Invoice, Line, Payment, Price};
 use super::clients::Way;
 use super::day::Day;
 use super::money::{self, Currency};
-use super::{Asked, finds};
+use super::finds;
 use crate::generated::{Choice, InvoiceState, ItemsState, LineState, NudgeState, Row, Screen, Tone};
 use crate::words::{Say, number, say};
 use crate::{Core, Cover, Effect, File};
@@ -118,7 +118,7 @@ impl Core {
 
     pub(super) fn look_at_invoice(&mut self, id: &str) {
         self.desk.invoice = id.to_owned();
-        (self.desk.asked, self.desk.line, self.desk.page, self.desk.nudge) = (Asked::Nothing, 0, 0, None);
+        (self.desk.line, self.desk.page, self.desk.nudge) = (0, 0, None);
         self.desk_changed();
     }
     pub(crate) fn invoice_open(&mut self, id: &str) {
@@ -194,17 +194,12 @@ impl Core {
             self.change_invoice(|i| i.client = client);
         }
     }
-    pub(crate) fn invoice_ask(&mut self, what: Asked) {
-        self.desk.asked = what;
-        self.desk_changed();
-    }
     /// It stays with its number and payments, and nobody owes anything for it.
     pub(crate) fn invoice_cancel(&mut self) {
         let now = self.now;
         self.change_invoice(|i| i.cancelled = now);
         let i = self.invoice();
         self.log("cancelled", About { client: &i.client, piano: &i.piano, ..About::default() });
-        self.invoice_ask(Asked::Nothing);
     }
     pub(crate) fn invoice_restore(&mut self) {
         self.change_invoice(|i| i.cancelled = 0.0);
@@ -215,7 +210,7 @@ impl Core {
         if self.payments_of(&id).next().is_none() {
             self.store.remove::<Invoice>(&id);
         }
-        self.invoice_ask(Asked::Nothing);
+        self.desk_changed();
         self.effects.push(Effect::Back);
     }
 
@@ -283,6 +278,9 @@ impl Core {
     pub(crate) fn line_off_amount(&mut self, typed: f64) {
         let amount = self.invoice().currency().read(typed);
         self.line_set(|l| l.amount = -amount.abs());
+    }
+    pub(crate) fn line_on_desk(&self) -> Option<Line> {
+        self.invoice().lines.get(self.desk.line).cloned()
     }
     pub(crate) fn line_remove(&mut self) {
         let at = self.desk.line;
@@ -518,10 +516,6 @@ impl Core {
         s.can_delete = is_saved && !s.has_paid && (i.sent == 0.0 || !is_live);
         s.can_cancel = is_saved && is_live && !s.can_delete;
         s.is_cancelled = !is_live;
-        s.can_delete &= self.desk.asked != Asked::Delete;
-        s.can_cancel &= self.desk.asked != Asked::Cancel;
-        s.ask_delete = self.desk.asked == Asked::Delete;
-        s.ask_cancel = self.desk.asked == Asked::Cancel;
         s.page_title = self.word(match self.pages() {
             1 => Say::Text(s.title.clone()),
             all => say::invoice_page(self.desk.page % all + 1, all),

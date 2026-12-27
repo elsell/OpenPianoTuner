@@ -155,7 +155,6 @@ impl Core {
     }
     pub(crate) fn client_edit(&mut self) {
         self.desk.draft = None;
-        self.desk.ask_delete = false;
         self.desk_changed();
         self.effects.push(Effect::Open(Screen::ClientEdit));
     }
@@ -182,13 +181,11 @@ impl Core {
         }
         self.desk_changed();
     }
-    pub(crate) fn client_ask_delete(&mut self, ask: bool) {
-        self.desk.ask_delete = ask;
-        self.desk_changed();
+    pub(crate) fn client_name(&self) -> String {
+        self.store.get::<Client>(&self.desk.client).map_or(String::new(), |c| c.name.trim().to_owned())
     }
     pub(crate) fn client_delete(&mut self) {
         let id = std::mem::take(&mut self.desk.client);
-        self.desk.ask_delete = false;
         for piano in self.pianos_of(&id).into_iter().map(|p| p.id.clone()).collect::<Vec<_>>() {
             self.store.change(&piano, |c: &mut Card| c.client.clear());
         }
@@ -378,7 +375,6 @@ impl Core {
         (s.name, s.phone, s.email, s.address, s.form_note) = (form.name.clone(), form.phone.clone(), form.email.clone(), form.address.clone(), form.note.clone());
         s.address_rows = self.address_rows(Whose::Client);
         s.can_delete = !s.is_new;
-        s.ask_delete = self.desk.ask_delete;
     }
     pub(super) fn view_card(&self, s: &mut CardState) {
         let piano = self.piano_on_desk();

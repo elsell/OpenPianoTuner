@@ -1,5 +1,6 @@
 # Everything a control can ask for. All of it happens on the device, in the core. `value` is what the control now holds and
 # `id` is the tapped row; a screen can also write a fixed value: { do: tune.setWave, value: beat }.
+# What can't be undone just says so here: the core asks in the platform's own dialog first (core/crates/app/src/asks.rs), wherever it is tapped.
 
 app.open: { screen: screen }
 app.close: {}
@@ -8,6 +9,7 @@ app.leave: {} # out of the tuning, to the visit it belongs to
 app.toggleMic: {}
 app.showWrongPiano: {}
 app.clearNotice: {}
+app.answer: { yes: bool } # to what the core asked before it did something that can't be taken back
 news.toggle: { id: text } # opens or closes the notes of one version
 
 today.goOn: {} # with the tuning
@@ -22,8 +24,6 @@ piano.setName: { value: text }
 piano.setPlainLow: { value: text }
 piano.setA4: { value: number }
 piano.export: {}
-piano.askNewVisit: {}
-piano.cancelNewVisit: {}
 piano.startVisit: {}
 piano.toggleMoveGroup: { id: text }
 piano.setMoveTo: { value: text }
@@ -45,8 +45,6 @@ clients.setAddress: { value: text }
 clients.pickAddress: { id: text } # one of the suggestions under it, or the way to the lists they come from
 clients.setNote: { value: text }
 clients.add: {}
-clients.askDelete: {}
-clients.keep: {}
 clients.delete: {}
 clients.reach: { id: text } # call, text, email or map
 clients.addPiano: {}
@@ -56,9 +54,7 @@ past.setText: { value: text }
 past.pickFile: {}
 past.change: {} # shows the text again
 past.add: {}
-past.askUndo: { id: text } # one that was added before
-past.undo: {}
-past.keep: {}
+past.undo: { id: text } # takes out again what one list added
 
 card.open: { id: text } # a piano's own page
 card.start: {} # goes on tuning that piano, with a new visit when the last was another day
@@ -94,8 +90,6 @@ photo.choose: { whole: bool } # from those the person has
 photo.open: { id: text }
 photo.setNote: { value: text }
 photo.setPart: { value: text }
-photo.askDelete: {}
-photo.keep: {}
 photo.delete: {}
 
 # Invoices, and what was paid for them.
@@ -116,9 +110,6 @@ invoice.setNumber: { value: text }
 invoice.setOn: { value: text }
 invoice.setDue: { value: text }
 invoice.setNote: { value: text }
-invoice.askDelete: {}
-invoice.askCancel: {}
-invoice.keep: {}
 invoice.delete: {}
 invoice.cancel: {} # nobody owes anything for it any more
 invoice.restore: {}
@@ -162,7 +153,7 @@ payment.setFee: { value: number }
 payment.setHow: { value: text }
 payment.setOn: { value: text }
 payment.setNote: { value: text }
-payment.remove: {}
+payment.remove: {} # with what was given back of it
 refund.open: {}
 refund.setAmount: { value: number }
 refund.setHow: { value: text }
@@ -209,6 +200,7 @@ due.setUsual: { value: text }
 due.setRemind: { value: bool } # on this device
 
 activity.ofClient: {}
+activity.open: { id: text } # what a line is about
 
 tune.step: { by: int }
 tune.toggleLock: {}

@@ -55,7 +55,6 @@ state:
     plainLow: text = "auto"
     plainLowOptions: { type: options, sample: [{ id: auto, title: "Find it", detail: "" }, { id: "31", title: "D♯3", detail: "" }] }
     visitInfo: text = "Visit 1 began on Dec 26 and has 88 strikes."
-    askNewVisit: bool = false
     wrongPiano: text = ""
     hasWrongPiano: bool = false
     moveIntro: text = "These strikes sound like another piano."
@@ -89,7 +88,6 @@ state:
     addressRows: { type: rows, sample: [{ id: "0", title: "12 Mill St", detail: "Rochester, NY 14607", trailing: "", tone: plain, badge: "", selected: false, heading: false }] }
     formNote: text = ""
     canDelete: bool = false
-    askDelete: bool = false
 
   past: # a list of earlier visits, on its way in
     asks: bool = true # shows the field to paste into
@@ -109,8 +107,6 @@ state:
     hasDone: bool = false
     before: { type: rows, sample: [{ id: e1, title: "Dec 27, 2026", detail: "12 visits", trailing: "", tone: plain, badge: "", selected: false, heading: false }] }
     hasBefore: bool = true
-    askUndo: bool = false
-    undo: text = "This takes out 12 visits, with the clients, pianos, invoices and payments that came with them. Whatever you have worked on since stays."
 
   card:
     title: text = "Hall upright"
@@ -184,8 +180,6 @@ state:
     note: text = ""
     canDelete: bool = true
     canCancel: bool = false
-    askDelete: bool = false
-    askCancel: bool = false
     isCancelled: bool = false
 
   items:
@@ -266,8 +260,8 @@ state:
 
   payment:
     title: text = "Payment"
+    subtitle: text = "Ruth Hale, Invoice 1001"
     isIn: bool = true
-    isBack: bool = false
     amount: number = 162
     tip: number = 0
     fee: number = 0
@@ -278,6 +272,8 @@ state:
     on: text = "2026-12-26"
     note: text = ""
     canGiveBack: bool = true
+    removeTitle: text = "Delete this payment"
+    removeWhy: text = "Delete a payment that was entered by mistake or never came."
 
   refund:
     amount: number = 162
@@ -316,6 +312,8 @@ state:
     before: text = "$360.00 in the same days of the month before"
     sums: { type: rows, sample: [{ id: work, title: "Work", detail: "", trailing: "$450.00", tone: plain, badge: "", selected: false, heading: false }, { id: tips, title: "Tips", detail: "", trailing: "$30.00", tone: plain, badge: "", selected: false, heading: false }] }
     ways: { type: rows, sample: [{ id: cash, title: "Cash", detail: "2 payments", trailing: "$330.00", tone: plain, badge: "", selected: false, heading: false }, { id: venmo, title: "Venmo", detail: "1 payment", trailing: "$150.00", tone: plain, badge: "", selected: false, heading: false }] }
+    hasPayments: bool = true
+    payments: { type: rows, sample: [{ id: y1, title: "Ruth Hale", detail: "Cash, Dec 26, 2026", trailing: "$162.00", tone: plain, badge: "", selected: false, heading: false }] }
     items: { type: rows, sample: [{ id: "0", title: "Piano tuning", detail: "3 times", trailing: "$450.00", tone: plain, badge: "", selected: false, heading: false }] }
     invoiced: text = "$450.00 invoiced, before tax. Not all of it has to be paid yet."
     hasItems: bool = true
@@ -382,7 +380,6 @@ state:
     note: text = ""
     part: text = "hammers"
     partOptions: { type: options, sample: [{ id: whole, title: "The whole piano", detail: "" }, { id: hammers, title: "Hammers", detail: "" }] }
-    askDelete: bool = false
 
   due:
     summary: text = "3"

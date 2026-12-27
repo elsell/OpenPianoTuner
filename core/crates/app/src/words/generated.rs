@@ -14,7 +14,7 @@ pub static LANGUAGES: [Language; 4] = [
 ];
 
 /// The texts that screens and apps show as they are, with what an app fills in. They get all of them at the start and when the language changes.
-pub static SHOWN: [(&str, &[&str]); 546] = [
+pub static SHOWN: [(&str, &[&str]); 529] = [
     ("app-back", &[]),
     ("app-close", &[]),
     ("app-waiting", &[]),
@@ -177,9 +177,6 @@ pub static SHOWN: [(&str, &[&str]); 546] = [
     ("pianos-title", &[]),
     ("pianos-new", &[]),
     ("pianos-new-visit", &[]),
-    ("pianos-new-visit-why", &[]),
-    ("pianos-start-visit", &[]),
-    ("pianos-keep-visit", &[]),
     ("pianos-go-on", &[]),
     ("pianos-visit", &[]),
     ("pianos-settings", &[]),
@@ -217,9 +214,6 @@ pub static SHOWN: [(&str, &[&str]); 546] = [
     ("client-edit-note-example", &[]),
     ("client-edit-add", &[]),
     ("client-edit-delete", &[]),
-    ("client-edit-delete-why", &[]),
-    ("client-edit-delete-yes", &[]),
-    ("client-edit-keep", &[]),
     ("card-look", &[]),
     ("card-client", &[]),
     ("card-whose", &[]),
@@ -264,9 +258,6 @@ pub static SHOWN: [(&str, &[&str]); 546] = [
     ("photo-of", &[]),
     ("photo-note", &[]),
     ("photo-delete", &[]),
-    ("photo-delete-why", &[]),
-    ("photo-delete-yes", &[]),
-    ("photo-keep", &[]),
     ("due-title", &[]),
     ("due-empty", &[]),
     ("due-empty-why", &[]),
@@ -437,6 +428,7 @@ pub static SHOWN: [(&str, &[&str]); 546] = [
     ("report-ways", &[]),
     ("report-items", &[]),
     ("report-nothing", &[]),
+    ("report-payments-why", &[]),
     ("invoice-nameless", &[]),
     ("invoice-nameless-button", &[]),
     ("invoice-changed", &[]),
@@ -456,13 +448,8 @@ pub static SHOWN: [(&str, &[&str]); 546] = [
     ("invoice-note-example", &[]),
     ("invoice-copy", &[]),
     ("invoice-cancel", &[]),
-    ("invoice-cancel-why", &[]),
-    ("invoice-cancel-yes", &[]),
     ("invoice-restore", &[]),
     ("invoice-delete", &[]),
-    ("invoice-delete-why", &[]),
-    ("invoice-delete-yes", &[]),
-    ("invoice-keep", &[]),
     ("items-search", &[]),
     ("items-own", &[]),
     ("items-off", &[]),
@@ -498,8 +485,6 @@ pub static SHOWN: [(&str, &[&str]); 546] = [
     ("pay-close", &[]),
     ("payment-fee", &[]),
     ("payment-fee-why", &[]),
-    ("payment-remove", &[]),
-    ("payment-remove-why", &[]),
     ("refund-title", &[]),
     ("refund-way", &[]),
     ("refund-why", &[]),
@@ -559,8 +544,6 @@ pub static SHOWN: [(&str, &[&str]); 546] = [
     ("past-trouble", &[]),
     ("past-before", &[]),
     ("past-before-why", &[]),
-    ("past-undo", &[]),
-    ("past-keep", &[]),
 ];
 
 fn one_of(word: &'static str, words: &[&str]) -> &'static str {
@@ -814,6 +797,196 @@ pub mod say {
     // Many addresses are missing
     pub fn addresses_some() -> Say {
         Say::Message("addresses-some", vec![])
+    }
+
+    // Cancel
+    pub fn ask_no() -> Say {
+        Say::Message("ask-no", vec![])
+    }
+
+    // Delete
+    pub fn ask_delete() -> Say {
+        Say::Message("ask-delete", vec![])
+    }
+
+    // It goes from all your devices, and can't be brought back.
+    pub fn ask_gone() -> Say {
+        Say::Message("ask-gone", vec![])
+    }
+
+    // Delete { $client }?
+    pub fn ask_client(client: &str) -> Say {
+        Say::Message("ask-client", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // Delete this client?
+    pub fn ask_client_nameless() -> Say {
+        Say::Message("ask-client-nameless", vec![])
+    }
+
+    // Their details go from all your devices, and can't be brought back. Their pianos, visits and invoices stay.
+    pub fn ask_client_text() -> Say {
+        Say::Message("ask-client-text", vec![])
+    }
+
+    // Delete this photo?
+    pub fn ask_photo() -> Say {
+        Say::Message("ask-photo", vec![])
+    }
+
+    // Delete this invoice?
+    pub fn ask_invoice() -> Say {
+        Say::Message("ask-invoice", vec![])
+    }
+
+    // Cancel this invoice?
+    pub fn ask_invoice_cancel() -> Say {
+        Say::Message("ask-invoice-cancel", vec![])
+    }
+
+    // Nobody owes anything for it any more. It stays in your list with its number and its payments.
+    pub fn ask_invoice_cancel_text() -> Say {
+        Say::Message("ask-invoice-cancel-text", vec![])
+    }
+
+    // Cancel invoice
+    pub fn ask_invoice_cancel_yes() -> Say {
+        Say::Message("ask-invoice-cancel-yes", vec![])
+    }
+
+    // Keep invoice
+    pub fn ask_invoice_cancel_no() -> Say {
+        Say::Message("ask-invoice-cancel-no", vec![])
+    }
+
+    // Delete this payment?
+    pub fn ask_payment() -> Say {
+        Say::Message("ask-payment", vec![])
+    }
+
+    // { $money } goes out of your earnings on all your devices, and can't be brought back.
+    pub fn ask_payment_text(money: Say) -> Say {
+        Say::Message("ask-payment-text", vec![("money", money)])
+    }
+
+    // What you gave back of it goes too.
+    pub fn ask_payment_with_refunds() -> Say {
+        Say::Message("ask-payment-with-refunds", vec![])
+    }
+
+    // Invoice { $number } is unpaid again, with { $money } to pay.
+    pub fn ask_payment_owed(number: &str, money: Say) -> Say {
+        Say::Message("ask-payment-owed", vec![("number", Say::Text(number.to_owned())), ("money", money)])
+    }
+
+    // Invoice { $number } goes back to your drafts. Delete it there if it was a mistake too.
+    pub fn ask_payment_not_sent(number: &str) -> Say {
+        Say::Message("ask-payment-not-sent", vec![("number", Say::Text(number.to_owned()))])
+    }
+
+    // Invoice { $number } stays paid.
+    pub fn ask_payment_still_paid(number: &str) -> Say {
+        Say::Message("ask-payment-still-paid", vec![("number", Say::Text(number.to_owned()))])
+    }
+
+    // Delete this refund?
+    pub fn ask_refund() -> Say {
+        Say::Message("ask-refund", vec![])
+    }
+
+    // { $money } counts as yours again, on all your devices. This can't be undone.
+    pub fn ask_refund_text(money: Say) -> Say {
+        Say::Message("ask-refund-text", vec![("money", money)])
+    }
+
+    // Remove this price?
+    pub fn ask_price() -> Say {
+        Say::Message("ask-price", vec![])
+    }
+
+    // It goes from your price list on all your devices. Invoices keep what is on them.
+    pub fn ask_price_text() -> Say {
+        Say::Message("ask-price-text", vec![])
+    }
+
+    // Remove
+    pub fn ask_remove() -> Say {
+        Say::Message("ask-remove", vec![])
+    }
+
+    // Take “{ $what }” off the invoice?
+    pub fn ask_line(what: &str) -> Say {
+        Say::Message("ask-line", vec![("what", Say::Text(what.to_owned()))])
+    }
+
+    // Take this off the invoice?
+    pub fn ask_line_nameless() -> Say {
+        Say::Message("ask-line-nameless", vec![])
+    }
+
+    // Take off
+    pub fn ask_line_yes() -> Say {
+        Say::Message("ask-line-yes", vec![])
+    }
+
+    // Take this list out again?
+    pub fn ask_list() -> Say {
+        Say::Message("ask-list", vec![])
+    }
+
+    // This takes out { $visits }, with the clients, pianos, invoices and payments that came with them. Whatever you have worked on since stays.
+    pub fn ask_list_text(visits: Say) -> Say {
+        Say::Message("ask-list-text", vec![("visits", visits)])
+    }
+
+    // Take out
+    pub fn ask_list_yes() -> Say {
+        Say::Message("ask-list-yes", vec![])
+    }
+
+    // Start a new visit?
+    pub fn ask_visit() -> Say {
+        Say::Message("ask-visit", vec![])
+    }
+
+    // Before and after begin again. The tuning curve carries over.
+    pub fn ask_visit_text() -> Say {
+        Say::Message("ask-visit-text", vec![])
+    }
+
+    // Start visit
+    pub fn ask_visit_yes() -> Say {
+        Say::Message("ask-visit-yes", vec![])
+    }
+
+    // Start this sweep again?
+    pub fn ask_sweep() -> Say {
+        Say::Message("ask-sweep", vec![])
+    }
+
+    // What you measured in it so far won't count any more.
+    pub fn ask_sweep_text() -> Say {
+        Say::Message("ask-sweep-text", vec![])
+    }
+
+    // Start again
+    pub fn ask_sweep_yes() -> Say {
+        Say::Message("ask-sweep-yes", vec![])
+    }
+
+    // Sign out?
+    pub fn ask_sign_out() -> Say {
+        Say::Message("ask-sign-out", vec![])
+    }
+
+    // Your pianos stay on this device. Changes wait here until you sign in again.
+    pub fn ask_sign_out_text() -> Say {
+        Say::Message("ask-sign-out-text", vec![])
+    }
+
+    // Sign out
+    pub fn ask_sign_out_yes() -> Say {
+        Say::Message("ask-sign-out-yes", vec![])
     }
 
     // Tuned { $date }
@@ -1436,6 +1609,21 @@ pub mod say {
     // Money given back
     pub fn payment_back() -> Say {
         Say::Message("payment-back", vec![])
+    }
+
+    // Delete this payment
+    pub fn payment_remove() -> Say {
+        Say::Message("payment-remove", vec![])
+    }
+
+    // Delete this refund
+    pub fn payment_remove_back() -> Say {
+        Say::Message("payment-remove-back", vec![])
+    }
+
+    // Delete a payment that was entered by mistake or never came. If it came and you returned the money, use Give money back.
+    pub fn payment_remove_why() -> Say {
+        Say::Message("payment-remove-why", vec![])
     }
 
     // At most { $money }.
@@ -2074,11 +2262,6 @@ pub mod say {
     //     }
     pub fn past_done(n: usize) -> Say {
         Say::Message("past-done", vec![("n", Say::Count(n))])
-    }
-
-    // This takes out { $visits }, with the clients, pianos, invoices and payments that came with them. Whatever you have worked on since stays.
-    pub fn past_ask_undo(visits: Say) -> Say {
-        Say::Message("past-ask-undo", vec![("visits", visits)])
     }
 
     // It is all out again.

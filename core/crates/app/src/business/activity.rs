@@ -8,6 +8,10 @@ use crate::words::{Say, say};
 
 /// The same thing done again within this time is still the same one: a name being typed is one change.
 const SAME: f64 = 10.0 * 60_000.0;
+/// What a line is about, before its id: a visit from a list has the same id as what was paid for it.
+const VISIT: &str = "visit";
+const PAYMENT: &str = "payment";
+const ENTRY: &str = "entry";
 /// Most lines shown.
 const MOST: usize = 300;
 
@@ -29,6 +33,27 @@ impl Core {
         self.desk.of_client = true;
         self.desk_changed();
         self.effects.push(Effect::Open(Screen::Activity));
+    }
+    /// What a line is about: the visit, the payment, or whoever something was done for. Nothing when that is gone.
+    pub(crate) fn activity_open(&mut self, line: &str) {
+        match line.split_once('/') {
+            Some((VISIT, id)) => self.service_open(id),
+            Some((PAYMENT, id)) => self.payment_open(id),
+            Some((_, id)) => {
+                let Some(e) = self.store.get::<Entry>(id).cloned() else { return };
+                let is_known = |client: &str| self.store.books.clients.contains_key(client);
+                if e.what == super::past::BROUGHT_IN {
+                    self.effects.push(Effect::Open(Screen::PastWork));
+                } else if self.store.pianos.iter().any(|p| p.visits.iter().any(|v| v.id == e.visit)) {
+                    self.service_open(&e.visit);
+                } else if is_known(&e.client) {
+                    self.client_open(&e.client);
+                } else if self.store.piano_by_id(&e.piano).is_some() {
+                    self.card_open(&e.piano);
+                }
+            }
+            None => {}
+        }
     }
     /// Writes down that something was done.
     pub(super) fn log(&mut self, what: &str, about: About) {
@@ -59,7 +84,7 @@ impl Core {
             "invoiced" => say::did_invoice(&client()),
             "cancelled" => say::did_cancel(&client()),
             "askedToPay" => say::did_ask_to_pay(&client()),
-            "gaveBack" => say::did_give_back(&client()),
+            super::pay::GAVE_BACK => say::did_give_back(&client()),
             "called" => say::did_call(&client()),
             "wrote" => say::did_write(&client()),
             "reminded" => say::did_remind(&client()),
@@ -87,7 +112,7 @@ impl Core {
                     (client, 0) => Say::Text(client.into()),
                     (client, _) => say::two_facts(Say::Text(client.into()), keys),
                 };
-                lines.push((struck.last.max(v.began), Row { id: v.id.clone(), title: self.word(what), detail: self.word(detail), ..Row::default() }));
+                lines.push((struck.last.max(v.began), Row { id: format!("{VISIT}/{}", v.id), title: self.word(what), detail: self.word(detail), ..Row::default() }));
             }
         }
         for (id, e) in &self.store.books.entries {
@@ -96,12 +121,12 @@ impl Core {
             }
             if let Some(what) = self.did(e) {
                 let detail = if e.amount == 0 { String::new() } else { self.word(by_code(&e.currency).say(e.amount)) };
-                lines.push((e.at, Row { id: id.clone(), title: self.word(what), detail, ..Row::default() }));
+                lines.push((e.at, Row { id: format!("{ENTRY}/{id}"), title: self.word(what), detail, ..Row::default() }));
             }
         }
         for (id, p) in self.store.books.payments.iter().filter(|p| p.1.back_of.is_empty()) {
             let Some(i) = self.store.books.invoices.get(&p.invoice).filter(|i| only.is_none_or(|c| i.client == c)) else { continue };
-            lines.push((p.at, Row { id: id.clone(), title: self.word(say::did_pay(&Some(self.billed(i)).filter(|w| !w.is_empty()).unwrap_or_else(|| self.word(say::invoice_number(&i.number))))), detail: self.word(i.currency().say(p.amount + p.tip)), ..Row::default() }));
+            lines.push((p.at, Row { id: format!("{PAYMENT}/{id}"), title: self.word(say::did_pay(&Some(self.billed(i)).filter(|w| !w.is_empty()).unwrap_or_else(|| self.word(say::invoice_number(&i.number))))), detail: self.word(i.currency().say(p.amount + p.tip)), ..Row::default() }));
         }
         lines.sort_by(|a, b| b.0.total_cmp(&a.0));
         lines.into_iter().take(most).map(|(at, row)| Row { trailing: self.word(self.near(at)), ..row }).collect()

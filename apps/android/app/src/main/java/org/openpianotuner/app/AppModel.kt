@@ -57,6 +57,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var knocks by mutableIntStateOf(0)
         private set
 
+    /** What the core asks now, in a dialog. */
+    var question by mutableStateOf<Question?>(null)
+        private set
+
     /** Goes up each time photos were written to the disk. */
     private var kept by mutableIntStateOf(0)
 
@@ -85,6 +89,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         override fun knock() { knocks++ }
         override fun stayAwake(on: Boolean) { stayAwake = on }
         override fun ask(ask: Ask) { asking.trySend(ask) }
+        override fun question(question: Question) { this@AppModel.question = question }
         override fun photosKept() { kept++ }
     })
     /** The pictures of photos, which stay on the disk until one is looked at. */
@@ -97,6 +102,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun act(action: ActionCall) = runner.act(action)
+    /** Any way out of the dialog but its own button is a no. */
+    fun answer(yes: Boolean) {
+        if (question == null) return
+        question = null
+        act(ActionCall(ActionName.AppAnswer).with("yes", yes))
+    }
     private fun refuseScreens() = runner.refuseScreens()
 
     /** The part of the app that the tab is in: its tabs, and the way out of it. */

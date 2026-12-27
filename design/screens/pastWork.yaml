@@ -34,7 +34,4 @@ body:
       footer: past-before-why
       visible: $past.hasBefore
       children:
-        - list: { items: $past.before, visible: "!$past.askUndo", action: { do: past.askUndo } }
-        - text: { text: $past.undo, style: detail, visible: $past.askUndo }
-        - button: { title: past-undo, role: destructive, visible: $past.askUndo, action: { do: past.undo } }
-        - button: { title: past-keep, visible: $past.askUndo, action: { do: past.keep } }
+        - list: { items: $past.before, action: { do: past.undo } }

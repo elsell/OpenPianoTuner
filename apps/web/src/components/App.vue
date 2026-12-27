@@ -5,6 +5,7 @@ import { area, close, link, pages, screens, tab } from '../route.ts';
 import { said, saidOutside } from '../words.ts';
 import Button from './Button.vue';
 import Icon from './Icon.vue';
+import Ask from './Ask.vue';
 import ScreenView from './ScreenView.vue';
 import Sheets from './Sheets.vue';
 
@@ -46,6 +47,7 @@ const again = () => location.reload();
       </ScreenView>
     </main>
     <Sheets />
+    <Ask />
   </div>
 </template>
 
