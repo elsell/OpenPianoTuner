@@ -63,6 +63,31 @@ sync-refused = [{ $count ->
         [one] Ţĥé šéŕṽéŕ ðöéšñ'ţ ţåķé { $count } çĥåñĝé. Ţĥéý åŕé šåƒé öñ ţĥîš ðéṽîçé.
        *[other] Ţĥé šéŕṽéŕ ðöéšñ'ţ ţåķé { $count } çĥåñĝéš. Ţĥéý åŕé šåƒé öñ ţĥîš ðéṽîçé.
     } on]
+files-all = [Åļļ öƒ ţĥéḿ åŕé öñ ţĥé šéŕṽéŕ. one two thr]
+files-sending = [{ $count ->
+        [one] Šéñðîñĝ { $count } ţö ţĥé šéŕṽéŕ.
+       *[other] Šéñðîñĝ { $count } ţö ţĥé šéŕṽéŕ.
+    } on]
+files-wait = [{ $count ->
+        [one] { $count } ŵåîţîñĝ ţö ƀé šéñţ.
+       *[other] { $count } ŵåîţîñĝ ţö ƀé šéñţ.
+    } on]
+files-wait-for-wifi = [{ $count ->
+        [one] { $count } ŵåîţîñĝ ƒöŕ Ŵî-Ƒî.
+       *[other] { $count } ŵåîţîñĝ ƒöŕ Ŵî-Ƒî.
+    } on]
+files-full = [{ $count ->
+        [one] Ýöûŕ šéŕṽéŕ ĥåš ñö ŕööḿ ļéƒţ ƒöŕ { $count } öƒ ţĥéḿ. Îţ îš šåƒé öñ ţĥîš ðéṽîçé.
+       *[other] Ýöûŕ šéŕṽéŕ ĥåš ñö ŕööḿ ļéƒţ ƒöŕ { $count } öƒ ţĥéḿ. Ţĥéý åŕé šåƒé öñ ţĥîš ðéṽîçé.
+    } on]
+files-not-kept = [Ţĥîš šéŕṽéŕ ðöéšñ'ţ ķééþ šöûñðš åñð þĥöţöš ýéţ. Ţĥéý åŕé šåƒé öñ ţĥîš ðéṽîçé. one two three four five six]
+files-refused = [{ $count ->
+        [one] Ţĥé šéŕṽéŕ ðöéšñ'ţ ţåķé { $count } öƒ ţĥéḿ. Îţ îš šåƒé öñ ţĥîš ðéṽîçé.
+       *[other] Ţĥé šéŕṽéŕ ðöéšñ'ţ ţåķé { $count } öƒ ţĥéḿ. Ţĥéý åŕé šåƒé öñ ţĥîš ðéṽîçé.
+    } on]
+sound-elsewhere = [Ţĥîš šöûñð îš öñ ţĥé ðéṽîçé ţĥåţ ĥéåŕð îţ. one two three f]
+sound-not-sent-yet = [Ţĥîš šöûñð îšñ'ţ öñ ţĥé šéŕṽéŕ ýéţ. Îţ îš öñ ţĥé ðéṽîçé ţĥåţ ĥéåŕð îţ. one two three four five s]
+sound-no-connection = [Ţĥéŕé îš ñö çöññéçţîöñ ţö ƒéţçĥ ţĥîš šöûñð. one two three f]
 app-back = [Ɓåçķ o]
 app-close = [Çļöšé on]
 app-waiting = [Šöḿéţĥîñĝ ñéŵ one t]
@@ -1287,7 +1312,9 @@ account-server-example = [ţûñîñĝ.éẋåḿþļé.çöḿ one tw]
 account-sign-in = [Šîĝñ îñ on]
 account-sync = [Šýñç ñöŵ one]
 account-here = [Öñ ţĥîš ðéṽîçé one t]
-account-what-goes = [Šîĝñ îñ ţö ĥåṽé ţĥé šåḿé þîåñöš, ṽîšîţš, šţŕîķéš, ļöçķéð çûŕṽéš åñð ţûñîñĝ ţîḿéš öñ åļļ ýöûŕ ðéṽîçéš. Šéţţîñĝš, ţĥé šöûñð öƒ éåçĥ šţŕîķé åñð ţŕåîñîñĝ ŕéçöŕðîñĝš šţåý öñ ţĥîš ðéṽîçé. one two three four five six seven eight nine ten eleven twelve]
+account-what-goes = [Ţĥîš ðéṽîçé ķééþš ŵĥåţ ýöû ḿåķé ĥéŕé åñð ŵĥåţ ýöû öþéñ, šö åļļ öƒ îţ ŵöŕķš öƒƒļîñé. Åñ åççöûñţ ķééþš îţ öñ ýöûŕ šéŕṽéŕ ţöö, šéţţîñĝš åñð ŕéçöŕðîñĝš îñçļûðéð, ƒöŕ ýöûŕ öţĥéŕ ðéṽîçéš. one two three four five six seven eight nine ten eleven twelve]
+account-files = [Šöûñðš åñð þĥöţöš one tw]
+account-mobile-data = [Šéñð öṽéŕ ḿöƀîļé ðåţå one two]
 account-sign-out = [Šîĝñ öûţ one]
 account-sign-out-why = [Ýöûŕ þîåñöš šţåý öñ ţĥîš ðéṽîçé. one two thr]
 advanced-detector = [Ñéŵ šţŕîķé ðéţéçţöŕ one two]

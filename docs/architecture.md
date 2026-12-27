@@ -29,7 +29,8 @@ Anything decided twice will one day be decided differently. So each decision has
 3. The app puts changed values in its live state. Only the controls that read them are drawn again. Pictures are lists of simple
    strokes (`core/crates/app/src/ink.rs`), drawn on the platform's own canvas.
 
-The core has no clock, files, network or threads. The app stores records by key and gives them all back at the next start.
+The core has no clock, files, network or threads. The app stores records by key and gives them all back at the next start, but for
+sounds and photos. Those are files, kept under `sound/` and `image/`, and the core asks for one with **Load** when it needs it.
 
 ## Languages
 
@@ -47,6 +48,31 @@ of two versions counts. An app adds four small services:
 - **Fetch**: ask a server this and hand back the status and body with `answered`, or no status when nothing came back.
 - **SignIn**: show this page in the device's own browser and hand back the address it returns to with `came_back`.
 - **SaveSecret** and **DeleteSecret**: keep a text where the device keeps passwords, and give it back at the start with the records.
+- `metered`: say whether the connection costs by the amount, on devices that can tell.
+
+Signed in, the server keeps everything a device does. Only what makes no sense elsewhere stays: the sign-in, which piano is open, and what
+this one device may do (`LOCAL` in `store.rs`).
+
+- **Records** go through the log of changes. Each setting is a record of its own, so two devices can each change another one.
+- **Files** don't, because the log never forgets (`files.rs`). Each sound and photo is a row on the server with one file, written once.
+  Deleting a strike or a photo deletes that row, so nothing of it is left there. Files go one by one beside the log, wait for Wi-Fi unless
+  the person lets them use mobile data, and are asked for again whenever an answer got lost.
+- **On another device** photos and the sounds of the open piano's last two visits come by themselves, all others when they are played or
+  exported. So a new phone doesn't have to hold years of sound.
+- **Offline** nothing changes: what a device made or fetched is on it, and what waits has a note of its own that survives a restart.
+- `cargo run --release -p opentuner-app --example storage` in `core/` plays two devices against a made-up server with a bad line.
+
+The server has to offer this for files, below a library. Without it an app keeps them to itself and says so.
+
+| Request | Answer |
+|---|---|
+| `GET files?pageSize=1` | 200 when it keeps files at all, else 404 |
+| `PUT files` with `{"name": "sound/<id>"}` | 200 or 201 with the row, made if there was none: `{"id": …, "content": {"state": "empty" or "ready"}}` |
+| `PUT files/<row>/content` | The file, `audio/flac` or `image/jpeg`. 413 when there is no room left |
+| `GET files/<row>/content` | The file |
+| `DELETE files/<row>` | The row and its file are gone |
+
+Sounds are FLAC (`flac.rs`), which loses nothing: a strike takes about 45 KB, and a recording for training about 1 MB a minute.
 
 Account, in Settings, has the server's address, since anyone can run one ([backend/README.md](../backend/README.md)). An address for everyone would
 go into `SERVER` in `sync.rs`.
@@ -80,9 +106,7 @@ All of it is in `core/crates/app/src/business/`, one kind of record for each thi
 photo, an invoice, its lines, a payment. They are shared between a person's devices like pianos are, and the activity log is a list of
 records too, so nothing is only counted.
 
-- **Photos**: the app hands in a small JPEG without the place it was taken at. Its pixels are a record of their own under `image/`,
-  which an app doesn't load at the start. The core asks for one with **Load** when it needs it. Until the server has a place for files, a
-  picture travels as text in a change, after everything else has gone.
+- **Photos**: the app hands in a small JPEG without the place it was taken at. Its pixels are a file of their own under `image/`.
 - **Money** is whole coins, never a number with a fraction. An invoice keeps the prices and the tax it was made with. The app only keeps
   track, and moves none.
 - **Invoices** are PDFs that `pdf.rs` writes itself, so all apps make the same one, without a connection.

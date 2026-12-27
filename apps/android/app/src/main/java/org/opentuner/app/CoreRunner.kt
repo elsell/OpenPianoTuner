@@ -5,6 +5,9 @@ import android.app.Application
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Handler
 import android.os.HandlerThread
@@ -59,6 +62,14 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
     private val microphone = Microphone(app) { samples, rate -> work.post { core.hear(samples.bytes(), rate) } }
     private val speaker = Speaker { work.post { core.soundEnded() } }
     private lateinit var core: Core
+    private val network = app.getSystemService(ConnectivityManager::class.java)
+    /** Mobile data, or a hotspot: sounds and photos wait for a better line. */
+    private val line = object : ConnectivityManager.NetworkCallback() {
+        override fun onCapabilitiesChanged(which: Network, can: NetworkCapabilities) {
+            val metered = !can.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+            work.post { core.metered(metered) }
+        }
+    }
 
     private val drawingNames = DrawingName.entries.associateBy { it.word }
     private val screenIds = ScreenId.entries.associateBy { it.word }
@@ -75,6 +86,7 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
                 )
             )
             core.restore(records.all() + secrets.all())
+            network.registerDefaultNetworkCallback(line)
         }
     }
 
@@ -151,7 +163,7 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
     private fun keep(effect: Effect): Boolean {
         when (effect) {
             is Effect.Save -> if (effect.record.key.startsWith(PhotoFiles.KEY)) records.savePhoto(effect.record) { main.post { screen.photosKept() } } else records.save(effect.record)
-            is Effect.Load -> records.readPhoto(effect.key) { work.post { core.loaded(effect.key, it) } }
+            is Effect.Load -> records.read(effect.key) { work.post { core.loaded(effect.key, it) } }
             is Effect.Delete -> records.delete(effect.key)
             is Effect.SaveSecret -> secrets.save(effect.key, effect.text)
             is Effect.DeleteSecret -> secrets.delete(effect.key)
@@ -287,6 +299,7 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
         microphone.stop()
         speaker.stop()
         work.post {
+            network.unregisterNetworkCallback(line)
             core.close()
             records.close()
             server.close()

@@ -1,8 +1,10 @@
 //! What the person can take away: a piano (its visits, every strike's numbers, the sound of each) and its recordings.
 //! A big one comes in several files, because mail and chat refuse large ones.
 
+use crate::sounds::Found;
 use crate::{Core, Effect, File};
 use serde_json::{Map, Value, json};
+use std::collections::HashMap;
 
 pub fn base64(bytes: &[u8]) -> String {
     const LETTERS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -91,8 +93,76 @@ pub fn files(name: &str, about: &Map<String, Value>, lists: Vec<(&str, Vec<Value
         .collect()
 }
 
+/// Sounds asked for side by side, and milliseconds without any before the file is made without the rest.
+const SIDE_BY_SIDE: usize = 6;
+const LONGEST_WAIT: f64 = 15_000.0;
+
+#[derive(Clone)]
+pub enum Export {
+    Piano,
+    Recording,
+    SelfCheck { visit: String },
+}
+pub struct Gathering {
+    what: Export,
+    piano: String,
+    /// When the last sound came.
+    since: f64,
+    left: Vec<String>,
+    /// As 16-bit samples.
+    sounds: HashMap<String, Vec<u8>>,
+}
+
 impl Core {
+    /// Starts to gather the sounds a file will hold. They are too many to be in memory, so it takes a moment.
+    pub(crate) fn gather(&mut self, what: Export, ids: Vec<String>) {
+        let piano = self.store.piano().id.clone();
+        self.gathering = Some(Gathering { what, piano, since: self.now, left: ids, sounds: HashMap::new() });
+        self.gather_tick();
+    }
+    pub(crate) fn gather_tick(&mut self) {
+        let Some(mut g) = self.gathering.take() else { return };
+        if self.store.piano().id != g.piano {
+            return; // the person went on to something else
+        }
+        let mut coming = Vec::new();
+        while coming.len() < SIDE_BY_SIDE && let Some(id) = g.left.pop() {
+            match self.store.sound(&id) {
+                Found::Here(sound) => {
+                    g.sounds.insert(id, sound);
+                    g.since = self.now;
+                }
+                Found::Coming => coming.push(id),
+                // without a connection the file says what it lacks
+                Found::Missing if self.now - g.since < LONGEST_WAIT && self.fetch_now(&format!("sound/{id}")).is_ok() => coming.push(id),
+                Found::Missing => {}
+            }
+        }
+        g.left.append(&mut coming);
+        let is_done = g.left.is_empty();
+        let what = g.what.clone();
+        self.gathering = Some(g);
+        if is_done {
+            match what {
+                Export::Piano => self.hand_over_piano(),
+                Export::Recording => self.hand_over_recording(),
+                Export::SelfCheck { visit } => self.hand_over_self_check(&visit),
+            }
+            self.gathering = None;
+        }
+    }
+    /// A gathered sound, as base64.
+    pub(crate) fn gathered(&self, id: &str) -> Value {
+        self.gathering.as_ref().and_then(|g| g.sounds.get(id)).map_or(Value::Null, |b| base64(b).into())
+    }
+
     pub(crate) fn export_piano(&mut self) {
+        let piano = self.store.piano().clone();
+        let strikes = self.store.strikes_of(&piano).map(|s| s.id.clone());
+        let checks = piano.visits.iter().flat_map(|v| self.store.checks_in(&v.id)).map(|c| c.id.clone());
+        self.gather(Export::Piano, strikes.chain(checks).collect());
+    }
+    fn hand_over_piano(&mut self) {
         self.save_times(true);
         let piano = self.store.piano().clone();
         let strikes: Vec<Value> = self.store.strikes_of(&piano).map(|s| self.with_sound(s, &s.id)).collect();
@@ -110,10 +180,10 @@ impl Core {
         let name = file_name("piano", &piano.name, &crate::words::stamp(self.now, self.device.minutes_from_utc));
         self.hand_over(&name, &about, vec![("strikes", strikes), ("checks", checks), ("times", times)]);
     }
-    /// A strike or a check as it is saved, with its sound.
+    /// A strike or a check as it is saved, with its sound, once that was gathered.
     pub(crate) fn with_sound(&self, thing: &impl serde::Serialize, id: &str) -> Value {
         let mut v = serde_json::to_value(thing).expect("plain data");
-        v["sound"] = self.store.clip_bytes(id).map_or(Value::Null, |b| base64(b).into());
+        v["sound"] = self.gathered(id);
         v
     }
 

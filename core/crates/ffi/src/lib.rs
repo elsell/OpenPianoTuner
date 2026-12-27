@@ -22,8 +22,8 @@ pub struct Device {
     #[uniffi(default = "opentuner://signed-in")]
     pub back: String,
 }
-/// Records whose key begins with image/ are photos (JPEG, in `blob`). Keep them, show them straight from there, and leave them out of
-/// `restore`: hundreds of them would fill the memory.
+/// Records whose key begins with image/ or sound/ are files, only in `blob`: photos (JPEG) and sounds (FLAC). Keep them, show photos
+/// straight from there, and leave them all out of `restore`: thousands of them would fill the memory.
 #[derive(uniffi::Record)]
 pub struct SavedRecord {
     pub key: String,
@@ -203,6 +203,10 @@ impl Core {
     /// without the place it was taken at.
     pub fn photo(&self, jpeg: Vec<u8>) {
         self.core().photo(jpeg);
+    }
+    /// Whether the way to the internet costs by the amount, like mobile data. At the start and when it changes; never, if that can't be told.
+    pub fn metered(&self, metered: bool) {
+        self.core().metered(metered);
     }
     /// The camera isn't allowed, or what was picked can't be opened. Say nothing when the person changed their mind.
     pub fn no_photo(&self, camera_refused: bool) {

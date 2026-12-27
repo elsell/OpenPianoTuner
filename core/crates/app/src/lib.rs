@@ -17,6 +17,8 @@ mod client;
 mod curves;
 mod ear;
 mod export;
+mod files;
+mod flac;
 mod graphs;
 mod last_tuning;
 mod methods;
@@ -29,6 +31,7 @@ mod recording;
 mod self_check;
 mod session;
 mod sign_in;
+mod sounds;
 mod store;
 mod strings;
 mod sweep;
@@ -64,7 +67,7 @@ pub struct Device {
 }
 
 /// One saved thing. The app stores it under its key and gives every record back at the next start, but for those whose key begins with
-/// image/: they are photos (JPEG), which the app shows straight from where it keeps them.
+/// image/ or sound/. They are files, only in `blob`: photos (JPEG), which the app shows straight from where it keeps them, and sounds (FLAC).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Record {
     pub key: String,
@@ -98,7 +101,7 @@ pub struct Request {
 pub enum Effect {
     Save(Record),
     Delete { key: String },
-    /// Give this record's blob back once, with `loaded`, also when there is none.
+    /// Give the blob of this file, image/ or sound/, back once, with `loaded`, also when there is none.
     Load { key: String },
     /// Let the person take a photo, or pick some of those they have. Hand each one over with `photo`: a JPEG of at most
     /// `Core::LARGEST_PHOTO` bytes, no side longer than 1600 points, turned the right way up and without the place it was taken at.
