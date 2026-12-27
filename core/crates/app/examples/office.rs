@@ -1,4 +1,4 @@
-//! Runs a tuner's business without an app and prints what the screens would say: clients, visits, who is due.
+//! Runs a tuner's business without an app and prints what the screens would say: clients, visits, invoices, who is due.
 //! `cargo run -p opentuner-app --example office`
 
 use opentuner_app::{Core, Device, Effect, Record};
@@ -31,6 +31,12 @@ impl Session {
             match e {
                 Effect::Save(r) => drop(self.kept.insert(r.key.clone(), r)),
                 Effect::Delete { key } => drop(self.kept.remove(&key)),
+                Effect::Share(files) => {
+                    for f in files {
+                        println!("    → {} ({} bytes)", f.name, f.data.len());
+                        let _ = std::fs::write(std::env::temp_dir().join(&f.name), &f.data);
+                    }
+                }
                 Effect::Open(_) | Effect::Close | Effect::Back | Effect::Reach(_) | Effect::TakePhoto { .. } => println!("    → {e:?}"),
                 _ => {}
             }
@@ -124,6 +130,37 @@ fn main() {
     s.act("photo.delete", json!({}));
     s.show(&["service.photos", "activity.list"]);
     println!("  images kept: {:?}", s.kept.keys().filter(|k| k.starts_with("image/")).count());
+    println!("\nInvoice, payment and earnings");
+    s.act("app.open", json!({ "screen": "shop" }));
+    s.set("shop.setName", "Björn Dvořák Piano Service");
+    s.set("shop.setAddress", "12 Hammer Lane\nSpringfield, IL 62701");
+    s.set("shop.setPhone", "555 0100");
+    s.set("shop.setHowToPay", "By check to Björn Dvořák, or cash at the visit.");
+    s.set("shop.setTaxRate", 8.875);
+    s.set("shop.setTax", "Sales tax");
+    s.act("shop.addPrice", json!({}));
+    s.set("price.setName", "Piano tuning");
+    s.set("price.setAmount", 165);
+    s.set("price.setTaxed", false);
+    s.act("app.open", json!({ "screen": "visit" }));
+    s.act("invoice.ofVisit", json!({}));
+    s.act("invoice.add", json!({ "value": "own" }));
+    s.set("line.setText", "Hammer shank at F♯5, with a long description of the work that goes on to a second line on the page because it is so very long");
+    s.set("line.setAmount", 1042.5);
+    s.act("line.keep", json!({}));
+    s.show(&["invoice.title", "invoice.subtitle", "invoice.lines", "invoice.addOptions", "invoice.beforeTax", "invoice.taxName", "invoice.tax", "invoice.total", "invoice.standing", "line.canKeep", "shop.prices"]);
+    s.set("invoice.setNote", "Thank you. See you next year.");
+    s.act("invoice.share", json!({}));
+    s.show(&["invoice.standing", "earnings.owed", "earnings.summary", "earnings.list"]);
+    s.set("invoice.pay", "check");
+    let payment = s.first("invoice.payments");
+    s.act("invoice.openPayment", payment);
+    s.set("payment.setAmount", 500);
+    s.act("invoice.share", json!({}));
+    s.show(&["invoice.standing", "invoice.left", "invoice.payments", "earnings.month", "earnings.year", "earnings.yearDetail", "earnings.owed", "clients.invoices", "service.invoice"]);
+    s.set("invoice.pay", "cash");
+    s.show(&["invoice.standing", "invoice.canPay", "earnings.list", "earnings.owed"]);
+    s.act("earnings.export", json!({}));
     println!("\nBack after 11 months, from the list");
     s.wait(330.0 * DAY);
     let other = s.first("piano.list");

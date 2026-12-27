@@ -60,6 +60,7 @@ state:
     note: text = "Side door. The dog is friendly."
     pianos: { type: rows, sample: [{ id: p1, title: "Hall upright", detail: "Tuned Dec 26, 2026, due Dec 26, 2027", trailing: "", tone: plain, badge: "", selected: false }] }
     visits: { type: rows, sample: [{ id: v1, title: "Dec 26, 2026", detail: "Hall upright. New hammer shank at F5.", trailing: "", tone: plain, badge: "Tuned", selected: false }] }
+    invoices: { type: rows, sample: [{ id: i1, title: "Invoice 1001", detail: "Due Jan 25, 2027", trailing: "$162.00", tone: plain, badge: "", selected: false }] }
     formTitle: text = "New client"
     isNew: bool = true
     canAdd: bool = false
@@ -99,6 +100,87 @@ state:
     note: text = ""
     tuned: bool = true
     photos: { type: rows, sample: [{ id: f1, title: "Hammers", detail: "", trailing: "", tone: plain, badge: "", selected: false }] }
+    invoiced: bool = true
+    notInvoiced: bool = false
+    invoice: { type: rows, sample: [{ id: i1, title: "Invoice 1001", detail: "Due Jan 25, 2027", trailing: "$162.00", tone: plain, badge: "", selected: false }] }
+
+  invoice:
+    title: text = "Invoice 1001"
+    subtitle: text = "Ruth Hale"
+    noClient: bool = false
+    nameless: bool = true # the business has no name to put on it yet
+    lines: { type: rows, sample: [{ id: "0", title: "Piano tuning", detail: "", trailing: "$150.00", tone: plain, badge: "", selected: false }] }
+    add: text = ""
+    addOptions: { type: options, sample: [{ id: "", title: "Pick something", detail: "" }, { id: own, title: "Something else", detail: "" }] }
+    hasTax: bool = true
+    beforeTax: text = "$150.00"
+    taxName: text = "Sales tax, 8%"
+    tax: text = "$12.00"
+    total: text = "$162.00"
+    hasPaid: bool = false
+    left: text = "$162.00"
+    standing: text = "Not sent"
+    tone: tone = plain
+    canPay: bool = true
+    pay: text = ""
+    payOptions: { type: options, sample: [{ id: "", title: "Not yet", detail: "" }, { id: cash, title: "Cash", detail: "" }] }
+    payments: { type: rows, sample: [{ id: m1, title: "Cash", detail: "Dec 26, 2026", trailing: "$162.00", tone: plain, badge: "", selected: false }] }
+    number: text = "1001"
+    on: text = "2026-12-26"
+    due: text = "2027-01-25"
+    note: text = ""
+    askDelete: bool = false
+
+  line:
+    text: text = "Piano tuning"
+    amount: number = 150
+    unit: text = "USD"
+    step: number = 0.01
+    hasTax: bool = true
+    taxed: bool = true
+    canKeep: bool = true
+
+  payment:
+    amount: number = 162
+    unit: text = "USD"
+    step: number = 0.01
+    how: text = "cash"
+    howOptions: { type: options, sample: [{ id: cash, title: "Cash", detail: "" }, { id: check, title: "Check", detail: "" }] }
+    on: text = "2026-12-26"
+
+  earnings:
+    summary: text = "$162.00 unpaid"
+    none: bool = false
+    has: bool = true
+    month: text = "$480.00"
+    yearTitle: text = "2026"
+    year: text = "$12,340.00"
+    yearDetail: text = "$914.00 of it is tax"
+    owed: text = "$162.00"
+    show: text = "open"
+    list: { type: rows, sample: [{ id: i1, title: "Invoice 1001", detail: "Due Jan 25, 2027", trailing: "$162.00", tone: plain, badge: "", selected: false }] }
+    canExport: bool = true
+
+  shop:
+    name: text = ""
+    address: text = ""
+    phone: text = ""
+    email: text = ""
+    taxNumber: text = ""
+    tax: text = ""
+    taxRate: number = 0
+    hasTax: bool = false
+    terms: text = "30"
+    termsOptions: { type: options, sample: [{ id: "0", title: "At once", detail: "" }, { id: "30", title: "30 days", detail: "" }] }
+    howToPay: text = ""
+    currency: text = "USD"
+    currencyOptions: { type: options, sample: [{ id: USD, title: "USD", detail: "" }] }
+    prices: { type: rows, sample: [{ id: "0", title: "Piano tuning", detail: "", trailing: "$150.00", tone: plain, badge: "", selected: false }] }
+    priceName: text = "Piano tuning"
+    priceAmount: number = 150
+    priceUnit: text = "USD"
+    priceStep: number = 0.01
+    priceTaxed: bool = true
 
   inspection:
     summary: text = "2 parts need work"

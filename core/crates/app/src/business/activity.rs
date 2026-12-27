@@ -1,6 +1,7 @@
-//! What was done, newest first. Visits and tunings are read from the strikes; the rest is written down when it happens.
+//! What was done, newest first. Visits and tunings are read from the strikes, and payments from their own records; the rest is written down when it happens.
 
 use super::books::Entry;
+use super::money::{Currency, by_code};
 use crate::generated::{ActivityState, Row, Screen};
 use crate::{Core, Effect};
 use crate::words::{Say, say};
@@ -16,6 +17,7 @@ pub struct About<'a> {
     pub client: &'a str,
     pub piano: &'a str,
     pub visit: &'a str,
+    pub money: Option<(i64, &'static Currency)>,
 }
 
 impl Core {
@@ -33,10 +35,11 @@ impl Core {
         let same = |e: &Entry| (e.client.as_str(), e.piano.as_str(), e.visit.as_str()) == (about.client, about.piano, about.visit) && self.now - e.at < SAME;
         // a client's details filled in right after adding them are part of adding them
         let part_of = |e: &Entry| e.what == what || what == "clientChanged" && e.what == "clientAdded" || what == "pianoChanged" && e.what == "pianoAdded";
-        if self.store.books.entries.values().any(|e| same(e) && part_of(e)) {
+        // each payment and each invoice is one of its own
+        if about.money.is_none() && self.store.books.entries.values().any(|e| same(e) && part_of(e)) {
             return;
         }
-        let entry = Entry { at: self.now, what: what.into(), client: about.client.into(), piano: about.piano.into(), visit: about.visit.into(), changed: 0.0 };
+        let entry = Entry { at: self.now, what: what.into(), client: about.client.into(), piano: about.piano.into(), visit: about.visit.into(), amount: about.money.map_or(0, |m| m.0), currency: about.money.map_or(String::new(), |m| m.1.code.into()), changed: 0.0 };
         let id = self.store.new_id();
         self.store.change(&id, |e| *e = entry);
     }
@@ -53,6 +56,7 @@ impl Core {
             "note" => say::did_note(&piano()),
             "inspected" => say::did_inspect(&piano()),
             "photo" => say::did_photo(&piano()),
+            "invoiced" => say::did_invoice(&client()),
             "called" => say::did_call(&client()),
             "wrote" => say::did_write(&client()),
             "reminded" => say::did_remind(&client()),
@@ -87,8 +91,13 @@ impl Core {
                 continue;
             }
             if let Some(what) = self.did(e) {
-                lines.push((e.at, Row { id: id.clone(), title: self.word(what), ..Row::default() }));
+                let detail = if e.amount == 0 { String::new() } else { self.word(by_code(&e.currency).say(e.amount)) };
+                lines.push((e.at, Row { id: id.clone(), title: self.word(what), detail, ..Row::default() }));
             }
+        }
+        for (id, p) in &self.store.books.payments {
+            let Some(i) = self.store.books.invoices.get(&p.invoice).filter(|i| only.is_none_or(|c| i.client == c)) else { continue };
+            lines.push((p.at, Row { id: id.clone(), title: self.word(say::did_pay(&self.billed(i))), detail: self.word(i.currency().say(p.amount)), ..Row::default() }));
         }
         lines.sort_by(|a, b| b.0.total_cmp(&a.0));
         s.title = match only {

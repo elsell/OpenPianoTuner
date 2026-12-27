@@ -128,7 +128,10 @@ import SwiftUI
     /// Several go on lines of their own. `-every 5` does the first again every five seconds, and `-sample records.json` replaces everything saved with what is in that file.
     private func review() async {
         try? await Task.sleep(for: .milliseconds(500)) // a sheet asked for before its window is there may never open
-        if let screen = Self.argument("screen").flatMap({ ScreenId(rawValue: $0) }) { open(screen) }
+        if let screen = Self.argument("screen").flatMap({ ScreenId(rawValue: $0) }) {
+            // the core says what a sheet is about, as when it is opened by hand
+            if pack.screen(screen).opensAs == .tab { open(screen) } else { act(ActionCall(.appOpen, ["screen": .text(screen.rawValue)])) }
+        }
         guard let action = Self.argument("act") else { return isReady() }
         let actions = action.components(separatedBy: "\n")
         for (i, action) in actions.enumerated() {

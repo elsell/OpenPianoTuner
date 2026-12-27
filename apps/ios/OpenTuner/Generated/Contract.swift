@@ -47,6 +47,8 @@ enum IconName: String, Decodable {
     case activity = "activity"
     case note = "note"
     case edit = "edit"
+    case money = "money"
+    case invoice = "invoice"
     case camera = "camera"
     case photo = "photo"
 }
@@ -59,7 +61,10 @@ enum ScreenId: String, Decodable, Identifiable {
     case clientInfo = "clientInfo"
     case clients = "clients"
     case due = "due"
+    case earnings = "earnings"
     case inspection = "inspection"
+    case invoice = "invoice"
+    case invoiceLine = "invoiceLine"
     case lastTuning = "lastTuning"
     case methods = "methods"
     case moveStrikes = "moveStrikes"
@@ -67,15 +72,18 @@ enum ScreenId: String, Decodable, Identifiable {
     case news = "news"
     case octave = "octave"
     case part = "part"
+    case payment = "payment"
     case photo = "photo"
     case piano = "piano"
     case pianoSettings = "pianoSettings"
     case pitchRaise = "pitchRaise"
     case plan = "plan"
+    case price = "price"
     case recording = "recording"
     case reminder = "reminder"
     case selfCheck = "selfCheck"
     case settings = "settings"
+    case shop = "shop"
     case steps = "steps"
     case sweep = "sweep"
     case temperament = "temperament"
@@ -118,6 +126,7 @@ enum DrawingName: String, Decodable, CaseIterable {
     case onsets = "onsets"
     case selfCheckKeyboard = "selfCheckKeyboard"
     case pianoParts = "pianoParts"
+    case earnings = "earnings"
 }
 enum RowAlign: String, Decodable { case center; case top; case baseline }
 enum TextStyle: String, Decodable { case title; case headline; case body; case detail; case label }
@@ -201,6 +210,7 @@ enum StateKey: String, Decodable {
     case clientsNote = "clients.note"
     case clientsPianos = "clients.pianos"
     case clientsVisits = "clients.visits"
+    case clientsInvoices = "clients.invoices"
     case clientsFormTitle = "clients.formTitle"
     case clientsIsNew = "clients.isNew"
     case clientsCanAdd = "clients.canAdd"
@@ -236,6 +246,77 @@ enum StateKey: String, Decodable {
     case serviceNote = "service.note"
     case serviceTuned = "service.tuned"
     case servicePhotos = "service.photos"
+    case serviceInvoiced = "service.invoiced"
+    case serviceNotInvoiced = "service.notInvoiced"
+    case serviceInvoice = "service.invoice"
+    case invoiceTitle = "invoice.title"
+    case invoiceSubtitle = "invoice.subtitle"
+    case invoiceNoClient = "invoice.noClient"
+    case invoiceNameless = "invoice.nameless"
+    case invoiceLines = "invoice.lines"
+    case invoiceAdd = "invoice.add"
+    case invoiceAddOptions = "invoice.addOptions"
+    case invoiceHasTax = "invoice.hasTax"
+    case invoiceBeforeTax = "invoice.beforeTax"
+    case invoiceTaxName = "invoice.taxName"
+    case invoiceTax = "invoice.tax"
+    case invoiceTotal = "invoice.total"
+    case invoiceHasPaid = "invoice.hasPaid"
+    case invoiceLeft = "invoice.left"
+    case invoiceStanding = "invoice.standing"
+    case invoiceTone = "invoice.tone"
+    case invoiceCanPay = "invoice.canPay"
+    case invoicePay = "invoice.pay"
+    case invoicePayOptions = "invoice.payOptions"
+    case invoicePayments = "invoice.payments"
+    case invoiceNumber = "invoice.number"
+    case invoiceOn = "invoice.on"
+    case invoiceDue = "invoice.due"
+    case invoiceNote = "invoice.note"
+    case invoiceAskDelete = "invoice.askDelete"
+    case lineText = "line.text"
+    case lineAmount = "line.amount"
+    case lineUnit = "line.unit"
+    case lineStep = "line.step"
+    case lineHasTax = "line.hasTax"
+    case lineTaxed = "line.taxed"
+    case lineCanKeep = "line.canKeep"
+    case paymentAmount = "payment.amount"
+    case paymentUnit = "payment.unit"
+    case paymentStep = "payment.step"
+    case paymentHow = "payment.how"
+    case paymentHowOptions = "payment.howOptions"
+    case paymentOn = "payment.on"
+    case earningsSummary = "earnings.summary"
+    case earningsNone = "earnings.none"
+    case earningsHas = "earnings.has"
+    case earningsMonth = "earnings.month"
+    case earningsYearTitle = "earnings.yearTitle"
+    case earningsYear = "earnings.year"
+    case earningsYearDetail = "earnings.yearDetail"
+    case earningsOwed = "earnings.owed"
+    case earningsShow = "earnings.show"
+    case earningsList = "earnings.list"
+    case earningsCanExport = "earnings.canExport"
+    case shopName = "shop.name"
+    case shopAddress = "shop.address"
+    case shopPhone = "shop.phone"
+    case shopEmail = "shop.email"
+    case shopTaxNumber = "shop.taxNumber"
+    case shopTax = "shop.tax"
+    case shopTaxRate = "shop.taxRate"
+    case shopHasTax = "shop.hasTax"
+    case shopTerms = "shop.terms"
+    case shopTermsOptions = "shop.termsOptions"
+    case shopHowToPay = "shop.howToPay"
+    case shopCurrency = "shop.currency"
+    case shopCurrencyOptions = "shop.currencyOptions"
+    case shopPrices = "shop.prices"
+    case shopPriceName = "shop.priceName"
+    case shopPriceAmount = "shop.priceAmount"
+    case shopPriceUnit = "shop.priceUnit"
+    case shopPriceStep = "shop.priceStep"
+    case shopPriceTaxed = "shop.priceTaxed"
     case inspectionSummary = "inspection.summary"
     case inspectionFinish = "inspection.finish"
     case inspectionCanFinish = "inspection.canFinish"
@@ -526,6 +607,7 @@ enum StateKey: String, Decodable {
     var clientsNote: String = ""
     var clientsPianos: [Row] = []
     var clientsVisits: [Row] = []
+    var clientsInvoices: [Row] = []
     var clientsFormTitle: String = ""
     var clientsIsNew: Bool = false
     var clientsCanAdd: Bool = false
@@ -561,6 +643,77 @@ enum StateKey: String, Decodable {
     var serviceNote: String = ""
     var serviceTuned: Bool = false
     var servicePhotos: [Row] = []
+    var serviceInvoiced: Bool = false
+    var serviceNotInvoiced: Bool = false
+    var serviceInvoice: [Row] = []
+    var invoiceTitle: String = ""
+    var invoiceSubtitle: String = ""
+    var invoiceNoClient: Bool = false
+    var invoiceNameless: Bool = false
+    var invoiceLines: [Row] = []
+    var invoiceAdd: String = ""
+    var invoiceAddOptions: [Option] = []
+    var invoiceHasTax: Bool = false
+    var invoiceBeforeTax: String = ""
+    var invoiceTaxName: String = ""
+    var invoiceTax: String = ""
+    var invoiceTotal: String = ""
+    var invoiceHasPaid: Bool = false
+    var invoiceLeft: String = ""
+    var invoiceStanding: String = ""
+    var invoiceTone: Tone = .plain
+    var invoiceCanPay: Bool = false
+    var invoicePay: String = ""
+    var invoicePayOptions: [Option] = []
+    var invoicePayments: [Row] = []
+    var invoiceNumber: String = ""
+    var invoiceOn: String = ""
+    var invoiceDue: String = ""
+    var invoiceNote: String = ""
+    var invoiceAskDelete: Bool = false
+    var lineText: String = ""
+    var lineAmount: Double = 0
+    var lineUnit: String = ""
+    var lineStep: Double = 0
+    var lineHasTax: Bool = false
+    var lineTaxed: Bool = false
+    var lineCanKeep: Bool = false
+    var paymentAmount: Double = 0
+    var paymentUnit: String = ""
+    var paymentStep: Double = 0
+    var paymentHow: String = ""
+    var paymentHowOptions: [Option] = []
+    var paymentOn: String = ""
+    var earningsSummary: String = ""
+    var earningsNone: Bool = false
+    var earningsHas: Bool = false
+    var earningsMonth: String = ""
+    var earningsYearTitle: String = ""
+    var earningsYear: String = ""
+    var earningsYearDetail: String = ""
+    var earningsOwed: String = ""
+    var earningsShow: String = ""
+    var earningsList: [Row] = []
+    var earningsCanExport: Bool = false
+    var shopName: String = ""
+    var shopAddress: String = ""
+    var shopPhone: String = ""
+    var shopEmail: String = ""
+    var shopTaxNumber: String = ""
+    var shopTax: String = ""
+    var shopTaxRate: Double = 0
+    var shopHasTax: Bool = false
+    var shopTerms: String = ""
+    var shopTermsOptions: [Option] = []
+    var shopHowToPay: String = ""
+    var shopCurrency: String = ""
+    var shopCurrencyOptions: [Option] = []
+    var shopPrices: [Row] = []
+    var shopPriceName: String = ""
+    var shopPriceAmount: Double = 0
+    var shopPriceUnit: String = ""
+    var shopPriceStep: Double = 0
+    var shopPriceTaxed: Bool = false
     var inspectionSummary: String = ""
     var inspectionFinish: String = ""
     var inspectionCanFinish: Bool = false
@@ -867,6 +1020,7 @@ enum StateKey: String, Decodable {
         if let v = c.clientsNote { clientsNote = v }
         if let v = c.clientsPianos { clientsPianos = v }
         if let v = c.clientsVisits { clientsVisits = v }
+        if let v = c.clientsInvoices { clientsInvoices = v }
         if let v = c.clientsFormTitle { clientsFormTitle = v }
         if let v = c.clientsIsNew { clientsIsNew = v }
         if let v = c.clientsCanAdd { clientsCanAdd = v }
@@ -902,6 +1056,77 @@ enum StateKey: String, Decodable {
         if let v = c.serviceNote { serviceNote = v }
         if let v = c.serviceTuned { serviceTuned = v }
         if let v = c.servicePhotos { servicePhotos = v }
+        if let v = c.serviceInvoiced { serviceInvoiced = v }
+        if let v = c.serviceNotInvoiced { serviceNotInvoiced = v }
+        if let v = c.serviceInvoice { serviceInvoice = v }
+        if let v = c.invoiceTitle { invoiceTitle = v }
+        if let v = c.invoiceSubtitle { invoiceSubtitle = v }
+        if let v = c.invoiceNoClient { invoiceNoClient = v }
+        if let v = c.invoiceNameless { invoiceNameless = v }
+        if let v = c.invoiceLines { invoiceLines = v }
+        if let v = c.invoiceAdd { invoiceAdd = v }
+        if let v = c.invoiceAddOptions { invoiceAddOptions = v }
+        if let v = c.invoiceHasTax { invoiceHasTax = v }
+        if let v = c.invoiceBeforeTax { invoiceBeforeTax = v }
+        if let v = c.invoiceTaxName { invoiceTaxName = v }
+        if let v = c.invoiceTax { invoiceTax = v }
+        if let v = c.invoiceTotal { invoiceTotal = v }
+        if let v = c.invoiceHasPaid { invoiceHasPaid = v }
+        if let v = c.invoiceLeft { invoiceLeft = v }
+        if let v = c.invoiceStanding { invoiceStanding = v }
+        if let v = c.invoiceTone { invoiceTone = v }
+        if let v = c.invoiceCanPay { invoiceCanPay = v }
+        if let v = c.invoicePay { invoicePay = v }
+        if let v = c.invoicePayOptions { invoicePayOptions = v }
+        if let v = c.invoicePayments { invoicePayments = v }
+        if let v = c.invoiceNumber { invoiceNumber = v }
+        if let v = c.invoiceOn { invoiceOn = v }
+        if let v = c.invoiceDue { invoiceDue = v }
+        if let v = c.invoiceNote { invoiceNote = v }
+        if let v = c.invoiceAskDelete { invoiceAskDelete = v }
+        if let v = c.lineText { lineText = v }
+        if let v = c.lineAmount { lineAmount = v }
+        if let v = c.lineUnit { lineUnit = v }
+        if let v = c.lineStep { lineStep = v }
+        if let v = c.lineHasTax { lineHasTax = v }
+        if let v = c.lineTaxed { lineTaxed = v }
+        if let v = c.lineCanKeep { lineCanKeep = v }
+        if let v = c.paymentAmount { paymentAmount = v }
+        if let v = c.paymentUnit { paymentUnit = v }
+        if let v = c.paymentStep { paymentStep = v }
+        if let v = c.paymentHow { paymentHow = v }
+        if let v = c.paymentHowOptions { paymentHowOptions = v }
+        if let v = c.paymentOn { paymentOn = v }
+        if let v = c.earningsSummary { earningsSummary = v }
+        if let v = c.earningsNone { earningsNone = v }
+        if let v = c.earningsHas { earningsHas = v }
+        if let v = c.earningsMonth { earningsMonth = v }
+        if let v = c.earningsYearTitle { earningsYearTitle = v }
+        if let v = c.earningsYear { earningsYear = v }
+        if let v = c.earningsYearDetail { earningsYearDetail = v }
+        if let v = c.earningsOwed { earningsOwed = v }
+        if let v = c.earningsShow { earningsShow = v }
+        if let v = c.earningsList { earningsList = v }
+        if let v = c.earningsCanExport { earningsCanExport = v }
+        if let v = c.shopName { shopName = v }
+        if let v = c.shopAddress { shopAddress = v }
+        if let v = c.shopPhone { shopPhone = v }
+        if let v = c.shopEmail { shopEmail = v }
+        if let v = c.shopTaxNumber { shopTaxNumber = v }
+        if let v = c.shopTax { shopTax = v }
+        if let v = c.shopTaxRate { shopTaxRate = v }
+        if let v = c.shopHasTax { shopHasTax = v }
+        if let v = c.shopTerms { shopTerms = v }
+        if let v = c.shopTermsOptions { shopTermsOptions = v }
+        if let v = c.shopHowToPay { shopHowToPay = v }
+        if let v = c.shopCurrency { shopCurrency = v }
+        if let v = c.shopCurrencyOptions { shopCurrencyOptions = v }
+        if let v = c.shopPrices { shopPrices = v }
+        if let v = c.shopPriceName { shopPriceName = v }
+        if let v = c.shopPriceAmount { shopPriceAmount = v }
+        if let v = c.shopPriceUnit { shopPriceUnit = v }
+        if let v = c.shopPriceStep { shopPriceStep = v }
+        if let v = c.shopPriceTaxed { shopPriceTaxed = v }
         if let v = c.inspectionSummary { inspectionSummary = v }
         if let v = c.inspectionFinish { inspectionFinish = v }
         if let v = c.inspectionCanFinish { inspectionCanFinish = v }
@@ -1194,6 +1419,43 @@ enum StateKey: String, Decodable {
         case .serviceSummary: serviceSummary
         case .serviceStruck: serviceStruck
         case .serviceNote: serviceNote
+        case .invoiceTitle: invoiceTitle
+        case .invoiceSubtitle: invoiceSubtitle
+        case .invoiceAdd: invoiceAdd
+        case .invoiceBeforeTax: invoiceBeforeTax
+        case .invoiceTaxName: invoiceTaxName
+        case .invoiceTax: invoiceTax
+        case .invoiceTotal: invoiceTotal
+        case .invoiceLeft: invoiceLeft
+        case .invoiceStanding: invoiceStanding
+        case .invoicePay: invoicePay
+        case .invoiceNumber: invoiceNumber
+        case .invoiceOn: invoiceOn
+        case .invoiceDue: invoiceDue
+        case .invoiceNote: invoiceNote
+        case .lineText: lineText
+        case .lineUnit: lineUnit
+        case .paymentUnit: paymentUnit
+        case .paymentHow: paymentHow
+        case .paymentOn: paymentOn
+        case .earningsSummary: earningsSummary
+        case .earningsMonth: earningsMonth
+        case .earningsYearTitle: earningsYearTitle
+        case .earningsYear: earningsYear
+        case .earningsYearDetail: earningsYearDetail
+        case .earningsOwed: earningsOwed
+        case .earningsShow: earningsShow
+        case .shopName: shopName
+        case .shopAddress: shopAddress
+        case .shopPhone: shopPhone
+        case .shopEmail: shopEmail
+        case .shopTaxNumber: shopTaxNumber
+        case .shopTax: shopTax
+        case .shopTerms: shopTerms
+        case .shopHowToPay: shopHowToPay
+        case .shopCurrency: shopCurrency
+        case .shopPriceName: shopPriceName
+        case .shopPriceUnit: shopPriceUnit
         case .inspectionSummary: inspectionSummary
         case .inspectionFinish: inspectionFinish
         case .partTitle: partTitle
@@ -1362,6 +1624,22 @@ enum StateKey: String, Decodable {
         case .cardHasClient: cardHasClient
         case .cardHasPhotos: cardHasPhotos
         case .serviceTuned: serviceTuned
+        case .serviceInvoiced: serviceInvoiced
+        case .serviceNotInvoiced: serviceNotInvoiced
+        case .invoiceNoClient: invoiceNoClient
+        case .invoiceNameless: invoiceNameless
+        case .invoiceHasTax: invoiceHasTax
+        case .invoiceHasPaid: invoiceHasPaid
+        case .invoiceCanPay: invoiceCanPay
+        case .invoiceAskDelete: invoiceAskDelete
+        case .lineHasTax: lineHasTax
+        case .lineTaxed: lineTaxed
+        case .lineCanKeep: lineCanKeep
+        case .earningsNone: earningsNone
+        case .earningsHas: earningsHas
+        case .earningsCanExport: earningsCanExport
+        case .shopHasTax: shopHasTax
+        case .shopPriceTaxed: shopPriceTaxed
         case .inspectionCanFinish: inspectionCanFinish
         case .inspectionHasMeasured: inspectionHasMeasured
         case .inspectionNotMeasured: inspectionNotMeasured
@@ -1415,6 +1693,13 @@ enum StateKey: String, Decodable {
     func number(_ key: StateKey) -> Double {
         switch key {
         case .pianoA4: pianoA4
+        case .lineAmount: lineAmount
+        case .lineStep: lineStep
+        case .paymentAmount: paymentAmount
+        case .paymentStep: paymentStep
+        case .shopTaxRate: shopTaxRate
+        case .shopPriceAmount: shopPriceAmount
+        case .shopPriceStep: shopPriceStep
         case .tuneProgress: tuneProgress
         case .checkOffBy: checkOffBy
         case .octaveTestWidth: octaveTestWidth
@@ -1426,6 +1711,7 @@ enum StateKey: String, Decodable {
     }
     func tone(_ key: StateKey) -> Tone {
         switch key {
+        case .invoiceTone: invoiceTone
         case .tuneTone: tuneTone
         case .tuneNoteTone: tuneNoteTone
         case .tuneCentsTone: tuneCentsTone
@@ -1459,9 +1745,15 @@ enum StateKey: String, Decodable {
         case .clientsWays: clientsWays
         case .clientsPianos: clientsPianos
         case .clientsVisits: clientsVisits
+        case .clientsInvoices: clientsInvoices
         case .cardPhotos: cardPhotos
         case .cardVisits: cardVisits
         case .servicePhotos: servicePhotos
+        case .serviceInvoice: serviceInvoice
+        case .invoiceLines: invoiceLines
+        case .invoicePayments: invoicePayments
+        case .earningsList: earningsList
+        case .shopPrices: shopPrices
         case .inspectionMeasured: inspectionMeasured
         case .inspectionParts: inspectionParts
         case .partPhotos: partPhotos
@@ -1489,6 +1781,11 @@ enum StateKey: String, Decodable {
         case .pianoMoveToOptions: pianoMoveToOptions
         case .cardClientOptions: cardClientOptions
         case .cardEveryOptions: cardEveryOptions
+        case .invoiceAddOptions: invoiceAddOptions
+        case .invoicePayOptions: invoicePayOptions
+        case .paymentHowOptions: paymentHowOptions
+        case .shopTermsOptions: shopTermsOptions
+        case .shopCurrencyOptions: shopCurrencyOptions
         case .partHowOptions: partHowOptions
         case .photoPartOptions: photoPartOptions
         case .dueUsualOptions: dueUsualOptions
@@ -1548,6 +1845,7 @@ private struct StateChanges: Decodable {
     let clientsNote: String?
     let clientsPianos: [Row]?
     let clientsVisits: [Row]?
+    let clientsInvoices: [Row]?
     let clientsFormTitle: String?
     let clientsIsNew: Bool?
     let clientsCanAdd: Bool?
@@ -1583,6 +1881,77 @@ private struct StateChanges: Decodable {
     let serviceNote: String?
     let serviceTuned: Bool?
     let servicePhotos: [Row]?
+    let serviceInvoiced: Bool?
+    let serviceNotInvoiced: Bool?
+    let serviceInvoice: [Row]?
+    let invoiceTitle: String?
+    let invoiceSubtitle: String?
+    let invoiceNoClient: Bool?
+    let invoiceNameless: Bool?
+    let invoiceLines: [Row]?
+    let invoiceAdd: String?
+    let invoiceAddOptions: [Option]?
+    let invoiceHasTax: Bool?
+    let invoiceBeforeTax: String?
+    let invoiceTaxName: String?
+    let invoiceTax: String?
+    let invoiceTotal: String?
+    let invoiceHasPaid: Bool?
+    let invoiceLeft: String?
+    let invoiceStanding: String?
+    let invoiceTone: Tone?
+    let invoiceCanPay: Bool?
+    let invoicePay: String?
+    let invoicePayOptions: [Option]?
+    let invoicePayments: [Row]?
+    let invoiceNumber: String?
+    let invoiceOn: String?
+    let invoiceDue: String?
+    let invoiceNote: String?
+    let invoiceAskDelete: Bool?
+    let lineText: String?
+    let lineAmount: Double?
+    let lineUnit: String?
+    let lineStep: Double?
+    let lineHasTax: Bool?
+    let lineTaxed: Bool?
+    let lineCanKeep: Bool?
+    let paymentAmount: Double?
+    let paymentUnit: String?
+    let paymentStep: Double?
+    let paymentHow: String?
+    let paymentHowOptions: [Option]?
+    let paymentOn: String?
+    let earningsSummary: String?
+    let earningsNone: Bool?
+    let earningsHas: Bool?
+    let earningsMonth: String?
+    let earningsYearTitle: String?
+    let earningsYear: String?
+    let earningsYearDetail: String?
+    let earningsOwed: String?
+    let earningsShow: String?
+    let earningsList: [Row]?
+    let earningsCanExport: Bool?
+    let shopName: String?
+    let shopAddress: String?
+    let shopPhone: String?
+    let shopEmail: String?
+    let shopTaxNumber: String?
+    let shopTax: String?
+    let shopTaxRate: Double?
+    let shopHasTax: Bool?
+    let shopTerms: String?
+    let shopTermsOptions: [Option]?
+    let shopHowToPay: String?
+    let shopCurrency: String?
+    let shopCurrencyOptions: [Option]?
+    let shopPrices: [Row]?
+    let shopPriceName: String?
+    let shopPriceAmount: Double?
+    let shopPriceUnit: String?
+    let shopPriceStep: Double?
+    let shopPriceTaxed: Bool?
     let inspectionSummary: String?
     let inspectionFinish: String?
     let inspectionCanFinish: Bool?
@@ -1870,6 +2239,7 @@ private struct StateChanges: Decodable {
         case clientsNote = "clients.note"
         case clientsPianos = "clients.pianos"
         case clientsVisits = "clients.visits"
+        case clientsInvoices = "clients.invoices"
         case clientsFormTitle = "clients.formTitle"
         case clientsIsNew = "clients.isNew"
         case clientsCanAdd = "clients.canAdd"
@@ -1905,6 +2275,77 @@ private struct StateChanges: Decodable {
         case serviceNote = "service.note"
         case serviceTuned = "service.tuned"
         case servicePhotos = "service.photos"
+        case serviceInvoiced = "service.invoiced"
+        case serviceNotInvoiced = "service.notInvoiced"
+        case serviceInvoice = "service.invoice"
+        case invoiceTitle = "invoice.title"
+        case invoiceSubtitle = "invoice.subtitle"
+        case invoiceNoClient = "invoice.noClient"
+        case invoiceNameless = "invoice.nameless"
+        case invoiceLines = "invoice.lines"
+        case invoiceAdd = "invoice.add"
+        case invoiceAddOptions = "invoice.addOptions"
+        case invoiceHasTax = "invoice.hasTax"
+        case invoiceBeforeTax = "invoice.beforeTax"
+        case invoiceTaxName = "invoice.taxName"
+        case invoiceTax = "invoice.tax"
+        case invoiceTotal = "invoice.total"
+        case invoiceHasPaid = "invoice.hasPaid"
+        case invoiceLeft = "invoice.left"
+        case invoiceStanding = "invoice.standing"
+        case invoiceTone = "invoice.tone"
+        case invoiceCanPay = "invoice.canPay"
+        case invoicePay = "invoice.pay"
+        case invoicePayOptions = "invoice.payOptions"
+        case invoicePayments = "invoice.payments"
+        case invoiceNumber = "invoice.number"
+        case invoiceOn = "invoice.on"
+        case invoiceDue = "invoice.due"
+        case invoiceNote = "invoice.note"
+        case invoiceAskDelete = "invoice.askDelete"
+        case lineText = "line.text"
+        case lineAmount = "line.amount"
+        case lineUnit = "line.unit"
+        case lineStep = "line.step"
+        case lineHasTax = "line.hasTax"
+        case lineTaxed = "line.taxed"
+        case lineCanKeep = "line.canKeep"
+        case paymentAmount = "payment.amount"
+        case paymentUnit = "payment.unit"
+        case paymentStep = "payment.step"
+        case paymentHow = "payment.how"
+        case paymentHowOptions = "payment.howOptions"
+        case paymentOn = "payment.on"
+        case earningsSummary = "earnings.summary"
+        case earningsNone = "earnings.none"
+        case earningsHas = "earnings.has"
+        case earningsMonth = "earnings.month"
+        case earningsYearTitle = "earnings.yearTitle"
+        case earningsYear = "earnings.year"
+        case earningsYearDetail = "earnings.yearDetail"
+        case earningsOwed = "earnings.owed"
+        case earningsShow = "earnings.show"
+        case earningsList = "earnings.list"
+        case earningsCanExport = "earnings.canExport"
+        case shopName = "shop.name"
+        case shopAddress = "shop.address"
+        case shopPhone = "shop.phone"
+        case shopEmail = "shop.email"
+        case shopTaxNumber = "shop.taxNumber"
+        case shopTax = "shop.tax"
+        case shopTaxRate = "shop.taxRate"
+        case shopHasTax = "shop.hasTax"
+        case shopTerms = "shop.terms"
+        case shopTermsOptions = "shop.termsOptions"
+        case shopHowToPay = "shop.howToPay"
+        case shopCurrency = "shop.currency"
+        case shopCurrencyOptions = "shop.currencyOptions"
+        case shopPrices = "shop.prices"
+        case shopPriceName = "shop.priceName"
+        case shopPriceAmount = "shop.priceAmount"
+        case shopPriceUnit = "shop.priceUnit"
+        case shopPriceStep = "shop.priceStep"
+        case shopPriceTaxed = "shop.priceTaxed"
         case inspectionSummary = "inspection.summary"
         case inspectionFinish = "inspection.finish"
         case inspectionCanFinish = "inspection.canFinish"
@@ -2225,6 +2666,48 @@ enum ActionName: String, Codable {
     case photoAskDelete = "photo.askDelete"
     case photoKeep = "photo.keep"
     case photoDelete = "photo.delete"
+    case invoiceOfVisit = "invoice.ofVisit"
+    case invoiceOfClient = "invoice.ofClient"
+    case invoiceOpen = "invoice.open"
+    case invoiceAdd = "invoice.add"
+    case invoiceOpenLine = "invoice.openLine"
+    case invoiceShare = "invoice.share"
+    case invoicePay = "invoice.pay"
+    case invoiceOpenPayment = "invoice.openPayment"
+    case invoiceSetNumber = "invoice.setNumber"
+    case invoiceSetOn = "invoice.setOn"
+    case invoiceSetDue = "invoice.setDue"
+    case invoiceSetNote = "invoice.setNote"
+    case invoiceAskDelete = "invoice.askDelete"
+    case invoiceKeep = "invoice.keep"
+    case invoiceDelete = "invoice.delete"
+    case lineSetText = "line.setText"
+    case lineSetAmount = "line.setAmount"
+    case lineSetTaxed = "line.setTaxed"
+    case lineKeep = "line.keep"
+    case lineRemove = "line.remove"
+    case paymentSetAmount = "payment.setAmount"
+    case paymentSetHow = "payment.setHow"
+    case paymentSetOn = "payment.setOn"
+    case paymentRemove = "payment.remove"
+    case earningsShow = "earnings.show"
+    case earningsExport = "earnings.export"
+    case shopSetName = "shop.setName"
+    case shopSetAddress = "shop.setAddress"
+    case shopSetPhone = "shop.setPhone"
+    case shopSetEmail = "shop.setEmail"
+    case shopSetTaxNumber = "shop.setTaxNumber"
+    case shopSetTax = "shop.setTax"
+    case shopSetTaxRate = "shop.setTaxRate"
+    case shopSetTerms = "shop.setTerms"
+    case shopSetHowToPay = "shop.setHowToPay"
+    case shopSetCurrency = "shop.setCurrency"
+    case shopOpenPrice = "shop.openPrice"
+    case shopAddPrice = "shop.addPrice"
+    case priceSetName = "price.setName"
+    case priceSetAmount = "price.setAmount"
+    case priceSetTaxed = "price.setTaxed"
+    case priceRemove = "price.remove"
     case dueOpen = "due.open"
     case dueSetLetter = "due.setLetter"
     case dueSend = "due.send"

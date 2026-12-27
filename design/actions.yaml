@@ -76,6 +76,52 @@ photo.askDelete: {}
 photo.keep: {}
 photo.delete: {}
 
+# Invoices, and what was paid for them.
+invoice.ofVisit: {} # the one there is, or a new one
+invoice.ofClient: {}
+invoice.open: { id: text }
+invoice.add: { value: text } # something from the price list, or a line of its own
+invoice.openLine: { id: text }
+invoice.share: {}
+invoice.pay: { value: text } # all that is left, this way
+invoice.openPayment: { id: text }
+invoice.setNumber: { value: text }
+invoice.setOn: { value: text }
+invoice.setDue: { value: text }
+invoice.setNote: { value: text }
+invoice.askDelete: {}
+invoice.keep: {}
+invoice.delete: {}
+line.setText: { value: text }
+line.setAmount: { value: number }
+line.setTaxed: { value: bool }
+line.keep: {} # on the price list
+line.remove: {}
+payment.setAmount: { value: number }
+payment.setHow: { value: text }
+payment.setOn: { value: text }
+payment.remove: {}
+earnings.show: { value: text } # open or all
+earnings.export: {}
+
+# The business itself, for its invoices.
+shop.setName: { value: text }
+shop.setAddress: { value: text }
+shop.setPhone: { value: text }
+shop.setEmail: { value: text }
+shop.setTaxNumber: { value: text }
+shop.setTax: { value: text }
+shop.setTaxRate: { value: number }
+shop.setTerms: { value: text }
+shop.setHowToPay: { value: text }
+shop.setCurrency: { value: text }
+shop.openPrice: { id: text }
+shop.addPrice: {}
+price.setName: { value: text }
+price.setAmount: { value: number }
+price.setTaxed: { value: bool }
+price.remove: {}
+
 due.open: { id: text }
 due.setLetter: { value: text }
 due.send: { id: text } # call, text or email

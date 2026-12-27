@@ -25,9 +25,9 @@ const val CATALOGUE_LEVEL = 2
 interface Word { val word: String }
 enum class Tone(override val word: String) : Word { Plain("plain"), Secondary("secondary"), Muted("muted"), Accent("accent"), Good("good"), Near("near"), Off("off") }
 enum class Space(override val word: String) : Word { None("none"), Xs("xs"), S("s"), M("m"), L("l"), Xl("xl") }
-enum class IconName(override val word: String) : Word { Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Mic("mic"), MicOff("micOff"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), Close("close"), Down("down"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), Plan("plan"), History("history"), Test("test"), Larger("larger"), Smaller("smaller"), Whole("whole"), Account("account"), People("people"), Person("person"), Calendar("calendar"), Activity("activity"), Note("note"), Edit("edit"), Camera("camera"), Photo("photo") }
-enum class ScreenId(override val word: String) : Word { Activity("activity"), Card("card"), Check("check"), Client("client"), ClientEdit("clientEdit"), ClientInfo("clientInfo"), Clients("clients"), Due("due"), Inspection("inspection"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), News("news"), Octave("octave"), Part("part"), Photo("photo"), Piano("piano"), PianoSettings("pianoSettings"), PitchRaise("pitchRaise"), Plan("plan"), Recording("recording"), Reminder("reminder"), SelfCheck("selfCheck"), Settings("settings"), Steps("steps"), Sweep("sweep"), Temperament("temperament"), TestPiano("testPiano"), Tune("tune"), Visit("visit") }
-enum class DrawingName(override val word: String) : Word { Meter("meter"), Trace("trace"), BeatWave("beatWave"), TraceBig("traceBig"), BeatWaveBig("beatWaveBig"), Stiffness("stiffness"), Keyboard("keyboard"), TuneCurve("tuneCurve"), TimeChart("timeChart"), SweepKeyboard("sweepKeyboard"), Inharmonicity("inharmonicity"), SweepCurve("sweepCurve"), CheckWave("checkWave"), CheckGauge("checkGauge"), CheckChart("checkChart"), OctaveScale("octaveScale"), OctaveWave("octaveWave"), OctaveKeys("octaveKeys"), ClientPlot("clientPlot"), ClientKeyboard("clientKeyboard"), MethodCurves("methodCurves"), TemperamentCurves("temperamentCurves"), RaiseCurves("raiseCurves"), LastTuning("lastTuning"), Level("level"), Waveform("waveform"), Filtered("filtered"), Spectrum("spectrum"), Spectrogram("spectrogram"), Partials("partials"), Onsets("onsets"), SelfCheckKeyboard("selfCheckKeyboard"), PianoParts("pianoParts") }
+enum class IconName(override val word: String) : Word { Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Mic("mic"), MicOff("micOff"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), Close("close"), Down("down"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), Plan("plan"), History("history"), Test("test"), Larger("larger"), Smaller("smaller"), Whole("whole"), Account("account"), People("people"), Person("person"), Calendar("calendar"), Activity("activity"), Note("note"), Edit("edit"), Money("money"), Invoice("invoice"), Camera("camera"), Photo("photo") }
+enum class ScreenId(override val word: String) : Word { Activity("activity"), Card("card"), Check("check"), Client("client"), ClientEdit("clientEdit"), ClientInfo("clientInfo"), Clients("clients"), Due("due"), Earnings("earnings"), Inspection("inspection"), Invoice("invoice"), InvoiceLine("invoiceLine"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), News("news"), Octave("octave"), Part("part"), Payment("payment"), Photo("photo"), Piano("piano"), PianoSettings("pianoSettings"), PitchRaise("pitchRaise"), Plan("plan"), Price("price"), Recording("recording"), Reminder("reminder"), SelfCheck("selfCheck"), Settings("settings"), Shop("shop"), Steps("steps"), Sweep("sweep"), Temperament("temperament"), TestPiano("testPiano"), Tune("tune"), Visit("visit") }
+enum class DrawingName(override val word: String) : Word { Meter("meter"), Trace("trace"), BeatWave("beatWave"), TraceBig("traceBig"), BeatWaveBig("beatWaveBig"), Stiffness("stiffness"), Keyboard("keyboard"), TuneCurve("tuneCurve"), TimeChart("timeChart"), SweepKeyboard("sweepKeyboard"), Inharmonicity("inharmonicity"), SweepCurve("sweepCurve"), CheckWave("checkWave"), CheckGauge("checkGauge"), CheckChart("checkChart"), OctaveScale("octaveScale"), OctaveWave("octaveWave"), OctaveKeys("octaveKeys"), ClientPlot("clientPlot"), ClientKeyboard("clientKeyboard"), MethodCurves("methodCurves"), TemperamentCurves("temperamentCurves"), RaiseCurves("raiseCurves"), LastTuning("lastTuning"), Level("level"), Waveform("waveform"), Filtered("filtered"), Spectrum("spectrum"), Spectrogram("spectrogram"), Partials("partials"), Onsets("onsets"), SelfCheckKeyboard("selfCheckKeyboard"), PianoParts("pianoParts"), Earnings("earnings") }
 enum class RowAlign(override val word: String) : Word { Center("center"), Top("top"), Baseline("baseline") }
 enum class TextStyle(override val word: String) : Word { Title("title"), Headline("headline"), Body("body"), Detail("detail"), Label("label") }
 enum class TextAlign(override val word: String) : Word { Start("start"), Center("center") }
@@ -83,6 +83,7 @@ enum class StateKey(override val word: String) : Word {
     ClientsNote("clients.note"),
     ClientsPianos("clients.pianos"),
     ClientsVisits("clients.visits"),
+    ClientsInvoices("clients.invoices"),
     ClientsFormTitle("clients.formTitle"),
     ClientsIsNew("clients.isNew"),
     ClientsCanAdd("clients.canAdd"),
@@ -118,6 +119,77 @@ enum class StateKey(override val word: String) : Word {
     ServiceNote("service.note"),
     ServiceTuned("service.tuned"),
     ServicePhotos("service.photos"),
+    ServiceInvoiced("service.invoiced"),
+    ServiceNotInvoiced("service.notInvoiced"),
+    ServiceInvoice("service.invoice"),
+    InvoiceTitle("invoice.title"),
+    InvoiceSubtitle("invoice.subtitle"),
+    InvoiceNoClient("invoice.noClient"),
+    InvoiceNameless("invoice.nameless"),
+    InvoiceLines("invoice.lines"),
+    InvoiceAdd("invoice.add"),
+    InvoiceAddOptions("invoice.addOptions"),
+    InvoiceHasTax("invoice.hasTax"),
+    InvoiceBeforeTax("invoice.beforeTax"),
+    InvoiceTaxName("invoice.taxName"),
+    InvoiceTax("invoice.tax"),
+    InvoiceTotal("invoice.total"),
+    InvoiceHasPaid("invoice.hasPaid"),
+    InvoiceLeft("invoice.left"),
+    InvoiceStanding("invoice.standing"),
+    InvoiceTone("invoice.tone"),
+    InvoiceCanPay("invoice.canPay"),
+    InvoicePay("invoice.pay"),
+    InvoicePayOptions("invoice.payOptions"),
+    InvoicePayments("invoice.payments"),
+    InvoiceNumber("invoice.number"),
+    InvoiceOn("invoice.on"),
+    InvoiceDue("invoice.due"),
+    InvoiceNote("invoice.note"),
+    InvoiceAskDelete("invoice.askDelete"),
+    LineText("line.text"),
+    LineAmount("line.amount"),
+    LineUnit("line.unit"),
+    LineStep("line.step"),
+    LineHasTax("line.hasTax"),
+    LineTaxed("line.taxed"),
+    LineCanKeep("line.canKeep"),
+    PaymentAmount("payment.amount"),
+    PaymentUnit("payment.unit"),
+    PaymentStep("payment.step"),
+    PaymentHow("payment.how"),
+    PaymentHowOptions("payment.howOptions"),
+    PaymentOn("payment.on"),
+    EarningsSummary("earnings.summary"),
+    EarningsNone("earnings.none"),
+    EarningsHas("earnings.has"),
+    EarningsMonth("earnings.month"),
+    EarningsYearTitle("earnings.yearTitle"),
+    EarningsYear("earnings.year"),
+    EarningsYearDetail("earnings.yearDetail"),
+    EarningsOwed("earnings.owed"),
+    EarningsShow("earnings.show"),
+    EarningsList("earnings.list"),
+    EarningsCanExport("earnings.canExport"),
+    ShopName("shop.name"),
+    ShopAddress("shop.address"),
+    ShopPhone("shop.phone"),
+    ShopEmail("shop.email"),
+    ShopTaxNumber("shop.taxNumber"),
+    ShopTax("shop.tax"),
+    ShopTaxRate("shop.taxRate"),
+    ShopHasTax("shop.hasTax"),
+    ShopTerms("shop.terms"),
+    ShopTermsOptions("shop.termsOptions"),
+    ShopHowToPay("shop.howToPay"),
+    ShopCurrency("shop.currency"),
+    ShopCurrencyOptions("shop.currencyOptions"),
+    ShopPrices("shop.prices"),
+    ShopPriceName("shop.priceName"),
+    ShopPriceAmount("shop.priceAmount"),
+    ShopPriceUnit("shop.priceUnit"),
+    ShopPriceStep("shop.priceStep"),
+    ShopPriceTaxed("shop.priceTaxed"),
     InspectionSummary("inspection.summary"),
     InspectionFinish("inspection.finish"),
     InspectionCanFinish("inspection.canFinish"),
@@ -409,6 +481,7 @@ class LiveState {
     var clientsNote: String by mutableStateOf("")
     var clientsPianos: List<Row> by mutableStateOf(emptyList<Row>())
     var clientsVisits: List<Row> by mutableStateOf(emptyList<Row>())
+    var clientsInvoices: List<Row> by mutableStateOf(emptyList<Row>())
     var clientsFormTitle: String by mutableStateOf("")
     var clientsIsNew: Boolean by mutableStateOf(false)
     var clientsCanAdd: Boolean by mutableStateOf(false)
@@ -444,6 +517,77 @@ class LiveState {
     var serviceNote: String by mutableStateOf("")
     var serviceTuned: Boolean by mutableStateOf(false)
     var servicePhotos: List<Row> by mutableStateOf(emptyList<Row>())
+    var serviceInvoiced: Boolean by mutableStateOf(false)
+    var serviceNotInvoiced: Boolean by mutableStateOf(false)
+    var serviceInvoice: List<Row> by mutableStateOf(emptyList<Row>())
+    var invoiceTitle: String by mutableStateOf("")
+    var invoiceSubtitle: String by mutableStateOf("")
+    var invoiceNoClient: Boolean by mutableStateOf(false)
+    var invoiceNameless: Boolean by mutableStateOf(false)
+    var invoiceLines: List<Row> by mutableStateOf(emptyList<Row>())
+    var invoiceAdd: String by mutableStateOf("")
+    var invoiceAddOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var invoiceHasTax: Boolean by mutableStateOf(false)
+    var invoiceBeforeTax: String by mutableStateOf("")
+    var invoiceTaxName: String by mutableStateOf("")
+    var invoiceTax: String by mutableStateOf("")
+    var invoiceTotal: String by mutableStateOf("")
+    var invoiceHasPaid: Boolean by mutableStateOf(false)
+    var invoiceLeft: String by mutableStateOf("")
+    var invoiceStanding: String by mutableStateOf("")
+    var invoiceTone: Tone by mutableStateOf(Tone.Plain)
+    var invoiceCanPay: Boolean by mutableStateOf(false)
+    var invoicePay: String by mutableStateOf("")
+    var invoicePayOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var invoicePayments: List<Row> by mutableStateOf(emptyList<Row>())
+    var invoiceNumber: String by mutableStateOf("")
+    var invoiceOn: String by mutableStateOf("")
+    var invoiceDue: String by mutableStateOf("")
+    var invoiceNote: String by mutableStateOf("")
+    var invoiceAskDelete: Boolean by mutableStateOf(false)
+    var lineText: String by mutableStateOf("")
+    var lineAmount: Double by mutableStateOf(0.0)
+    var lineUnit: String by mutableStateOf("")
+    var lineStep: Double by mutableStateOf(0.0)
+    var lineHasTax: Boolean by mutableStateOf(false)
+    var lineTaxed: Boolean by mutableStateOf(false)
+    var lineCanKeep: Boolean by mutableStateOf(false)
+    var paymentAmount: Double by mutableStateOf(0.0)
+    var paymentUnit: String by mutableStateOf("")
+    var paymentStep: Double by mutableStateOf(0.0)
+    var paymentHow: String by mutableStateOf("")
+    var paymentHowOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var paymentOn: String by mutableStateOf("")
+    var earningsSummary: String by mutableStateOf("")
+    var earningsNone: Boolean by mutableStateOf(false)
+    var earningsHas: Boolean by mutableStateOf(false)
+    var earningsMonth: String by mutableStateOf("")
+    var earningsYearTitle: String by mutableStateOf("")
+    var earningsYear: String by mutableStateOf("")
+    var earningsYearDetail: String by mutableStateOf("")
+    var earningsOwed: String by mutableStateOf("")
+    var earningsShow: String by mutableStateOf("")
+    var earningsList: List<Row> by mutableStateOf(emptyList<Row>())
+    var earningsCanExport: Boolean by mutableStateOf(false)
+    var shopName: String by mutableStateOf("")
+    var shopAddress: String by mutableStateOf("")
+    var shopPhone: String by mutableStateOf("")
+    var shopEmail: String by mutableStateOf("")
+    var shopTaxNumber: String by mutableStateOf("")
+    var shopTax: String by mutableStateOf("")
+    var shopTaxRate: Double by mutableStateOf(0.0)
+    var shopHasTax: Boolean by mutableStateOf(false)
+    var shopTerms: String by mutableStateOf("")
+    var shopTermsOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var shopHowToPay: String by mutableStateOf("")
+    var shopCurrency: String by mutableStateOf("")
+    var shopCurrencyOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var shopPrices: List<Row> by mutableStateOf(emptyList<Row>())
+    var shopPriceName: String by mutableStateOf("")
+    var shopPriceAmount: Double by mutableStateOf(0.0)
+    var shopPriceUnit: String by mutableStateOf("")
+    var shopPriceStep: Double by mutableStateOf(0.0)
+    var shopPriceTaxed: Boolean by mutableStateOf(false)
     var inspectionSummary: String by mutableStateOf("")
     var inspectionFinish: String by mutableStateOf("")
     var inspectionCanFinish: Boolean by mutableStateOf(false)
@@ -754,6 +898,7 @@ class LiveState {
             "clients.note" -> clientsNote = v.text()
             "clients.pianos" -> clientsPianos = v.jsonArray.map { it.row() }
             "clients.visits" -> clientsVisits = v.jsonArray.map { it.row() }
+            "clients.invoices" -> clientsInvoices = v.jsonArray.map { it.row() }
             "clients.formTitle" -> clientsFormTitle = v.text()
             "clients.isNew" -> clientsIsNew = v.bool()
             "clients.canAdd" -> clientsCanAdd = v.bool()
@@ -789,6 +934,77 @@ class LiveState {
             "service.note" -> serviceNote = v.text()
             "service.tuned" -> serviceTuned = v.bool()
             "service.photos" -> servicePhotos = v.jsonArray.map { it.row() }
+            "service.invoiced" -> serviceInvoiced = v.bool()
+            "service.notInvoiced" -> serviceNotInvoiced = v.bool()
+            "service.invoice" -> serviceInvoice = v.jsonArray.map { it.row() }
+            "invoice.title" -> invoiceTitle = v.text()
+            "invoice.subtitle" -> invoiceSubtitle = v.text()
+            "invoice.noClient" -> invoiceNoClient = v.bool()
+            "invoice.nameless" -> invoiceNameless = v.bool()
+            "invoice.lines" -> invoiceLines = v.jsonArray.map { it.row() }
+            "invoice.add" -> invoiceAdd = v.text()
+            "invoice.addOptions" -> invoiceAddOptions = v.jsonArray.map { it.option() }
+            "invoice.hasTax" -> invoiceHasTax = v.bool()
+            "invoice.beforeTax" -> invoiceBeforeTax = v.text()
+            "invoice.taxName" -> invoiceTaxName = v.text()
+            "invoice.tax" -> invoiceTax = v.text()
+            "invoice.total" -> invoiceTotal = v.text()
+            "invoice.hasPaid" -> invoiceHasPaid = v.bool()
+            "invoice.left" -> invoiceLeft = v.text()
+            "invoice.standing" -> invoiceStanding = v.text()
+            "invoice.tone" -> invoiceTone = v.word(Tone.entries)
+            "invoice.canPay" -> invoiceCanPay = v.bool()
+            "invoice.pay" -> invoicePay = v.text()
+            "invoice.payOptions" -> invoicePayOptions = v.jsonArray.map { it.option() }
+            "invoice.payments" -> invoicePayments = v.jsonArray.map { it.row() }
+            "invoice.number" -> invoiceNumber = v.text()
+            "invoice.on" -> invoiceOn = v.text()
+            "invoice.due" -> invoiceDue = v.text()
+            "invoice.note" -> invoiceNote = v.text()
+            "invoice.askDelete" -> invoiceAskDelete = v.bool()
+            "line.text" -> lineText = v.text()
+            "line.amount" -> lineAmount = v.number()
+            "line.unit" -> lineUnit = v.text()
+            "line.step" -> lineStep = v.number()
+            "line.hasTax" -> lineHasTax = v.bool()
+            "line.taxed" -> lineTaxed = v.bool()
+            "line.canKeep" -> lineCanKeep = v.bool()
+            "payment.amount" -> paymentAmount = v.number()
+            "payment.unit" -> paymentUnit = v.text()
+            "payment.step" -> paymentStep = v.number()
+            "payment.how" -> paymentHow = v.text()
+            "payment.howOptions" -> paymentHowOptions = v.jsonArray.map { it.option() }
+            "payment.on" -> paymentOn = v.text()
+            "earnings.summary" -> earningsSummary = v.text()
+            "earnings.none" -> earningsNone = v.bool()
+            "earnings.has" -> earningsHas = v.bool()
+            "earnings.month" -> earningsMonth = v.text()
+            "earnings.yearTitle" -> earningsYearTitle = v.text()
+            "earnings.year" -> earningsYear = v.text()
+            "earnings.yearDetail" -> earningsYearDetail = v.text()
+            "earnings.owed" -> earningsOwed = v.text()
+            "earnings.show" -> earningsShow = v.text()
+            "earnings.list" -> earningsList = v.jsonArray.map { it.row() }
+            "earnings.canExport" -> earningsCanExport = v.bool()
+            "shop.name" -> shopName = v.text()
+            "shop.address" -> shopAddress = v.text()
+            "shop.phone" -> shopPhone = v.text()
+            "shop.email" -> shopEmail = v.text()
+            "shop.taxNumber" -> shopTaxNumber = v.text()
+            "shop.tax" -> shopTax = v.text()
+            "shop.taxRate" -> shopTaxRate = v.number()
+            "shop.hasTax" -> shopHasTax = v.bool()
+            "shop.terms" -> shopTerms = v.text()
+            "shop.termsOptions" -> shopTermsOptions = v.jsonArray.map { it.option() }
+            "shop.howToPay" -> shopHowToPay = v.text()
+            "shop.currency" -> shopCurrency = v.text()
+            "shop.currencyOptions" -> shopCurrencyOptions = v.jsonArray.map { it.option() }
+            "shop.prices" -> shopPrices = v.jsonArray.map { it.row() }
+            "shop.priceName" -> shopPriceName = v.text()
+            "shop.priceAmount" -> shopPriceAmount = v.number()
+            "shop.priceUnit" -> shopPriceUnit = v.text()
+            "shop.priceStep" -> shopPriceStep = v.number()
+            "shop.priceTaxed" -> shopPriceTaxed = v.bool()
             "inspection.summary" -> inspectionSummary = v.text()
             "inspection.finish" -> inspectionFinish = v.text()
             "inspection.canFinish" -> inspectionCanFinish = v.bool()
@@ -1082,6 +1298,43 @@ class LiveState {
         StateKey.ServiceSummary -> serviceSummary
         StateKey.ServiceStruck -> serviceStruck
         StateKey.ServiceNote -> serviceNote
+        StateKey.InvoiceTitle -> invoiceTitle
+        StateKey.InvoiceSubtitle -> invoiceSubtitle
+        StateKey.InvoiceAdd -> invoiceAdd
+        StateKey.InvoiceBeforeTax -> invoiceBeforeTax
+        StateKey.InvoiceTaxName -> invoiceTaxName
+        StateKey.InvoiceTax -> invoiceTax
+        StateKey.InvoiceTotal -> invoiceTotal
+        StateKey.InvoiceLeft -> invoiceLeft
+        StateKey.InvoiceStanding -> invoiceStanding
+        StateKey.InvoicePay -> invoicePay
+        StateKey.InvoiceNumber -> invoiceNumber
+        StateKey.InvoiceOn -> invoiceOn
+        StateKey.InvoiceDue -> invoiceDue
+        StateKey.InvoiceNote -> invoiceNote
+        StateKey.LineText -> lineText
+        StateKey.LineUnit -> lineUnit
+        StateKey.PaymentUnit -> paymentUnit
+        StateKey.PaymentHow -> paymentHow
+        StateKey.PaymentOn -> paymentOn
+        StateKey.EarningsSummary -> earningsSummary
+        StateKey.EarningsMonth -> earningsMonth
+        StateKey.EarningsYearTitle -> earningsYearTitle
+        StateKey.EarningsYear -> earningsYear
+        StateKey.EarningsYearDetail -> earningsYearDetail
+        StateKey.EarningsOwed -> earningsOwed
+        StateKey.EarningsShow -> earningsShow
+        StateKey.ShopName -> shopName
+        StateKey.ShopAddress -> shopAddress
+        StateKey.ShopPhone -> shopPhone
+        StateKey.ShopEmail -> shopEmail
+        StateKey.ShopTaxNumber -> shopTaxNumber
+        StateKey.ShopTax -> shopTax
+        StateKey.ShopTerms -> shopTerms
+        StateKey.ShopHowToPay -> shopHowToPay
+        StateKey.ShopCurrency -> shopCurrency
+        StateKey.ShopPriceName -> shopPriceName
+        StateKey.ShopPriceUnit -> shopPriceUnit
         StateKey.InspectionSummary -> inspectionSummary
         StateKey.InspectionFinish -> inspectionFinish
         StateKey.PartTitle -> partTitle
@@ -1248,6 +1501,22 @@ class LiveState {
         StateKey.CardHasClient -> cardHasClient
         StateKey.CardHasPhotos -> cardHasPhotos
         StateKey.ServiceTuned -> serviceTuned
+        StateKey.ServiceInvoiced -> serviceInvoiced
+        StateKey.ServiceNotInvoiced -> serviceNotInvoiced
+        StateKey.InvoiceNoClient -> invoiceNoClient
+        StateKey.InvoiceNameless -> invoiceNameless
+        StateKey.InvoiceHasTax -> invoiceHasTax
+        StateKey.InvoiceHasPaid -> invoiceHasPaid
+        StateKey.InvoiceCanPay -> invoiceCanPay
+        StateKey.InvoiceAskDelete -> invoiceAskDelete
+        StateKey.LineHasTax -> lineHasTax
+        StateKey.LineTaxed -> lineTaxed
+        StateKey.LineCanKeep -> lineCanKeep
+        StateKey.EarningsNone -> earningsNone
+        StateKey.EarningsHas -> earningsHas
+        StateKey.EarningsCanExport -> earningsCanExport
+        StateKey.ShopHasTax -> shopHasTax
+        StateKey.ShopPriceTaxed -> shopPriceTaxed
         StateKey.InspectionCanFinish -> inspectionCanFinish
         StateKey.InspectionHasMeasured -> inspectionHasMeasured
         StateKey.InspectionNotMeasured -> inspectionNotMeasured
@@ -1299,6 +1568,13 @@ class LiveState {
     }
     fun number(key: StateKey): Double = when (key) {
         StateKey.PianoA4 -> pianoA4
+        StateKey.LineAmount -> lineAmount
+        StateKey.LineStep -> lineStep
+        StateKey.PaymentAmount -> paymentAmount
+        StateKey.PaymentStep -> paymentStep
+        StateKey.ShopTaxRate -> shopTaxRate
+        StateKey.ShopPriceAmount -> shopPriceAmount
+        StateKey.ShopPriceStep -> shopPriceStep
         StateKey.TuneProgress -> tuneProgress
         StateKey.CheckOffBy -> checkOffBy
         StateKey.OctaveTestWidth -> octaveTestWidth
@@ -1308,6 +1584,7 @@ class LiveState {
         else -> error("${key.word} isn't number")
     }
     fun tone(key: StateKey): Tone = when (key) {
+        StateKey.InvoiceTone -> invoiceTone
         StateKey.TuneTone -> tuneTone
         StateKey.TuneNoteTone -> tuneNoteTone
         StateKey.TuneCentsTone -> tuneCentsTone
@@ -1337,9 +1614,15 @@ class LiveState {
         StateKey.ClientsWays -> clientsWays
         StateKey.ClientsPianos -> clientsPianos
         StateKey.ClientsVisits -> clientsVisits
+        StateKey.ClientsInvoices -> clientsInvoices
         StateKey.CardPhotos -> cardPhotos
         StateKey.CardVisits -> cardVisits
         StateKey.ServicePhotos -> servicePhotos
+        StateKey.ServiceInvoice -> serviceInvoice
+        StateKey.InvoiceLines -> invoiceLines
+        StateKey.InvoicePayments -> invoicePayments
+        StateKey.EarningsList -> earningsList
+        StateKey.ShopPrices -> shopPrices
         StateKey.InspectionMeasured -> inspectionMeasured
         StateKey.InspectionParts -> inspectionParts
         StateKey.PartPhotos -> partPhotos
@@ -1365,6 +1648,11 @@ class LiveState {
         StateKey.PianoMoveToOptions -> pianoMoveToOptions
         StateKey.CardClientOptions -> cardClientOptions
         StateKey.CardEveryOptions -> cardEveryOptions
+        StateKey.InvoiceAddOptions -> invoiceAddOptions
+        StateKey.InvoicePayOptions -> invoicePayOptions
+        StateKey.PaymentHowOptions -> paymentHowOptions
+        StateKey.ShopTermsOptions -> shopTermsOptions
+        StateKey.ShopCurrencyOptions -> shopCurrencyOptions
         StateKey.PartHowOptions -> partHowOptions
         StateKey.PhotoPartOptions -> photoPartOptions
         StateKey.DueUsualOptions -> dueUsualOptions
@@ -1453,6 +1741,48 @@ enum class ActionName(override val word: String) : Word {
     PhotoAskDelete("photo.askDelete"),
     PhotoKeep("photo.keep"),
     PhotoDelete("photo.delete"),
+    InvoiceOfVisit("invoice.ofVisit"),
+    InvoiceOfClient("invoice.ofClient"),
+    InvoiceOpen("invoice.open"),
+    InvoiceAdd("invoice.add"),
+    InvoiceOpenLine("invoice.openLine"),
+    InvoiceShare("invoice.share"),
+    InvoicePay("invoice.pay"),
+    InvoiceOpenPayment("invoice.openPayment"),
+    InvoiceSetNumber("invoice.setNumber"),
+    InvoiceSetOn("invoice.setOn"),
+    InvoiceSetDue("invoice.setDue"),
+    InvoiceSetNote("invoice.setNote"),
+    InvoiceAskDelete("invoice.askDelete"),
+    InvoiceKeep("invoice.keep"),
+    InvoiceDelete("invoice.delete"),
+    LineSetText("line.setText"),
+    LineSetAmount("line.setAmount"),
+    LineSetTaxed("line.setTaxed"),
+    LineKeep("line.keep"),
+    LineRemove("line.remove"),
+    PaymentSetAmount("payment.setAmount"),
+    PaymentSetHow("payment.setHow"),
+    PaymentSetOn("payment.setOn"),
+    PaymentRemove("payment.remove"),
+    EarningsShow("earnings.show"),
+    EarningsExport("earnings.export"),
+    ShopSetName("shop.setName"),
+    ShopSetAddress("shop.setAddress"),
+    ShopSetPhone("shop.setPhone"),
+    ShopSetEmail("shop.setEmail"),
+    ShopSetTaxNumber("shop.setTaxNumber"),
+    ShopSetTax("shop.setTax"),
+    ShopSetTaxRate("shop.setTaxRate"),
+    ShopSetTerms("shop.setTerms"),
+    ShopSetHowToPay("shop.setHowToPay"),
+    ShopSetCurrency("shop.setCurrency"),
+    ShopOpenPrice("shop.openPrice"),
+    ShopAddPrice("shop.addPrice"),
+    PriceSetName("price.setName"),
+    PriceSetAmount("price.setAmount"),
+    PriceSetTaxed("price.setTaxed"),
+    PriceRemove("price.remove"),
     DueOpen("due.open"),
     DueSetLetter("due.setLetter"),
     DueSend("due.send"),

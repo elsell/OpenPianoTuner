@@ -12,7 +12,7 @@ pub static LANGUAGES: [Language; 3] = [
 ];
 
 /// The texts that screens and apps show as they are, with what an app fills in. They get all of them at the start and when the language changes.
-pub static SHOWN: [(&str, &[&str]); 363] = [
+pub static SHOWN: [(&str, &[&str]); 438] = [
     ("app-back", &[]),
     ("app-close", &[]),
     ("app-done", &[]),
@@ -376,6 +376,81 @@ pub static SHOWN: [(&str, &[&str]); 363] = [
     ("test-piano-knock", &[]),
     ("test-piano-voice", &[]),
     ("test-piano-quiet", &[]),
+    ("client-info-invoices", &[]),
+    ("client-info-no-invoices", &[]),
+    ("client-info-new-invoice", &[]),
+    ("visit-invoice", &[]),
+    ("visit-make-invoice", &[]),
+    ("earnings-title", &[]),
+    ("earnings-empty", &[]),
+    ("earnings-empty-why", &[]),
+    ("earnings-month", &[]),
+    ("earnings-owed-now", &[]),
+    ("earnings-chart", &[]),
+    ("earnings-invoices", &[]),
+    ("earnings-open", &[]),
+    ("earnings-all", &[]),
+    ("earnings-none-open", &[]),
+    ("earnings-export", &[]),
+    ("earnings-export-why", &[]),
+    ("invoice-nameless", &[]),
+    ("invoice-nameless-button", &[]),
+    ("invoice-for", &[]),
+    ("invoice-no-client", &[]),
+    ("invoice-no-lines", &[]),
+    ("invoice-add-title", &[]),
+    ("invoice-before-tax-short", &[]),
+    ("invoice-total-short", &[]),
+    ("invoice-left-short", &[]),
+    ("invoice-share", &[]),
+    ("invoice-paid-title", &[]),
+    ("invoice-paid-why", &[]),
+    ("invoice-pay", &[]),
+    ("invoice-details", &[]),
+    ("invoice-number-title", &[]),
+    ("invoice-on", &[]),
+    ("invoice-due-title", &[]),
+    ("invoice-no-day", &[]),
+    ("invoice-note-title", &[]),
+    ("invoice-note-example", &[]),
+    ("invoice-delete", &[]),
+    ("invoice-delete-why", &[]),
+    ("invoice-delete-yes", &[]),
+    ("invoice-keep", &[]),
+    ("line-title", &[]),
+    ("line-text", &[]),
+    ("line-text-example", &[]),
+    ("line-amount", &[]),
+    ("line-taxed", &[]),
+    ("line-keep", &[]),
+    ("line-remove", &[]),
+    ("payment-title", &[]),
+    ("payment-why", &[]),
+    ("payment-remove", &[]),
+    ("shop-title", &[]),
+    ("shop-prices", &[]),
+    ("shop-no-prices", &[]),
+    ("shop-add-price", &[]),
+    ("shop-currency", &[]),
+    ("shop-you", &[]),
+    ("shop-you-why", &[]),
+    ("shop-name", &[]),
+    ("shop-address", &[]),
+    ("shop-phone", &[]),
+    ("shop-email", &[]),
+    ("shop-paying", &[]),
+    ("shop-terms", &[]),
+    ("shop-how-to-pay", &[]),
+    ("shop-how-to-pay-example", &[]),
+    ("shop-tax", &[]),
+    ("shop-tax-why", &[]),
+    ("shop-tax-rate", &[]),
+    ("shop-percent", &[]),
+    ("shop-tax-name", &[]),
+    ("shop-tax-name-example", &[]),
+    ("shop-tax-number", &[]),
+    ("price-title", &[]),
+    ("price-remove", &[]),
 ];
 
 fn one_of(word: &'static str, words: &[&str]) -> &'static str {
@@ -857,6 +932,245 @@ pub mod say {
         Say::Message("measured-slow-are", vec![("keys", Say::List(keys))])
     }
 
+    // { $sign }{ $amount }
+    pub fn money(sign: &str, amount: Say) -> Say {
+        Say::Message("money", vec![("sign", Say::Text(sign.to_owned())), ("amount", amount)])
+    }
+
+    // −{ $money }
+    pub fn money_below(money: Say) -> Say {
+        Say::Message("money-below", vec![("money", money)])
+    }
+
+    // Piano tuning
+    pub fn invoice_tuning() -> Say {
+        Say::Message("invoice-tuning", vec![])
+    }
+
+    // Invoice { $number }
+    pub fn invoice_number(number: &str) -> Say {
+        Say::Message("invoice-number", vec![("number", Say::Text(number.to_owned()))])
+    }
+
+    // Not sent
+    pub fn invoice_not_sent() -> Say {
+        Say::Message("invoice-not-sent", vec![])
+    }
+
+    // Due { $date }
+    pub fn invoice_due(date: f64) -> Say {
+        Say::Message("invoice-due", vec![("date", Say::Date(date))])
+    }
+
+    // Late since { $date }
+    pub fn invoice_late(date: f64) -> Say {
+        Say::Message("invoice-late", vec![("date", Say::Date(date))])
+    }
+
+    // { $money } paid. The rest is due { $date }.
+    pub fn invoice_part_paid(money: Say, date: f64) -> Say {
+        Say::Message("invoice-part-paid", vec![("money", money), ("date", Say::Date(date))])
+    }
+
+    // Paid
+    pub fn invoice_paid() -> Say {
+        Say::Message("invoice-paid", vec![])
+    }
+
+    // Paid { $date }
+    pub fn invoice_paid_on(date: f64) -> Say {
+        Say::Message("invoice-paid-on", vec![("date", Say::Date(date))])
+    }
+
+    // Something without a name
+    pub fn invoice_line_empty() -> Say {
+        Say::Message("invoice-line-empty", vec![])
+    }
+
+    // Pick something
+    pub fn invoice_add() -> Say {
+        Say::Message("invoice-add", vec![])
+    }
+
+    // Something else
+    pub fn invoice_add_own() -> Say {
+        Say::Message("invoice-add-own", vec![])
+    }
+
+    // { $name }, { $money }
+    pub fn price_and_amount(name: &str, money: Say) -> Say {
+        Say::Message("price-and-amount", vec![("name", Say::Text(name.to_owned())), ("money", money)])
+    }
+
+    // Not yet
+    pub fn pay_not_yet() -> Say {
+        Say::Message("pay-not-yet", vec![])
+    }
+
+    // { $how ->
+    //         [cash] Cash
+    //         [check] Check
+    //         [card] Card
+    //         [transfer] Bank transfer
+    //        *[other] Another way
+    //     }
+    pub fn paid_how(how: &'static str) -> Say {
+        Say::Message("paid-how", vec![("how", Say::Word(one_of(how, &["cash", "check", "card", "transfer", "other"])))])
+    }
+
+    // At once
+    pub fn terms_at_once() -> Say {
+        Say::Message("terms-at-once", vec![])
+    }
+
+    // { $n ->
+    //         [one] { $n } day
+    //        *[other] { $n } days
+    //     }
+    pub fn terms_days(n: usize) -> Say {
+        Say::Message("terms-days", vec![("n", Say::Count(n))])
+    }
+
+    // { $year }
+    pub fn earnings_year(year: &str) -> Say {
+        Say::Message("earnings-year", vec![("year", Say::Text(year.to_owned()))])
+    }
+
+    // { $money } of it is tax
+    pub fn earnings_of_which_tax(money: Say) -> Say {
+        Say::Message("earnings-of-which-tax", vec![("money", money)])
+    }
+
+    // { $money } unpaid
+    pub fn earnings_owed(money: Say) -> Say {
+        Say::Message("earnings-owed", vec![("money", money)])
+    }
+
+    // Invoice
+    pub fn invoice_word() -> Say {
+        Say::Message("invoice-word", vec![])
+    }
+
+    // Number
+    pub fn invoice_fact_number() -> Say {
+        Say::Message("invoice-fact-number", vec![])
+    }
+
+    // Date
+    pub fn invoice_fact_date() -> Say {
+        Say::Message("invoice-fact-date", vec![])
+    }
+
+    // Pay by
+    pub fn invoice_fact_due() -> Say {
+        Say::Message("invoice-fact-due", vec![])
+    }
+
+    // For
+    pub fn invoice_to() -> Say {
+        Say::Message("invoice-to", vec![])
+    }
+
+    // Piano
+    pub fn invoice_piano() -> Say {
+        Say::Message("invoice-piano", vec![])
+    }
+
+    // Serial number { $serial }
+    pub fn invoice_serial(serial: &str) -> Say {
+        Say::Message("invoice-serial", vec![("serial", Say::Text(serial.to_owned()))])
+    }
+
+    // What
+    pub fn invoice_what() -> Say {
+        Say::Message("invoice-what", vec![])
+    }
+
+    // Amount
+    pub fn invoice_amount() -> Say {
+        Say::Message("invoice-amount", vec![])
+    }
+
+    // Before tax
+    pub fn invoice_before_tax() -> Say {
+        Say::Message("invoice-before-tax", vec![])
+    }
+
+    // Tax, { $rate }
+    pub fn invoice_tax(rate: Say) -> Say {
+        Say::Message("invoice-tax", vec![("rate", rate)])
+    }
+
+    // Total
+    pub fn invoice_total() -> Say {
+        Say::Message("invoice-total", vec![])
+    }
+
+    // Paid
+    pub fn invoice_paid_so_far() -> Say {
+        Say::Message("invoice-paid-so-far", vec![])
+    }
+
+    // Still to pay
+    pub fn invoice_left() -> Say {
+        Say::Message("invoice-left", vec![])
+    }
+
+    // How to pay
+    pub fn invoice_how_to_pay() -> Say {
+        Say::Message("invoice-how-to-pay", vec![])
+    }
+
+    // Note
+    pub fn invoice_note() -> Say {
+        Say::Message("invoice-note", vec![])
+    }
+
+    // Invoice { $number } { $client }
+    pub fn invoice_file(number: &str, client: &str) -> Say {
+        Say::Message("invoice-file", vec![("number", Say::Text(number.to_owned())), ("client", Say::Text(client.to_owned()))])
+    }
+
+    // Date
+    pub fn csv_day() -> Say {
+        Say::Message("csv-day", vec![])
+    }
+
+    // Invoice
+    pub fn csv_invoice() -> Say {
+        Say::Message("csv-invoice", vec![])
+    }
+
+    // Client
+    pub fn csv_client() -> Say {
+        Say::Message("csv-client", vec![])
+    }
+
+    // Paid by
+    pub fn csv_how() -> Say {
+        Say::Message("csv-how", vec![])
+    }
+
+    // Amount
+    pub fn csv_amount() -> Say {
+        Say::Message("csv-amount", vec![])
+    }
+
+    // Tax in it
+    pub fn csv_tax() -> Say {
+        Say::Message("csv-tax", vec![])
+    }
+
+    // Currency
+    pub fn csv_currency() -> Say {
+        Say::Message("csv-currency", vec![])
+    }
+
+    // Payments until { $day }
+    pub fn csv_file(day: &str) -> Say {
+        Say::Message("csv-file", vec![("day", Say::Text(day.to_owned()))])
+    }
+
     // { $piano }. Tuned { $date }.
     pub fn due_line(piano: &str, date: f64) -> Say {
         Say::Message("due-line", vec![("piano", Say::Text(piano.to_owned())), ("date", Say::Date(date))])
@@ -983,6 +1297,16 @@ pub mod say {
     // Put off the reminder for { $piano }
     pub fn did_put_off(piano: &str) -> Say {
         Say::Message("did-put-off", vec![("piano", Say::Text(piano.to_owned()))])
+    }
+
+    // Sent an invoice to { $client }
+    pub fn did_invoice(client: &str) -> Say {
+        Say::Message("did-invoice", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // { $client } paid
+    pub fn did_pay(client: &str) -> Say {
+        Say::Message("did-pay", vec![("client", Say::Text(client.to_owned()))])
     }
 
     // Looked over { $piano }
@@ -1496,6 +1820,11 @@ pub mod say {
     // The time each key takes shows up here as you tune
     pub fn drawing_time_empty() -> Say {
         Say::Message("drawing-time-empty", vec![])
+    }
+
+    // Payments show up here, month by month
+    pub fn drawing_earnings_empty() -> Say {
+        Say::Message("drawing-earnings-empty", vec![])
     }
 
     // No checks yet

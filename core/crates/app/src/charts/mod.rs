@@ -126,6 +126,7 @@ fn stamp(core: &Core, d: Drawing) -> Option<u64> {
         Drawing::RaiseCurves => (strikes, targets, &core.store.aims().raise, &core.store.aims().cap, raise_stamp(core)).hash(&mut h),
         Drawing::LastTuning => core.last.revision.hash(&mut h),
         Drawing::OctaveKeys => {} // always the same
+        Drawing::Earnings => (core.store.books.revision, core.today()).hash(&mut h),
         Drawing::PianoParts => (strikes, targets, core.store.books.revision, core.desk.revision()).hash(&mut h),
         Drawing::Partials => core.tune.partials.as_ref().map(|p| (p.0, p.1.fundamental.to_bits(), p.1.partials.len())).hash(&mut h),
         Drawing::SelfCheckKeyboard => core.self_check.as_ref().map(|c| (c.key(), c.skipped.len())).hash(&mut h),
@@ -165,6 +166,7 @@ fn draw_one(core: &mut Core, d: Drawing, pen: &mut Pen) {
         Drawing::RaiseCurves => curves::raises(pen, core),
         Drawing::LastTuning => curves::last_tuning(pen, core),
         Drawing::PianoParts => piano::parts(pen, core),
+        Drawing::Earnings => parts::earnings(pen, core),
         Drawing::Waveform => signal::waveform(pen, core),
         Drawing::Filtered => signal::filtered(pen, core),
         Drawing::Spectrum => signal::spectrum(pen, core),

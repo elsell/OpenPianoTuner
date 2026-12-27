@@ -91,8 +91,9 @@ export function stopSound() {
 export const knock = () => void navigator.vibrate?.(12);
 
 // ---- files ----
+const KINDS: Record<string, string> = { json: 'application/json', pdf: 'application/pdf', csv: 'text/csv' };
 export async function share(made: { name: string; data: Uint8Array<ArrayBuffer> }[]) {
-  const files = made.map((f) => new File([f.data], f.name, { type: 'application/json' }));
+  const files = made.map((f) => new File([f.data], f.name, { type: KINDS[f.name.split('.').pop()!] ?? 'application/octet-stream' }));
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files })) {
     try {
       return await navigator.share({ files });

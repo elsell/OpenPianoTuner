@@ -1,6 +1,7 @@
 //! Writes every drawing as SVG at three sizes, light and dark, from a made-up session, to look at them.
 //! `cargo run --release -p opentuner-app --example look -- <folder>`, or with `graphs` after the folder for Tune's graphs alone,
-//! as they are on a phone and on a tablet, whole and zoomed, or with `parts` for the piano and its parts.
+//! as they are on a phone and on a tablet, whole and zoomed, or with `business` for the piano with its
+//! parts and the earnings.
 
 use opentuner_app::generated::{Ink, TypeRole};
 use opentuner_app::{Core, Device, Drawing, Picture, Record};
@@ -201,8 +202,8 @@ fn graphs() -> Vec<Shot> {
     println!("{}", serde_json::to_string_pretty(&s.state.iter().filter(|(k, _)| k.starts_with("tune.") && (k.ends_with("Detail") || k.contains("graph") || k.contains("decisions"))).collect::<Vec<_>>()).unwrap_or_default());
     s.shots
 }
-/// The picture of the piano with its parts, a grand and an upright, with what was found.
-fn parts() -> Vec<Shot> {
+/// The piano with its parts, a grand and an upright, with what was found, and the earnings.
+fn business() -> Vec<Shot> {
     let mut shots = Vec::new();
     for kind in ["grand", "upright"] {
         let mut core = Core::new(Device { app: "OpenTuner".into(), minutes_from_utc: 0, clock_24_hours: false, languages: Vec::new(), camera: true, back: String::new(), seed: [7; 32] });
@@ -216,6 +217,13 @@ fn parts() -> Vec<Shot> {
             s.core.place(Drawing::PianoParts, size.0, size.1);
             let picture = s.tick(1.0).into_iter().rfind(|p| p.drawing == Drawing::PianoParts);
             shots.extend(picture.map(|picture| Shot { title: kind.into(), size, picture }));
+        }
+        if kind == "grand" {
+            for size in [(328.0, 180.0), (600.0, 220.0)] {
+                s.core.place(Drawing::Earnings, size.0, size.1);
+                let picture = s.tick(1.0).into_iter().rfind(|p| p.drawing == Drawing::Earnings);
+                shots.extend(picture.map(|picture| Shot { title: "earnings".into(), size, picture }));
+            }
         }
     }
     shots
@@ -317,7 +325,7 @@ fn main() {
     std::fs::create_dir_all(folder).expect("a folder to write to");
     let shots = match std::env::args().nth(2).as_deref() {
         Some("graphs") => graphs(),
-        Some("parts") => parts(),
+        Some("business") => business(),
         _ => session(),
     };
     for dark in [false, true] {

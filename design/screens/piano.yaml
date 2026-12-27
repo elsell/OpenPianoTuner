@@ -21,6 +21,7 @@ body:
       children:
         - link: { title: clients-title, detail: $clients.summary, icon: people, opens: clients }
         - link: { title: due-title, detail: $due.summary, icon: calendar, opens: due }
+        - link: { title: earnings-title, detail: $earnings.summary, icon: money, opens: earnings }
         - link: { title: activity-title, icon: activity, opens: activity }
   - section:
       title: pianos-open

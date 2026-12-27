@@ -75,11 +75,13 @@ pub enum Icon {
     Activity,
     Note,
     Edit,
+    Money,
+    Invoice,
     Camera,
     Photo,
 }
 impl Icon {
-    pub const ALL: [Icon; 40] = [Icon::Sweep, Icon::Tune, Icon::Check, Icon::Octave, Icon::Client, Icon::Settings, Icon::Piano, Icon::Previous, Icon::Next, Icon::Mic, Icon::MicOff, Icon::Lock, Icon::Unlock, Icon::Play, Icon::Stop, Icon::Add, Icon::Share, Icon::More, Icon::Restart, Icon::Close, Icon::Down, Icon::CheckMark, Icon::Warning, Icon::Info, Icon::Methods, Icon::Plan, Icon::History, Icon::Test, Icon::Larger, Icon::Smaller, Icon::Whole, Icon::Account, Icon::People, Icon::Person, Icon::Calendar, Icon::Activity, Icon::Note, Icon::Edit, Icon::Camera, Icon::Photo];
+    pub const ALL: [Icon; 42] = [Icon::Sweep, Icon::Tune, Icon::Check, Icon::Octave, Icon::Client, Icon::Settings, Icon::Piano, Icon::Previous, Icon::Next, Icon::Mic, Icon::MicOff, Icon::Lock, Icon::Unlock, Icon::Play, Icon::Stop, Icon::Add, Icon::Share, Icon::More, Icon::Restart, Icon::Close, Icon::Down, Icon::CheckMark, Icon::Warning, Icon::Info, Icon::Methods, Icon::Plan, Icon::History, Icon::Test, Icon::Larger, Icon::Smaller, Icon::Whole, Icon::Account, Icon::People, Icon::Person, Icon::Calendar, Icon::Activity, Icon::Note, Icon::Edit, Icon::Money, Icon::Invoice, Icon::Camera, Icon::Photo];
     pub fn word(self) -> &'static str {
         match self {
             Icon::Sweep => "sweep",
@@ -120,6 +122,8 @@ impl Icon {
             Icon::Activity => "activity",
             Icon::Note => "note",
             Icon::Edit => "edit",
+            Icon::Money => "money",
+            Icon::Invoice => "invoice",
             Icon::Camera => "camera",
             Icon::Photo => "photo",
         }
@@ -140,7 +144,10 @@ pub enum Screen {
     ClientInfo,
     Clients,
     Due,
+    Earnings,
     Inspection,
+    Invoice,
+    InvoiceLine,
     LastTuning,
     Methods,
     MoveStrikes,
@@ -148,15 +155,18 @@ pub enum Screen {
     News,
     Octave,
     Part,
+    Payment,
     Photo,
     Piano,
     PianoSettings,
     PitchRaise,
     Plan,
+    Price,
     Recording,
     Reminder,
     SelfCheck,
     Settings,
+    Shop,
     Steps,
     Sweep,
     Temperament,
@@ -165,7 +175,7 @@ pub enum Screen {
     Visit,
 }
 impl Screen {
-    pub const ALL: [Screen; 31] = [Screen::Activity, Screen::Card, Screen::Check, Screen::Client, Screen::ClientEdit, Screen::ClientInfo, Screen::Clients, Screen::Due, Screen::Inspection, Screen::LastTuning, Screen::Methods, Screen::MoveStrikes, Screen::NewPiano, Screen::News, Screen::Octave, Screen::Part, Screen::Photo, Screen::Piano, Screen::PianoSettings, Screen::PitchRaise, Screen::Plan, Screen::Recording, Screen::Reminder, Screen::SelfCheck, Screen::Settings, Screen::Steps, Screen::Sweep, Screen::Temperament, Screen::TestPiano, Screen::Tune, Screen::Visit];
+    pub const ALL: [Screen; 37] = [Screen::Activity, Screen::Card, Screen::Check, Screen::Client, Screen::ClientEdit, Screen::ClientInfo, Screen::Clients, Screen::Due, Screen::Earnings, Screen::Inspection, Screen::Invoice, Screen::InvoiceLine, Screen::LastTuning, Screen::Methods, Screen::MoveStrikes, Screen::NewPiano, Screen::News, Screen::Octave, Screen::Part, Screen::Payment, Screen::Photo, Screen::Piano, Screen::PianoSettings, Screen::PitchRaise, Screen::Plan, Screen::Price, Screen::Recording, Screen::Reminder, Screen::SelfCheck, Screen::Settings, Screen::Shop, Screen::Steps, Screen::Sweep, Screen::Temperament, Screen::TestPiano, Screen::Tune, Screen::Visit];
     pub fn word(self) -> &'static str {
         match self {
             Screen::Activity => "activity",
@@ -176,7 +186,10 @@ impl Screen {
             Screen::ClientInfo => "clientInfo",
             Screen::Clients => "clients",
             Screen::Due => "due",
+            Screen::Earnings => "earnings",
             Screen::Inspection => "inspection",
+            Screen::Invoice => "invoice",
+            Screen::InvoiceLine => "invoiceLine",
             Screen::LastTuning => "lastTuning",
             Screen::Methods => "methods",
             Screen::MoveStrikes => "moveStrikes",
@@ -184,15 +197,18 @@ impl Screen {
             Screen::News => "news",
             Screen::Octave => "octave",
             Screen::Part => "part",
+            Screen::Payment => "payment",
             Screen::Photo => "photo",
             Screen::Piano => "piano",
             Screen::PianoSettings => "pianoSettings",
             Screen::PitchRaise => "pitchRaise",
             Screen::Plan => "plan",
+            Screen::Price => "price",
             Screen::Recording => "recording",
             Screen::Reminder => "reminder",
             Screen::SelfCheck => "selfCheck",
             Screen::Settings => "settings",
+            Screen::Shop => "shop",
             Screen::Steps => "steps",
             Screen::Sweep => "sweep",
             Screen::Temperament => "temperament",
@@ -242,9 +258,10 @@ pub enum Drawing {
     Onsets,
     SelfCheckKeyboard,
     PianoParts,
+    Earnings,
 }
 impl Drawing {
-    pub const ALL: [Drawing; 33] = [Drawing::Meter, Drawing::Trace, Drawing::BeatWave, Drawing::TraceBig, Drawing::BeatWaveBig, Drawing::Stiffness, Drawing::Keyboard, Drawing::TuneCurve, Drawing::TimeChart, Drawing::SweepKeyboard, Drawing::Inharmonicity, Drawing::SweepCurve, Drawing::CheckWave, Drawing::CheckGauge, Drawing::CheckChart, Drawing::OctaveScale, Drawing::OctaveWave, Drawing::OctaveKeys, Drawing::ClientPlot, Drawing::ClientKeyboard, Drawing::MethodCurves, Drawing::TemperamentCurves, Drawing::RaiseCurves, Drawing::LastTuning, Drawing::Level, Drawing::Waveform, Drawing::Filtered, Drawing::Spectrum, Drawing::Spectrogram, Drawing::Partials, Drawing::Onsets, Drawing::SelfCheckKeyboard, Drawing::PianoParts];
+    pub const ALL: [Drawing; 34] = [Drawing::Meter, Drawing::Trace, Drawing::BeatWave, Drawing::TraceBig, Drawing::BeatWaveBig, Drawing::Stiffness, Drawing::Keyboard, Drawing::TuneCurve, Drawing::TimeChart, Drawing::SweepKeyboard, Drawing::Inharmonicity, Drawing::SweepCurve, Drawing::CheckWave, Drawing::CheckGauge, Drawing::CheckChart, Drawing::OctaveScale, Drawing::OctaveWave, Drawing::OctaveKeys, Drawing::ClientPlot, Drawing::ClientKeyboard, Drawing::MethodCurves, Drawing::TemperamentCurves, Drawing::RaiseCurves, Drawing::LastTuning, Drawing::Level, Drawing::Waveform, Drawing::Filtered, Drawing::Spectrum, Drawing::Spectrogram, Drawing::Partials, Drawing::Onsets, Drawing::SelfCheckKeyboard, Drawing::PianoParts, Drawing::Earnings];
     pub fn word(self) -> &'static str {
         match self {
             Drawing::Meter => "meter",
@@ -280,6 +297,7 @@ impl Drawing {
             Drawing::Onsets => "onsets",
             Drawing::SelfCheckKeyboard => "selfCheckKeyboard",
             Drawing::PianoParts => "pianoParts",
+            Drawing::Earnings => "earnings",
         }
     }
     pub fn from_word(word: &str) -> Option<Drawing> {
@@ -455,6 +473,7 @@ pub struct ClientsState {
     pub note: String,
     pub pianos: Vec<Row>,
     pub visits: Vec<Row>,
+    pub invoices: Vec<Row>,
     pub form_title: String,
     pub is_new: bool,
     pub can_add: bool,
@@ -496,6 +515,92 @@ pub struct ServiceState {
     pub note: String,
     pub tuned: bool,
     pub photos: Vec<Row>,
+    pub invoiced: bool,
+    pub not_invoiced: bool,
+    pub invoice: Vec<Row>,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct InvoiceState {
+    pub title: String,
+    pub subtitle: String,
+    pub no_client: bool,
+    pub nameless: bool,
+    pub lines: Vec<Row>,
+    pub add: String,
+    pub add_options: Vec<Choice>,
+    pub has_tax: bool,
+    pub before_tax: String,
+    pub tax_name: String,
+    pub tax: String,
+    pub total: String,
+    pub has_paid: bool,
+    pub left: String,
+    pub standing: String,
+    pub tone: Tone,
+    pub can_pay: bool,
+    pub pay: String,
+    pub pay_options: Vec<Choice>,
+    pub payments: Vec<Row>,
+    pub number: String,
+    pub on: String,
+    pub due: String,
+    pub note: String,
+    pub ask_delete: bool,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct LineState {
+    pub text: String,
+    pub amount: f64,
+    pub unit: String,
+    pub step: f64,
+    pub has_tax: bool,
+    pub taxed: bool,
+    pub can_keep: bool,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PaymentState {
+    pub amount: f64,
+    pub unit: String,
+    pub step: f64,
+    pub how: String,
+    pub how_options: Vec<Choice>,
+    pub on: String,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct EarningsState {
+    pub summary: String,
+    pub none: bool,
+    pub has: bool,
+    pub month: String,
+    pub year_title: String,
+    pub year: String,
+    pub year_detail: String,
+    pub owed: String,
+    pub show: String,
+    pub list: Vec<Row>,
+    pub can_export: bool,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ShopState {
+    pub name: String,
+    pub address: String,
+    pub phone: String,
+    pub email: String,
+    pub tax_number: String,
+    pub tax: String,
+    pub tax_rate: f64,
+    pub has_tax: bool,
+    pub terms: String,
+    pub terms_options: Vec<Choice>,
+    pub how_to_pay: String,
+    pub currency: String,
+    pub currency_options: Vec<Choice>,
+    pub prices: Vec<Row>,
+    pub price_name: String,
+    pub price_amount: f64,
+    pub price_unit: String,
+    pub price_step: f64,
+    pub price_taxed: bool,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct InspectionState {
@@ -809,6 +914,11 @@ pub struct State {
     pub clients: ClientsState,
     pub card: CardState,
     pub service: ServiceState,
+    pub invoice: InvoiceState,
+    pub line: LineState,
+    pub payment: PaymentState,
+    pub earnings: EarningsState,
+    pub shop: ShopState,
     pub inspection: InspectionState,
     pub part: PartState,
     pub photo: PhotoState,
@@ -868,6 +978,7 @@ impl State {
         if shown.is_none_or(|s| s.clients.note != self.clients.note) { write_value(out, "clients.note", &self.clients.note); }
         if shown.is_none_or(|s| s.clients.pianos != self.clients.pianos) { write_value(out, "clients.pianos", &self.clients.pianos); }
         if shown.is_none_or(|s| s.clients.visits != self.clients.visits) { write_value(out, "clients.visits", &self.clients.visits); }
+        if shown.is_none_or(|s| s.clients.invoices != self.clients.invoices) { write_value(out, "clients.invoices", &self.clients.invoices); }
         if shown.is_none_or(|s| s.clients.form_title != self.clients.form_title) { write_value(out, "clients.formTitle", &self.clients.form_title); }
         if shown.is_none_or(|s| s.clients.is_new != self.clients.is_new) { write_value(out, "clients.isNew", &self.clients.is_new); }
         if shown.is_none_or(|s| s.clients.can_add != self.clients.can_add) { write_value(out, "clients.canAdd", &self.clients.can_add); }
@@ -903,6 +1014,77 @@ impl State {
         if shown.is_none_or(|s| s.service.note != self.service.note) { write_value(out, "service.note", &self.service.note); }
         if shown.is_none_or(|s| s.service.tuned != self.service.tuned) { write_value(out, "service.tuned", &self.service.tuned); }
         if shown.is_none_or(|s| s.service.photos != self.service.photos) { write_value(out, "service.photos", &self.service.photos); }
+        if shown.is_none_or(|s| s.service.invoiced != self.service.invoiced) { write_value(out, "service.invoiced", &self.service.invoiced); }
+        if shown.is_none_or(|s| s.service.not_invoiced != self.service.not_invoiced) { write_value(out, "service.notInvoiced", &self.service.not_invoiced); }
+        if shown.is_none_or(|s| s.service.invoice != self.service.invoice) { write_value(out, "service.invoice", &self.service.invoice); }
+        if shown.is_none_or(|s| s.invoice.title != self.invoice.title) { write_value(out, "invoice.title", &self.invoice.title); }
+        if shown.is_none_or(|s| s.invoice.subtitle != self.invoice.subtitle) { write_value(out, "invoice.subtitle", &self.invoice.subtitle); }
+        if shown.is_none_or(|s| s.invoice.no_client != self.invoice.no_client) { write_value(out, "invoice.noClient", &self.invoice.no_client); }
+        if shown.is_none_or(|s| s.invoice.nameless != self.invoice.nameless) { write_value(out, "invoice.nameless", &self.invoice.nameless); }
+        if shown.is_none_or(|s| s.invoice.lines != self.invoice.lines) { write_value(out, "invoice.lines", &self.invoice.lines); }
+        if shown.is_none_or(|s| s.invoice.add != self.invoice.add) { write_value(out, "invoice.add", &self.invoice.add); }
+        if shown.is_none_or(|s| s.invoice.add_options != self.invoice.add_options) { write_value(out, "invoice.addOptions", &self.invoice.add_options); }
+        if shown.is_none_or(|s| s.invoice.has_tax != self.invoice.has_tax) { write_value(out, "invoice.hasTax", &self.invoice.has_tax); }
+        if shown.is_none_or(|s| s.invoice.before_tax != self.invoice.before_tax) { write_value(out, "invoice.beforeTax", &self.invoice.before_tax); }
+        if shown.is_none_or(|s| s.invoice.tax_name != self.invoice.tax_name) { write_value(out, "invoice.taxName", &self.invoice.tax_name); }
+        if shown.is_none_or(|s| s.invoice.tax != self.invoice.tax) { write_value(out, "invoice.tax", &self.invoice.tax); }
+        if shown.is_none_or(|s| s.invoice.total != self.invoice.total) { write_value(out, "invoice.total", &self.invoice.total); }
+        if shown.is_none_or(|s| s.invoice.has_paid != self.invoice.has_paid) { write_value(out, "invoice.hasPaid", &self.invoice.has_paid); }
+        if shown.is_none_or(|s| s.invoice.left != self.invoice.left) { write_value(out, "invoice.left", &self.invoice.left); }
+        if shown.is_none_or(|s| s.invoice.standing != self.invoice.standing) { write_value(out, "invoice.standing", &self.invoice.standing); }
+        if shown.is_none_or(|s| s.invoice.tone != self.invoice.tone) { write_value(out, "invoice.tone", &self.invoice.tone); }
+        if shown.is_none_or(|s| s.invoice.can_pay != self.invoice.can_pay) { write_value(out, "invoice.canPay", &self.invoice.can_pay); }
+        if shown.is_none_or(|s| s.invoice.pay != self.invoice.pay) { write_value(out, "invoice.pay", &self.invoice.pay); }
+        if shown.is_none_or(|s| s.invoice.pay_options != self.invoice.pay_options) { write_value(out, "invoice.payOptions", &self.invoice.pay_options); }
+        if shown.is_none_or(|s| s.invoice.payments != self.invoice.payments) { write_value(out, "invoice.payments", &self.invoice.payments); }
+        if shown.is_none_or(|s| s.invoice.number != self.invoice.number) { write_value(out, "invoice.number", &self.invoice.number); }
+        if shown.is_none_or(|s| s.invoice.on != self.invoice.on) { write_value(out, "invoice.on", &self.invoice.on); }
+        if shown.is_none_or(|s| s.invoice.due != self.invoice.due) { write_value(out, "invoice.due", &self.invoice.due); }
+        if shown.is_none_or(|s| s.invoice.note != self.invoice.note) { write_value(out, "invoice.note", &self.invoice.note); }
+        if shown.is_none_or(|s| s.invoice.ask_delete != self.invoice.ask_delete) { write_value(out, "invoice.askDelete", &self.invoice.ask_delete); }
+        if shown.is_none_or(|s| s.line.text != self.line.text) { write_value(out, "line.text", &self.line.text); }
+        if shown.is_none_or(|s| s.line.amount != self.line.amount) { write_value(out, "line.amount", &self.line.amount); }
+        if shown.is_none_or(|s| s.line.unit != self.line.unit) { write_value(out, "line.unit", &self.line.unit); }
+        if shown.is_none_or(|s| s.line.step != self.line.step) { write_value(out, "line.step", &self.line.step); }
+        if shown.is_none_or(|s| s.line.has_tax != self.line.has_tax) { write_value(out, "line.hasTax", &self.line.has_tax); }
+        if shown.is_none_or(|s| s.line.taxed != self.line.taxed) { write_value(out, "line.taxed", &self.line.taxed); }
+        if shown.is_none_or(|s| s.line.can_keep != self.line.can_keep) { write_value(out, "line.canKeep", &self.line.can_keep); }
+        if shown.is_none_or(|s| s.payment.amount != self.payment.amount) { write_value(out, "payment.amount", &self.payment.amount); }
+        if shown.is_none_or(|s| s.payment.unit != self.payment.unit) { write_value(out, "payment.unit", &self.payment.unit); }
+        if shown.is_none_or(|s| s.payment.step != self.payment.step) { write_value(out, "payment.step", &self.payment.step); }
+        if shown.is_none_or(|s| s.payment.how != self.payment.how) { write_value(out, "payment.how", &self.payment.how); }
+        if shown.is_none_or(|s| s.payment.how_options != self.payment.how_options) { write_value(out, "payment.howOptions", &self.payment.how_options); }
+        if shown.is_none_or(|s| s.payment.on != self.payment.on) { write_value(out, "payment.on", &self.payment.on); }
+        if shown.is_none_or(|s| s.earnings.summary != self.earnings.summary) { write_value(out, "earnings.summary", &self.earnings.summary); }
+        if shown.is_none_or(|s| s.earnings.none != self.earnings.none) { write_value(out, "earnings.none", &self.earnings.none); }
+        if shown.is_none_or(|s| s.earnings.has != self.earnings.has) { write_value(out, "earnings.has", &self.earnings.has); }
+        if shown.is_none_or(|s| s.earnings.month != self.earnings.month) { write_value(out, "earnings.month", &self.earnings.month); }
+        if shown.is_none_or(|s| s.earnings.year_title != self.earnings.year_title) { write_value(out, "earnings.yearTitle", &self.earnings.year_title); }
+        if shown.is_none_or(|s| s.earnings.year != self.earnings.year) { write_value(out, "earnings.year", &self.earnings.year); }
+        if shown.is_none_or(|s| s.earnings.year_detail != self.earnings.year_detail) { write_value(out, "earnings.yearDetail", &self.earnings.year_detail); }
+        if shown.is_none_or(|s| s.earnings.owed != self.earnings.owed) { write_value(out, "earnings.owed", &self.earnings.owed); }
+        if shown.is_none_or(|s| s.earnings.show != self.earnings.show) { write_value(out, "earnings.show", &self.earnings.show); }
+        if shown.is_none_or(|s| s.earnings.list != self.earnings.list) { write_value(out, "earnings.list", &self.earnings.list); }
+        if shown.is_none_or(|s| s.earnings.can_export != self.earnings.can_export) { write_value(out, "earnings.canExport", &self.earnings.can_export); }
+        if shown.is_none_or(|s| s.shop.name != self.shop.name) { write_value(out, "shop.name", &self.shop.name); }
+        if shown.is_none_or(|s| s.shop.address != self.shop.address) { write_value(out, "shop.address", &self.shop.address); }
+        if shown.is_none_or(|s| s.shop.phone != self.shop.phone) { write_value(out, "shop.phone", &self.shop.phone); }
+        if shown.is_none_or(|s| s.shop.email != self.shop.email) { write_value(out, "shop.email", &self.shop.email); }
+        if shown.is_none_or(|s| s.shop.tax_number != self.shop.tax_number) { write_value(out, "shop.taxNumber", &self.shop.tax_number); }
+        if shown.is_none_or(|s| s.shop.tax != self.shop.tax) { write_value(out, "shop.tax", &self.shop.tax); }
+        if shown.is_none_or(|s| s.shop.tax_rate != self.shop.tax_rate) { write_value(out, "shop.taxRate", &self.shop.tax_rate); }
+        if shown.is_none_or(|s| s.shop.has_tax != self.shop.has_tax) { write_value(out, "shop.hasTax", &self.shop.has_tax); }
+        if shown.is_none_or(|s| s.shop.terms != self.shop.terms) { write_value(out, "shop.terms", &self.shop.terms); }
+        if shown.is_none_or(|s| s.shop.terms_options != self.shop.terms_options) { write_value(out, "shop.termsOptions", &self.shop.terms_options); }
+        if shown.is_none_or(|s| s.shop.how_to_pay != self.shop.how_to_pay) { write_value(out, "shop.howToPay", &self.shop.how_to_pay); }
+        if shown.is_none_or(|s| s.shop.currency != self.shop.currency) { write_value(out, "shop.currency", &self.shop.currency); }
+        if shown.is_none_or(|s| s.shop.currency_options != self.shop.currency_options) { write_value(out, "shop.currencyOptions", &self.shop.currency_options); }
+        if shown.is_none_or(|s| s.shop.prices != self.shop.prices) { write_value(out, "shop.prices", &self.shop.prices); }
+        if shown.is_none_or(|s| s.shop.price_name != self.shop.price_name) { write_value(out, "shop.priceName", &self.shop.price_name); }
+        if shown.is_none_or(|s| s.shop.price_amount != self.shop.price_amount) { write_value(out, "shop.priceAmount", &self.shop.price_amount); }
+        if shown.is_none_or(|s| s.shop.price_unit != self.shop.price_unit) { write_value(out, "shop.priceUnit", &self.shop.price_unit); }
+        if shown.is_none_or(|s| s.shop.price_step != self.shop.price_step) { write_value(out, "shop.priceStep", &self.shop.price_step); }
+        if shown.is_none_or(|s| s.shop.price_taxed != self.shop.price_taxed) { write_value(out, "shop.priceTaxed", &self.shop.price_taxed); }
         if shown.is_none_or(|s| s.inspection.summary != self.inspection.summary) { write_value(out, "inspection.summary", &self.inspection.summary); }
         if shown.is_none_or(|s| s.inspection.finish != self.inspection.finish) { write_value(out, "inspection.finish", &self.inspection.finish); }
         if shown.is_none_or(|s| s.inspection.can_finish != self.inspection.can_finish) { write_value(out, "inspection.canFinish", &self.inspection.can_finish); }
@@ -1225,6 +1407,48 @@ pub enum Action {
     PhotoAskDelete,
     PhotoKeep,
     PhotoDelete,
+    InvoiceOfVisit,
+    InvoiceOfClient,
+    InvoiceOpen { id: String },
+    InvoiceAdd { value: String },
+    InvoiceOpenLine { id: String },
+    InvoiceShare,
+    InvoicePay { value: String },
+    InvoiceOpenPayment { id: String },
+    InvoiceSetNumber { value: String },
+    InvoiceSetOn { value: String },
+    InvoiceSetDue { value: String },
+    InvoiceSetNote { value: String },
+    InvoiceAskDelete,
+    InvoiceKeep,
+    InvoiceDelete,
+    LineSetText { value: String },
+    LineSetAmount { value: f64 },
+    LineSetTaxed { value: bool },
+    LineKeep,
+    LineRemove,
+    PaymentSetAmount { value: f64 },
+    PaymentSetHow { value: String },
+    PaymentSetOn { value: String },
+    PaymentRemove,
+    EarningsShow { value: String },
+    EarningsExport,
+    ShopSetName { value: String },
+    ShopSetAddress { value: String },
+    ShopSetPhone { value: String },
+    ShopSetEmail { value: String },
+    ShopSetTaxNumber { value: String },
+    ShopSetTax { value: String },
+    ShopSetTaxRate { value: f64 },
+    ShopSetTerms { value: String },
+    ShopSetHowToPay { value: String },
+    ShopSetCurrency { value: String },
+    ShopOpenPrice { id: String },
+    ShopAddPrice,
+    PriceSetName { value: String },
+    PriceSetAmount { value: f64 },
+    PriceSetTaxed { value: bool },
+    PriceRemove,
     DueOpen { id: String },
     DueSetLetter { value: String },
     DueSend { id: String },
@@ -1387,6 +1611,48 @@ impl Action {
             "photo.askDelete" => Action::PhotoAskDelete,
             "photo.keep" => Action::PhotoKeep,
             "photo.delete" => Action::PhotoDelete,
+            "invoice.ofVisit" => Action::InvoiceOfVisit,
+            "invoice.ofClient" => Action::InvoiceOfClient,
+            "invoice.open" => Action::InvoiceOpen { id: args.text("id")? },
+            "invoice.add" => Action::InvoiceAdd { value: args.text("value")? },
+            "invoice.openLine" => Action::InvoiceOpenLine { id: args.text("id")? },
+            "invoice.share" => Action::InvoiceShare,
+            "invoice.pay" => Action::InvoicePay { value: args.text("value")? },
+            "invoice.openPayment" => Action::InvoiceOpenPayment { id: args.text("id")? },
+            "invoice.setNumber" => Action::InvoiceSetNumber { value: args.text("value")? },
+            "invoice.setOn" => Action::InvoiceSetOn { value: args.text("value")? },
+            "invoice.setDue" => Action::InvoiceSetDue { value: args.text("value")? },
+            "invoice.setNote" => Action::InvoiceSetNote { value: args.text("value")? },
+            "invoice.askDelete" => Action::InvoiceAskDelete,
+            "invoice.keep" => Action::InvoiceKeep,
+            "invoice.delete" => Action::InvoiceDelete,
+            "line.setText" => Action::LineSetText { value: args.text("value")? },
+            "line.setAmount" => Action::LineSetAmount { value: args.number("value")? },
+            "line.setTaxed" => Action::LineSetTaxed { value: args.boolean("value")? },
+            "line.keep" => Action::LineKeep,
+            "line.remove" => Action::LineRemove,
+            "payment.setAmount" => Action::PaymentSetAmount { value: args.number("value")? },
+            "payment.setHow" => Action::PaymentSetHow { value: args.text("value")? },
+            "payment.setOn" => Action::PaymentSetOn { value: args.text("value")? },
+            "payment.remove" => Action::PaymentRemove,
+            "earnings.show" => Action::EarningsShow { value: args.text("value")? },
+            "earnings.export" => Action::EarningsExport,
+            "shop.setName" => Action::ShopSetName { value: args.text("value")? },
+            "shop.setAddress" => Action::ShopSetAddress { value: args.text("value")? },
+            "shop.setPhone" => Action::ShopSetPhone { value: args.text("value")? },
+            "shop.setEmail" => Action::ShopSetEmail { value: args.text("value")? },
+            "shop.setTaxNumber" => Action::ShopSetTaxNumber { value: args.text("value")? },
+            "shop.setTax" => Action::ShopSetTax { value: args.text("value")? },
+            "shop.setTaxRate" => Action::ShopSetTaxRate { value: args.number("value")? },
+            "shop.setTerms" => Action::ShopSetTerms { value: args.text("value")? },
+            "shop.setHowToPay" => Action::ShopSetHowToPay { value: args.text("value")? },
+            "shop.setCurrency" => Action::ShopSetCurrency { value: args.text("value")? },
+            "shop.openPrice" => Action::ShopOpenPrice { id: args.text("id")? },
+            "shop.addPrice" => Action::ShopAddPrice,
+            "price.setName" => Action::PriceSetName { value: args.text("value")? },
+            "price.setAmount" => Action::PriceSetAmount { value: args.number("value")? },
+            "price.setTaxed" => Action::PriceSetTaxed { value: args.boolean("value")? },
+            "price.remove" => Action::PriceRemove,
             "due.open" => Action::DueOpen { id: args.text("id")? },
             "due.setLetter" => Action::DueSetLetter { value: args.text("value")? },
             "due.send" => Action::DueSend { id: args.text("id")? },

@@ -174,6 +174,98 @@ measured-slow = Took long
 # $keys (List) - F2, B3 and C5
 measured-slow-are = { $keys }
 
+## Invoices and earnings
+
+# An amount of money. A language that writes the sign after the number turns them around.
+# $sign (Text) - $
+# $amount (Words) - 1,234.50
+money = { $sign }{ $amount }
+# Less than nothing, like a discount.
+# $money (Words) - $20.00
+money-below = −{ $money }
+invoice-tuning = Piano tuning
+# $number (Text) - 1001
+invoice-number = Invoice { $number }
+invoice-not-sent = Not sent
+# $date (Date) - the last day to pay
+invoice-due = Due { $date }
+# $date (Date) - the last day to pay
+invoice-late = Late since { $date }
+# $money (Words) - what was paid so far
+# $date (Date) - the last day to pay
+invoice-part-paid = { $money } paid. The rest is due { $date }.
+invoice-paid = Paid
+# $date (Date) - the day of the last payment
+invoice-paid-on = Paid { $date }
+invoice-line-empty = Something without a name
+invoice-add = Pick something
+invoice-add-own = Something else
+# Something on the price list.
+# $name (Text) - Piano tuning
+# $money (Words) - $150.00
+price-and-amount = { $name }, { $money }
+pay-not-yet = Not yet
+# How a client paid.
+# $how (one of cash, check, card, transfer, other) - which way
+paid-how = { $how ->
+    [cash] Cash
+    [check] Check
+    [card] Card
+    [transfer] Bank transfer
+   *[other] Another way
+}
+terms-at-once = At once
+# $n (Count) - 30
+terms-days = { $n ->
+    [one] { $n } day
+   *[other] { $n } days
+}
+# $year (Text) - 2026
+earnings-year = { $year }
+# $money (Words) - $914.00
+earnings-of-which-tax = { $money } of it is tax
+# $money (Words) - $162.00
+earnings-owed = { $money } unpaid
+
+## On the invoice itself, a page for the client
+
+invoice-word = Invoice
+invoice-fact-number = Number
+invoice-fact-date = Date
+invoice-fact-due = Pay by
+invoice-to = For
+invoice-piano = Piano
+# $serial (Text) - 1234567
+invoice-serial = Serial number { $serial }
+invoice-what = What
+invoice-amount = Amount
+invoice-before-tax = Before tax
+# A tax the tuner gave no name.
+# $rate (Words) - 8%
+invoice-tax = Tax, { $rate }
+invoice-total = Total
+invoice-paid-so-far = Paid
+invoice-left = Still to pay
+invoice-how-to-pay = How to pay
+invoice-note = Note
+# The name of the file.
+# $number (Text) - 1001
+# $client (Text) - Ruth Hale
+invoice-file = Invoice { $number } { $client }
+
+## The table of payments, for a spreadsheet
+
+csv-day = Date
+csv-invoice = Invoice
+csv-client = Client
+csv-how = Paid by
+csv-amount = Amount
+csv-tax = Tax in it
+csv-currency = Currency
+# The name of the file.
+# $day (Text) - 2026-12-26
+csv-file = Payments until { $day }
+
 ## Due for a tuning
 
 # $piano (Text) - Hall upright
@@ -230,6 +322,10 @@ did-write = Wrote to { $client }
 did-remind = Reminded { $client } of a tuning
 # $piano (Text) - Hall upright
 did-put-off = Put off the reminder for { $piano }
+# $client (Text) - Ruth Hale
+did-invoice = Sent an invoice to { $client }
+# $client (Text) - Ruth Hale
+did-pay = { $client } paid
 # $piano (Text) - Hall upright
 did-inspect = Looked over { $piano }
 # $piano (Text) - Hall upright

@@ -83,7 +83,7 @@ pub enum Contact {
     /// An address as it was typed.
     Map { to: String },
 }
-/// A finished file for the person, always JSON.
+/// A finished file for the person: JSON, PDF or CSV, as the end of its name says.
 #[derive(uniffi::Record)]
 pub struct Export {
     pub name: String,

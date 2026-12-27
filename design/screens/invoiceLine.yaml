@@ -1,0 +1,13 @@
+title: line-title
+layout: form
+opensAs: sheet
+body:
+  - section:
+      children:
+        - textField: { title: line-text, placeholder: line-text-example, value: $line.text, action: { do: line.setText } }
+        - numberField: { title: line-amount, value: $line.amount, unit: $line.unit, min: -1000000, max: 10000000, step: $line.step, action: { do: line.setAmount } }
+        - toggle: { title: line-taxed, value: $line.taxed, visible: $line.hasTax, action: { do: line.setTaxed } }
+  - section:
+      children:
+        - button: { title: line-keep, icon: add, visible: $line.canKeep, action: { do: line.keep } }
+        - button: { title: line-remove, role: destructive, action: { do: line.remove } }

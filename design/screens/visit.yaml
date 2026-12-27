@@ -10,6 +10,11 @@ body:
         - textField: { title: visit-note, placeholder: visit-note-example, long: true, value: $service.note, action: { do: service.setNote } }
         - toggle: { title: visit-tuned, detail: visit-tuned-why, value: $service.tuned, action: { do: service.setTuned } }
   - section:
+      title: visit-invoice
+      children:
+        - button: { title: visit-make-invoice, icon: invoice, visible: $service.notInvoiced, action: { do: invoice.ofVisit } }
+        - list: { items: $service.invoice, visible: $service.invoiced, action: { do: invoice.open } }
+  - section:
       title: inspection-title
       footer: visit-parts-why
       children:

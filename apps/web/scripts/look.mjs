@@ -31,7 +31,7 @@ const home = `http://localhost:${server.address().port}/`;
 
 const sizes = [[360, 640], [390, 844], [844, 390], [820, 1180], [1180, 820], [1440, 900], [1920, 1080]];
 const tabs = ['sweep', 'tune', 'check', 'octave', 'client'];
-const sheets = ['settings', 'methods', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'moveStrikes', 'news', 'steps', 'clients', 'clientInfo', 'clientEdit', 'card', 'visit', 'inspection', 'part', 'photo', 'due', 'reminder', 'activity'];
+const sheets = ['settings', 'methods', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'moveStrikes', 'news', 'steps', 'clients', 'clientInfo', 'clientEdit', 'card', 'visit', 'inspection', 'part', 'photo', 'earnings', 'invoice', 'invoiceLine', 'payment', 'shop', 'price', 'due', 'reminder', 'activity'];
 /** What a button on a tab turns the screen into, and the button that ends it. */
 const modes = [['present', 'client', 'Show the client', 'Done']];
 const problems = [];
@@ -318,6 +318,18 @@ const business = async () => {
   await tap('Everything is fine').catch(() => tap('The rest is fine'));
   await tap(/^Checklist/);
   await shot('checklist');
+  await page.goBack();
+  await tap('Make an invoice');
+  await shot('invoice');
+  await tap(/^Piano tuning/);
+  await page.getByLabel('Amount').filter({ visible: true }).fill('180');
+  await page.getByLabel('Amount').filter({ visible: true }).press('Enter');
+  await page.goBack();
+  const [file] = await Promise.all([page.waitForEvent('download'), tap('Share invoice')]);
+  await expect(`the invoice is called ${file.suggestedFilename()}`, /^Invoice \d+ Ada Lindqvist\.pdf$/.test(file.suggestedFilename()));
+  await page.getByLabel('Paid by').filter({ visible: true }).selectOption('cash');
+  await page.waitForTimeout(400);
+  await shot('invoice-paid');
   await page.goBack();
   await page.goBack();
   await expect('back did not go to the pianos', at('#/tune/piano'));

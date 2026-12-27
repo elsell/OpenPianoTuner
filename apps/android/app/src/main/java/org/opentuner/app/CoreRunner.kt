@@ -13,6 +13,7 @@ import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
 import android.text.format.DateFormat
+import android.webkit.MimeTypeMap
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import org.opentuner.app.generated.ActionCall
@@ -185,7 +186,8 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
             }
             val send = if (uris.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
             else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
-            send.setType("application/json").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val kinds = files.map { MimeTypeMap.getSingleton().getMimeTypeFromExtension(it.name.substringAfterLast('.')) ?: "application/octet-stream" }.distinct()
+            send.setType(kinds.singleOrNull() ?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             main.post { screen.ask(Ask.Share(Intent.createChooser(send, null))) }
         }
     }

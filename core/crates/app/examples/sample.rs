@@ -173,6 +173,49 @@ fn main() {
             photo(&mut s, false, jpeg);
         }
     }
+    s.act("app.open", json!({ "screen": "shop" }));
+    for (field, value) in [("Name", "Anna Berg Piano Service"), ("Address", "12 Hammer Lane\nSpringfield, IL 62701"), ("Phone", "555 0100"), ("Email", "anna@example.com"), ("HowToPay", "By check to Anna Berg, or cash at the visit."), ("Tax", "Sales tax")] {
+        s.set(&format!("shop.set{field}"), json!(value));
+    }
+    s.set("shop.setTaxRate", json!(6.25));
+    for (name, amount) in [("Piano tuning", 165), ("Pitch raise", 60), ("Repair, by the hour", 85)] {
+        s.go("shop.addPrice");
+        s.set("price.setName", json!(name));
+        s.set("price.setAmount", json!(amount));
+        s.set("price.setTaxed", json!(name.starts_with("Repair")));
+    }
+    let prices: Vec<Value> = list(&s, "shop.prices").iter().map(|p| p["id"].clone()).collect();
+    // a year of invoices: the client, the day, what for, and how it was paid
+    let clients: Vec<(String, Value)> = list(&s, "clients.list").iter().map(|c| (c["title"].as_str().unwrap_or("").to_owned(), c["id"].clone())).collect();
+    for (client, day, what, paid) in [
+        ("Town hall", "2026-01-12", vec![0, 0], "transfer"), ("Harbour club", "2026-02-03", vec![0], "card"), ("Samuel Ortiz", "2026-02-11", vec![0, 1], "check"), ("Parish of Saint Anne", "2026-04-18", vec![0, 0], "check"),
+        ("Lakeside music school", "2026-05-06", vec![0, 0, 0], "transfer"), ("Town hall", "2026-06-20", vec![0, 1], "transfer"), ("Harbour club", "2026-09-02", vec![0, 2], "card"), ("Lakeside music school", "2026-10-15", vec![0, 0, 2, 2], "transfer"),
+        ("Samuel Ortiz", "2026-11-21", vec![2], "cash"), ("Town hall", "2026-11-05", vec![0], ""), ("Parish of Saint Anne", "2026-12-18", vec![0, 1], ""),
+    ] {
+        let id = clients.iter().find(|c| c.0 == client).map(|c| c.1.clone());
+        s.act("clients.open", json!({ "id": id }));
+        s.go("invoice.ofClient");
+        s.set("invoice.setOn", json!(day));
+        s.set("invoice.setDue", json!(format!("{}-28", &day[..7])));
+        for at in what {
+            s.set("invoice.add", prices[at].clone());
+        }
+        s.go("invoice.share");
+        if !paid.is_empty() {
+            s.set("invoice.pay", json!(paid));
+            let payment = list(&s, "invoice.payments")[0]["id"].clone();
+            s.act("invoice.openPayment", json!({ "id": payment }));
+            s.set("payment.setOn", json!(day));
+        }
+    }
+    s.act("app.open", json!({ "screen": "visit" }));
+    s.go("invoice.ofVisit");
+    s.set("invoice.add", prices[2].clone());
+    s.go("invoice.share");
+    s.set("invoice.pay", json!("check"));
+    let payment = list(&s, "invoice.payments")[0]["id"].clone();
+    s.act("invoice.openPayment", json!({ "id": payment }));
+    s.set("payment.setAmount", json!(100));
     s.wait(5.0);
     let records: Vec<Value> = s
         .kept

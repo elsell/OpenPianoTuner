@@ -19,3 +19,8 @@ body:
       children:
         - list: { items: $clients.visits, action: { do: service.open }, empty: client-info-no-visits }
         - button: { title: activity-title, icon: activity, action: { do: activity.ofClient } }
+  - section:
+      title: client-info-invoices
+      children:
+        - list: { items: $clients.invoices, action: { do: invoice.open }, empty: client-info-no-invoices }
+        - button: { title: client-info-new-invoice, icon: add, action: { do: invoice.ofClient } }

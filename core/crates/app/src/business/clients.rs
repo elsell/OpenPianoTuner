@@ -174,8 +174,8 @@ impl Core {
             self.store.change(&piano, |c: &mut Card| c.client.clear());
         }
         self.store.remove::<Client>(&id);
-        // nothing of them stays behind but what was done for their pianos
-        let about: Vec<String> = self.store.books.entries.iter().filter(|(_, e)| e.client == id && e.piano.is_empty()).map(|(id, _)| id.clone()).collect();
+        // nothing of them stays behind but what was done for their pianos, and their invoices, which the tuner has to keep
+        let about: Vec<String> = self.store.books.entries.iter().filter(|(_, e)| e.client == id && e.piano.is_empty() && e.amount == 0).map(|(id, _)| id.clone()).collect();
         for entry in about {
             self.store.remove::<super::books::Entry>(&entry);
         }
@@ -334,6 +334,8 @@ impl Core {
         s.note = client.note.trim().to_owned();
         s.ways = self.way_rows(&client, false);
         s.visits = self.visit_rows(&pianos, pianos.len() > 1);
+        let invoices = self.invoices(|i| i.client == self.desk.client);
+        s.invoices = invoices.into_iter().map(|(id, i, _)| self.invoice_row(id, i, false)).collect();
         s.pianos = pianos.iter().map(|p| Row { id: p.id.clone(), title: p.name.clone(), detail: self.word(self.when_due(p)), ..Row::default() }).collect();
 
         let form = self.desk.draft.as_ref().unwrap_or(&client);

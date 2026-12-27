@@ -139,7 +139,7 @@ pub enum Contact {
     Map { to: String },
 }
 
-/// A finished file for the person. JSON, always.
+/// A finished file for the person: JSON, PDF or CSV, as the end of its name says.
 #[derive(Clone, Debug, PartialEq)]
 pub struct File {
     pub name: String,

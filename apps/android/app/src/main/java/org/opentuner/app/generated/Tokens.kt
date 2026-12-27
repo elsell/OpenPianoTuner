@@ -108,6 +108,8 @@ val IconName.symbol: String get() = when (this) {
     IconName.Activity -> "assignment"
     IconName.Note -> "edit_note"
     IconName.Edit -> "edit"
+    IconName.Money -> "payments"
+    IconName.Invoice -> "receipt_long"
     IconName.Camera -> "photo_camera"
     IconName.Photo -> "image"
 }

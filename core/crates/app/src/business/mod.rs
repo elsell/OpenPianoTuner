@@ -6,7 +6,12 @@ pub mod books;
 mod clients;
 mod day;
 mod due;
+mod earnings;
 mod inspection;
+mod invoices;
+mod letters;
+mod money;
+mod pdf;
 mod photos;
 mod visits;
 
@@ -61,6 +66,13 @@ pub struct Desk {
     /// What the photos asked for last are of.
     photo_for: Photo,
     photo_trouble: Option<Say>,
+    /// The invoice looked at, which of its lines, the payment and the price.
+    invoice: String,
+    line: usize,
+    payment: String,
+    price: String,
+    /// The list of invoices has those that are paid too.
+    all_invoices: bool,
     /// The message to a client, once the person changed it.
     letter: Option<String>,
     /// The activity list is about the client looked at.
@@ -141,6 +153,11 @@ impl Core {
         self.desk.visit = self.store.visit().id.clone();
         self.desk.client = self.owner(&self.desk.piano).map_or(String::new(), |o| o.0.to_owned());
         self.desk.part = "hammers".into();
+        self.desk.invoice = self.invoices(|i| i.piano == self.desk.piano).first().map_or(String::new(), |i| i.0.clone());
+        let payment = self.payments_of(&self.desk.invoice).next().map(|p| p.0.clone());
+        self.desk.payment = payment.unwrap_or_default();
+        self.desk.price = self.prices().first().map_or(String::new(), |p| p.0.into());
+        self.desk.line = 0;
         let photos = self.store.books.photos.iter().filter(|p| p.1.piano == self.desk.piano);
         self.desk.photo = photos.max_by(|a, b| a.1.at.total_cmp(&b.1.at)).map_or(String::new(), |p| p.0.clone());
         (self.desk.draft, self.desk.letter, self.desk.photo_trouble) = (None, None, None);
@@ -173,6 +190,11 @@ impl Core {
         self.view_inspection(&mut s.inspection);
         self.view_part(&mut s.part);
         self.view_photo(&mut s.photo);
+        self.view_invoice(&mut s.invoice);
+        self.view_line(&mut s.line);
+        self.view_payment(&mut s.payment);
+        self.view_earnings(&mut s.earnings);
+        self.view_shop(&mut s.shop);
         self.view_due(&mut s.due);
         self.view_activity(&mut s.activity);
     }
