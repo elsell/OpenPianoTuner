@@ -168,7 +168,7 @@ pub struct File {
 /// What changed since the last tick.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Tick {
-    /// At the start and when the language changes: `{ language, rightToLeft, texts }`, with every text that screens and the app itself
+    /// At the start and when the language changes: `{ language, rules, rightToLeft, texts }`, with every text that screens and the app itself
     /// show as it is, by name. It belongs before `state`.
     pub words: Option<String>,
     /// Newer screens to show in place of the ones the app came with, as a JSON list in the form of its own; an empty one when its own

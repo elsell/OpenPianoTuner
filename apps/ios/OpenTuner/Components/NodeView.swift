@@ -125,7 +125,7 @@ extension LiveState {
 
     /// How the core's language writes numbers. The person's own settings count where they are for the same language.
     var locale: Locale {
-        let spoken = Locale(identifier: language)
+        let spoken = Locale(identifier: rules)
         return Locale.current.language.languageCode == spoken.language.languageCode ? .current : spoken
     }
     var direction: LayoutDirection { rightToLeft ? .rightToLeft : .leftToRight }
