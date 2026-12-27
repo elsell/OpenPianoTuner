@@ -9,7 +9,7 @@ body:
       visible: $recording.idle
       children:
         - choice: { title: recording-tuned, value: $recording.condition, options: [{ id: unknown, title: recording-tuned-unknown }, { id: untuned, title: recording-tuned-before }, { id: tuned, title: recording-tuned-after }], action: { do: recording.setCondition } }
-        - button: { title: recording-new, action: { do: recording.newSession } }
+        - button: { title: recording-new, icon: add, action: { do: recording.newSession } }
         - button: { title: recording-export, icon: share, action: { do: recording.export } }
   - section:
       title: recording-parts

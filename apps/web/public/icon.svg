@@ -1,10 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#141516"/>
-  <g fill="#6FA8FF">
-    <rect x="86" y="196" width="22" height="64" rx="11" opacity=".45"/>
-    <rect x="132" y="158" width="22" height="140" rx="11"/>
-    <rect x="358" y="158" width="22" height="140" rx="11"/>
-    <rect x="404" y="196" width="22" height="64" rx="11" opacity=".45"/>
-  </g>
-  <path d="M207 104v126a49 49 0 0 0 98 0V104M256 279v129" fill="none" stroke="#F1F1EE" stroke-width="34" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <linearGradient id="g" x2="0" y2="1"><stop stop-color="#2C74D6"/><stop offset="1" stop-color="#124292"/></linearGradient>
+  <rect width="1024" height="1024" fill="url(#g)"/>
+  <path fill="#FFFFFF" d="M359,540V222a14,14 0 0 1 14,-14h34a14,14 0 0 1 14,14V540a91,91 0 0 0 182,0V222a14,14 0 0 1 14,-14h34a14,14 0 0 1 14,14V540a153,153 0 0 1 -306,0zM478,652H546V804a34,34 0 0 1 -68,0z"/>
+  <path fill="#BEDAFF" fill-opacity="0.95" d="M246,287a17,17 0 0 1 34,0V419a17,17 0 0 1 -34,0zM744,287a17,17 0 0 1 34,0V419a17,17 0 0 1 -34,0z"/>
+  <path fill="#BEDAFF" fill-opacity="0.5" d="M166,253a17,17 0 0 1 34,0V453a17,17 0 0 1 -34,0zM824,253a17,17 0 0 1 34,0V453a17,17 0 0 1 -34,0z"/>
 </svg>

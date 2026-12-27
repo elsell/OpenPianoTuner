@@ -13,7 +13,7 @@ body:
   - section:
       footer: advanced-record-why
       children:
-        - link: { title: advanced-record, icon: mic, opens: recording }
+        - link: { title: advanced-record, icon: recording, opens: recording }
   - section:
       title: advanced-version
       children:
