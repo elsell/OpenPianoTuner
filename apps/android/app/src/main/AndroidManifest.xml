@@ -4,6 +4,8 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- For a server the person signed in to, and for newer screens (docs/screens.md). Everything works without. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- To hear whether that goes over mobile data, where sounds and photos wait for Wi-Fi. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- For reminders of clients who are due, when the person turns them on. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />

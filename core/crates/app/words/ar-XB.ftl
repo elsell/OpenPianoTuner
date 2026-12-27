@@ -69,6 +69,36 @@ sync-refused =
         [one] ‏‮The‬‏ ‏‮server‬‏ ‏‮doesn't‬‏ ‏‮take‬‏ { $count } ‏‮change‬‏. ‏‮They‬‏ ‏‮are‬‏ ‏‮safe‬‏ ‏‮on‬‏ ‏‮this‬‏ ‏‮device‬‏.
        *[other] ‏‮The‬‏ ‏‮server‬‏ ‏‮doesn't‬‏ ‏‮take‬‏ { $count } ‏‮changes‬‏. ‏‮They‬‏ ‏‮are‬‏ ‏‮safe‬‏ ‏‮on‬‏ ‏‮this‬‏ ‏‮device‬‏.
     }
+files-all = ‏‮All‬‏ ‏‮of‬‏ ‏‮them‬‏ ‏‮are‬‏ ‏‮on‬‏ ‏‮the‬‏ ‏‮server‬‏.
+files-sending =
+    { $count ->
+        [one] ‏‮Sending‬‏ { $count } ‏‮to‬‏ ‏‮the‬‏ ‏‮server‬‏.
+       *[other] ‏‮Sending‬‏ { $count } ‏‮to‬‏ ‏‮the‬‏ ‏‮server‬‏.
+    }
+files-wait =
+    { $count ->
+        [one] { $count } ‏‮waiting‬‏ ‏‮to‬‏ ‏‮be‬‏ ‏‮sent‬‏.
+       *[other] { $count } ‏‮waiting‬‏ ‏‮to‬‏ ‏‮be‬‏ ‏‮sent‬‏.
+    }
+files-wait-for-wifi =
+    { $count ->
+        [one] { $count } ‏‮waiting‬‏ ‏‮for‬‏ ‏‮Wi‬‏-‏‮Fi‬‏.
+       *[other] { $count } ‏‮waiting‬‏ ‏‮for‬‏ ‏‮Wi‬‏-‏‮Fi‬‏.
+    }
+files-full =
+    { $count ->
+        [one] ‏‮Your‬‏ ‏‮server‬‏ ‏‮has‬‏ ‏‮no‬‏ ‏‮room‬‏ ‏‮left‬‏ ‏‮for‬‏ { $count } ‏‮of‬‏ ‏‮them‬‏. ‏‮It‬‏ ‏‮is‬‏ ‏‮safe‬‏ ‏‮on‬‏ ‏‮this‬‏ ‏‮device‬‏.
+       *[other] ‏‮Your‬‏ ‏‮server‬‏ ‏‮has‬‏ ‏‮no‬‏ ‏‮room‬‏ ‏‮left‬‏ ‏‮for‬‏ { $count } ‏‮of‬‏ ‏‮them‬‏. ‏‮They‬‏ ‏‮are‬‏ ‏‮safe‬‏ ‏‮on‬‏ ‏‮this‬‏ ‏‮device‬‏.
+    }
+files-not-kept = ‏‮This‬‏ ‏‮server‬‏ ‏‮doesn't‬‏ ‏‮keep‬‏ ‏‮sounds‬‏ ‏‮and‬‏ ‏‮photos‬‏ ‏‮yet‬‏. ‏‮They‬‏ ‏‮are‬‏ ‏‮safe‬‏ ‏‮on‬‏ ‏‮this‬‏ ‏‮device‬‏.
+files-refused =
+    { $count ->
+        [one] ‏‮The‬‏ ‏‮server‬‏ ‏‮doesn't‬‏ ‏‮take‬‏ { $count } ‏‮of‬‏ ‏‮them‬‏. ‏‮It‬‏ ‏‮is‬‏ ‏‮safe‬‏ ‏‮on‬‏ ‏‮this‬‏ ‏‮device‬‏.
+       *[other] ‏‮The‬‏ ‏‮server‬‏ ‏‮doesn't‬‏ ‏‮take‬‏ { $count } ‏‮of‬‏ ‏‮them‬‏. ‏‮They‬‏ ‏‮are‬‏ ‏‮safe‬‏ ‏‮on‬‏ ‏‮this‬‏ ‏‮device‬‏.
+    }
+sound-elsewhere = ‏‮This‬‏ ‏‮sound‬‏ ‏‮is‬‏ ‏‮on‬‏ ‏‮the‬‏ ‏‮device‬‏ ‏‮that‬‏ ‏‮heard‬‏ ‏‮it‬‏.
+sound-not-sent-yet = ‏‮This‬‏ ‏‮sound‬‏ ‏‮isn't‬‏ ‏‮on‬‏ ‏‮the‬‏ ‏‮server‬‏ ‏‮yet‬‏. ‏‮It‬‏ ‏‮is‬‏ ‏‮on‬‏ ‏‮the‬‏ ‏‮device‬‏ ‏‮that‬‏ ‏‮heard‬‏ ‏‮it‬‏.
+sound-no-connection = ‏‮There‬‏ ‏‮is‬‏ ‏‮no‬‏ ‏‮connection‬‏ ‏‮to‬‏ ‏‮fetch‬‏ ‏‮this‬‏ ‏‮sound‬‏.
 addresses-offer = ‏‮Suggest‬‏ ‏‮addresses‬‏ ‏‮as‬‏ ‏‮I‬‏ ‏‮type‬‏
 addresses-offer-why = ‏‮Pick‬‏ ‏‮your‬‏ ‏‮state‬‏ ‏‮once‬‏. ‏‮It‬‏ ‏‮works‬‏ ‏‮offline‬‏ ‏‮too‬‏.
 addresses-coming = ‏‮Getting‬‏ ‏‮the‬‏ ‏‮addresses‬‏ ‏‮of‬‏ { $state }
@@ -1243,7 +1273,9 @@ account-server-example = ‏‮tuning‬‏.‏‮example‬‏.‏‮com‬‏
 account-sign-in = ‏‮Sign‬‏ ‏‮in‬‏
 account-sync = ‏‮Sync‬‏ ‏‮now‬‏
 account-here = ‏‮On‬‏ ‏‮this‬‏ ‏‮device‬‏
-account-what-goes = ‏‮Sign‬‏ ‏‮in‬‏ ‏‮to‬‏ ‏‮have‬‏ ‏‮the‬‏ ‏‮same‬‏ ‏‮pianos‬‏, ‏‮visits‬‏, ‏‮strikes‬‏, ‏‮locked‬‏ ‏‮curves‬‏ ‏‮and‬‏ ‏‮tuning‬‏ ‏‮times‬‏ ‏‮on‬‏ ‏‮all‬‏ ‏‮your‬‏ ‏‮devices‬‏. ‏‮Settings‬‏, ‏‮the‬‏ ‏‮sound‬‏ ‏‮of‬‏ ‏‮each‬‏ ‏‮strike‬‏ ‏‮and‬‏ ‏‮training‬‏ ‏‮recordings‬‏ ‏‮stay‬‏ ‏‮on‬‏ ‏‮this‬‏ ‏‮device‬‏.
+account-what-goes = ‏‮This‬‏ ‏‮device‬‏ ‏‮keeps‬‏ ‏‮what‬‏ ‏‮you‬‏ ‏‮make‬‏ ‏‮here‬‏ ‏‮and‬‏ ‏‮what‬‏ ‏‮you‬‏ ‏‮open‬‏, ‏‮so‬‏ ‏‮all‬‏ ‏‮of‬‏ ‏‮it‬‏ ‏‮works‬‏ ‏‮offline‬‏. ‏‮An‬‏ ‏‮account‬‏ ‏‮keeps‬‏ ‏‮it‬‏ ‏‮on‬‏ ‏‮your‬‏ ‏‮server‬‏ ‏‮too‬‏, ‏‮settings‬‏ ‏‮and‬‏ ‏‮recordings‬‏ ‏‮included‬‏, ‏‮for‬‏ ‏‮your‬‏ ‏‮other‬‏ ‏‮devices‬‏.
+account-files = ‏‮Sounds‬‏ ‏‮and‬‏ ‏‮photos‬‏
+account-mobile-data = ‏‮Send‬‏ ‏‮over‬‏ ‏‮mobile‬‏ ‏‮data‬‏
 account-sign-out = ‏‮Sign‬‏ ‏‮out‬‏
 account-sign-out-why = ‏‮Your‬‏ ‏‮pianos‬‏ ‏‮stay‬‏ ‏‮on‬‏ ‏‮this‬‏ ‏‮device‬‏.
 advanced-detector = ‏‮New‬‏ ‏‮strike‬‏ ‏‮detector‬‏
