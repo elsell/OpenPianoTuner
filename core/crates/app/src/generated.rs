@@ -294,7 +294,7 @@ impl Screen {
 }
 /// What a pack of newer screens has to say to be for this app, and what the screens and words are that it came with (design/src/pack.ts).
 pub const FITS: &str = "945d58901f51533c";
-pub const HASH: &str = "867b5685f05e31fd";
+pub const HASH: &str = "e7fea4a085fe871f";
 /// What a screen can name: components, actions and live values, by the field that names them.
 pub const NAMES: [(&str, &[&str]); 3] = [
     ("type", &["row", "split", "panel", "section", "text", "stat", "badge", "banner", "empty", "button", "choice", "toggle", "slider", "numberField", "textField", "dateField", "link", "list", "groupedList", "photos", "status", "reading", "graphs", "graph", "drawing"]),
