@@ -6,7 +6,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: opentuner-migrate-fb2fbda8c2
+  name: opentuner-migrate-2162a686e4
 spec:
   template:
     spec:

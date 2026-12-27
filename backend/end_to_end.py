@@ -4,7 +4,7 @@
 This is the server's side of it: what it keeps, refuses and hides. The app's own side, with its real core, follows in
 core/crates/app/examples/sync.rs. Device is also the smallest example of how the app keeps in step.
 """
-import base64, datetime, hashlib, json, os, pathlib, secrets, sys, time
+import base64, concurrent.futures, datetime, hashlib, json, os, pathlib, secrets, sys, time
 from urllib.parse import parse_qs, urlencode, urlparse
 
 HERE = pathlib.Path(__file__).parent
@@ -153,11 +153,11 @@ def check(what, right, detail=""):
         sys.exit(1)
 
 
-def pull_until(device, wanted):
-    """A change is readable a moment after it was sent, so give it up to 20 seconds."""
+def pull_until(device, wanted, patience=20):
+    """A change is readable a moment after it was sent, so give it some seconds."""
     start = time.time()
     got = device.pull()
-    while got < wanted and time.time() - start < 20:
+    while got < wanted and time.time() - start < patience:
         time.sleep(0.2)
         got += device.pull()
     return got, f"{time.time() - start:.1f} s"
@@ -208,6 +208,16 @@ def main():
     phone.push()
     got, took = pull_until(laptop, 1)
     check("A sound clip of 250 KB arrives whole", laptop.changes[clip["change_id"]]["body"] == clip["body"], took)
+
+    started = time.time()
+    burst = [phone.save(f"times/{secrets.token_hex(8)}", {"n": n}) for n in range(300)]
+    with concurrent.futures.ThreadPoolExecutor(8) as many:
+        answers = [answer[0] for answer in many.map(phone.send, burst)]
+    phone.outbox.clear()
+    took_to_send = time.time() - started
+    got, took = pull_until(laptop, 300, 60)
+    check("300 changes at once all arrive", set(answers) == {201} and got == 300, f"sent in {took_to_send:.1f} s, the last one readable {took} later")
+    check("A change sent twice in a row is one change", [phone.send(phone.save("times/twice", {"n": 1}))[0], phone.send(phone.outbox.pop())[0]] == [201, 200])
 
     status, _, item = phone.api("GET", phone.path + "?pageSize=1")
     one = item["items"][0]["id"]

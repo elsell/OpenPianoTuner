@@ -3,7 +3,7 @@ module github.com/elsell/opentuner/backend
 go 1.26.12
 
 require (
-	github.com/910-software-solutions/stego/registry/runtime v0.264.0
+	github.com/910-software-solutions/stego/registry/runtime v0.266.0
 	github.com/authzed/authzed-go v1.11.0
 	github.com/getkin/kin-openapi v0.149.0
 	github.com/google/uuid v1.6.0

@@ -8,4 +8,7 @@ spec:
   imageName: ghcr.io/cloudnative-pg/postgresql:18.3-system-trixie@sha256:0f29b435fb501ee534cd0c555d122a6b8e90de477de8e8381c82c5e10d9a9de4
   enableSuperuserAccess: true # prepare makes the roles that Stego asks for
   storage: { size: 5Gi }
+  # Room for the most there can ever be: two of the service while one takes over from the other (40), the worker (56), two of SpiceDB (16),
+  # a migration, and three kept for the administrator.
+  postgresql: { parameters: { max_connections: "120" } }
   resources: { requests: { cpu: 50m, memory: 192Mi }, limits: { memory: 512Mi } }

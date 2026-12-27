@@ -264,7 +264,9 @@ func (h *ChangesHandler) Upsert(w http.ResponseWriter, r *http.Request) {
 		answerWaitFailure(w, r, err)
 		return
 	}
-	result, err := command.Run(r.Context(), h.rt.Commands, changesUpsertCommand, req, decodeChanges, func(ctx context.Context, change Change, ch *command.Handle[struct{}]) (idempotency.Response, error) {
+	// inserts tells whether the last run of fill found no row of the key, so it was to insert one.
+	inserts := false
+	fill := func(ctx context.Context, change Change, ch *command.Handle[struct{}]) (idempotency.Response, error) {
 		// The parent is the deepest resource that the path names: it is read with the read permission of its entity,
 		// which decides it (ST-SUP-RC20-OC24).
 		{
@@ -289,6 +291,7 @@ func (h *ChangesHandler) Upsert(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return idempotency.Response{}, err
 		}
+		inserts = len(found) == 0
 		if len(found) == 0 {
 			change.ReceivedAt = time.Now().UTC()
 			id, err := uuid.NewV7()
@@ -371,7 +374,23 @@ func (h *ChangesHandler) Upsert(w http.ResponseWriter, r *http.Request) {
 			return idempotency.Response{}, err
 		}
 		return jsonResponse(http.StatusOK, response), nil
-	})
+	}
+	result, err := command.Run(r.Context(), h.rt.Commands, changesUpsertCommand, req, decodeChanges, fill)
+	if inserts {
+		// The insert met a unique key: the row can be the caller's own, which the lookup hides until the relay wrote its
+		// relationships. The wait gives only time, and the second run decides at the provider as the first one did.
+		again, waitErr := h.rt.Commands.AwaitOwnWritesAfterConflict(w, r, b.Tenant, b.Principal, err)
+		if waitErr != nil {
+			if r.Context().Err() != nil {
+				return
+			}
+			answerWaitFailure(w, r, waitErr)
+			return
+		}
+		if again {
+			result, err = command.Run(r.Context(), h.rt.Commands, changesUpsertCommand, req, decodeChanges, fill)
+		}
+	}
 	if err != nil {
 		h.rt.answerWrite(w, r, req, "upsert", "change", "Change", true, err)
 		return
