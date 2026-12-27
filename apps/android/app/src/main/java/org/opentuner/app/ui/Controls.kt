@@ -1,5 +1,13 @@
 package org.opentuner.app.ui
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -235,8 +243,39 @@ fun ChoiceView(node: ScreenNode.Choice, modifier: Modifier) {
                 else -> MenuRow(null, options, value, pick, modifier)
             }
         }
+        ChoiceStyle.Tiles -> Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.S.dp)) {
+            if (title != null) Words(title, TypeRole.Body, LocalPalette.current.text)
+            Tiles(options, value, pick)
+        }
     }
 }
+
+/** A few to hit without looking for them, as many beside each other as there is room for. */
+@Composable
+private fun Tiles(options: List<Option>, value: String, pick: (String) -> Unit) = BoxWithConstraints {
+    val p = LocalPalette.current
+    val shape = RoundedCornerShape(Radius.control)
+    val across = (maxWidth / LEAST_TILE).toInt().coerceIn(1, options.size.coerceAtLeast(1))
+    Column(verticalArrangement = Arrangement.spacedBy(Space.S.dp)) {
+        for (line in options.chunked(across)) Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.S.dp)) {
+            for (o in line) {
+                val on = o.id == value
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().clip(shape).background(if (on) p.accent.wash(p.surface) else p.surfaceSunken)
+                        .border(if (on) 2.dp else 1.dp, if (on) p.accent else p.line, shape)
+                        .selectable(on, role = Role.RadioButton) { pick(o.id) }
+                        .heightIn(min = Touch.least + Space.L.dp).padding(Space.S.dp),
+                    Arrangement.Center, Alignment.CenterHorizontally,
+                ) {
+                    Text(o.title, color = if (on) p.accent else p.text, style = TypeRole.Headline.style, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    o.detail?.takeIf { it.isNotEmpty() }?.let { OneLine(it, TypeRole.Detail, p.textSecondary) }
+                }
+            }
+            repeat(across - line.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+private val LEAST_TILE = 104.dp
 
 @Composable
 private fun Segments(options: List<Option>, value: String, pick: (String) -> Unit, modifier: Modifier) {

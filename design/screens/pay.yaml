@@ -1,0 +1,66 @@
+# Taking a payment: how much, a tip, and which way. Turned to the client, it says nothing they shouldn't see.
+title: pay-title
+subtitle: $pay.subtitle
+layout: form
+opensAs: sheet
+bar:
+  - button: { title: pay-undo, icon: restart, fill: true, visible: $pay.isDone, action: { do: pay.undo } }
+  - button: { title: pay-receipt, icon: share, role: primary, fill: true, visible: $pay.isDone, action: { do: invoice.share } }
+  - button: { title: $pay.doneTitle, icon: check_mark, role: primary, fill: true, visible: $pay.isOpen, enabled: $pay.canDone, action: { do: pay.done } }
+body:
+  - empty: { icon: check_mark, title: $pay.doneWord, text: $pay.doneText, visible: $pay.isDone }
+  - section:
+      visible: $pay.isDone
+      children:
+        - button: { title: pay-close, action: { do: pay.close } }
+  - section:
+      title: pay-what
+      visible: $pay.isQuick
+      children:
+        - choice: { value: $pay.item, style: tiles, options: $pay.itemOptions, action: { do: pay.setItem } }
+        - numberField: { title: line-amount, value: $pay.price, unit: $pay.unit, min: 0, max: 10000000, step: $pay.step, visible: $pay.hasPrice, action: { do: pay.setPrice } }
+        - choice: { title: invoice-client, value: $pay.client, options: $pay.clientOptions, action: { do: pay.setClient } }
+  - section:
+      title: pay-open-invoices
+      visible: $pay.hasOpenInvoices
+      children:
+        - list: { items: $pay.openInvoices, action: { do: pay.for } }
+  - section:
+      footer: $pay.rest
+      visible: $pay.isOpen
+      children:
+        - stat: { label: pay-total, value: $pay.total, detail: $pay.totalDetail, large: true }
+        - numberField: { title: pay-now, value: $pay.amount, unit: $pay.unit, min: 0, max: 10000000, step: $pay.step, visible: $pay.isPart, action: { do: pay.setAmount } }
+  - section:
+      title: pay-tip
+      visible: $pay.hasTips
+      children:
+        - choice: { value: $pay.tip, style: tiles, options: $pay.tipOptions, action: { do: pay.setTip } }
+        - numberField: { title: pay-tip, value: $pay.ownTip, unit: $pay.unit, min: 0, max: 10000000, step: $pay.step, visible: $pay.hasOwnTip, action: { do: pay.setOwnTip } }
+  - section:
+      title: pay-way
+      visible: $pay.canPickWay
+      children:
+        - choice: { value: $pay.how, style: tiles, options: $pay.howOptions, action: { do: pay.setHow } }
+        - textField: { title: pay-note, value: $pay.note, visible: $pay.hasNote, action: { do: pay.setNote } }
+  - section:
+      title: pay-given
+      visible: $pay.hasCash
+      children:
+        - choice: { value: $pay.given, style: tiles, options: $pay.givenOptions, action: { do: pay.setGiven } }
+        - numberField: { title: pay-given, value: $pay.ownGiven, unit: $pay.unit, min: 0, max: 10000000, step: $pay.step, visible: $pay.hasOwnGiven, action: { do: pay.setOwnGiven } }
+        - text: { text: $pay.change, style: headline, visible: $pay.hasChange }
+  - section:
+      title: $pay.codeTitle
+      footer: pay-venmo-why
+      visible: $pay.hasCode
+      children:
+        - text: { text: pay-code-how, style: detail, tone: secondary }
+        - drawing: { name: payCode, label: pay-code, height: tall }
+        - button: { title: pay-send-link, icon: share, action: { do: pay.sendLink } }
+  - section:
+      title: shop-venmo-title
+      footer: shop-venmo-why
+      visible: $pay.needsVenmo
+      children:
+        - textField: { title: shop-venmo, placeholder: shop-venmo-example, value: $shop.venmo, action: { do: shop.setVenmo } }

@@ -31,10 +31,10 @@ object Reminders {
 
     private fun store(context: Context) = context.getSharedPreferences(KEPT, Context.MODE_PRIVATE)
     private fun keep(context: Context, all: List<Reminder>) =
-        store(context).edit().putString(KEPT, JSONArray(all.map { JSONObject().put("at", it.at).put("title", it.title).put("text", it.text) }).toString()).apply()
+        store(context).edit().putString(KEPT, JSONArray(all.map { JSONObject().put("at", it.at).put("title", it.title).put("text", it.text).put("opens", it.opens) }).toString()).apply()
     private fun kept(context: Context): List<Reminder> {
         val all = JSONArray(store(context).getString(KEPT, null) ?: return emptyList())
-        return List(all.length()) { all.getJSONObject(it).run { Reminder(getDouble("at"), getString("title"), getString("text")) } }
+        return List(all.length()) { all.getJSONObject(it).run { Reminder(getDouble("at"), getString("title"), getString("text"), optString("opens", "due")) } }
     }
 
     /** Android is only asked for the first one that is still to come. That one asks for the next. */
@@ -55,16 +55,16 @@ object Reminders {
         val shower = context.getSystemService(NotificationManager::class.java)
         for (reminder in now.takeLast(3)) {
             shower.createNotificationChannel(NotificationChannel(CHANNEL, reminder.title, NotificationManager.IMPORTANCE_DEFAULT))
-            val open = Intent(context, MainActivity::class.java).putExtra(MainActivity.OPEN_DUE, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            val open = Intent(context, MainActivity::class.java).putExtra(MainActivity.OPENS, reminder.opens).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             val note = Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.symbol_calendar_month)
                 .setContentTitle(reminder.title)
                 .setContentText(reminder.text)
                 .setStyle(Notification.BigTextStyle().bigText(reminder.text))
                 .setAutoCancel(true)
-                .setContentIntent(PendingIntent.getActivity(context, 1, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+                .setContentIntent(PendingIntent.getActivity(context, reminder.opens.hashCode(), open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
                 .build()
-            shower.notify((reminder.at / 60_000).toInt(), note)
+            shower.notify((reminder.at / 60_000).toInt() * 31 + reminder.opens.hashCode(), note)
         }
     }
 }

@@ -204,3 +204,16 @@ pub fn earnings(pen: &mut Pen, core: &Core) {
         pen.words(Ink::TextMuted, TypeRole::Chart, pen.width / 2.0, (top + bottom) / 2.0, Place::Middle, Place::Middle, word);
     }
 }
+
+/// The square that opens Venmo with the amount filled in, dark on light in both themes, because that is what cameras read.
+pub fn pay_code(pen: &mut Pen, core: &Core) {
+    let Some(text) = core.pay_code() else { return };
+    let side = pen.width.min(pen.height);
+    let edge = side / 10.0;
+    let (left, top, size) = ((pen.width - side) / 2.0, (pen.height - side) / 2.0, side - 2.0 * edge);
+    pen.fill(Ink::Paper, left, top, side, side, 12.0);
+    for (x, y, w, h) in crate::business::pdf::code(&text) {
+        // a hair wider, so that no light shows between two pieces
+        pen.fill(Ink::Print, left + edge + x * size, top + edge + y * size, w * size + 0.25, h * size + 0.25, 0.0);
+    }
+}

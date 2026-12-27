@@ -6,6 +6,7 @@ import App from './components/App.vue';
 import { wakeAudio } from './device.ts';
 import { followTheme } from './drawings.ts';
 import { doubt, follow } from './route.ts';
+import { keepUpToDate } from './update.ts';
 
 startCore();
 follow();
@@ -18,4 +19,4 @@ app.mount('#app');
 addEventListener('pointerup', wakeAudio, { once: true });
 addEventListener('keydown', wakeAudio, { once: true });
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register('./sw.js').catch(console.error);
+if (import.meta.env.PROD && 'serviceWorker' in navigator) void keepUpToDate().catch(console.error);

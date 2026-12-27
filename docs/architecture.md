@@ -109,7 +109,10 @@ records too, so nothing is only counted.
 - **Photos**: the app hands in a small JPEG without the place it was taken at. Its pixels are a file of their own under `image/`.
 - **Money** is whole coins, never a number with a fraction. An invoice keeps the prices and the tax it was made with. The app only keeps
   track, and moves none.
-- **Invoices** are PDFs that `pdf.rs` writes itself, so all apps make the same one, without a connection.
+- **Invoices** are PDFs that `pdf.rs` writes itself, so all apps make the same one, without a connection. The page on the screen is drawn
+  from the same marks (`page.rs`).
+- **Payments** are noted by the person (`pay.rs`), money given back too, as one of its own below nothing. For Venmo the app only writes a
+  link with the amount in it, as a code and in messages. It never hears whether money came, so it never says so.
 - **Reminders**: `due.rs` says who is due when, and tells the device all of the coming year's reminders with **Remind**. The phone shows
   them by itself. A web page can't once it is closed, so it shows no switch for them.
 - **Addresses**: while one is typed, `core/crates/app/src/addresses/` suggests some from public lists, one for each state, that the device

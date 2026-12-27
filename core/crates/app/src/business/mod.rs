@@ -11,8 +11,11 @@ mod inspection;
 mod invoices;
 mod letters;
 mod money;
-mod pdf;
+mod page;
+mod pay;
+pub mod pdf;
 mod photos;
+mod shop;
 mod today;
 mod visits;
 
@@ -21,7 +24,7 @@ use crate::generated::{Screen, State};
 use crate::store::{Pass, Piano, Visit};
 use crate::words::Say;
 pub use photos::known as known_part;
-use books::{Client, Photo};
+use books::{Client, Invoice, Photo};
 pub use day::Day;
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -45,6 +48,15 @@ impl Struck {
     fn keys(&self) -> usize {
         self.all.count_ones() as usize
     }
+}
+
+/// What the person has to say yes to before it is done.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Asked {
+    #[default]
+    Nothing,
+    Delete,
+    Cancel,
 }
 
 /// What the business screens are looking at.
@@ -72,8 +84,19 @@ pub struct Desk {
     line: usize,
     payment: String,
     price: String,
-    /// The list of invoices has those that are paid too.
-    all_invoices: bool,
+    /// An invoice that nothing is on yet. It is saved once there is.
+    fresh: Option<(String, Invoice)>,
+    asked: Asked,
+    item_search: String,
+    /// The page of the invoice that shows, and the message that asks for the money, once the person changed it.
+    page: usize,
+    nudge: Option<String>,
+    till: pay::Till,
+    refund: pay::Refund,
+    /// Which invoices are listed, and the time the report is about.
+    invoices_shown: String,
+    invoice_search: String,
+    period: String,
     /// The message to a client, once the person changed it.
     letter: Option<String>,
     /// The activity list is about the client looked at.
@@ -81,6 +104,8 @@ pub struct Desk {
     /// What the device was told to remind the person of, and that it isn't allowed to.
     reminders: Option<Vec<Reminder>>,
     reminders_refused: bool,
+    /// The device was asked for reminders of unpaid invoices, not of tunings.
+    reminds_of_money: bool,
     /// Whose self-check the file being picked is.
     pub(crate) self_check_of: Option<String>,
     paused: Option<today::Paused>,
@@ -164,7 +189,8 @@ impl Core {
         let payment = self.payments_of(&self.desk.invoice).next().map(|p| p.0.clone());
         self.desk.payment = payment.unwrap_or_default();
         self.desk.price = self.prices().first().map_or(String::new(), |p| p.0.into());
-        self.desk.line = 0;
+        (self.desk.line, self.desk.page, self.desk.asked, self.desk.nudge) = (0, 0, Asked::Nothing, None);
+        self.desk.till = pay::Till::default();
         let photos = self.store.books.photos.iter().filter(|p| p.1.piano == self.desk.piano);
         self.desk.photo = photos.max_by(|a, b| a.1.at.total_cmp(&b.1.at)).map_or(String::new(), |p| p.0.clone());
         (self.desk.draft, self.desk.letter, self.desk.photo_trouble) = (None, None, None);
@@ -182,7 +208,10 @@ impl Core {
     pub(crate) fn desk_has(&self, screen: Screen) -> bool {
         match screen {
             Screen::ClientInfo => self.store.books.clients.contains_key(&self.desk.client),
-            Screen::Invoice => self.store.books.invoices.contains_key(&self.desk.invoice),
+            Screen::Invoice | Screen::InvoiceLine | Screen::InvoiceAdd | Screen::InvoicePage | Screen::Pay | Screen::Nudge => {
+                self.store.books.invoices.contains_key(&self.desk.invoice) || self.desk.fresh.as_ref().is_some_and(|f| f.0 == self.desk.invoice)
+            }
+            Screen::Payment | Screen::Refund => self.store.books.payments.contains_key(&self.desk.payment),
             _ => true,
         }
     }
@@ -220,9 +249,14 @@ impl Core {
         self.view_part(&mut s.part);
         self.view_photo(&mut s.photo);
         self.view_invoice(&mut s.invoice);
+        self.view_items(&mut s.items);
+        self.view_nudge(&mut s.nudge);
+        self.view_pay(&mut s.pay);
         self.view_line(&mut s.line);
         self.view_payment(&mut s.payment);
+        self.view_refund(&mut s.refund);
         self.view_earnings(&mut s.earnings);
+        self.view_report(&mut s.report);
         self.view_shop(&mut s.shop);
         self.view_address_lists(&mut s.areas);
         self.view_due(&mut s.due);

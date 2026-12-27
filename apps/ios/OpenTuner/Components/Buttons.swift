@@ -6,6 +6,7 @@ struct ButtonView: View {
     @Environment(LiveState.self) private var live
     @Environment(\.place) private var place
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.barHasKeys) private var barHasKeys
 
     var body: some View {
         styled
@@ -91,7 +92,8 @@ struct ButtonView: View {
         }
     }
     /// For an iPad with a keyboard, wherever the screen has these: arrows for the next and last, space for the main thing.
-    private var shortcut: KeyboardShortcut? {
+    private var shortcut: KeyboardShortcut? { place == .bar && !barHasKeys ? nil : key }
+    private var key: KeyboardShortcut? {
         switch (place, icon) {
         case (.bar, .previous), (.side, .previous): KeyboardShortcut(.leftArrow, modifiers: [])
         case (.bar, .next) where !live[n.fill], (.side, .next) where !live[n.fill]: KeyboardShortcut(.rightArrow, modifiers: [])

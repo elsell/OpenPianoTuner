@@ -133,8 +133,9 @@ impl Core {
 
     // ---- reminders the device shows by itself ----
 
-    pub(crate) fn due_remind(&mut self, on: bool) {
-        self.desk.reminders_refused = false;
+    /// Of tunings that are due, or of invoices that weren't paid in time.
+    pub(crate) fn set_remind(&mut self, of_money: bool, on: bool) {
+        (self.desk.reminders_refused, self.desk.reminds_of_money) = (false, of_money);
         if on {
             self.effects.push(Effect::AskToRemind);
         } else {
@@ -150,20 +151,24 @@ impl Core {
         self.stale = true;
     }
     fn keep_reminding(&mut self, on: bool) {
-        self.store.settings.remind = on;
+        let set = &mut self.store.settings;
+        *(if self.desk.reminds_of_money { &mut set.remind_money } else { &mut set.remind }) = on;
         self.store.save_settings();
     }
-    /// One reminder for each day on which someone is due, in the morning.
+    /// One reminder for each day on which someone is due, in the morning, and one for each day after some weren't paid.
     fn reminders(&self) -> Vec<Reminder> {
-        if !self.store.settings.remind {
-            return Vec::new();
-        }
-        let today = self.today();
-        let mut days: BTreeMap<Day, Vec<String>> = BTreeMap::new();
-        for d in self.due_by(today.plus_months(REMIND_MONTHS)) {
+        let (today, set) = (self.today(), &self.store.settings);
+        let mut days: BTreeMap<(Day, bool), Vec<String>> = BTreeMap::new();
+        for d in if set.remind { self.due_by(today.plus_months(REMIND_MONTHS)) } else { Vec::new() } {
             if d.on >= today && self.asked(d.piano).is_none() {
                 let (_, client) = self.owner(&d.piano.id).expect("only pianos with a client are due");
-                days.entry(d.on).or_default().push(client.name.clone());
+                days.entry((d.on, false)).or_default().push(client.name.clone());
+            }
+        }
+        for (_, i, _) in if set.remind_money { self.invoices(|_| true) } else { Vec::new() }.into_iter().filter(|i| i.2.is_open()) {
+            if let Some(day) = i.due.map(|d| d.plus(1)).filter(|d| *d >= today) {
+                let who = self.billed(i);
+                days.entry((day, true)).or_default().push(if who.is_empty() { self.word(say::invoice_number(&i.number)) } else { who });
             }
         }
         let at = |day: Day| self.at(day) + (REMIND_AT - 12.0) * 3_600_000.0;
@@ -176,7 +181,12 @@ impl Core {
             }
             self.word(Say::List(list))
         };
-        let all = days.into_iter().map(|(day, names)| Reminder { at: at(day), title: self.word(say::due_reminder()), text: text(names) });
+        let all = days.into_iter().map(|((day, of_money), names)| Reminder {
+            at: at(day),
+            title: self.word(if of_money { say::money_reminder() } else { say::due_reminder() }),
+            text: text(names),
+            opens: if of_money { Screen::Earnings } else { Screen::Due },
+        });
         all.filter(|r| r.at > self.now).take(MOST_REMINDERS).collect()
     }
     /// Tells the device when they are different from what it has.

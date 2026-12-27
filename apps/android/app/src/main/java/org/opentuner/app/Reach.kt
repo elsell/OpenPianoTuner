@@ -9,6 +9,7 @@ fun Contact.intent(): Intent = when (this) {
     is Contact.Call -> Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number(to), null))
     is Contact.Text -> Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number(to), null)).putExtra("sms_body", text)
     is Contact.Email -> Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + Uri.encode(to, "@") + filled("subject" to subject, "body" to text)))
+    is Contact.Web -> Intent(Intent.ACTION_VIEW, Uri.parse(to))
     is Contact.Map -> Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(to)))
 }
 

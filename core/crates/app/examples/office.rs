@@ -31,7 +31,8 @@ impl Session {
             match e {
                 Effect::Save(r) => drop(self.kept.insert(r.key.clone(), r)),
                 Effect::Delete { key } => drop(self.kept.remove(&key)),
-                Effect::Share(files) => {
+                Effect::Share { files, cover } => {
+                    println!("    → {cover:?}");
                     for f in files {
                         println!("    → {} ({} bytes)", f.name, f.data.len());
                         let _ = std::fs::write(std::env::temp_dir().join(&f.name), &f.data);
@@ -71,6 +72,9 @@ impl Session {
                 v => println!("{k}: {v}"),
             }
         }
+    }
+    fn is(&self, key: &str, wanted: impl Into<Value>) {
+        assert_eq!(self.state[key], wanted.into(), "{key}");
     }
     fn first(&self, list: &str) -> Value {
         json!({ "id": self.state[list][0]["id"] })
@@ -161,29 +165,106 @@ fn main() {
     s.set("shop.setHowToPay", "By check to Björn Dvořák, or cash at the visit.");
     s.set("shop.setTaxRate", 8.875);
     s.set("shop.setTax", "Sales tax");
-    s.act("shop.addPrice", json!({}));
-    s.set("price.setName", "Piano tuning");
-    s.set("price.setAmount", 165);
-    s.set("price.setTaxed", false);
+    s.set("shop.setVenmo", "https://venmo.com/u/your-piano-service?x=1");
+    s.set("shop.setTips", "15 20 25");
+    for (name, amount, taxed) in [("Repair, by the hour", 85, true), ("Piano tuning", 165, false)] {
+        s.act("shop.addPrice", json!({}));
+        s.set("price.setName", name);
+        s.set("price.setAmount", amount);
+        s.set("price.setTaxed", taxed);
+    }
+    s.set("price.setUsual", true);
+    s.show(&["shop.prices", "shop.paying", "shop.hasVenmo", "shop.venmoWrong"]);
     s.act("app.open", json!({ "screen": "visit" }));
     s.act("invoice.ofVisit", json!({}));
-    s.act("invoice.add", json!({ "value": "own" }));
+    s.act("app.open", json!({ "screen": "invoiceAdd" }));
+    let hour = json!({ "id": s.state["items.list"][0]["id"] });
+    s.act("invoice.add", hour.clone());
+    s.act("invoice.add", hour);
+    s.act("invoice.openLine", json!({ "id": "1" }));
+    s.set("line.setCount", 1.5);
+    s.act("invoice.addOwn", json!({}));
     s.set("line.setText", "Hammer shank at F♯5, with a long description of the work that goes on to a second line on the page because it is so very long");
-    s.set("line.setAmount", 1042.5);
+    s.set("line.setEach", 42.5);
     s.act("line.keep", json!({}));
-    s.show(&["invoice.title", "invoice.subtitle", "invoice.lines", "invoice.addOptions", "invoice.beforeTax", "invoice.taxName", "invoice.tax", "invoice.total", "invoice.standing", "line.canKeep", "shop.prices"]);
+    s.show(&["line.canKeep", "shop.prices"]);
+    s.act("invoice.addOff", json!({}));
+    s.show(&["invoice.title", "invoice.subtitle", "invoice.big", "invoice.standing", "invoice.lines", "invoice.sums", "line.isOff", "line.offRate"]);
+    // 165 + 127.50 + 42.50 = 335, less 10%: 301.50. Taxed 170 less 17: 153, and 8.875% of that is 13.58
+    s.is("invoice.big", "$315.08");
+    s.set("line.setOffKind", "amount");
+    s.set("line.setOffAmount", 35);
+    s.is("invoice.big", "$313.51");
     s.set("invoice.setNote", "Thank you. See you next year.");
     s.act("invoice.share", json!({}));
-    s.show(&["invoice.standing", "earnings.owed", "earnings.summary", "earnings.list"]);
-    s.set("invoice.pay", "check");
-    let payment = s.first("invoice.payments");
-    s.act("invoice.openPayment", payment);
-    s.set("payment.setAmount", 500);
+    s.show(&["invoice.standing", "invoice.shareTitle", "earnings.owed", "earnings.summary", "earnings.list"]);
+    println!("\nA part in cash, the rest on Venmo with a tip");
+    s.act("pay.open", json!({}));
+    s.set("pay.setAmount", 100);
+    s.set("pay.setHow", "cash");
+    s.show(&["pay.subtitle", "pay.total", "pay.rest", "pay.tipOptions", "pay.howOptions", "pay.givenOptions", "pay.canDone"]);
+    s.set("pay.setGiven", "own");
+    s.set("pay.setOwnGiven", 120);
+    s.is("pay.change", "Give back $20.00");
+    s.act("pay.done", json!({}));
+    s.show(&["pay.doneWord", "pay.doneText", "invoice.standing", "invoice.big", "invoice.bigTitle", "invoice.sums"]);
+    s.act("pay.undo", json!({}));
+    s.is("invoice.big", "$313.51");
+    s.act("pay.done", json!({}));
+    s.is("invoice.big", "$213.51");
+    s.act("nudge.open", json!({}));
+    s.show(&["nudge.title", "nudge.text", "nudge.letter", "nudge.ways"]);
+    s.act("nudge.send", json!({ "id": "text" }));
+    s.act("pay.open", json!({}));
+    s.set("pay.setTip", "20");
+    s.set("pay.setHow", "venmo");
+    s.show(&["pay.total", "pay.totalDetail", "pay.codeTitle", "pay.hasCode"]);
+    s.act("pay.sendLink", json!({}));
+    s.act("pay.done", json!({}));
+    s.show(&["pay.doneWord", "pay.doneText", "invoice.standing", "invoice.canPay", "invoice.payments", "earnings.list", "earnings.owed"]);
     s.act("invoice.share", json!({}));
-    s.show(&["invoice.standing", "invoice.left", "invoice.payments", "earnings.month", "earnings.year", "earnings.yearDetail", "earnings.owed", "clients.invoices", "service.invoice"]);
-    s.set("invoice.pay", "cash");
-    s.show(&["invoice.standing", "invoice.canPay", "earnings.list", "earnings.owed"]);
-    s.act("earnings.export", json!({}));
+    println!("\nSome of it goes back");
+    let payment = json!({ "id": s.state["invoice.payments"][1]["id"] });
+    s.act("invoice.openPayment", payment);
+    s.set("payment.setFee", 4.77);
+    s.act("refund.open", json!({}));
+    s.show(&["refund.most", "refund.how"]);
+    s.set("refund.setAmount", 50);
+    s.set("refund.setNote", "The shank broke again");
+    s.act("refund.done", json!({}));
+    s.is("invoice.canPay", false);
+    s.show(&["invoice.standing", "invoice.payments", "earnings.month", "report.taken", "report.before", "report.sums", "report.ways", "report.items", "report.invoiced"]);
+    s.act("report.export", json!({}));
+    println!("\nWork without an invoice, a cancelled one, and one that is late");
+    s.act("pay.quick", json!({}));
+    s.show(&["pay.itemOptions", "pay.openInvoices", "pay.canDone"]);
+    s.set("pay.setItem", "own");
+    s.set("pay.setPrice", 40);
+    s.set("pay.setHow", "check");
+    s.set("pay.setNote", "Check 204");
+    s.is("pay.total", "$43.55");
+    s.act("pay.done", json!({}));
+    s.show(&["pay.doneWord", "pay.doneText", "invoice.title", "invoice.standing"]);
+    s.act("invoice.ofClient", json!({}));
+    let before = s.kept.keys().filter(|k| k.starts_with("invoice/")).count();
+    assert_eq!(before, 2, "looking at an empty invoice saves nothing");
+    let hour = json!({ "id": s.state["items.list"][0]["id"] });
+    s.act("invoice.add", hour);
+    s.set("invoice.setDue", "2026-12-20");
+    s.act("invoice.share", json!({}));
+    s.act("earnings.setRemind", json!({ "value": true }));
+    s.core.may_remind(true);
+    s.wait(20.0);
+    s.show(&["invoice.standing", "nudge.letter", "earnings.owed", "earnings.owedDetail", "earnings.list", "earnings.remind", "due.remind"]);
+    s.act("invoice.copy", json!({}));
+    s.show(&["invoice.title", "invoice.lines", "invoice.standing", "invoice.canDelete", "invoice.canCancel"]);
+    s.act("invoice.share", json!({}));
+    s.act("invoice.askCancel", json!({}));
+    s.act("invoice.cancel", json!({}));
+    s.set("earnings.show", "all");
+    s.show(&["invoice.standing", "invoice.canPay", "invoice.canShare", "earnings.owed", "earnings.list", "activity.list"]);
+    s.act("earnings.pickMonth", json!({ "x": 0.1, "y": 0.5 }));
+    s.show(&["report.period", "report.periodOptions", "report.taken", "report.before"]);
     println!("\nBack after 11 months, from the list");
     s.wait(330.0 * DAY);
     let other = s.first("piano.list");

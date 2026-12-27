@@ -198,7 +198,7 @@ fn main() {
         }
     }
     s.act("app.open", json!({ "screen": "shop" }));
-    for (field, value) in [("Name", "Anna Berg Piano Service"), ("Address", "12 Hammer Lane\nSpringfield, IL 62701"), ("Phone", "555 0100"), ("Email", "anna@example.com"), ("HowToPay", "By check to Anna Berg, or cash at the visit."), ("Tax", "Sales tax")] {
+    for (field, value) in [("Name", "Anna Berg Piano Service"), ("Address", "12 Hammer Lane\nSpringfield, IL 62701"), ("Phone", "555 0100"), ("Email", "anna@example.com"), ("HowToPay", "By check to Anna Berg, or cash at the visit."), ("Tax", "Sales tax"), ("Venmo", "@your-piano-service"), ("Tips", "15 20 25")] {
         s.set(&format!("shop.set{field}"), json!(value));
     }
     s.set("shop.setTaxRate", json!(6.25));
@@ -214,7 +214,7 @@ fn main() {
     for (client, day, what, paid) in [
         ("Town hall", "2026-01-12", vec![0, 0], "transfer"), ("Harbour club", "2026-02-03", vec![0], "card"), ("Samuel Ortiz", "2026-02-11", vec![0, 1], "check"), ("Parish of Saint Anne", "2026-04-18", vec![0, 0], "check"),
         ("Lakeside music school", "2026-05-06", vec![0, 0, 0], "transfer"), ("Town hall", "2026-06-20", vec![0, 1], "transfer"), ("Harbour club", "2026-09-02", vec![0, 2], "card"), ("Lakeside music school", "2026-10-15", vec![0, 0, 2, 2], "transfer"),
-        ("Samuel Ortiz", "2026-11-21", vec![2], "cash"), ("Town hall", "2026-11-05", vec![0], ""), ("Parish of Saint Anne", "2026-12-18", vec![0, 1], ""),
+        ("Samuel Ortiz", "2026-11-21", vec![2], "cash"), ("Harbour club", "2026-12-09", vec![0], "venmo"), ("Town hall", "2026-11-05", vec![0], ""), ("Parish of Saint Anne", "2026-12-18", vec![0, 1], ""),
     ] {
         let id = clients.iter().find(|c| c.0 == client).map(|c| c.1.clone());
         s.act("clients.open", json!({ "id": id }));
@@ -222,11 +222,16 @@ fn main() {
         s.set("invoice.setOn", json!(day));
         s.set("invoice.setDue", json!(format!("{}-28", &day[..7])));
         for at in what {
-            s.set("invoice.add", prices[at].clone());
+            s.act("invoice.add", json!({ "id": prices[at] }));
         }
         s.go("invoice.share");
         if !paid.is_empty() {
-            s.set("invoice.pay", json!(paid));
+            s.go("pay.open");
+            s.set("pay.setHow", json!(paid));
+            if day.starts_with("2026-05") || paid == "venmo" {
+                s.set("pay.setTip", json!("15"));
+            }
+            s.go("pay.done");
             let payment = list(&s, "invoice.payments")[0]["id"].clone();
             s.act("invoice.openPayment", json!({ "id": payment }));
             s.set("payment.setOn", json!(day));
@@ -234,12 +239,15 @@ fn main() {
     }
     s.act("app.open", json!({ "screen": "visit" }));
     s.go("invoice.ofVisit");
-    s.set("invoice.add", prices[2].clone());
+    s.act("invoice.add", json!({ "id": prices[2] }));
+    s.act("invoice.openLine", json!({ "id": "1" }));
+    s.set("line.setCount", json!(1.5));
     s.go("invoice.share");
-    s.set("invoice.pay", json!("check"));
-    let payment = list(&s, "invoice.payments")[0]["id"].clone();
-    s.act("invoice.openPayment", json!({ "id": payment }));
-    s.set("payment.setAmount", json!(100));
+    s.go("pay.open");
+    s.set("pay.setAmount", json!(100));
+    s.set("pay.setHow", json!("check"));
+    s.set("pay.setNote", json!("Check 204"));
+    s.go("pay.done");
     s.act("app.tab", json!({ "tab": "tune" }));
     s.wait(5.0);
     let records: Vec<Value> = s

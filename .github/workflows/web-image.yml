@@ -1,0 +1,95 @@
+name: Web image
+# Builds the web app and the image that hands it out on a server (apps/web/image.Containerfile), and tries it: in a browser, with a
+# newer version arriving while a window is open, and on a Kubernetes of its own. What passed on main is published, and the branch
+# deploy/server gets the files for Kubernetes with exactly this image in them, as it does for the server. docs/server.md has the whole of it.
+on:
+  push:
+    branches: [main]
+    paths: ['apps/web/**', 'core/**', 'design/**', 'words/**', '.github/workflows/web-image.yml']
+  workflow_dispatch:
+concurrency:
+  group: web-image-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+permissions:
+  contents: read
+env:
+  IMAGE: ghcr.io/elsell/openpianotuner-web
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write # for deploy/server
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 } # the version and What's new come from the commits
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - uses: docker/setup-buildx-action@v3
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/bin/wasm-bindgen
+            core/target
+          key: web-image-core-${{ hashFiles('core/**/*.rs', 'core/Cargo.lock') }}
+          restore-keys: |
+            web-image-core-
+            web-core-
+      - id: key # the public half, which every app gets (docs/screens.md)
+        env: { KEY: '${{ secrets.SCREENS_SIGNING_KEY }}' }
+        run: |
+          [ -z "$KEY" ] || echo "key=$(openssl pkey -pubout -outform DER <<< "$KEY" | tail -c 32 | od -An -v -tx1 | tr -d ' \n')" >> "$GITHUB_OUTPUT"
+      - id: plan
+        run: node tools/release/plan.mjs --github
+        env: { SCREENS_KEY: '${{ steps.key.outputs.key }}' }
+      - name: Build the app, and one that counts as older
+        working-directory: apps/web
+        env:
+          OPENTUNER_NEWS: ${{ steps.plan.outputs.news }}
+          OPENTUNER_SCREENS_KEY: ${{ steps.key.outputs.key }}
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          rustup target add wasm32-unknown-unknown
+          npm ci
+          npx playwright install --only-shell chromium
+          bindgen=$(grep -A1 'name = "wasm-bindgen"$' ../../core/Cargo.lock | sed -n 's/^version = "\(.*\)"/\1/p')
+          [ "$(wasm-bindgen --version 2> /dev/null)" = "wasm-bindgen $bindgen" ] || cargo install wasm-bindgen-cli --version "$bindgen" --locked
+          npm run core
+          VERSION=0.0.0 npx vite build --logLevel warn && mv dist "$RUNNER_TEMP/older"
+          npx vue-tsc --noEmit && npx vite build
+      - run: docker buildx build -f apps/web/image.Containerfile --load -t web:try apps/web
+      - name: Try it in a browser
+        working-directory: apps/web
+        run: |
+          docker run -d --name older -p 8000:8000 -v "$RUNNER_TEMP/older:/web:ro" web:try
+          until curl -fsS -o /dev/null http://localhost:8000/; do sleep 0.2; done
+          node scripts/online.mjs http://localhost:8000/ 'docker rm -f older && docker run -d --name newer --read-only --cap-drop all -p 8000:8000 web:try'
+          docker stop newer
+      - name: Try it on a Kubernetes of its own
+        run: |
+          kind create cluster --wait 60s
+          kind load docker-image web:try
+          kubectl create namespace opentuner
+          kubectl label namespace opentuner pod-security.kubernetes.io/enforce=restricted
+          kubectl kustomize apps/web/cluster | sed "s|image: $IMAGE.*|image: web:try|" | kubectl -n opentuner apply -f -
+          kubectl -n opentuner wait --for=condition=Available deployment --all --timeout=2m || { kubectl -n opentuner describe pods; exit 1; }
+          kubectl -n opentuner port-forward service/opentuner-web 8001:80 > /dev/null &
+          for _ in $(seq 20); do curl -fsS http://localhost:8001/ | grep '<div id="app">' && exit; sleep 1; done; exit 1
+      - name: Publish
+        if: github.ref == 'refs/heads/main'
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx build -f apps/web/image.Containerfile --push --sbom=true --provenance=mode=max --metadata-file made.json \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.version=${{ steps.plan.outputs.version }}" -t "$IMAGE:$GITHUB_RUN_NUMBER" -t "$IMAGE:latest" apps/web
+          echo "digest=$(jq -r '."containerimage.digest"' made.json)" >> "$GITHUB_OUTPUT"
+      - name: Put it where clusters look
+        if: github.ref == 'refs/heads/main'
+        env:
+          DIGEST: ${{ steps.publish.outputs.digest }}
+        run: tools/release/server.sh "$IMAGE:$GITHUB_RUN_NUMBER@$DIGEST"

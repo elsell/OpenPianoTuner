@@ -73,6 +73,7 @@ struct ScreenView: View {
                     .scrollDismissesKeyboard(.interactively)
                     .environment(\.place, .form)
                     .environment(\.form, form)
+                    .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar.environment(\.barHasKeys, false) }
             }
         case .scroll:
             ScrollView {
@@ -83,32 +84,36 @@ struct ScreenView: View {
         case .fixed:
             Fitted(nodes: screen.body)
                 .environment(\.place, .screen)
-                .safeAreaInset(edge: .bottom, spacing: 0) { if !window.isShort { bar } }
-                .safeAreaInset(edge: .trailing, spacing: 0) { if window.isShort { bar } }
+                .safeAreaInset(edge: .bottom, spacing: 0) { if !window.isShort { bottomBar } }
+                .safeAreaInset(edge: .trailing, spacing: 0) { if window.isShort { sideBar } }
         }
     }
 
     /// The controls of a live screen, where a thumb already is: along the bottom, or down the side of a phone held sideways.
-    @ViewBuilder private var bar: some View {
-        if !screen.bar.isEmpty {
+    private var bottomBar: some View {
+        bar {
+            Stack(axis: .horizontal, gap: Space.s.points, across: .center) { Nodes(screen.bar) }
+                .frame(maxWidth: Measure.bar)
+                .padding(.horizontal, Space.l.points)
+                .padding(.vertical, Space.s.points)
+                .environment(\.place, .bar)
+        }
+    }
+    private var sideBar: some View {
+        bar {
+            VStack(spacing: Space.s.points) { Nodes(screen.bar) }
+                .frame(width: Measure.side)
+                .padding(.trailing, Space.s.points)
+                .environment(\.place, .side)
+        }
+    }
+    @ViewBuilder private func bar(@ViewBuilder _ buttons: () -> some View) -> some View {
+        if screen.bar.contains(where: { $0.shows(live) }) {
             // No spacing, so that neighbouring buttons stay apart instead of running together.
-            GlassEffectContainer(spacing: 0) {
-                if window.isShort {
-                    VStack(spacing: Space.s.points) { Nodes(screen.bar) }
-                        .frame(width: Measure.side)
-                        .padding(.trailing, Space.s.points)
-                        .environment(\.place, .side)
-                } else {
-                    Stack(axis: .horizontal, gap: Space.s.points, across: .center) { Nodes(screen.bar) }
-                        .frame(maxWidth: Measure.bar)
-                        .padding(.horizontal, Space.l.points)
-                        .padding(.vertical, Space.s.points)
-                        .environment(\.place, .bar)
-                }
-            }
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            // In every language: its arrows go down and up the keyboard, which has its low end on the left.
-            .environment(\.layoutDirection, .leftToRight)
+            GlassEffectContainer(spacing: 0) { buttons() }
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                // In every language: its arrows go down and up the keyboard, which has its low end on the left.
+                .environment(\.layoutDirection, .leftToRight)
         }
     }
 }

@@ -180,7 +180,12 @@ fun NumberFieldView(node: ScreenNode.NumberField, modifier: Modifier) {
     }
     OutlinedTextField(
         value = typing ?: plain(value),
-        onValueChange = { typing = it },
+        onValueChange = {
+            typing = it
+            // What can be meant already counts while it is typed, so that a button pressed next goes by what is seen here.
+            val typed = typedNumber(it)?.takeIf { n -> n.isFinite() && n in min..max }
+            if (typed != null && typed != value) act(node.action.with("value", tidy(typed, step)))
+        },
         modifier = modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) finish() },
         label = { Text(node.title.words()) },
         suffix = node.unit?.let { { Text(it.words()) } },

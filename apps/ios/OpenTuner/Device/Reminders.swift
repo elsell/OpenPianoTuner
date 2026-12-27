@@ -2,11 +2,11 @@ import UserNotifications
 
 /// Shows the core's reminders at their times, also when the app is closed, and tells when one was tapped.
 @MainActor final class Reminders: NSObject, UNUserNotificationCenterDelegate {
-    private var opened: (() -> Void)?
+    private var opened: ((String) -> Void)?
     private let center = UNUserNotificationCenter.current()
 
-    /// `opened` is called when a reminder was tapped. Has to be there before the app has started, or the tap that started it is lost.
-    func begin(opened: @escaping () -> Void) {
+    /// `opened` is called with the screen a tapped reminder is about. Has to be there before the app has started, or the tap that started it is lost.
+    func begin(opened: @escaping (String) -> Void) {
         self.opened = opened
         center.delegate = self
     }
@@ -21,14 +21,17 @@ import UserNotifications
             content.title = reminder.title
             content.body = reminder.text
             content.sound = .default
+            content.userInfo = ["opens": reminder.opens]
             let time = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: Date(timeIntervalSince1970: reminder.at / 1000))
-            center.add(UNNotificationRequest(identifier: "due \(Int(reminder.at))", content: content, trigger: UNCalendarNotificationTrigger(dateMatching: time, repeats: false)))
+            center.add(UNNotificationRequest(identifier: "\(reminder.opens) \(Int(reminder.at))", content: content, trigger: UNCalendarNotificationTrigger(dateMatching: time, repeats: false)))
         }
     }
 
     // With these two written as `async`, iOS would get its answer on another thread than it wants, and stop the app.
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) {
-        Task { @MainActor in opened?() }
+        // one that was set by an older version says nothing about it
+        let screen = response.notification.request.content.userInfo["opens"] as? String ?? "due"
+        Task { @MainActor in opened?(screen) }
         done()
     }
     /// The person is in the app, and sees there who is due. A banner does no harm.
