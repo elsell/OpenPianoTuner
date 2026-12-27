@@ -78,7 +78,8 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
         work.post {
             core = Core(
                 Device(
-                    app = "OpenTuner " + app.packageManager.getPackageInfo(app.packageName, 0).versionName,
+                    // words-ok: the name of the app, the same in every language
+                    app = "Open Piano Tuner " + app.packageManager.getPackageInfo(app.packageName, 0).versionName,
                     minutesFromUtc = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000,
                     clock24Hours = DateFormat.is24HourFormat(app),
                     languages = app.resources.configuration.locales.tags(),

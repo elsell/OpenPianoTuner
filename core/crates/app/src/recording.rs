@@ -628,7 +628,7 @@ impl Core {
         }
         let protocol: Vec<Value> = parts().iter().map(|p| json!({ "id": p.id, "title": p.title, "items": p.items.iter().map(|i| json!({ "act": format!("{:?}", i.act), "keys": i.keys(), "how": i.how })).collect::<Vec<_>>() })).collect();
         let about = json!({
-            "format": "opentuner-recordings", "version": 1, "app": self.device.app, "exported": self.now,
+            "format": "open-piano-tuner-recordings", "version": 1, "app": self.device.app, "exported": self.now,
             // words-ok: for whoever reads the file
             "sound": { "rate": RATE, "samples": "16-bit, low byte first, base64" },
             // words-ok: the same

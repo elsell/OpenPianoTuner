@@ -6,7 +6,7 @@ account-again = Vuelve a iniciar sesión
 account-again-why = La sesión ha caducado. Tus pianos están a salvo en este dispositivo. Vuelve a iniciar sesión para seguir sincronizándolos.
 account-failed = No se ha podido iniciar sesión. Inténtalo otra vez.
 account-can = Todo funciona sin una cuenta. Inicia sesión para tener tus pianos también en tus otros dispositivos.
-account-needs-server = Todo funciona sin una cuenta. Para tener tus pianos también en tus otros dispositivos, escribe la dirección de un servidor de OpenTuner e inicia sesión en él.
+account-needs-server = Todo funciona sin una cuenta. Para tener tus pianos también en tus otros dispositivos, escribe la dirección de un servidor de Open Piano Tuner e inicia sesión en él.
 
 # $count (Count) - changes made here
 sync-waiting-connection =

@@ -14,7 +14,8 @@ const views = ref<InstanceType<typeof ScreenView>[]>([]);
 const press = (e: KeyboardEvent) => views.value.forEach(v => v.shortcut(e));
 onMounted(() => addEventListener('keydown', press));
 onBeforeUnmount(() => removeEventListener('keydown', press));
-watchEffect(() => { document.title = said('page', { screen: read(screens[open.value.at(-1)!].title) }) || 'OpenTuner'; });
+// words-ok: the name of the app, the same in every language
+watchEffect(() => { document.title = said('page', { screen: read(screens[open.value.at(-1)!].title) }) || 'Open Piano Tuner'; });
 const again = () => location.reload();
 </script>
 

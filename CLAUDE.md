@@ -1,4 +1,4 @@
-# Working on OpenTuner
+# Working on Open Piano Tuner
 
 - Read docs/architecture.md first. One home for each decision: behaviour and rounding in `core/`, every word people see in `words/`, screens and tokens in `design/`, native drawing in each app.
 - Never edit generated files. Change `design/` and run `npm run generate` there.

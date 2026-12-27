@@ -38,4 +38,4 @@ app-graphs = Graphs
 
 # The name of the browser's tab.
 # $screen (Text) - Tune
-app-page = { $screen } - OpenTuner
+app-page = { $screen } - Open Piano Tuner

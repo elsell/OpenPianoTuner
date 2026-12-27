@@ -57,4 +57,4 @@ xcodebuild archive -quiet -project apps/ios/OpenTuner.xcodeproj -scheme OpenTune
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY='Apple Distribution' DEVELOPMENT_TEAM="$team" PROVISIONING_PROFILE_SPECIFIER="$uuid"
 xcodebuild -exportArchive -archivePath "$room/OpenTuner.xcarchive" -exportPath "$room/out" -exportOptionsPlist "$room/options.plist" \
   -authenticationKeyPath "$room/key.p8" -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
-echo "Sent OpenTuner $version ($BUILD_NUMBER) to TestFlight. Apple usually takes a few minutes to process it." | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+echo "Sent Open Piano Tuner $version ($BUILD_NUMBER) to TestFlight. Apple usually takes a few minutes to process it." | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"

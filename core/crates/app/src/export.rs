@@ -42,11 +42,11 @@ pub fn from_base64(text: &str) -> Option<Vec<u8>> {
     }
     Some(out)
 }
-/// `opentuner-piano-church-hall-2026-12-26-14-14`.
+/// `open-piano-tuner-piano-church-hall-2026-12-26-14-14`.
 pub fn file_name(what: &str, piano: &str, stamp: &str) -> String {
     let words: Vec<String> = piano.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_lowercase).collect();
     let name: String = words.join("-").chars().take(40).collect();
-    format!("opentuner-{what}-{}-{stamp}", if name.is_empty() { "piano" } else { &name })
+    format!("open-piano-tuner-{what}-{}-{stamp}", if name.is_empty() { "piano" } else { &name })
 }
 
 /// How a file holds sound.
@@ -173,7 +173,7 @@ impl Core {
         let mut whole = serde_json::to_value(&piano).expect("plain data");
         (whole["visits"], whole["lock"]) = (json!(piano.visits), json!(piano.lock));
         let about = json!({
-            "format": "opentuner-piano", "version": 1, "app": self.device.app, "exported": self.now,
+            "format": "open-piano-tuner-piano", "version": 1, "app": self.device.app, "exported": self.now,
             "sound": SOUND,
             "piano": whole, "lockedCurve": locked, "settings": self.store.settings,
         });

@@ -1,4 +1,4 @@
-# How OpenTuner is built
+# How Open Piano Tuner is built
 
 ## The rule behind it
 

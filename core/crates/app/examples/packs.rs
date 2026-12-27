@@ -119,7 +119,7 @@ fn main() {
     };
     let all_well = || server(number, hash, good.clone());
     let start = number as f64 * 1000.0;
-    let phone = |server| Phone::new("OpenTuner 0.1.0", server, BTreeMap::new(), start);
+    let phone = |server| Phone::new("Open Piano Tuner 0.1.0", server, BTreeMap::new(), start);
 
     let mut p = phone(all_well());
     p.wait(5.0);
@@ -134,7 +134,7 @@ fn main() {
     check("it is there at once after a restart without a connection", p.is_new());
     p.wait(1300.0);
     check("without a connection it looks again after a while, and nothing changes", p.asked.len() >= 2 && p.is_new());
-    p.app = "OpenTuner 0.2.0";
+    p.app = "Open Piano Tuner 0.2.0";
     p.restart();
     check("a newer app shows its own screens", !p.is_new() && !p.kept.contains_key("screens/file"));
 

@@ -72,7 +72,7 @@ impl Session {
 }
 
 fn session() -> Vec<Shot> {
-    let core = Core::new(Device { app: "OpenTuner".into(), minutes_from_utc: 0, clock_24_hours: false, languages: Vec::new(), camera: true, reminds: true, back: "opentuner://signed-in".into(), seed: [7; 32] });
+    let core = Core::new(Device { app: "Open Piano Tuner".into(), minutes_from_utc: 0, clock_24_hours: false, languages: Vec::new(), camera: true, reminds: true, back: "opentuner://signed-in".into(), seed: [7; 32] });
     let mut s = Session { core, now: 1_798_300_000_000.0, state: serde_json::Map::new(), shots: Vec::new() };
     s.tick(1.0);
     s.act("app.tab", json!({ "tab": "tune" }));
@@ -175,7 +175,7 @@ fn session() -> Vec<Shot> {
 }
 /// The graphs of Tune with the made-up piano of the review pictures.
 fn graphs() -> Vec<Shot> {
-    let mut core = Core::new(Device { app: "OpenTuner".into(), minutes_from_utc: 0, clock_24_hours: false, languages: Vec::new(), camera: true, reminds: true, back: String::new(), seed: [7; 32] });
+    let mut core = Core::new(Device { app: "Open Piano Tuner".into(), minutes_from_utc: 0, clock_24_hours: false, languages: Vec::new(), camera: true, reminds: true, back: String::new(), seed: [7; 32] });
     let sample: Vec<Value> = serde_json::from_str(include_str!("../../../../review/sample-piano.json")).expect("the sample piano");
     let word = |r: &Value, k: &str| r[k].as_str().unwrap_or_default().to_owned();
     core.restore(sample.iter().map(|r| Record { key: word(r, "key"), text: word(r, "text"), blob: Vec::new() }).collect());
@@ -214,7 +214,7 @@ fn graphs() -> Vec<Shot> {
 fn business() -> Vec<Shot> {
     let mut shots = Vec::new();
     for kind in ["grand", "upright"] {
-        let mut core = Core::new(Device { app: "OpenTuner".into(), minutes_from_utc: 0, clock_24_hours: false, languages: Vec::new(), camera: true, reminds: true, back: String::new(), seed: [7; 32] });
+        let mut core = Core::new(Device { app: "Open Piano Tuner".into(), minutes_from_utc: 0, clock_24_hours: false, languages: Vec::new(), camera: true, reminds: true, back: String::new(), seed: [7; 32] });
         let sample: Vec<Value> = serde_json::from_str(include_str!("../../../../review/sample-piano.json")).expect("the sample piano");
         let word = |r: &Value, k: &str| r[k].as_str().unwrap_or_default().replace("\"kind\":\"grand\"", &format!("\"kind\":\"{kind}\""));
         core.restore(sample.iter().map(|r| Record { key: word(r, "key"), text: word(r, "text"), blob: Vec::new() }).collect());

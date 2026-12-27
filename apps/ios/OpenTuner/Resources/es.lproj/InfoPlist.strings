@@ -1,3 +1,3 @@
 /* Generated from words/. */
-NSCameraUsageDescription = "OpenTuner hace fotos del piano y de sus partes para tus notas.";
-NSMicrophoneUsageDescription = "OpenTuner escucha el piano para saber cómo está afinada cada cuerda.";
+NSCameraUsageDescription = "Open Piano Tuner hace fotos del piano y de sus partes para tus notas.";
+NSMicrophoneUsageDescription = "Open Piano Tuner escucha el piano para saber cómo está afinada cada cuerda.";

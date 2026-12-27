@@ -123,7 +123,7 @@ struct Phone {
 }
 impl Phone {
     fn new(kept: BTreeMap<String, Record>, now: f64, service: &Rc<RefCell<Service>>, seed: u8) -> Phone {
-        let mut core = Core::new(Device { app: "OpenTuner 0.1.0".into(), minutes_from_utc: 0, clock_24_hours: true, languages: Vec::new(), camera: true, reminds: true, back: "opentuner://signed-in".into(), seed: [seed; 32] });
+        let mut core = Core::new(Device { app: "Open Piano Tuner 0.1.0".into(), minutes_from_utc: 0, clock_24_hours: true, languages: Vec::new(), camera: true, reminds: true, back: "opentuner://signed-in".into(), seed: [seed; 32] });
         // files stay with the device
         core.restore(kept.values().filter(|r| !r.key.starts_with("image/") && !r.key.starts_with("sound/")).cloned().collect());
         let mut p = Phone { core, now, state: Map::new(), kept, service: service.clone(), online: true, metered: None, page: String::new(), played: Vec::new(), shared: Vec::new(), asked: 0, coming: Vec::new() };

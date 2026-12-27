@@ -3,7 +3,7 @@ name = "opentuner-tuning"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
-description = "Tuning methods of OpenTuner: string stiffness, tuning curves, temperaments, pitch raise, tuning orders."
+description = "Tuning methods of Open Piano Tuner: string stiffness, tuning curves, temperaments, pitch raise, tuning orders."
 publish = false
 
 [dependencies]

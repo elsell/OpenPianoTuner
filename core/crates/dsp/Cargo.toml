@@ -3,7 +3,7 @@ name = "opentuner-dsp"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
-description = "Audio engine of OpenTuner: finds piano strikes in a microphone stream, names the key, and reads its pitch and unison."
+description = "Audio engine of Open Piano Tuner: finds piano strikes in a microphone stream, names the key, and reads its pitch and unison."
 publish = false
 
 [lints.rust]

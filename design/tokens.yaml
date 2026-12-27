@@ -1,4 +1,4 @@
-# Every colour, type role, space and radius in OpenTuner. Swift, Kotlin and CSS are generated from this file.
+# Every colour, type role, space and radius in Open Piano Tuner. Swift, Kotlin and CSS are generated from this file.
 # App code can't name a colour or a size any other way (tools/check-design.mjs fails the build if it tries).
 
 colors: # role: [light, dark]
