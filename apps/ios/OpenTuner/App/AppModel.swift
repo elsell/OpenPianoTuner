@@ -3,7 +3,9 @@ import SwiftUI
 /// Joins the core to the screens: what it says goes into `live` and `pictures`, what is touched goes back to it, and what only
 /// the app can do is done here.
 @MainActor @Observable final class AppModel {
-    @ObservationIgnored let pack: Pack
+    /// The screens this app came with, and the ones that count now.
+    @ObservationIgnored private let own: Pack
+    private(set) var pack: Pack
     @ObservationIgnored let live = LiveState()
     @ObservationIgnored let pictures = Pictures()
     @ObservationIgnored private let core: CoreRunner
@@ -24,6 +26,7 @@ import SwiftUI
         guard let url = Bundle.main.url(forResource: "screens", withExtension: "json"), let pack = try? JSONDecoder().decode(Pack.self, from: Data(contentsOf: url)) else {
             fatalError("screens.json doesn't match this app. Run `npm run generate` in design/.")
         }
+        own = pack
         self.pack = pack
         tab = pack.app.start
         let core = CoreRunner()
@@ -60,6 +63,12 @@ import SwiftUI
     private func take(_ tick: Tick) {
         if let words = tick.words {
             do { try live.speak(Data(words.utf8)) } catch { assertionFailure("The core sent words this app can't read: \(error)") }
+        }
+        if let screens = tick.screens {
+            do { pack = try own.with(screens) } catch {
+                Log.app.error("The core sent screens this app can't show: \(error)")
+                core.refuseScreens()
+            }
         }
         if let state = tick.state {
             do { try live.apply(Data(state.utf8)) } catch { assertionFailure("The core sent state this app can't read: \(error)") }

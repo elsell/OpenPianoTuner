@@ -71,9 +71,9 @@ A method that can't be worked out for a piano's strings gives way to the usual o
 
 ## Screens from a server
 
-All screens ship inside the app and work offline from the first launch. The settings, methods, help and report screens can later be
-updated by a downloaded pack that is checked and applied between jobs. Screens marked `live: true` never can: they listen to the
-piano, so they only change with an app release.
+All screens ship inside the app and work offline from the first launch. The words, and the screens without `live: true`, can also
+change later, by a signed pack that the core fetches, checks and applies between jobs ([screens.md](screens.md)). Screens marked
+`live: true` listen to the piano, so their layout only changes with an app release.
 
 ## Layout
 

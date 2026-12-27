@@ -126,7 +126,7 @@ impl Core {
         let option = |id: &str, title: String| Choice { id: id.into(), title, detail: String::new() };
         s.language = set.language.clone();
         s.language_options = vec![option("auto", self.word(say::language_auto()))];
-        s.language_options.extend(self.words.choice().languages().map(|l| option(l.tag, l.name.into())));
+        s.language_options.extend(self.words.languages().map(|l| option(&l.tag, l.name.to_string())));
         s.has_languages = s.language_options.len() > 2;
         s.key_names = set.key_names.clone();
         s.key_names_options = vec![option("auto", self.word(say::key_names_auto()))];
@@ -135,7 +135,7 @@ impl Core {
         let bytes = self.store.sound_bytes() + self.recording.bytes();
         s.storage = self.word(say::settings_storage(say::pianos(self.store.pianos.len()), say::strikes(self.store.strikes.len()), megabytes(bytes)));
         s.version = self.device.app.clone();
-        s.screens = self.word(say::settings_screens_info());
+        s.screens = self.word(self.packs.words());
         self.view_account(s);
     }
 }

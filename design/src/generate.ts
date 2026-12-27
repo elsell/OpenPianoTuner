@@ -2,12 +2,12 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createHash } from 'node:crypto';
 import { load, DesignError, type Design } from './model.ts';
 import { swift, swiftTokens } from './swift.ts';
 import { kotlin, kotlinTokens } from './kotlin.ts';
 import { typescript, css } from './web.ts';
 import { rust } from './rust.ts';
+import { fits, hash } from './pack.ts';
 import { appTexts, deviceWords, loadWords, rustWords } from './words.ts';
 
 const design = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -22,8 +22,7 @@ try { d = load(design, words); } catch (e) {
   console.error(e.message); process.exit(1);
 }
 
-const screens = JSON.stringify(d.screens);
-const pack = JSON.stringify({ format: 1, level: d.level, number: 0, hash: createHash('sha256').update(screens).digest('hex').slice(0, 12), app: d.app, screens: d.screens });
+const own = fits(d, words), pack = JSON.stringify({ fits: own, app: d.app, screens: d.screens });
 
 /** The languages people get, without those for tests. */
 const spoken = words.languages.filter(l => !l.test).map(l => l.tag);
@@ -46,7 +45,7 @@ const files: Record<string, string> = {
     .replace(/knownRegions = \([^)]*\)/, `knownRegions = (\n${[...spoken, 'Base'].map(r => `\t\t\t\t${/^\w+$/.test(r) ? r : `"${r}"`},\n`).join('')}\t\t\t)`)
     .replace(/(NSMicrophoneUsageDescription = )"[^"]*"/g, (_, key) => key + JSON.stringify(deviceWords(words, 'device-')['en']!['device-microphone'])),
   'apps/android/app/src/main/res/xml/languages.xml': `<?xml version="1.0" encoding="utf-8"?>\n<!-- Generated from words/. -->\n<locale-config xmlns:android="http://schemas.android.com/apk/res/android">\n${spoken.map(l => `    <locale android:name="${l}" />\n`).join('')}</locale-config>\n`,
-  'core/crates/app/src/generated.rs': rust(d),
+  'core/crates/app/src/generated.rs': rust(d, own, hash(d, words)),
   'core/crates/app/src/words/generated.rs': rustWords(words),
   ...Object.fromEntries(words.languages.map(l => [`core/crates/app/words/${l.tag}.ftl`, l.ftl])),
 };

@@ -8,11 +8,12 @@ publish = false
 [dependencies]
 opentuner-dsp = { path = "../dsp" }
 opentuner-tuning = { path = "../tuning" }
-serde = { version = "1", features = ["derive"] }
+serde = { version = "1", features = ["derive", "rc"] }
 # a number has to come back exactly as it was written, or two devices hold different records
 serde_json = { version = "1", features = ["float_roundtrip"] }
 # the texts, in Fluent, and the rules of each language for numbers, dates and lists, from Unicode
 fluent-bundle = "0.16"
+fluent-syntax = "0.12"
 intl-memoizer = "0.5"
 unic-langid = "0.9"
 icu_calendar = "2.4"
@@ -22,3 +23,5 @@ icu_list = "2.4"
 icu_locale_core = "2.4"
 # so that the core can move between threads
 icu_provider = { version = "2.4", features = ["sync"] }
+# who made a pack of newer screens
+ed25519-dalek = { version = "2", default-features = false, features = ["alloc"] }
