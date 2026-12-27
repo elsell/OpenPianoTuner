@@ -54,7 +54,7 @@ jobs:
       - name: Let the made-up server of a signed-in tuner be there, but never answer
         run: echo '192.0.2.1 tuning.example.com' | sudo tee -a /etc/hosts
       - name: Build the app and look at it
-        timeout-minutes: 22 # so that there is time left to post what it has
+        timeout-minutes: 32 # so that there is time left to post what it has
         run: apps/ios/review.sh ${{ matrix.device }} ${{ matrix.part }}
       - name: Post the pictures
         if: ${{ !cancelled() && hashFiles('apps/ios/build/review/*.png') != '' }}
