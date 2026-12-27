@@ -2,7 +2,7 @@ name: Review Android
 # Builds the app and photographs it on a phone and a tablet. The pictures are for a person to look at; nothing is compared.
 on:
   push:
-    branches: [work/android, main]
+    branches: [work/gaps-look]
     paths: [apps/android/**, core/**, design/**, review/**, tools/post-pictures.sh, .github/workflows/review-android.yml]
   workflow_dispatch:
 permissions:
@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
+      OPENTUNER_NEWS: "0.8.0\tDec 27\tOnce a key is in tune, Tune offers another key to check it with.\n0.8.0\tDec 27\tA new piano starts with the sweep.\n0.7.0\tDec 26\tPianos have a page of their own."
       IMAGE: system-images;android-36;google_apis;x86_64
       ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
@@ -86,7 +87,7 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           command -v convert > /dev/null || { sudo apt-get update -q; sudo apt-get install -qy imagemagick; }
-          tools/post-pictures.sh android pictures
+          tools/post-pictures.sh gaps-android pictures
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

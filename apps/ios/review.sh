@@ -128,6 +128,24 @@ P
 }
 part="${2:-all}" failed=0
 prepare "$device" || exit 1
+if [ $part = gaps ]; then
+  n=$'\n'; idle="$n{}$n{}$n{}$n{}$n{}"
+  key() { echo '{"do":"test.setKey","value":"'$1'"}'; echo '{"do":"test.setOff","value":'$2'}'; echo '{"do":"test.setSpread","value":0}'; echo '{"do":"test.strike"}'; }
+  photograph "$device" "$name-1-gate" -screen tune
+  photograph "$device" "$name-2-new-piano" -screen newPiano -act '{"do":"piano.setNewName","value":"Church hall"}'
+  fill "$device"
+  photograph "$device" "$name-3-check-offered" -screen tune -act "$(key 49 0)"
+  photograph "$device" "$name-4-slow-key" -screen tune -act "$(key 52 6)"
+  photograph "$device" "$name-5-check" -screen check
+  photograph "$device" "$name-6-saved-checks" -screen checks
+  photograph "$device" "$name-7-news" -screen news
+  photograph "$device" "$name-8-piano" -screen piano
+  acts='{"do":"client.startSelfCheck"}'; for i in 1 2 3 4 5 6 7 8 9; do acts="$acts$n"'{"do":"test.strike"}'"$idle"; done
+  open_app "$device" -screen client -act "$acts"; sleep 25; xcrun simctl io "$device" screenshot "$out/$name-9-self-check.png"
+  photograph "$device" "$name-10-picker" -screen piano -act '{"do":"client.openSelfCheck"}'
+  xcrun simctl ui "$device" appearance dark; photograph "$device" "$name-3-check-offered-dark" -screen tune -act "$(key 49 0)"
+  exit $failed
+fi
 if [ "$name" = iphone ] && [ $part != touches ] && [ $part != graphs ] && [ $part != languages ]; then # before anything was heard
   for screen in tune sweep octave newPiano; do photograph "$device" "new-$screen" -screen $screen; done
 fi

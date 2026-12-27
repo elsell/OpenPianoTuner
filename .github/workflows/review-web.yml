@@ -2,7 +2,7 @@ name: Review web
 # Builds the web app and photographs it at several window sizes. For a person to look at; nothing is compared.
 on:
   push:
-    branches: [main, work/web]
+    branches: [work/gaps-look]
     paths: ['apps/web/**', 'core/**', 'design/**', 'tools/post-pictures.sh', '.github/workflows/review-web.yml']
   workflow_dispatch:
 concurrency:
@@ -14,6 +14,8 @@ jobs:
   look:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      OPENTUNER_NEWS: "0.8.0\tDec 27\tOnce a key is in tune, Tune offers another key to check it with.\n0.8.0\tDec 27\tA new piano starts with the sweep.\n0.7.0\tDec 26\tPianos have a page of their own."
     defaults: { run: { working-directory: apps/web } }
     steps:
       - uses: actions/checkout@v5
@@ -37,11 +39,11 @@ jobs:
           echo '<fontconfig><alias binding="strong"><family>system-ui</family><prefer><family>Inter</family></prefer></alias><alias binding="strong"><family>sans-serif</family><prefer><family>Inter</family></prefer></alias></fontconfig>' > ~/.config/fontconfig/fonts.conf
           fc-match system-ui
       - run: npm run build
-      - run: npm run look -- "$RUNNER_TEMP/pictures"
+      - run: node scripts/look-gaps.mjs "$RUNNER_TEMP/pictures"
       - name: Post the pictures
         if: ${{ !cancelled() }}
         working-directory: .
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           command -v convert > /dev/null || { sudo apt-get update -q; sudo apt-get install -qy imagemagick; }
-          tools/post-pictures.sh web "$RUNNER_TEMP/pictures"
+          tools/post-pictures.sh gaps-web "$RUNNER_TEMP/pictures"
