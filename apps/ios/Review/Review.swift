@@ -9,6 +9,13 @@ import XCTest
     override func tearDown() async throws { if (testRun?.totalFailureCount ?? 0) > 0 { keep("stopped-here") } }
 
     /// What only a finger can show: a choice, a sheet with the screen behind it in use, a screen pushed inside a sheet, a tab.
+    func testHome() {
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        keep("home-1")
+        let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for page in 2...3 { home.swipeLeft(); sleep(2); keep("home-\(page)") }
+    }
     func testTouches() {
         XCUIDevice.shared.orientation = .portrait
         app.launchArguments = ["-screen", "tune"]

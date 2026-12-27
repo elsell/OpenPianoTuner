@@ -76,7 +76,16 @@ show tune light; sleep 5
 if [ "$kind" = phone ]; then for s in today clients pianos tune sweep check octave client; do show $s light; shot new-$s; done; fi
 show tune light -S --ez sample true; sleep 5
 
-if [ "${ONLY:-}" = addresses ]; then addresses; elif [ "${ONLY:-}" = business ]; then business; else
+name() {
+  for s in settings account advanced news; do show $s light; shot name-$s; done
+  adb shell input keyevent HOME; sleep 2; shot name-home
+  local s; s=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'); adb shell input swipe $((${s%x*} / 2)) $((${s#*x} * 4 / 5)) $((${s%x*} / 2)) $((${s#*x} / 5)) 200; sleep 3; shot name-all-apps
+  swipe_up; shot name-all-apps-further
+  local at; at=$(dump "Open Piano Tuner") && { adb shell input draganddrop $at $((${s%x*} / 2)) $((${s#*x} / 2)) 2500; sleep 2; shot name-on-home; }
+  adb shell input keyevent HOME; sleep 2; shot name-home-after
+  adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:com.jsksell.openpianotuner.app > /dev/null; sleep 3; shot name-app-info
+}
+if [ "${ONLY:-}" = name ]; then name; elif [ "${ONLY:-}" = addresses ]; then addresses; elif [ "${ONLY:-}" = business ]; then business; else
 business
 addresses
 for t in light dark; do for s in tune sweep check octave client; do tab $s $t; shot $s-$t; done; done

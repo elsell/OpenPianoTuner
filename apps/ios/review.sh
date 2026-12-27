@@ -175,4 +175,16 @@ fill "$device"
 [[ $part = all || $part = business ]] && { photograph_business "$device" "$name" || failed=1; }
 [[ $part = all || $part = touches ]] && { touch_it "$device" "$name" "${touches[@]/#/-only-testing:Review/Review/}" || failed=1; }
 [[ $part = all || $part = graphs ]] && { photograph_graphs "$device" "$name" || failed=1; }
+if [ $part = name ]; then
+  for screen in settings account advanced news due tune; do photograph "$device" "$name-$screen" -screen $screen; done
+  n=0
+  for label in "Piano Tuner" "OpenPianoTuner" "Open Piano"; do
+    n=$((n + 1)); cp -R $products/Debug-iphonesimulator/OpenTuner.app build/try$n.app
+    plutil -replace CFBundleDisplayName -string "$label" build/try$n.app/Info.plist
+    find build/try$n.app -name InfoPlist.strings -print
+    plutil -replace CFBundleIdentifier -string com.jsksell.try$n build/try$n.app/Info.plist
+    codesign -f -s - build/try$n.app && xcrun simctl install "$device" build/try$n.app
+  done
+  touch_it "$device" "$name" -only-testing:Review/Review/testHome || failed=1
+fi
 exit $failed
