@@ -62,7 +62,10 @@ struct ButtonView: View {
             .contentShape(.rect)
     }
     @ViewBuilder private var label: some View {
-        let title = Text(live[n.title]).lineLimit(1).minimumScaleFactor(0.7)
+        // Long words in a row of buttons take two smaller lines before they are cut off.
+        let words = live[n.title], long = words.count > 12 && (place == .bar || place == .row && n.role != .quiet && live[n.fill])
+        let title = Text(words).font(long ? TypeRole.detail.font.weight(.semibold) : nil)
+            .lineLimit(long ? 2 : 1).multilineTextAlignment(.center).minimumScaleFactor(0.7)
         if let icon {
             let picture = Image(systemName: icon.symbol).contentTransition(.symbolEffect(.replace))
             if iconOnly {

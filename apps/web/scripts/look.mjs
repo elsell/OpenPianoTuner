@@ -84,6 +84,7 @@ const looks = ['light', 'dark'].map(async colorScheme => {
   page.on('console', m => ['error', 'warning'].includes(m.type()) && problems.push(`${where()}: ${m.text()}`));
   page.on('pageerror', e => problems.push(`${where()}: ${e.message}`));
   await page.goto(home);
+  await page.waitForSelector('main .screen');
   const take = async name => {
     for (const p of await page.evaluate(inspect)) problems.push(`${where()} ${name}: ${p}`);
     await page.screenshot({ path: join(out, `${name}-${page.viewportSize().width}x${page.viewportSize().height}-${colorScheme}.png`) });
@@ -144,7 +145,7 @@ const looks = ['light', 'dark'].map(async colorScheme => {
 });
 
 // The made-up languages (words/README.md): one with long words and accents, one that runs from right to left.
-const languages = ['en-XA', 'ar-XB'].map(async locale => {
+const languages = () => ['en-XA', 'ar-XB'].map(async locale => {
   const context = await browser.newContext({ locale, deviceScaleFactor: 2 });
   const page = await context.newPage();
   await fill(page);
@@ -173,7 +174,7 @@ const languages = ['en-XA', 'ar-XB'].map(async locale => {
     for (const [i, at] of [5, 12, 0].entries()) {
       const name = page.locator('.graph-names button').nth(at);
       await name.click();
-      await page.waitForTimeout(900);
+      await page.waitForTimeout(1500);
       if (!(await name.evaluate(e => e.hasAttribute('aria-current')))) problems.push(`${locale}: graph ${at + 1} was picked and didn't come`);
       await page.screenshot({ path: join(out, `language-${locale}-graphs-${i + 1}.png`) });
     }
@@ -263,7 +264,9 @@ const fingersOnKeys = async () => {
   await page.screenshot({ path: join(out, 'methods-scrolled.png') });
   await context.close();
 };
-for (const r of await Promise.allSettled([...looks, ...languages, fingersOnGraphs(), fingersOnKeys()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
+for (const r of await Promise.allSettled([...looks, fingersOnGraphs(), fingersOnKeys()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
+
+for (const r of await Promise.allSettled(languages())) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
 
 // Use it: tabs, a choice, sheets, typing, a new window size, and then a start with no network.
 const context = await browser.newContext({ viewport: { width: 1180, height: 820 } });

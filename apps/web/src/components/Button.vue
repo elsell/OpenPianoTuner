@@ -2,9 +2,11 @@
 import { computed } from 'vue';
 import { type ButtonNode, defaults } from '../generated/contract.ts';
 import { act, read } from '../live.ts';
+import { useRefit } from '../fit.ts';
 import Icon from './Icon.vue';
 
 const props = defineProps<{ node: ButtonNode; /** Its icon says enough here. */ compact?: boolean }>();
+useRefit(); // its words may no longer fit the bar
 const icon = computed(() => (props.node.icon ? read(props.node.icon) : undefined));
 const fill = computed(() => read(props.node.fill ?? defaults.button.fill));
 const bare = computed(() => !!icon.value && (props.compact || (props.node.iconOnly ?? defaults.button.iconOnly)));

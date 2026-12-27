@@ -88,6 +88,7 @@ defineExpose({ shortcut });
 .bar > .button { gap: var(--space-xs); min-height: calc(var(--touch) + var(--space-s)); white-space: nowrap; }
 .bar > .button:not(.primary, .active) { background: var(--surface); }
 .bar > .button.fill { flex: 1 1 0; }
+.bar[data-long] > .button { padding-inline: var(--space-xs); font: var(--type-detail); font-weight: 600; white-space: normal; hyphens: auto; overflow-wrap: anywhere; }
 
 @media (min-width: 700px) {
   .head { padding-block: var(--space-m) var(--space-s); padding-inline-end: calc(var(--edge) - var(--space-s)); }

@@ -45,6 +45,10 @@ struct GraphsView: View {
         }
         var step: CGFloat { width + Self.gap }
         var alone: Bool { columns * rows == 1 }
+        /// The first column in view, when `place` columns are out of sight on the left.
+        func first(at place: Int, _ rightToLeft: Bool) -> Int { max(0, rightToLeft ? count - columns - place : place) }
+        /// The column that stands on the left when `first` is the first in view.
+        func leftmost(_ first: Int, _ rightToLeft: Bool) -> Int { rightToLeft ? min(count, first + columns) - 1 : first }
         func shows(_ i: Int, from first: Int) -> Bool { (first..<first + columns).contains(i / rows) }
         /// The least the pages have to move for graph `i` to be in view.
         func reach(_ i: Int, from first: Int) -> Int { min(i / rows, max(first, i / rows - columns + 1)) }
@@ -97,10 +101,10 @@ struct GraphsView: View {
     }
 
     private var pages: some View {
-        let grid = grid, first = first, at = at, big = live.bool(n.big), zoomed = live.text(n.zoomed)
+        let grid = grid, first = first, at = at, big = live.bool(n.big), zoomed = live.text(n.zoomed), rightToLeft = live.rightToLeft
         return ScrollView(.horizontal) {
             HStack(spacing: Grid.gap) {
-                ForEach(0..<grid.count, id: \.self) { column in
+                ForEach(rightToLeft ? (0..<grid.count).reversed() : Array(0..<grid.count), id: \.self) { column in
                     VStack(spacing: Space.m.points) {
                         // Only what is in view, or one swipe from it, is there to be drawn.
                         if room != .zero, (first - 1...first + grid.columns).contains(column) {
@@ -114,18 +118,21 @@ struct GraphsView: View {
                             }
                         }
                     }
+                    .environment(\.layoutDirection, live.direction)
                     .frame(width: grid.width, height: room.height)
                     .accessibilityHidden(!grid.shows(column * grid.rows, from: first))
                 }
             }
             .scrollTargetLayout()
         }
+        // Where words run from right to left, so do the pages, in an order of their own: a scroll view that is turned around loses its place.
+        .environment(\.layoutDirection, .leftToRight)
         .scrollIndicators(.hidden)
         .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne))
         .scrollPosition($position)
         // While a graph is zoomed in, a finger moves the picture.
         .scrollDisabled(!zoomed.isEmpty)
-        .onScrollGeometryChange(for: Int.self, of: { [rightToLeft = live.rightToLeft] in grid.width > 0 ? max(0, Int((from($0, rightToLeft) / grid.step).rounded())) : 0 }) {
+        .onScrollGeometryChange(for: Int.self, of: { grid.width > 0 ? grid.first(at: Int((($0.contentOffset.x + $0.contentInsets.leading) / grid.step).rounded()), rightToLeft) : 0 }) {
             if turned != nil || grid.shows(at, from: $1) { turned = $1 }
         }
         .onScrollPhaseChange { _, phase in
@@ -153,11 +160,7 @@ struct GraphsView: View {
         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
         .onGeometryChange(for: CGSize.self, of: { $0.size }) { room = $0 }
     }
-    /// How far the pages have moved from the first one, which is on the right where words run from right to left.
-    private nonisolated func from(_ g: ScrollGeometry, _ rightToLeft: Bool) -> CGFloat {
-        rightToLeft ? g.contentSize.width - g.containerSize.width - g.contentOffset.x : g.contentOffset.x + g.contentInsets.leading
-    }
-    private func go(to column: Int) { if room != .zero { position.scrollTo(id: column, anchor: .leading) } }
+    private func go(to column: Int) { if room != .zero { position.scrollTo(id: grid.leftmost(column, live.rightToLeft), anchor: .leading) } }
 }
 
 /// One of the graphs, with what it says now and the buttons that make it larger or show it whole.

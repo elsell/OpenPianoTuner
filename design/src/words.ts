@@ -144,6 +144,7 @@ const turned = (t: string) => t.replace(/[A-Za-z][A-Za-z']*/g, w => `\u200f\u202
 function pretend(entry: any, change: (t: string) => string, own: Record<string, string>) {
   const e = entry.clone();
   const fixed = e.id && own[e.id.name];
+  if (e.id?.name.startsWith('syllable-')) return e; // these are as short in every language
   class Change extends Transformer { override visitTextElement(t: any) { t.value = change(t.value); return t; } }
   const length = (p: any): number => p.elements.reduce((n: number, x: any) => n + (x.type === 'TextElement' ? x.value.length : 6), 0);
   const of = (p: any) => {

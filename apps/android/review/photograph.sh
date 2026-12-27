@@ -59,7 +59,7 @@ if [ "$kind" = phone ]; then
     for s in settings methods plan pitchRaise temperament piano pianoSettings testPiano recording lastTuning; do show $s light --es language $l; shot language-$l-$s; done
     for g in key rises beats; do show tune light --es language $l --es act "'{\"do\":\"tune.showGraph\",\"value\":\"$g\"}'"; shot language-$l-graph-$g; done
   done
-  show tune light --es language en-US
+  show tune light --es language en-US --es act "'{\"do\":\"tune.showGraph\",\"value\":\"curve\"}'"
 
   # Every graph of Tune, small and large, each reached by a swipe from the one before.
   tab tune light

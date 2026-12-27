@@ -313,6 +313,27 @@ fn read(l: &Language) -> Texts {
     texts.add_resource(file).expect("no text twice");
     texts
 }
+/// Takes the marks off numbers without a sign. They need none, and with them 3:51 would read 51:3.
+fn bare_numbers(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find('\u{2068}') {
+        let inside = &rest[at + '\u{2068}'.len_utf8()..];
+        let is_number = |s: &str| s.starts_with(char::is_numeric) && s.chars().all(|c| c.is_numeric() || matches!(c, '.' | ',' | '\u{66b}' | '\u{66c}'));
+        out += &rest[..at];
+        match inside.split_once('\u{2069}') {
+            Some((number, after)) if is_number(number) => {
+                out += number;
+                rest = after;
+            }
+            _ => {
+                out.push('\u{2068}');
+                rest = inside;
+            }
+        }
+    }
+    out + rest
+}
 /// Texts that run from right to left, whatever is around them.
 fn runs_right_to_left(text: &str) -> bool {
     text.chars().any(|c| matches!(c, '\u{590}'..='\u{8ff}' | '\u{fb1d}'..='\u{fdff}' | '\u{fe70}'..='\u{feff}'))
@@ -441,7 +462,8 @@ impl Words {
                 None => m.value(),
             });
             if let Some(pattern) = pattern {
-                return texts.format_pattern(pattern, Some(&given), &mut Vec::new()).into_owned();
+                let text = texts.format_pattern(pattern, Some(&given), &mut Vec::new()).into_owned();
+                return if self.language.right_to_left { bare_numbers(&text) } else { text };
             }
         }
         debug_assert!(false, "no text {id}");

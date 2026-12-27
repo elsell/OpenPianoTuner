@@ -203,8 +203,9 @@ fun ReadingView(node: ScreenNode.Reading, modifier: Modifier) {
         fun wide(vararg texts: TextLayoutResult) = texts.maxOf { it.size.width }.toFloat()
         val away = read(off, cents)
         // One size for every note, and for none, so nothing below moves when a key is read.
-        val width = wide(line("G", note)) + wide(line("♯", small), line("8", small)) + 3 * ReadingParts.GAP + wide(away, line("+88.8", cents))
-        ReadingParts(read(letter, note), line(accidental, small), line(octave, small), away, width)
+        val rest = wide(line("♯", small), line("8", small)) + 3 * ReadingParts.GAP + wide(away, line("+88.8", cents))
+        val name = read(letter, note)
+        ReadingParts(name, line(accidental, small), line(octave, small), away, wide(line("G", note)) + rest, (if (letter.length > 1) wide(line("G", note), name) else wide(line("G", note))) + rest)
     }
     Column(modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = listOf("$letter$accidental$octave", off, detail).filter { it.isNotEmpty() }.joinToString() }) {
         Layout(Modifier.fillMaxWidth().drawBehind { draw(parts, most, noteColor, p.textSecondary, centsColor) }) { _, room ->
@@ -218,11 +219,13 @@ fun ReadingView(node: ScreenNode.Reading, modifier: Modifier) {
 @Composable
 private fun big(role: TypeRole) = role.style.copy(fontSize = role.size.sp, lineHeight = 1.em, letterSpacing = 0.sp)
 
-private class ReadingParts(val letter: TextLayoutResult, val accidental: TextLayoutResult, val octave: TextLayoutResult, val cents: TextLayoutResult, val width: Float) {
+private class ReadingParts(val letter: TextLayoutResult, val accidental: TextLayoutResult, val octave: TextLayoutResult, val cents: TextLayoutResult, val width: Float, val needs: Float) {
     /** From the top of a capital to the line it stands on. */
     val capital = TypeRole.Note.size * CAPITAL
     val height = capital + 14f
     fun scale(room: Float, most: Float) = (room / width).coerceIn(0.4f, most)
+    /** The same, but smaller for a name of several letters, such as Sol. The height stays that of one. */
+    fun drawn(room: Float, most: Float) = minOf(scale(room, most), room / needs)
     companion object {
         const val CAPITAL = 0.711f
         const val GAP = 6f
@@ -230,11 +233,12 @@ private class ReadingParts(val letter: TextLayoutResult, val accidental: TextLay
 }
 
 private fun DrawScope.draw(r: ReadingParts, most: Float, note: Color, octave: Color, cents: Color) {
-    val scale = r.scale(size.width / density, most)
+    val scale = r.drawn(size.width / density, most)
     val room = size.width / density / scale
     val line = r.capital + 7f
+    val spare = r.height * (r.scale(size.width / density, most) / scale - 1)
     scale(scale * density, Offset.Zero) {
-        fun put(t: TextLayoutResult, color: Color, x: Float, base: Float) = drawText(t, color, Offset(x, base - t.firstBaseline))
+        fun put(t: TextLayoutResult, color: Color, x: Float, base: Float) = drawText(t, color, Offset(x, base + spare / 2 - t.firstBaseline))
         val mirrored = layoutDirection == LayoutDirection.Rtl
         val start = if (mirrored) room - r.letter.size.width - ReadingParts.GAP - maxOf(r.accidental.size.width, r.octave.size.width) else 0f
         put(r.letter, note, start, line)
