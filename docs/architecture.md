@@ -54,6 +54,21 @@ go into `SERVER` in `sync.rs`.
 What decides where a piano's keys should be (A4, curve, temperament, pitch raise) is in that piano's record. The app's settings hold only
 what new pianos start with, so changing them moves no target.
 
+## Clients, visits and money
+
+All of it is in `core/crates/app/src/business/`, one kind of record for each thing: a client, a piano's card, a visit's inspection, a
+photo, an invoice, its lines, a payment. They are shared between a person's devices like pianos are, and the activity log is a list of
+records too, so nothing is only counted.
+
+- **Photos**: the app hands in a small JPEG without the place it was taken at. Its pixels are a record of their own under `image/`,
+  which an app doesn't load at the start. The core asks for one with **Load** when it needs it. Until the server has a place for files, a
+  picture travels as text in a change, after everything else has gone.
+- **Money** is whole coins, never a number with a fraction. An invoice keeps the prices and the tax it was made with. The app only keeps
+  track, and moves none.
+- **Invoices** are PDFs that `pdf.rs` writes itself, so all apps make the same one, without a connection.
+- **Reminders**: `due.rs` says who is due when, and tells the device all of the coming year's reminders with **Remind**. The phone shows
+  them by itself. A web page can't once it is closed, so it shows no switch for them.
+
 ## The maths
 
 What a string is off by, and where it should be, comes from `core/crates/math`: whole numbers only, and proven in Lean about that very
