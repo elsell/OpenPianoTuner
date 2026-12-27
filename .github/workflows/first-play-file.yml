@@ -10,49 +10,17 @@ env:
   VERSION: 0.7.0
   BUILD_NUMBER: 15
 jobs:
-  bundle:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v5
-        with: { ref: '${{ github.sha }}' }
-      - name: Build and sign the bundle
-        working-directory: apps/android
-        env:
-          KEY: ${{ secrets.ANDROID_UPLOAD_KEY_BASE64 }}
-          UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
-        run: |
-          [ -n "$KEY" ] && [ -n "$UPLOAD_KEY_PASSWORD" ] || { echo "The two Android secrets are not there."; exit 1; }
-          export JAVA_HOME=$JAVA_HOME_21_X64 UPLOAD_KEY=$RUNNER_TEMP/upload.p12
-          trap 'rm -f "$UPLOAD_KEY"' EXIT
-          (umask 077; printf %s "$KEY" | base64 -d > "$UPLOAD_KEY")
-          rustup target add aarch64-linux-android x86_64-linux-android
-          ./gradlew bundleRelease --console=plain
-          aab=app/build/outputs/bundle/release/app-release.aab
-          print() { grep -m1 'SHA256:' | tr -d ' '; }
-          signed=$("$JAVA_HOME/bin/keytool" -printcert -jarfile "$aab" | print)
-          key=$("$JAVA_HOME/bin/keytool" -list -v -keystore "$UPLOAD_KEY" -storetype PKCS12 -alias upload -storepass:env UPLOAD_KEY_PASSWORD | print)
-          [ -n "$signed" ] && [ "$signed" = "$key" ] || { echo "Not signed with the upload key."; exit 1; }
-          "$JAVA_HOME/bin/jarsigner" -verify "$aab" | grep -x 'jar verified.'
-          echo "Signed with the upload key."
-          mkdir "$RUNNER_TEMP/out"; cp "$aab" "$RUNNER_TEMP/out/OpenPianoTuner-$VERSION-$BUILD_NUMBER.aab"
-          sha256sum "$RUNNER_TEMP"/out/*.aab | sed "s|$RUNNER_TEMP/out/||"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: OpenPianoTuner-${{ env.VERSION }}-${{ env.BUILD_NUMBER }}
-          path: ${{ runner.temp }}/out/*.aab
-          retention-days: 7
-          if-no-files-found: error
   try: # the shrunk build has never run anywhere, so it starts once on a phone before anyone uploads it. No secrets here.
-    needs: bundle
     runs-on: ubuntu-24.04
+    permissions: { contents: write, actions: read } # for the pictures' own branch, and the file from the run that made it
     timeout-minutes: 25
     env:
       IMAGE: system-images;android-36;google_apis;x86_64
       ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
-        with: { name: 'OpenPianoTuner-${{ env.VERSION }}-${{ env.BUILD_NUMBER }}' }
+        with: { name: 'OpenPianoTuner-${{ env.VERSION }}-${{ env.BUILD_NUMBER }}', run-id: '52060241685', github-token: '${{ github.token }}' }
       - name: Look inside
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
@@ -90,6 +58,21 @@ jobs:
           adb shell "am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'opentuner://signed-in?error=trial'" | grep -E 'Status|Activity'; sleep 3
           adb exec-out screencap -p > seen/back.png; adb logcat -d -b crash > seen/crash.txt; cat seen/crash.txt
           adb shell pidof $app && [ ! -s seen/crash.txt ]
-      - uses: actions/upload-artifact@v4
+      - name: Post the pictures
         if: ${{ !cancelled() }}
-        with: { name: seen, path: seen, retention-days: 7, if-no-files-found: ignore }
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          command -v convert > /dev/null || { sudo apt-get update -q; sudo apt-get install -qy imagemagick; }
+          rm -f seen/*.txt; tools/post-pictures.sh first-play-file seen
+  send: # stops until the last secret is there; then it is run again
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: { contents: read, actions: read }
+    env:
+      GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+    steps:
+      - run: '[ -n "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" ] || { echo "Waiting for GOOGLE_PLAY_SERVICE_ACCOUNT_JSON."; exit 1; }'
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: 'OpenPianoTuner-${{ env.VERSION }}-${{ env.BUILD_NUMBER }}', run-id: '52060241685', github-token: '${{ github.token }}' }
+      - run: node tools/release/play.mjs "$(ls *.aab)"
