@@ -1,0 +1,23 @@
+name: Try pictures
+on: { push: { branches: [work/pictures] } }
+permissions: { contents: write }
+jobs:
+  post:
+    strategy: { matrix: { on: [ubuntu-24.04] } }
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 5
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - run: |
+          command -v convert > /dev/null || { sudo apt-get update -q; sudo apt-get install -qy imagemagick; }
+          mkdir -p seen; convert -size 300x200 xc:teal seen/one.png; convert -size 300x200 xc:orange seen/two.png
+          url=$(git remote get-url origin)
+          # One that is four days old has to go, and one from a branch of another name has to stay.
+          old=$(GIT_COMMITTER_DATE="$(date -d '4 days ago' -R)" git -c user.name=x -c user.email=x@example.com commit-tree -m 'Pictures of long ago' "$(git mktree < /dev/null)")
+          git push -q "$url" "$old:refs/pictures/work/long-ago/android"
+          GITHUB_REF_NAME=work/other tools/post-pictures.sh web seen
+          tools/post-pictures.sh trial seen
+          rm seen/one.png; tools/post-pictures.sh trial seen
+          echo "== kept"; git ls-remote "$url" 'refs/pictures/*'
+          echo "== a fresh clone has"; git clone -q "$url" fresh; git -C fresh for-each-ref | grep -c pictures/ || true
