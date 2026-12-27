@@ -97,7 +97,7 @@ impl Core {
         s.summary = self.word(text.into_iter().reduce(say::two_sentences).unwrap_or_default());
         let mut families = f.families.clone();
         families.sort_by(|a, b| b.1.total_cmp(&a.1));
-        let row = |id: &str, title: Say, detail: Say, share: f64, selected: bool| Row { id: id.into(), title: self.word(title), detail: self.word(detail), trailing: self.word(say::percent(number((100.0 * share).max(0.0), 0))), tone: Tone::Plain, badge: String::new(), selected };
+        let row = |id: &str, title: Say, detail: Say, share: f64, selected: bool| Row { id: id.into(), title: self.word(title), detail: self.word(detail), trailing: self.word(say::percent(number((100.0 * share).max(0.0), 0))), tone: Tone::Plain, badge: String::new(), selected, heading: false };
         s.methods = families
             .iter()
             .enumerate()

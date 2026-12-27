@@ -471,5 +471,10 @@ fn main() {
     let missing: Vec<_> = phone.wanted().into_iter().filter(|k| !there.contains_key(k)).collect();
     println!("      {} files, {} rows without one, too many {extra:?}, missing {missing:?}", there.len(), service.borrow().files.values().filter(|f| f.1.is_none()).count());
     check("The server has every file and none that was deleted", extra.is_empty() && missing.is_empty());
+    for p in [&phone, &tablet] {
+        for k in p.files().iter().filter(|(k, f)| there.get(*k) != Some(f)).map(|f| f.0) {
+            println!("      {k}: {:?}", p.kept.iter().filter(|r| r.0.contains(&k[6..])).map(|(k, r)| (k, &r.text, r.blob.len())).collect::<Vec<_>>());
+        }
+    }
     check("What each device has is what the server has", [&phone, &tablet].iter().all(|p| p.files().iter().all(|(k, f)| there.get(k) == Some(f))));
 }

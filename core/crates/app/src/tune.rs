@@ -838,6 +838,7 @@ impl Core {
                     () => String::new(),
                 },
                 selected: self.client.playing_strike() == Some(x.id.as_str()),
+                heading: false,
             };
             k.list.iter().rev().map(row).collect()
         });

@@ -129,6 +129,12 @@ impl Store {
     pub fn file_arrived(&mut self, key: &str, file: Vec<u8>) -> bool {
         let rate = if key.starts_with("sound/") { flac::decode(&file).map(|s| s.1) } else { file.starts_with(&[0xff, 0xd8]).then_some(0.0) };
         let Some(rate) = rate else { return false };
+        // deleted while it was on its way
+        let owner = key.replacen("sound/", "strike/", 1).replacen("image/", "photo/", 1);
+        if self.sounds.drop.contains(key) || self.version(&owner).is_some_and(|v| v.deleted) {
+            self.fetched(key);
+            return true;
+        }
         self.file_here(key, file, rate);
         self.fetched(key);
         true

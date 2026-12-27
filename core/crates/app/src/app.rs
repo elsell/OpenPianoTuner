@@ -69,6 +69,8 @@ pub struct Core {
     pub(crate) piano_form: PianoForm,
     pub(crate) desk: Desk,
     pub(crate) news_seen: Option<String>,
+    /// Versions in What's new that were opened or closed by hand.
+    pub(crate) news_turned: Vec<String>,
     pub(crate) charts: Charts,
     pub(crate) graphs: Graphs,
     pub(crate) effects: Vec<Effect>,
@@ -120,6 +122,7 @@ impl Core {
             piano_form: PianoForm::default(),
             desk: Desk::default(),
             news_seen: None,
+            news_turned: Vec::new(),
             charts: Charts::default(),
             graphs: Graphs::default(),
             effects: Vec::new(),
@@ -413,6 +416,7 @@ impl Core {
                 self.effects.push(Effect::Open(Screen::MoveStrikes));
             }
             Action::AppClearNotice => self.notice = None,
+            Action::NewsToggle { id } => self.turn_news(id),
 
             Action::PianoOpen { id } => {
                 self.begin_at(&id);
