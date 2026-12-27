@@ -18,15 +18,17 @@ struct ScreenView: View {
             .navigationSubtitle(screen.titleOpens == nil ? subtitle : "")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if let leave, leave.shows(live) {
+                let buttons = screen.toolbar.filter { $0.shows(live) }
+                let leaves = leave?.shows(live) ?? false
+                if let leave, leaves {
                     ToolbarItem(placement: .topBarLeading) { NodeView(node: leave) }
                 }
                 if let opens = screen.titleOpens {
-                    ToolbarItem(placement: .topBarLeading) { TitleButton(title: live[screen.title], subtitle: subtitle) { model.act(.opening(opens)) } }
+                    ToolbarItem(placement: .topBarLeading) { TitleButton(title: live[screen.title], subtitle: subtitle, buttons: buttons.count + (leaves ? 1 : 0)) { model.act(.opening(opens)) } }
                         .sharedBackgroundVisibility(.hidden)
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    ForEach(screen.toolbar.filter { $0.shows(live) }) { NodeView(node: $0) }
+                    ForEach(buttons) { NodeView(node: $0) }
                 }
             }
             .environment(\.place, .toolbar)
@@ -64,17 +66,16 @@ struct ScreenView: View {
     @ViewBuilder private var page: some View {
         switch screen.layout {
         case .form:
-            ScrollViewReader { form in
-                Form { Nodes(screen.body) }
-                    .scrollContentBackground(.hidden)
-                    // Where no heading comes first, the form would leave a gap for one.
-                    .contentMargins(.top, startsWithHeading && screen.top.isEmpty ? nil : Space.s.points, for: .scrollContent)
-                    .contentMargins(.horizontal, fillsWindow && window.width > Measure.page ? (window.width - Measure.page) / 2 : nil, for: .scrollContent)
-                    .scrollDismissesKeyboard(.interactively)
-                    .environment(\.place, .form)
-                    .environment(\.form, form)
-                    .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar.environment(\.barHasKeys, false) }
-            }
+            Form { Nodes(screen.body) }
+                .scrollContentBackground(.hidden)
+                // Where no heading comes first, the form would leave a gap for one.
+                .contentMargins(.top, startsWithHeading && screen.top.isEmpty ? nil : Space.s.points, for: .scrollContent)
+                // A phone held sideways keeps the form's own edges, which mind its corners.
+                .contentMargins(.horizontal, fillsWindow && !window.isShort && window.width > Measure.page ? (window.width - Measure.page) / 2 : nil, for: .scrollContent)
+                .scrollDismissesKeyboard(.interactively)
+                .environment(\.place, .form)
+                .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar.environment(\.barHasKeys, false) }
+                .modifier(Scrolls())
         case .scroll:
             ScrollView {
                 Stack(axis: .vertical, gap: Space.l.points) { Nodes(screen.body) }
@@ -199,12 +200,19 @@ private struct Fitted: View {
 private struct TitleButton: View {
     let title: String
     let subtitle: String
+    /// How many buttons stand beside it.
+    let buttons: Int
     let open: () -> Void
     @Environment(\.window) private var window
+    /// Never so wide that the last button goes into a menu for want of room.
+    private var widest: CGFloat {
+        let left = window.width - CGFloat(buttons) * (Touch.least + Space.m.points) - 3 * Space.l.points - Space.xs.points
+        return max(0, min(left, window.width * (window.isWide ? 0.25 : 0.36)))
+    }
 
     var body: some View {
         Button(action: open) {
-            AtMost(width: window.width * (window.isWide ? 0.25 : 0.36)) { words }
+            AtMost(width: widest) { words }
                 .frame(minHeight: Touch.least)
                 .contentShape(.rect)
         }
@@ -221,6 +229,7 @@ private struct TitleButton: View {
             if !subtitle.isEmpty { Text(subtitle).font(TypeRole.label.font).foregroundStyle(Palette.textSecondary) }
         }
         .lineLimit(1)
+        .minimumScaleFactor(0.85)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }
@@ -256,4 +265,9 @@ extension CGSize {
     /// A phone held sideways.
     var isShort: Bool { width > height && height < 500 }
     var isWide: Bool { width >= 700 || isShort }
+}
+
+/// Lets a control scroll the form it is in.
+private struct Scrolls: ViewModifier {
+    func body(content: Content) -> some View { ScrollViewReader { form in content.environment(\.form, form) } }
 }

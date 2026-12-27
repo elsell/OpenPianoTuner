@@ -18,15 +18,15 @@ jobs:
       IMAGE: system-images;android-36;google_apis;x86_64
       ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache/restore@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/registry
             core/target
           key: android-core-${{ hashFiles('core/**/*.rs', 'core/Cargo.lock') }}
           restore-keys: android-core-
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.gradle/caches
@@ -51,14 +51,14 @@ jobs:
           ./gradlew assembleDebug --console=plain
           for so in app/build/core/jniLibs/*/libopentuner.so; do echo "$so $(readelf -lW "$so" | awk '$1 == "LOAD" { print $NF }' | sort -u | tr '\n' ' ')"; done
       # Also after a build that failed, so the next one starts warm.
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         if: ${{ !cancelled() }}
         with:
           path: |
             ~/.cargo/registry
             core/target
           key: android-core-${{ hashFiles('core/**/*.rs', 'core/Cargo.lock') }}
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         if: ${{ !cancelled() }}
         with:
           path: |
@@ -87,7 +87,7 @@ jobs:
         run: |
           command -v convert > /dev/null || { sudo apt-get update -q; sudo apt-get install -qy imagemagick; }
           tools/post-pictures.sh android pictures
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ !cancelled() }}
         with:
           name: pictures

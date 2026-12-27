@@ -19,7 +19,7 @@ for try in 1 2 3 4 5; do
     mkdir -p "$(dirname "$work/$part")"
     cp -R "$part" "$work/$part"
   done
-  sed -i "s|^    newTag: latest$|    newTag: \"${tagged##*:}\"\n    digest: ${1##*@}|" "$work/${own[0]}/kustomization.yaml"
+  sed -i -e '/^    digest: /d' -e "s|^    newTag: .*|    newTag: \"${tagged##*:}\"\n    digest: ${1##*@}|" "$work/${own[0]}/kustomization.yaml"
   # What a cluster will read. Before the server was ever published there are only the web app's own files.
   [ -d "$work/$base" ] && all=$base || all=${own[0]}
   ${KUSTOMIZE:-kubectl kustomize} "$work/$all" >"$work.yaml"

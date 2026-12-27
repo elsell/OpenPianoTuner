@@ -9,7 +9,7 @@ spec:
     spec:
       containers:
         - name: kanidm
-          image: docker.io/kanidm/server:1.12.4
+          image: docker.io/kanidm/server:1.12.4@sha256:d806c9b1ed39ee066b4128afc09d9b5ede5dd815e6b9ee272aef44f21976677f
           command: [/sbin/kanidmd, server, -c, /data/server.toml]
           readinessProbe: { httpGet: { scheme: HTTPS, path: /status, port: 8443 }, periodSeconds: 2 }
           volumeMounts:

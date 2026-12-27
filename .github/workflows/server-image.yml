@@ -22,15 +22,21 @@ jobs:
       contents: write # for deploy/server
       packages: write
     steps:
-      - uses: actions/checkout@v5
-      - uses: docker/setup-buildx-action@v3
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+        with: { driver-opts: "image=moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c" }
       - run: docker buildx build -f backend/server.Containerfile --load -t server:try backend
       - name: A Kubernetes for this run, with what the server leans on
         run: |
-          kind create cluster --wait 60s
+          kind create cluster --wait 60s --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
           kind load docker-image server:try
-          kubectl apply --server-side -f https://github.com/cert-manager/cert-manager/releases/download/v1.22.0/cert-manager.yaml > /dev/null
-          kubectl apply --server-side -f https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v1.31.0/cnpg-1.31.0.yaml > /dev/null
+          curl -fsSL -o cert-manager.yaml https://github.com/cert-manager/cert-manager/releases/download/v1.22.0/cert-manager.yaml
+          curl -fsSL -o cnpg.yaml https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v1.31.0/cnpg-1.31.0.yaml
+          sha256sum -c <<'END'
+          31988d40b809e2a07393c3fbcb954601bc262fb50e2c6bfb394f8acf57a348fd  cert-manager.yaml
+          8c21ba315125dc9b32f7c7e91dd25afd417b13865d5d4b1fd924b3387a404520  cnpg.yaml
+          END
+          for one in cert-manager cnpg; do kubectl apply --server-side -f $one.yaml > /dev/null; done
           kubectl wait --for=condition=Available deployment --all -n cert-manager --timeout=3m
           kubectl wait --for=condition=Available deployment --all -n cnpg-system --timeout=3m
       - run: |
@@ -43,9 +49,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker buildx build -f backend/server.Containerfile --push --sbom=true --provenance=mode=max --metadata-file made.json \
+          docker buildx build -f backend/server.Containerfile --push --sbom=generator=docker/buildkit-syft-scanner:1.13.0@sha256:a190379321cf51fba8c284a1834555b55e7bf58d577d574db23370461defc430 --provenance=mode=max --metadata-file made.json \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-            -t "$IMAGE:$GITHUB_RUN_NUMBER" -t "$IMAGE:latest" backend
+            -t "$IMAGE:$GITHUB_RUN_NUMBER" backend
           echo "digest=$(jq -r '."containerimage.digest"' made.json)" >> "$GITHUB_OUTPUT"
       - name: Put it where clusters look
         if: github.ref == 'refs/heads/main'

@@ -18,7 +18,7 @@ images:
   # One image for the service, the accounts program and prepare. The Server image workflow writes the digest.
   - name: stego.invalid/opentuner
     newName: ghcr.io/elsell/openpianotuner-server
-    newTag: latest
+    newTag: set-by-the-workflow
 patches:
   - path: service.yaml
   - path: worker.yaml

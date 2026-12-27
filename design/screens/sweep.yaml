@@ -9,7 +9,7 @@ toolbar:
   - { title: shared-test-piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
 bar:
   - button: { title: sweep-restart, icon: restart, action: { do: sweep.restart } }
-  - button: { title: sweep-skip, icon: next, action: { do: sweep.skip }, fill: true }
+  - button: { title: sweep-skip, icon: skip, action: { do: sweep.skip }, fill: true }
   - button: { title: $app.micTitle, icon: $app.micIcon, active: $app.micOn, role: primary, action: { do: app.toggleMic }, fill: true }
 body:
   - banner: { text: $app.notice, tone: near, button: shared-ok, action: { do: app.clearNotice }, visible: $app.hasNotice }

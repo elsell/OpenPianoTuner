@@ -898,7 +898,7 @@ impl Core {
             let mut s = std::mem::take(&mut self.state);
             s.app.mic_on = self.ear.mic_on;
             s.app.mic_title = self.word(if s.app.mic_on { say::app_stop() } else { say::app_listen() });
-            s.app.mic_icon = if s.app.mic_on { Icon::MicOff } else { Icon::Mic };
+            s.app.mic_icon = if s.app.mic_on { Icon::Stop } else { Icon::Mic };
             s.app.notice = self.notice.as_ref().map_or(String::new(), |n| self.words.say(n));
             s.app.has_notice = self.notice.is_some();
             s.app.test_piano = self.store.settings.test_piano;

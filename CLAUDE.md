@@ -8,3 +8,4 @@
 - No words for people in code, and no sentences built from pieces: words/README.md says how a text is added. Add or change it in every language there, not only in English.
 - Plain words in the interface, in sentence case. No jargon a tuner wouldn't use.
 - Word commits as docs/releases.md asks. They become the version and the changelog, so write the release notes for a tuner.
+- Pin every container image and every GitHub action by its SHA, with the readable version beside it: `name:1.2.3@sha256:…`, `uses: owner/action@<commit> # v1.2.3`. Never use or publish `latest`. `node tools/pins.mjs` checks it, and Dependabot offers newer ones.
