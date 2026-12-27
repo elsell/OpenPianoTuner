@@ -562,3 +562,10 @@ shop-tax-number = Your tax number
 
 price-title = Price
 price-remove = Remove this price
+
+## The states whose addresses are suggested while one is typed
+
+address-lists-title = Address suggestions
+address-lists-why = Pick the states you work in. Their addresses are kept on this device, so suggestions work without a connection and nobody sees what you type. Tap a state again to take it off.
+# The people who collect the addresses, as they call themselves.
+address-lists-sources = Public address data from Overture Maps, the National Address Database and OpenAddresses. New houses can be missing.

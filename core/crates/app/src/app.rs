@@ -12,6 +12,7 @@ use crate::json::{Args, Object};
 use crate::last_tuning::Last;
 use crate::methods::{Compared, Steps};
 use crate::octaves::Octaves;
+use crate::addresses::{Addresses, Whose};
 use crate::packs::Packs;
 use crate::pianos::PianoForm;
 use crate::recording::Recording;
@@ -48,6 +49,7 @@ pub struct Core {
     /// Every text in every language, as the app came with them or newer ones.
     pub(crate) library: Arc<Library>,
     pub(crate) packs: Packs,
+    pub(crate) addresses: Addresses,
     /// The app has its texts in this language.
     is_told: bool,
     pub(crate) notice: Option<Say>,
@@ -91,6 +93,7 @@ impl Core {
             words,
             library,
             packs: Packs::default(),
+            addresses: Addresses::default(),
             is_told: false,
             sync: Sync::new(device.seed),
             device,
@@ -136,6 +139,7 @@ impl Core {
             self.recording.restore(r);
             self.sync.restore(r);
             self.packs.restore(r);
+            self.addresses.restore(r);
         }
         self.store.restore(records);
     }
@@ -448,7 +452,8 @@ impl Core {
             Action::ClientsSetName { value } => self.client_set(|c| c.name = value),
             Action::ClientsSetPhone { value } => self.client_set(|c| c.phone = value),
             Action::ClientsSetEmail { value } => self.client_set(|c| c.email = value),
-            Action::ClientsSetAddress { value } => self.client_set(|c| c.address = value),
+            Action::ClientsSetAddress { value } => self.address_typed(Whose::Client, value),
+            Action::ClientsPickAddress { id } => self.address_pick(Whose::Client, &id),
             Action::ClientsSetNote { value } => self.client_set(|c| c.note = value),
             Action::ClientsAdd => self.client_add(),
             Action::ClientsAskDelete => self.client_ask_delete(true),
@@ -514,7 +519,9 @@ impl Core {
             Action::EarningsShow { value } => self.earnings_show(value == "all"),
             Action::EarningsExport => self.earnings_export(),
             Action::ShopSetName { value } => self.shop_set(|s| s.name = value),
-            Action::ShopSetAddress { value } => self.shop_set(|s| s.address = value),
+            Action::ShopSetAddress { value } => self.address_typed(Whose::Own, value),
+            Action::ShopPickAddress { id } => self.address_pick(Whose::Own, &id),
+            Action::AreasToggle { id } => self.address_list(&id),
             Action::ShopSetPhone { value } => self.shop_set(|s| s.phone = value),
             Action::ShopSetEmail { value } => self.shop_set(|s| s.email = value),
             Action::ShopSetTaxNumber { value } => self.shop_set(|s| s.tax_number = value),
@@ -776,6 +783,7 @@ impl Core {
         let ringing = self.tune.is_live(self.now) || self.tune.measured_for(self.now).is_some_and(|s| s < 5.0) || self.ear.playing().is_some();
         self.sync_tick(quiet && !ringing);
         self.packs_tick(quiet && !ringing);
+        self.addresses_tick();
         if quiet {
             if !self.curves.live_is_current(&self.store) {
                 self.curves.live(&self.store);

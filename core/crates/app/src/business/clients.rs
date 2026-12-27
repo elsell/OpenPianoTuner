@@ -5,6 +5,7 @@ use super::activity::About;
 use super::books::{Card, Client};
 use super::day::Day;
 use super::{by_name, finds};
+use crate::addresses::Whose;
 use crate::generated::{CardState, Choice, ClientsState, PianoState, Row, Screen, Tone};
 use crate::store::Piano;
 use crate::words::{Say, say};
@@ -129,6 +130,10 @@ impl Core {
 
     // ---- a client's details ----
 
+    /// The client being added, or the one looked at.
+    pub(crate) fn client_on_form(&self) -> Client {
+        self.desk.draft.as_ref().or_else(|| self.store.get(&self.desk.client)).cloned().unwrap_or_default()
+    }
     pub(crate) fn client_new(&mut self, for_piano: bool) {
         self.desk.draft = Some(Client::default());
         self.desk.draft_for = for_piano.then(|| self.piano_on_desk().id.clone());
@@ -350,6 +355,7 @@ impl Core {
         s.form_title = self.word(if s.is_new { say::client_form_new() } else { say::client_form_edit() });
         s.can_add = !form.name.trim().is_empty();
         (s.name, s.phone, s.email, s.address, s.form_note) = (form.name.clone(), form.phone.clone(), form.email.clone(), form.address.clone(), form.note.clone());
+        s.address_rows = self.address_rows(Whose::Client);
         s.can_delete = !s.is_new;
         s.ask_delete = self.desk.ask_delete;
     }

@@ -69,6 +69,15 @@ sync-refused =
         [one] ‏‮The‬‏ ‏‮server‬‏ ‏‮doesn't‬‏ ‏‮take‬‏ { $count } ‏‮change‬‏. ‏‮They‬‏ ‏‮are‬‏ ‏‮safe‬‏ ‏‮on‬‏ ‏‮this‬‏ ‏‮device‬‏.
        *[other] ‏‮The‬‏ ‏‮server‬‏ ‏‮doesn't‬‏ ‏‮take‬‏ { $count } ‏‮changes‬‏. ‏‮They‬‏ ‏‮are‬‏ ‏‮safe‬‏ ‏‮on‬‏ ‏‮this‬‏ ‏‮device‬‏.
     }
+addresses-offer = ‏‮Suggest‬‏ ‏‮addresses‬‏ ‏‮as‬‏ ‏‮I‬‏ ‏‮type‬‏
+addresses-offer-why = ‏‮Pick‬‏ ‏‮your‬‏ ‏‮state‬‏ ‏‮once‬‏. ‏‮It‬‏ ‏‮works‬‏ ‏‮offline‬‏ ‏‮too‬‏.
+addresses-coming = ‏‮Getting‬‏ ‏‮the‬‏ ‏‮addresses‬‏ ‏‮of‬‏ { $state }
+addresses-type-on = ‏‮You‬‏ ‏‮can‬‏ ‏‮type‬‏ ‏‮on‬‏ ‏‮by‬‏ ‏‮hand‬‏ ‏‮meanwhile‬‏.
+addresses-none = ‏‮No‬‏ ‏‮suggestion‬‏ ‏‮for‬‏ ‏‮this‬‏ ‏‮address‬‏
+addresses-none-why = ‏‮Type‬‏ ‏‮on‬‏ ‏‮by‬‏ ‏‮hand‬‏, ‏‮or‬‏ ‏‮add‬‏ ‏‮another‬‏ ‏‮state‬‏.
+addresses-fetching = ‏‮Getting‬‏ ‏‮it‬‏
+addresses-failed = ‏‮It‬‏ ‏‮didn't‬‏ ‏‮come‬‏. ‏‮Check‬‏ ‏‮your‬‏ ‏‮connection‬‏ ‏‮and‬‏ ‏‮tap‬‏ ‏‮again‬‏.
+addresses-some = ‏‮Many‬‏ ‏‮addresses‬‏ ‏‮are‬‏ ‏‮missing‬‏
 app-back = ‏‮Back‬‏
 app-close = ‏‮Close‬‏
 app-waiting = ‏‮Something‬‏ ‏‮new‬‏
@@ -1346,6 +1355,9 @@ shop-tax-name-example = ‏‮Sales‬‏ ‏‮tax‬‏
 shop-tax-number = ‏‮Your‬‏ ‏‮tax‬‏ ‏‮number‬‏
 price-title = ‏‮Price‬‏
 price-remove = ‏‮Remove‬‏ ‏‮this‬‏ ‏‮price‬‏
+address-lists-title = ‏‮Address‬‏ ‏‮suggestions‬‏
+address-lists-why = ‏‮Pick‬‏ ‏‮the‬‏ ‏‮states‬‏ ‏‮you‬‏ ‏‮work‬‏ ‏‮in‬‏. ‏‮Their‬‏ ‏‮addresses‬‏ ‏‮are‬‏ ‏‮kept‬‏ ‏‮on‬‏ ‏‮this‬‏ ‏‮device‬‏, ‏‮so‬‏ ‏‮suggestions‬‏ ‏‮work‬‏ ‏‮without‬‏ ‏‮a‬‏ ‏‮connection‬‏ ‏‮and‬‏ ‏‮nobody‬‏ ‏‮sees‬‏ ‏‮what‬‏ ‏‮you‬‏ ‏‮type‬‏. ‏‮Tap‬‏ ‏‮a‬‏ ‏‮state‬‏ ‏‮again‬‏ ‏‮to‬‏ ‏‮take‬‏ ‏‮it‬‏ ‏‮off‬‏.
+address-lists-sources = ‏‮Public‬‏ ‏‮address‬‏ ‏‮data‬‏ ‏‮from‬‏ ‏‮Overture‬‏ ‏‮Maps‬‏, ‏‮the‬‏ ‏‮National‬‏ ‏‮Address‬‏ ‏‮Database‬‏ ‏‮and‬‏ ‏‮OpenAddresses‬‏. ‏‮New‬‏ ‏‮houses‬‏ ‏‮can‬‏ ‏‮be‬‏ ‏‮missing‬‏.
 sweep-first = ‏‮Strike‬‏ ‏‮each‬‏ ‏‮key‬‏ ‏‮once‬‏ ‏‮from‬‏ { KEY("A0") } ‏‮up‬‏, ‏‮firmly‬‏, ‏‮and‬‏ ‏‮let‬‏ ‏‮it‬‏ ‏‮ring‬‏ ‏‮about‬‏ 2 ‏‮seconds‬‏.
 sweep-first-after = ‏‮Strike‬‏ ‏‮each‬‏ ‏‮key‬‏ ‏‮once‬‏ ‏‮more‬‏ ‏‮from‬‏ { KEY("A0") } ‏‮up‬‏, ‏‮now‬‏ ‏‮that‬‏ ‏‮it‬‏ ‏‮is‬‏ ‏‮tuned‬‏.
 sweep-go-on = ‏‮Go‬‏ ‏‮on‬‏ ‏‮with‬‏ { $key }.

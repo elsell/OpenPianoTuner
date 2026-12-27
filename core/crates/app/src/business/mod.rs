@@ -198,6 +198,7 @@ impl Core {
         self.view_payment(&mut s.payment);
         self.view_earnings(&mut s.earnings);
         self.view_shop(&mut s.shop);
+        self.view_address_lists(&mut s.areas);
         self.view_due(&mut s.due);
         self.remind();
         self.view_activity(&mut s.activity);

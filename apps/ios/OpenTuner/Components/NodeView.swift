@@ -65,6 +65,8 @@ enum Place {
 }
 extension EnvironmentValues {
     @Entry var place = Place.toolbar
+    /// Scrolls the form a control is in.
+    @Entry var form: ScrollViewProxy?
     /// The ids of the parts that have stepped aside, on a screen that has no room for all of it.
     @Entry var aside: Set<String> = []
 }

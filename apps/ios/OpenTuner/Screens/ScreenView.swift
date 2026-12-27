@@ -54,12 +54,15 @@ struct ScreenView: View {
     @ViewBuilder private var page: some View {
         switch screen.layout {
         case .form:
-            Form { Nodes(screen.body) }
-                .scrollContentBackground(.hidden)
-                // Where no heading comes first, the form would leave a gap for one.
-                .contentMargins(.top, startsWithHeading && screen.top.isEmpty ? nil : Space.s.points, for: .scrollContent)
-                .scrollDismissesKeyboard(.interactively)
-                .environment(\.place, .form)
+            ScrollViewReader { form in
+                Form { Nodes(screen.body) }
+                    .scrollContentBackground(.hidden)
+                    // Where no heading comes first, the form would leave a gap for one.
+                    .contentMargins(.top, startsWithHeading && screen.top.isEmpty ? nil : Space.s.points, for: .scrollContent)
+                    .scrollDismissesKeyboard(.interactively)
+                    .environment(\.place, .form)
+                    .environment(\.form, form)
+            }
         case .scroll:
             ScrollView {
                 Stack(axis: .vertical, gap: Space.l.points) { Nodes(screen.body) }

@@ -1,0 +1,16 @@
+{
+  "ways": {
+    "Aly": ["alley"], "Ave": ["avenue", "av", "aven", "avenu"], "Blvd": ["boulevard", "boul", "blv"], "Br": ["branch"], "Brg": ["bridge"], "Bnd": ["bend"],
+    "Cir": ["circle", "circ"], "Cres": ["crescent"], "Ct": ["court", "crt"], "Cv": ["cove"], "Crk": ["creek"], "Xing": ["crossing"], "Dr": ["drive", "drv"],
+    "Est": ["estate"], "Expy": ["expressway"], "Ext": ["extension"], "Fwy": ["freeway"], "Gdns": ["gardens"], "Gln": ["glen"], "Grv": ["grove"],
+    "Hbr": ["harbor"], "Hts": ["heights"], "Hwy": ["highway"], "Hl": ["hill"], "Hls": ["hills"], "Holw": ["hollow"], "Is": ["island"], "Jct": ["junction"],
+    "Knl": ["knoll"], "Knls": ["knolls"], "Lk": ["lake"], "Lndg": ["landing"], "Ln": ["lane"], "Mnr": ["manor"], "Mdw": ["meadow"], "Mdws": ["meadows"],
+    "Mt": ["mount"], "Mtn": ["mountain"], "Pkwy": ["parkway", "pky", "pkway"], "Pl": ["place"], "Plz": ["plaza"], "Pt": ["point"], "Rnch": ["ranch"],
+    "Rdg": ["ridge"], "Riv": ["river"], "Rd": ["road"], "Shr": ["shore"], "Shrs": ["shores"], "Spg": ["spring"], "Spgs": ["springs"], "Sq": ["square"],
+    "Sta": ["station"], "St": ["street", "str", "saint"], "Ste": ["sainte"], "Smt": ["summit"], "Ter": ["terrace", "terr"], "Trce": ["trace"], "Trl": ["trail"], "Tpke": ["turnpike"],
+    "Vly": ["valley"], "Vw": ["view"], "Vlg": ["village"], "Vis": ["vista"], "Way": ["wy"]
+  },
+  "sides": {
+    "N": ["north"], "S": ["south"], "E": ["east"], "W": ["west"], "NE": ["northeast"], "NW": ["northwest"], "SE": ["southeast"], "SW": ["southwest"]
+  }
+}

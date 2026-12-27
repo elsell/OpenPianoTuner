@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -51,6 +53,7 @@ import org.opentuner.app.generated.Radius
 import org.opentuner.app.generated.ScreenNode
 import org.opentuner.app.generated.Space
 import org.opentuner.app.generated.TextFieldKind
+import org.opentuner.app.generated.Tone
 import org.opentuner.app.generated.TypeRole
 import org.opentuner.app.generated.dp
 import java.math.BigDecimal
@@ -211,38 +214,52 @@ fun TextFieldView(node: ScreenNode.TextField, modifier: Modifier) {
     }
     val long = node.long.holds()
     val search = node.kind == TextFieldKind.Search
-    OutlinedTextField(
-        value = text,
-        onValueChange = {
-            if (it != text) {
-                text = it
-                awaited.add(it)
-                act(node.action.with("value", it))
+    var typing by remember { mutableStateOf(false) }
+    val rows = node.rows?.takeIf { typing }?.let { LocalLive.current.rows(it) }.orEmpty()
+    // The keyboard would cover what comes in under the field.
+    val below = remember { BringIntoViewRequester() }
+    LaunchedEffect(rows.size) { if (rows.isNotEmpty()) below.bringIntoView() }
+    Column(modifier) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = {
+                if (it != text) {
+                    text = it
+                    awaited.add(it)
+                    act(node.action.with("value", it))
+                }
+            },
+            modifier = Modifier.fillMaxWidth().onFocusChanged { typing = it.isFocused },
+            label = { Text(node.title.words()) },
+            placeholder = node.placeholder?.let { { Text(it.words()) } },
+            keyboardOptions = KeyboardOptions(
+                capitalization = when (node.kind) {
+                    TextFieldKind.Plain -> KeyboardCapitalization.Sentences
+                    TextFieldKind.Name, TextFieldKind.Address -> KeyboardCapitalization.Words
+                    TextFieldKind.Code -> KeyboardCapitalization.Characters
+                    TextFieldKind.Phone, TextFieldKind.Email, TextFieldKind.Search -> KeyboardCapitalization.None
+                },
+                keyboardType = when (node.kind) {
+                    TextFieldKind.Phone -> KeyboardType.Phone
+                    TextFieldKind.Email -> KeyboardType.Email
+                    else -> KeyboardType.Text
+                },
+                imeAction = if (long) ImeAction.Default else if (search) ImeAction.Search else ImeAction.Done,
+            ),
+            keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }, onSearch = { focus.clearFocus() }),
+            singleLine = !long,
+            minLines = if (long) 2 else 1,
+            maxLines = if (long) 12 else 1,
+            shape = RoundedCornerShape(Radius.control),
+        )
+        Column(Modifier.bringIntoViewRequester(below)) {
+            for (r in rows) {
+                Tile(onClick = { node.pick?.let { act(it.with("id", r.id)) }; focus.clearFocus() }, role = Role.Button, inset = false) {
+                    Titles(r.title, r.detail, Modifier.weight(1f), if (r.tone == Tone.Plain) LocalPalette.current.text else r.tone.color(LocalPalette.current))
+                }
             }
-        },
-        modifier = modifier.fillMaxWidth(),
-        label = { Text(node.title.words()) },
-        placeholder = node.placeholder?.let { { Text(it.words()) } },
-        keyboardOptions = KeyboardOptions(
-            capitalization = when (node.kind) {
-                TextFieldKind.Plain -> KeyboardCapitalization.Sentences
-                TextFieldKind.Name, TextFieldKind.Address -> KeyboardCapitalization.Words
-                TextFieldKind.Code -> KeyboardCapitalization.Characters
-                TextFieldKind.Phone, TextFieldKind.Email, TextFieldKind.Search -> KeyboardCapitalization.None
-            },
-            keyboardType = when (node.kind) {
-                TextFieldKind.Phone -> KeyboardType.Phone
-                TextFieldKind.Email -> KeyboardType.Email
-                else -> KeyboardType.Text
-            },
-            imeAction = if (long) ImeAction.Default else if (search) ImeAction.Search else ImeAction.Done,
-        ),
-        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }, onSearch = { focus.clearFocus() }),
-        singleLine = !long,
-        minLines = if (long) 2 else 1,
-        maxLines = if (long) 12 else 1,
-        shape = RoundedCornerShape(Radius.control),
-    )
+        }
+    }
 }
 
 /** A day. Android's own calendar opens over the form, and has the button that takes the day away. */

@@ -70,6 +70,7 @@ state:
     phone: text = ""
     email: text = ""
     address: text = ""
+    addressRows: { type: rows, sample: [{ id: "0", title: "12 Mill St", detail: "Rochester, NY 14607", trailing: "", tone: plain, badge: "", selected: false }] }
     formNote: text = ""
     canDelete: bool = false
     askDelete: bool = false
@@ -167,6 +168,7 @@ state:
   shop:
     name: text = ""
     address: text = ""
+    addressRows: { type: rows, sample: [{ id: "0", title: "12 Mill St", detail: "Rochester, NY 14607", trailing: "", tone: plain, badge: "", selected: false }] }
     phone: text = ""
     email: text = ""
     taxNumber: text = ""
@@ -501,3 +503,6 @@ state:
   news:
     unread: bool = true
     list: { type: rows, sample: [{ id: "0", title: "Pinch a graph to look closer.", detail: "0.1.0, Dec 26", trailing: "", tone: plain, badge: "New", selected: false }] }
+
+  areas:
+    list: { type: rows, sample: [{ id: NY, title: "New York", detail: "", trailing: "2.4 MB", tone: plain, badge: "", selected: true }, { id: MI, title: "Michigan", detail: "Many addresses are missing", trailing: "under 1 MB", tone: plain, badge: "", selected: false }] }

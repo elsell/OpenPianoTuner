@@ -36,6 +36,7 @@ clients.setName: { value: text }
 clients.setPhone: { value: text }
 clients.setEmail: { value: text }
 clients.setAddress: { value: text }
+clients.pickAddress: { id: text } # one of the suggestions under it, or the way to the lists they come from
 clients.setNote: { value: text }
 clients.add: {}
 clients.askDelete: {}
@@ -108,6 +109,8 @@ earnings.export: {}
 # The business itself, for its invoices.
 shop.setName: { value: text }
 shop.setAddress: { value: text }
+shop.pickAddress: { id: text }
+areas.toggle: { id: text } # keeps the list of addresses of this state on the device, or lets go of it
 shop.setPhone: { value: text }
 shop.setEmail: { value: text }
 shop.setTaxNumber: { value: text }

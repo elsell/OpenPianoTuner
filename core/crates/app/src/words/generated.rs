@@ -13,7 +13,7 @@ pub static LANGUAGES: [Language; 3] = [
 ];
 
 /// The texts that screens and apps show as they are, with what an app fills in. They get all of them at the start and when the language changes.
-pub static SHOWN: [(&str, &[&str]); 456] = [
+pub static SHOWN: [(&str, &[&str]); 459] = [
     ("app-back", &[]),
     ("app-close", &[]),
     ("app-waiting", &[]),
@@ -470,6 +470,9 @@ pub static SHOWN: [(&str, &[&str]); 456] = [
     ("shop-tax-number", &[]),
     ("price-title", &[]),
     ("price-remove", &[]),
+    ("address-lists-title", &[]),
+    ("address-lists-why", &[]),
+    ("address-lists-sources", &[]),
 ];
 
 fn one_of(word: &'static str, words: &[&str]) -> &'static str {
@@ -613,6 +616,51 @@ pub mod say {
     //     }
     pub fn sync_refused(count: usize) -> Say {
         Say::Message("sync-refused", vec![("count", Say::Count(count))])
+    }
+
+    // Suggest addresses as I type
+    pub fn addresses_offer() -> Say {
+        Say::Message("addresses-offer", vec![])
+    }
+
+    // Pick your state once. It works offline too.
+    pub fn addresses_offer_why() -> Say {
+        Say::Message("addresses-offer-why", vec![])
+    }
+
+    // Getting the addresses of { $state }
+    pub fn addresses_coming(state: &str) -> Say {
+        Say::Message("addresses-coming", vec![("state", Say::Text(state.to_owned()))])
+    }
+
+    // You can type on by hand meanwhile.
+    pub fn addresses_type_on() -> Say {
+        Say::Message("addresses-type-on", vec![])
+    }
+
+    // No suggestion for this address
+    pub fn addresses_none() -> Say {
+        Say::Message("addresses-none", vec![])
+    }
+
+    // Type on by hand, or add another state.
+    pub fn addresses_none_why() -> Say {
+        Say::Message("addresses-none-why", vec![])
+    }
+
+    // Getting it
+    pub fn addresses_fetching() -> Say {
+        Say::Message("addresses-fetching", vec![])
+    }
+
+    // It didn't come. Check your connection and tap again.
+    pub fn addresses_failed() -> Say {
+        Say::Message("addresses-failed", vec![])
+    }
+
+    // Many addresses are missing
+    pub fn addresses_some() -> Say {
+        Say::Message("addresses-some", vec![])
     }
 
     // Tuned { $date }

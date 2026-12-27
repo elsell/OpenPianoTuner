@@ -68,6 +68,9 @@ records too, so nothing is only counted.
 - **Invoices** are PDFs that `pdf.rs` writes itself, so all apps make the same one, without a connection.
 - **Reminders**: `due.rs` says who is due when, and tells the device all of the coming year's reminders with **Remind**. The phone shows
   them by itself. A web page can't once it is closed, so it shows no switch for them.
+- **Addresses**: while one is typed, `core/crates/app/src/addresses/` suggests some from public lists, one for each state, that the device
+  keeps ([tools/addresses](../tools/addresses/README.md)). It fetches whole states and never asks anyone about an address, so nobody learns
+  what is typed, and it works offline. Which state is up to the person. Houses near the addresses they have written down come first.
 
 ## The maths
 

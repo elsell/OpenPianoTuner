@@ -53,6 +53,7 @@ enum IconName: String, Decodable {
 enum ScreenId: String, Decodable, Identifiable {
     case account = "account"
     case activity = "activity"
+    case addressLists = "addressLists"
     case advanced = "advanced"
     case card = "card"
     case check = "check"
@@ -224,6 +225,7 @@ enum StateKey: String, Decodable {
     case clientsPhone = "clients.phone"
     case clientsEmail = "clients.email"
     case clientsAddress = "clients.address"
+    case clientsAddressRows = "clients.addressRows"
     case clientsFormNote = "clients.formNote"
     case clientsCanDelete = "clients.canDelete"
     case clientsAskDelete = "clients.askDelete"
@@ -307,6 +309,7 @@ enum StateKey: String, Decodable {
     case earningsCanExport = "earnings.canExport"
     case shopName = "shop.name"
     case shopAddress = "shop.address"
+    case shopAddressRows = "shop.addressRows"
     case shopPhone = "shop.phone"
     case shopEmail = "shop.email"
     case shopTaxNumber = "shop.taxNumber"
@@ -586,6 +589,7 @@ enum StateKey: String, Decodable {
     case recordingNeedsDone = "recording.needsDone"
     case newsUnread = "news.unread"
     case newsList = "news.list"
+    case areasList = "areas.list"
 }
 
 /// Everything the core can show. One property for each value, so a view redraws only for what it reads.
@@ -637,6 +641,7 @@ enum StateKey: String, Decodable {
     var clientsPhone: String = ""
     var clientsEmail: String = ""
     var clientsAddress: String = ""
+    var clientsAddressRows: [Row] = []
     var clientsFormNote: String = ""
     var clientsCanDelete: Bool = false
     var clientsAskDelete: Bool = false
@@ -720,6 +725,7 @@ enum StateKey: String, Decodable {
     var earningsCanExport: Bool = false
     var shopName: String = ""
     var shopAddress: String = ""
+    var shopAddressRows: [Row] = []
     var shopPhone: String = ""
     var shopEmail: String = ""
     var shopTaxNumber: String = ""
@@ -999,6 +1005,7 @@ enum StateKey: String, Decodable {
     var recordingNeedsDone: Bool = false
     var newsUnread: Bool = false
     var newsList: [Row] = []
+    var areasList: [Row] = []
 
     /// The language everything is worded in, which way it runs, and the texts of screens and apps in it.
     private(set) var language = "en"
@@ -1066,6 +1073,7 @@ enum StateKey: String, Decodable {
         if let v = c.clientsPhone { clientsPhone = v }
         if let v = c.clientsEmail { clientsEmail = v }
         if let v = c.clientsAddress { clientsAddress = v }
+        if let v = c.clientsAddressRows { clientsAddressRows = v }
         if let v = c.clientsFormNote { clientsFormNote = v }
         if let v = c.clientsCanDelete { clientsCanDelete = v }
         if let v = c.clientsAskDelete { clientsAskDelete = v }
@@ -1149,6 +1157,7 @@ enum StateKey: String, Decodable {
         if let v = c.earningsCanExport { earningsCanExport = v }
         if let v = c.shopName { shopName = v }
         if let v = c.shopAddress { shopAddress = v }
+        if let v = c.shopAddressRows { shopAddressRows = v }
         if let v = c.shopPhone { shopPhone = v }
         if let v = c.shopEmail { shopEmail = v }
         if let v = c.shopTaxNumber { shopTaxNumber = v }
@@ -1428,6 +1437,7 @@ enum StateKey: String, Decodable {
         if let v = c.recordingNeedsDone { recordingNeedsDone = v }
         if let v = c.newsUnread { newsUnread = v }
         if let v = c.newsList { newsList = v }
+        if let v = c.areasList { areasList = v }
     }
     func text(_ key: StateKey) -> String {
         switch key {
@@ -1812,6 +1822,7 @@ enum StateKey: String, Decodable {
         case .clientsPianos: clientsPianos
         case .clientsVisits: clientsVisits
         case .clientsInvoices: clientsInvoices
+        case .clientsAddressRows: clientsAddressRows
         case .cardPhotos: cardPhotos
         case .cardVisits: cardVisits
         case .servicePhotos: servicePhotos
@@ -1819,6 +1830,7 @@ enum StateKey: String, Decodable {
         case .invoiceLines: invoiceLines
         case .invoicePayments: invoicePayments
         case .earningsList: earningsList
+        case .shopAddressRows: shopAddressRows
         case .shopPrices: shopPrices
         case .inspectionMeasured: inspectionMeasured
         case .inspectionParts: inspectionParts
@@ -1839,6 +1851,7 @@ enum StateKey: String, Decodable {
         case .lastMethods: lastMethods
         case .recordingParts: recordingParts
         case .newsList: newsList
+        case .areasList: areasList
         default: preconditionFailure("\(key.rawValue) isn't rows")
         }
     }
@@ -1923,6 +1936,7 @@ private struct StateChanges: Decodable {
     let clientsPhone: String?
     let clientsEmail: String?
     let clientsAddress: String?
+    let clientsAddressRows: [Row]?
     let clientsFormNote: String?
     let clientsCanDelete: Bool?
     let clientsAskDelete: Bool?
@@ -2006,6 +2020,7 @@ private struct StateChanges: Decodable {
     let earningsCanExport: Bool?
     let shopName: String?
     let shopAddress: String?
+    let shopAddressRows: [Row]?
     let shopPhone: String?
     let shopEmail: String?
     let shopTaxNumber: String?
@@ -2285,6 +2300,7 @@ private struct StateChanges: Decodable {
     let recordingNeedsDone: Bool?
     let newsUnread: Bool?
     let newsList: [Row]?
+    let areasList: [Row]?
     enum CodingKeys: String, CodingKey {
         case appMicOn = "app.micOn"
         case appMicTitle = "app.micTitle"
@@ -2333,6 +2349,7 @@ private struct StateChanges: Decodable {
         case clientsPhone = "clients.phone"
         case clientsEmail = "clients.email"
         case clientsAddress = "clients.address"
+        case clientsAddressRows = "clients.addressRows"
         case clientsFormNote = "clients.formNote"
         case clientsCanDelete = "clients.canDelete"
         case clientsAskDelete = "clients.askDelete"
@@ -2416,6 +2433,7 @@ private struct StateChanges: Decodable {
         case earningsCanExport = "earnings.canExport"
         case shopName = "shop.name"
         case shopAddress = "shop.address"
+        case shopAddressRows = "shop.addressRows"
         case shopPhone = "shop.phone"
         case shopEmail = "shop.email"
         case shopTaxNumber = "shop.taxNumber"
@@ -2695,6 +2713,7 @@ private struct StateChanges: Decodable {
         case recordingNeedsDone = "recording.needsDone"
         case newsUnread = "news.unread"
         case newsList = "news.list"
+        case areasList = "areas.list"
     }
 }
 
@@ -2731,6 +2750,7 @@ enum ActionName: String, Codable {
     case clientsSetPhone = "clients.setPhone"
     case clientsSetEmail = "clients.setEmail"
     case clientsSetAddress = "clients.setAddress"
+    case clientsPickAddress = "clients.pickAddress"
     case clientsSetNote = "clients.setNote"
     case clientsAdd = "clients.add"
     case clientsAskDelete = "clients.askDelete"
@@ -2795,6 +2815,8 @@ enum ActionName: String, Codable {
     case earningsExport = "earnings.export"
     case shopSetName = "shop.setName"
     case shopSetAddress = "shop.setAddress"
+    case shopPickAddress = "shop.pickAddress"
+    case areasToggle = "areas.toggle"
     case shopSetPhone = "shop.setPhone"
     case shopSetEmail = "shop.setEmail"
     case shopSetTaxNumber = "shop.setTaxNumber"
@@ -3213,7 +3235,7 @@ struct NumberFieldNode: Decodable {
         action = try c.decode(ActionCall.self, forKey: .init("action"))
     }
 }
-/// A line of words. `long` ones have room for several lines and grow with what is typed. `kind` says what is typed, for the keyboard and for what the device can fill in; `search` narrows what is listed below it.
+/// A line of words. `long` ones have room for several lines and grow with what is typed. `kind` says what is typed, for the keyboard and for what the device can fill in; `search` narrows what is listed below it. While something is typed in it, `rows` stand right under it, for what it may become; tapping one does `pick` with that row and is done typing.
 struct TextFieldNode: Decodable {
     let base: NodeBase
     let title: Wording
@@ -3222,6 +3244,8 @@ struct TextFieldNode: Decodable {
     let long: Bind<Bool>
     let kind: TextFieldKind
     let action: ActionCall
+    let rows: StateKey?
+    let pick: ActionCall?
     init(from decoder: Decoder) throws {
         base = try NodeBase(from: decoder)
         let c = try decoder.container(keyedBy: AnyKey.self)
@@ -3231,6 +3255,8 @@ struct TextFieldNode: Decodable {
         long = try c.decodeIfPresent(Bind<Bool>.self, forKey: .init("long")) ?? .value(false)
         kind = try c.decodeIfPresent(TextFieldKind.self, forKey: .init("kind")) ?? .plain
         action = try c.decode(ActionCall.self, forKey: .init("action"))
+        rows = try c.stateIfPresent("rows")
+        pick = try c.decodeIfPresent(ActionCall.self, forKey: .init("pick"))
     }
 }
 /// A day, picked from the platform's own calendar. The value is written 2026-12-27, or is empty for none; `action` gets it the same way.

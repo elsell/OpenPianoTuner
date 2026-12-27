@@ -1,0 +1,10 @@
+# The states whose addresses are suggested while one is typed. Their lists stay on the device.
+title: address-lists-title
+layout: form
+opensAs: sheet
+body:
+  - section:
+      footer: address-lists-why
+      children:
+        - list: { items: $areas.list, action: { do: areas.toggle } }
+  - text: { text: address-lists-sources, style: detail }

@@ -14,7 +14,7 @@ body:
       footer: shop-you-why
       children:
         - textField: { title: shop-name, kind: name, value: $shop.name, action: { do: shop.setName } }
-        - textField: { title: shop-address, kind: address, long: true, value: $shop.address, action: { do: shop.setAddress } }
+        - textField: { title: shop-address, kind: address, long: true, value: $shop.address, action: { do: shop.setAddress }, rows: $shop.addressRows, pick: { do: shop.pickAddress } }
         - textField: { title: shop-phone, kind: phone, value: $shop.phone, action: { do: shop.setPhone } }
         - textField: { title: shop-email, kind: email, value: $shop.email, action: { do: shop.setEmail } }
   - section:

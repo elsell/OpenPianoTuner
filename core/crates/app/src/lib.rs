@@ -9,6 +9,7 @@ pub mod generated;
 pub mod ink;
 pub mod json;
 
+mod addresses;
 mod app;
 mod business;
 mod charts;

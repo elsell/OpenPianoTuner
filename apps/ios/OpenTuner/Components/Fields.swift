@@ -176,10 +176,34 @@ struct TextFieldView: View {
     let n: TextFieldNode
     @Environment(AppModel.self) private var model
     @Environment(LiveState.self) private var live
+    @Environment(\.form) private var form
     @State private var draft = ""
     @FocusState private var typing: Bool
 
     var body: some View {
+        field
+        // In a form each one is a row of its own, right under the field.
+        if typing { ForEach(rows) { suggestion($0) } }
+    }
+    private var rows: [Row] { n.rows.map { live.rows($0) } ?? [] }
+    private func suggestion(_ row: Row) -> some View {
+        Button {
+            typing = false
+            if let pick = n.pick { model.act(pick.with("id", .text(row.id))) }
+        } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(row.title).font(TypeRole.body.font).foregroundStyle(row.tone.color)
+                if !row.detail.isEmpty { Text(row.detail).font(TypeRole.detail.font).foregroundStyle(Palette.textSecondary) }
+            }
+            .frame(maxWidth: .infinity, minHeight: Touch.least, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .id(place(row))
+    }
+    private func place(_ row: Row) -> String { "\(n.base.id) \(row.id)" }
+
+    private var field: some View {
         Group {
             if live[n.long] {
                 VStack(alignment: .leading, spacing: Space.xs.points) {
@@ -215,6 +239,8 @@ struct TextFieldView: View {
         .contentShape(.rect)
         .onTapGesture { typing = true }
         .onChange(of: live.text(n.value), initial: true) { if !typing || live.text(n.value).isEmpty { draft = live.text(n.value) } }
+        // The keyboard would cover what comes in under the field.
+        .onChange(of: rows.count) { if typing, let last = rows.last { withAnimation { form?.scrollTo(place(last), anchor: .bottom) } } }
         .onChange(of: draft) { if typing, draft != live.text(n.value) { model.act(n.action.with("value", .text(draft))) } }
     }
     private var prompt: Text? { n.placeholder.map { Text(live[$0]) } }

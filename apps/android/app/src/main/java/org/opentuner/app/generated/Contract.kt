@@ -23,7 +23,7 @@ interface Word { val word: String }
 enum class Tone(override val word: String) : Word { Plain("plain"), Secondary("secondary"), Muted("muted"), Accent("accent"), Good("good"), Near("near"), Off("off") }
 enum class Space(override val word: String) : Word { None("none"), Xs("xs"), S("s"), M("m"), L("l"), Xl("xl") }
 enum class IconName(override val word: String) : Word { Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Mic("mic"), MicOff("micOff"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), Close("close"), Down("down"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), Plan("plan"), History("history"), Test("test"), Larger("larger"), Smaller("smaller"), Whole("whole"), Gift("gift"), Account("account"), People("people"), Person("person"), Calendar("calendar"), Activity("activity"), Note("note"), Edit("edit"), Money("money"), Invoice("invoice"), Camera("camera"), Photo("photo") }
-enum class ScreenId(override val word: String) : Word { Account("account"), Activity("activity"), Advanced("advanced"), Card("card"), Check("check"), Checks("checks"), Client("client"), ClientEdit("clientEdit"), ClientInfo("clientInfo"), Clients("clients"), Due("due"), Earnings("earnings"), Inspection("inspection"), Invoice("invoice"), InvoiceLine("invoiceLine"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), NewPianos("newPianos"), News("news"), Octave("octave"), Part("part"), Payment("payment"), Photo("photo"), Piano("piano"), PianoSettings("pianoSettings"), PitchRaise("pitchRaise"), Plan("plan"), Price("price"), Recording("recording"), Reminder("reminder"), SelfCheck("selfCheck"), Settings("settings"), Shop("shop"), Steps("steps"), Stiffness("stiffness"), Sweep("sweep"), Temperament("temperament"), TestPiano("testPiano"), Tune("tune"), Visit("visit") }
+enum class ScreenId(override val word: String) : Word { Account("account"), Activity("activity"), AddressLists("addressLists"), Advanced("advanced"), Card("card"), Check("check"), Checks("checks"), Client("client"), ClientEdit("clientEdit"), ClientInfo("clientInfo"), Clients("clients"), Due("due"), Earnings("earnings"), Inspection("inspection"), Invoice("invoice"), InvoiceLine("invoiceLine"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), NewPianos("newPianos"), News("news"), Octave("octave"), Part("part"), Payment("payment"), Photo("photo"), Piano("piano"), PianoSettings("pianoSettings"), PitchRaise("pitchRaise"), Plan("plan"), Price("price"), Recording("recording"), Reminder("reminder"), SelfCheck("selfCheck"), Settings("settings"), Shop("shop"), Steps("steps"), Stiffness("stiffness"), Sweep("sweep"), Temperament("temperament"), TestPiano("testPiano"), Tune("tune"), Visit("visit") }
 enum class DrawingName(override val word: String) : Word { Meter("meter"), Trace("trace"), BeatWave("beatWave"), TraceBig("traceBig"), BeatWaveBig("beatWaveBig"), Stiffness("stiffness"), Keyboard("keyboard"), TuneCurve("tuneCurve"), TimeChart("timeChart"), SweepKeyboard("sweepKeyboard"), Inharmonicity("inharmonicity"), SweepCurve("sweepCurve"), CheckWave("checkWave"), CheckGauge("checkGauge"), CheckChart("checkChart"), OctaveScale("octaveScale"), OctaveWave("octaveWave"), OctaveKeys("octaveKeys"), ClientPlot("clientPlot"), ClientKeyboard("clientKeyboard"), MethodCurves("methodCurves"), TemperamentCurves("temperamentCurves"), RaiseCurves("raiseCurves"), LastTuning("lastTuning"), Level("level"), Waveform("waveform"), Filtered("filtered"), Spectrum("spectrum"), Spectrogram("spectrogram"), Partials("partials"), Onsets("onsets"), SelfCheckKeyboard("selfCheckKeyboard"), PianoParts("pianoParts"), Earnings("earnings") }
 enum class RowAlign(override val word: String) : Word { Center("center"), Top("top"), Baseline("baseline") }
 enum class TextStyle(override val word: String) : Word { Title("title"), Headline("headline"), Body("body"), Detail("detail"), Label("label") }
@@ -90,6 +90,7 @@ enum class StateKey(override val word: String) : Word {
     ClientsPhone("clients.phone"),
     ClientsEmail("clients.email"),
     ClientsAddress("clients.address"),
+    ClientsAddressRows("clients.addressRows"),
     ClientsFormNote("clients.formNote"),
     ClientsCanDelete("clients.canDelete"),
     ClientsAskDelete("clients.askDelete"),
@@ -173,6 +174,7 @@ enum class StateKey(override val word: String) : Word {
     EarningsCanExport("earnings.canExport"),
     ShopName("shop.name"),
     ShopAddress("shop.address"),
+    ShopAddressRows("shop.addressRows"),
     ShopPhone("shop.phone"),
     ShopEmail("shop.email"),
     ShopTaxNumber("shop.taxNumber"),
@@ -452,6 +454,7 @@ enum class StateKey(override val word: String) : Word {
     RecordingNeedsDone("recording.needsDone"),
     NewsUnread("news.unread"),
     NewsList("news.list"),
+    AreasList("areas.list"),
 }
 
 /** Everything the core can show. One observable for each value, so only what reads it is drawn again. */
@@ -504,6 +507,7 @@ class LiveState {
     var clientsPhone: String by mutableStateOf("")
     var clientsEmail: String by mutableStateOf("")
     var clientsAddress: String by mutableStateOf("")
+    var clientsAddressRows: List<Row> by mutableStateOf(emptyList<Row>())
     var clientsFormNote: String by mutableStateOf("")
     var clientsCanDelete: Boolean by mutableStateOf(false)
     var clientsAskDelete: Boolean by mutableStateOf(false)
@@ -587,6 +591,7 @@ class LiveState {
     var earningsCanExport: Boolean by mutableStateOf(false)
     var shopName: String by mutableStateOf("")
     var shopAddress: String by mutableStateOf("")
+    var shopAddressRows: List<Row> by mutableStateOf(emptyList<Row>())
     var shopPhone: String by mutableStateOf("")
     var shopEmail: String by mutableStateOf("")
     var shopTaxNumber: String by mutableStateOf("")
@@ -866,6 +871,7 @@ class LiveState {
     var recordingNeedsDone: Boolean by mutableStateOf(false)
     var newsUnread: Boolean by mutableStateOf(false)
     var newsList: List<Row> by mutableStateOf(emptyList<Row>())
+    var areasList: List<Row> by mutableStateOf(emptyList<Row>())
 
     /** The language everything is worded in, which way it runs, and the texts of screens and apps in it. */
     var language by mutableStateOf("en")
@@ -937,6 +943,7 @@ class LiveState {
             "clients.phone" -> clientsPhone = v.text()
             "clients.email" -> clientsEmail = v.text()
             "clients.address" -> clientsAddress = v.text()
+            "clients.addressRows" -> clientsAddressRows = v.jsonArray.map { it.row() }
             "clients.formNote" -> clientsFormNote = v.text()
             "clients.canDelete" -> clientsCanDelete = v.bool()
             "clients.askDelete" -> clientsAskDelete = v.bool()
@@ -1020,6 +1027,7 @@ class LiveState {
             "earnings.canExport" -> earningsCanExport = v.bool()
             "shop.name" -> shopName = v.text()
             "shop.address" -> shopAddress = v.text()
+            "shop.addressRows" -> shopAddressRows = v.jsonArray.map { it.row() }
             "shop.phone" -> shopPhone = v.text()
             "shop.email" -> shopEmail = v.text()
             "shop.taxNumber" -> shopTaxNumber = v.text()
@@ -1299,6 +1307,7 @@ class LiveState {
             "recording.needsDone" -> recordingNeedsDone = v.bool()
             "news.unread" -> newsUnread = v.bool()
             "news.list" -> newsList = v.jsonArray.map { it.row() }
+            "areas.list" -> areasList = v.jsonArray.map { it.row() }
             else -> error("no live state called $key")
         }
     }
@@ -1674,6 +1683,7 @@ class LiveState {
         StateKey.ClientsPianos -> clientsPianos
         StateKey.ClientsVisits -> clientsVisits
         StateKey.ClientsInvoices -> clientsInvoices
+        StateKey.ClientsAddressRows -> clientsAddressRows
         StateKey.CardPhotos -> cardPhotos
         StateKey.CardVisits -> cardVisits
         StateKey.ServicePhotos -> servicePhotos
@@ -1681,6 +1691,7 @@ class LiveState {
         StateKey.InvoiceLines -> invoiceLines
         StateKey.InvoicePayments -> invoicePayments
         StateKey.EarningsList -> earningsList
+        StateKey.ShopAddressRows -> shopAddressRows
         StateKey.ShopPrices -> shopPrices
         StateKey.InspectionMeasured -> inspectionMeasured
         StateKey.InspectionParts -> inspectionParts
@@ -1701,6 +1712,7 @@ class LiveState {
         StateKey.LastMethods -> lastMethods
         StateKey.RecordingParts -> recordingParts
         StateKey.NewsList -> newsList
+        StateKey.AreasList -> areasList
         else -> error("${key.word} isn't rows")
     }
     fun options(key: StateKey): List<Option> = when (key) {
@@ -1767,6 +1779,7 @@ enum class ActionName(override val word: String) : Word {
     ClientsSetPhone("clients.setPhone"),
     ClientsSetEmail("clients.setEmail"),
     ClientsSetAddress("clients.setAddress"),
+    ClientsPickAddress("clients.pickAddress"),
     ClientsSetNote("clients.setNote"),
     ClientsAdd("clients.add"),
     ClientsAskDelete("clients.askDelete"),
@@ -1831,6 +1844,8 @@ enum class ActionName(override val word: String) : Word {
     EarningsExport("earnings.export"),
     ShopSetName("shop.setName"),
     ShopSetAddress("shop.setAddress"),
+    ShopPickAddress("shop.pickAddress"),
+    AreasToggle("areas.toggle"),
     ShopSetPhone("shop.setPhone"),
     ShopSetEmail("shop.setEmail"),
     ShopSetTaxNumber("shop.setTaxNumber"),
@@ -2115,7 +2130,7 @@ sealed interface ScreenNode {
         val action: ActionCall,
     ) : ScreenNode
 
-    /** A line of words. `long` ones have room for several lines and grow with what is typed. `kind` says what is typed, for the keyboard and for what the device can fill in; `search` narrows what is listed below it. */
+    /** A line of words. `long` ones have room for several lines and grow with what is typed. `kind` says what is typed, for the keyboard and for what the device can fill in; `search` narrows what is listed below it. While something is typed in it, `rows` stand right under it, for what it may become; tapping one does `pick` with that row and is done typing. */
     data class TextField(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
         val title: Wording,
@@ -2124,6 +2139,8 @@ sealed interface ScreenNode {
         val long: Bind<Boolean>,
         val kind: TextFieldKind,
         val action: ActionCall,
+        val rows: StateKey?,
+        val pick: ActionCall?,
     ) : ScreenNode
 
     /** A day, picked from the platform's own calendar. The value is written 2026-12-27, or is empty for none; `action` gets it the same way. */
@@ -2335,6 +2352,8 @@ sealed interface ScreenNode {
                     long = o["long"]?.let { it.bind { v -> v.bool() } } ?: Bind.Value(false),
                     kind = o["kind"]?.let { it.word(TextFieldKind.entries) } ?: TextFieldKind.Plain,
                     action = o.need("action").let { ActionCall.from(it) },
+                    rows = o["rows"]?.let { it.key() },
+                    pick = o["pick"]?.let { ActionCall.from(it) },
                 )
                 "dateField" -> DateField(
                     id, visible, grow, yields,

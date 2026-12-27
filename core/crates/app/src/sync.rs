@@ -522,6 +522,9 @@ impl Core {
         if id == crate::packs::ID {
             return self.packs_answered(status, body);
         }
+        if self.list_answered(id, status, body) {
+            return;
+        }
         let Some(at) = self.sync.asked.iter().position(|a| a.id == id) else { return };
         let ask = self.sync.asked.remove(at).ask;
         self.sync.take(ask, status, body, self.now, &mut self.store);

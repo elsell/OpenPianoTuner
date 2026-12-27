@@ -5,6 +5,7 @@ use super::books::{Client, Invoice, Line, MAIN, Payment, Price, Shop};
 use super::day::Day;
 use super::money::{self, Currency};
 use super::pdf::{From, Pdf, Type};
+use crate::addresses::Whose;
 use crate::generated::{Choice, InvoiceState, LineState, PaymentState, Row, Screen, Tone};
 use crate::words::{Say, say};
 use crate::{Core, Effect, File};
@@ -517,6 +518,7 @@ impl Core {
         s.terms = shop.terms.to_string();
         s.terms_options = [0, 7, 14, 30, 45, 60].map(|d: usize| Choice { id: d.to_string(), title: self.word(if d == 0 { say::terms_at_once() } else { say::terms_days(d) }), detail: String::new() }).into();
         (s.name, s.address, s.phone, s.email) = (shop.name, shop.address, shop.phone, shop.email);
+        s.address_rows = self.address_rows(Whose::Own);
         (s.tax_number, s.tax, s.how_to_pay) = (shop.tax_number, shop.tax, shop.how_to_pay);
         let p = self.store.get::<Price>(&self.desk.price).cloned().unwrap_or_default();
         (s.price_name, s.price_amount, s.price_taxed) = (p.name, currency.plain(p.amount), p.taxed);
