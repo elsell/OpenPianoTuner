@@ -77,10 +77,19 @@ async function start(m: ToCore & { do: 'start' }) {
     return tell({ do: 'trouble', what: 'broken' });
   }
   tellNetwork();
+  void findHome();
   for (const w of early.splice(0)) take(w);
   tick();
   // A hidden window sends no frames. The core still has to hear and save.
   setInterval(() => { if (performance.now() - lastTick > 200) tick(); }, 250);
+}
+
+/** A server that hands out this app says at the same address where to sign in there. Elsewhere, or without a connection, nothing comes of it. */
+async function findHome() {
+  try {
+    const r = await fetch('/.well-known/openid-configuration', { credentials: 'omit', redirect: 'error', cache: 'no-store' });
+    if (r.ok && (await r.json()).token_endpoint && core) guard(() => core!.atHome(location.host));
+  } catch { /* the app is on its own */ }
 }
 
 /** Only some browsers say what the connection is. The others are left to the person. */

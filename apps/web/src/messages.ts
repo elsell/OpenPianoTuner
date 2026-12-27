@@ -30,9 +30,9 @@ export type Effect =
   | { do: 'open'; screen: ScreenId }
   | { do: 'close' }
   | { do: 'back' }
-  | { do: 'reach'; way: 'call' | 'text' | 'email' | 'map'; to: string; subject: string; text: string }
+  | { do: 'reach'; way: 'call' | 'text' | 'email' | 'map' | 'web'; to: string; subject: string; text: string }
   | { do: 'showTab'; screen: ScreenId }
-  | { do: 'share'; files: { name: string; data: Uint8Array<ArrayBuffer> }[] }
+  | { do: 'share'; files: { name: string; data: Uint8Array<ArrayBuffer> }[]; to: string; subject: string; text: string }
   | { do: 'takePhoto'; camera: boolean }
   | { do: 'pickFile' }
   | { do: 'stayAwake'; on: boolean }

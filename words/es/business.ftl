@@ -217,6 +217,7 @@ invoice-tuning = Afinación de piano
 # $number (Text) - 1001
 invoice-number = Factura { $number }
 invoice-not-sent = Sin enviar
+invoice-open = Sin pagar todavía
 # $date (Date) - the last day to pay
 invoice-due = Vence el { $date }
 # $date (Date) - the last day to pay
@@ -224,27 +225,144 @@ invoice-late = Venció el { $date }
 # $money (Words) - what was paid so far
 # $date (Date) - the last day to pay
 invoice-part-paid = { $money } pagados. El resto vence el { $date }.
+# $money (Words) - what was paid so far
+invoice-part-paid-no-date = { $money } pagados
+# $money (Words) - what was paid so far
+# $date (Date) - the last day to pay
+invoice-part-paid-late = { $money } pagados. El resto venció el { $date }.
 invoice-paid = Pagada
 # $date (Date) - the day of the last payment
 invoice-paid-on = Pagada el { $date }
+# $money (Words) - $20.00
+invoice-some-back = Pagada, con { $money } devueltos
+invoice-all-back = Pagada y devuelta por completo
+# $date (Date) - when it was cancelled
+invoice-cancelled = Anulada el { $date }
 invoice-line-empty = Algo sin nombre
-invoice-add = Elegir algo
 invoice-add-own = Otra cosa
-# Something on the price list.
-# $name (Text) - Piano tuning
-# $money (Words) - $150.00
-price-and-amount = { $name }, { $money }
-pay-not-yet = Aún no
+invoice-discount = Descuento
+# So many of one thing at a price each.
+# $n (Number) - 1.5
+# $money (Words) - $85.00
+line-times = { $n } × { $money }
+# What the button says that hands an invoice over.
+invoice-send = Enviar
+invoice-send-again = Enviar de nuevo
+invoice-send-receipt = Enviar recibo
+# Under the picture of a printed invoice that has several pages.
+# $n (Count) - 1
+# $all (Count) - 2
+invoice-page = Página { $n } de { $all }. Púlsala para pasar.
 # How a client paid.
-# $how (one of cash, check, card, transfer, other) - which way
+# $how (one of cash, venmo, check, card, transfer, other) - which way
 paid-how =
     { $how ->
         [cash] Efectivo
+        [venmo] Venmo
         [check] Cheque
         [card] Tarjeta
         [transfer] Transferencia
        *[other] De otra forma
     }
+# $n (Count) - 3
+payments =
+    { $n ->
+        [one] { $n } pago
+       *[other] { $n } pagos
+    }
+
+## Taking a payment
+
+# For work that isn't on the price list and has no name yet.
+pay-work = Trabajo de piano
+# $money (Words) - $162.00
+# $tip (Words) - $30.00
+pay-with-tip = { $money } y { $tip } de propina
+# $money (Words) - $3.55
+pay-with-tax = { $money } son impuestos
+# $money (Words) - $62.00
+pay-rest = Quedan { $money } por pagar después de esto.
+# $money (Words) - $20.00
+pay-too-much = Son { $money } más de lo que queda.
+tip-none = Sin propina
+# A choice that leads to a field for an amount.
+tip-own = Otra
+tips-off = No preguntar
+tips-on = Propinas
+# Just as much cash as there is to pay.
+cash-exact = Justo
+# Change from cash.
+# $money (Words) - $8.00
+cash-change = Devuelve { $money }
+# $name (Text) - your-piano-service
+# $money (Words) - $192.00
+venmo-to = Venmo @{ $name }, { $money }
+venmo-scan = Apunte aquí con la cámara del teléfono, o pulse. Venmo se abre con el importe puesto.
+# What someone has to do who pays a personal profile for work. It is a switch in Venmo.
+venmo-mark = Por favor, márquelo como compra en Venmo.
+# Stands over a link in a message.
+venmo-pay = Pagar con Venmo:
+venmo-pay-marked = Pagar con Venmo, y por favor márquelo allí como compra:
+# $money (Words) - $192.00
+pay-mark = Marcar { $money } como pagado
+# $money (Words) - $192.00
+# $how (Words) - Cash
+pay-marked = { $how }, { $money }
+pay-all-paid = Esta factura está pagada por completo.
+# A line in the list of payments.
+# $how (Words) - Cash
+given-back = Devolución, { $how }
+# $money (Words) - $30.00
+with-tip = propina de { $money }
+payment-in = Pago
+payment-back = Dinero devuelto
+# $money (Words) - $162.00
+refund-most = Como mucho { $money }.
+# $money (Words) - $20.00
+refund-mark = Marcar { $money } como devuelto
+
+## Messages to a client. They go out in the tuner's name, and can be changed before.
+
+letter-hello = Hola
+# $name (Text) - Ruth Hale
+letter-hello-name = Hola, { $name }
+# $hello (Words) - Hello Ruth Hale
+# $number (Text) - 1001
+# $money (Words) - $162.00
+# $date (Date) - the last day to pay
+invoice-letter = { $hello }: aquí tiene la factura { $number } de { $money }, que vence el { $date }. ¡Gracias!
+# $hello (Words) - Hello Ruth Hale
+# $number (Text) - 1001
+# $money (Words) - $162.00
+invoice-letter-no-date = { $hello }: aquí tiene la factura { $number } de { $money }. ¡Gracias!
+# $hello (Words) - Hello Ruth Hale
+# $number (Text) - 1001
+# $money (Words) - $162.00
+receipt-letter = { $hello }: aquí tiene el recibo de la factura { $number }, { $money } pagados. ¡Gracias!
+# The first line of an email.
+# $number (Text) - 1001
+# $shop (Text) - Anna Berg Piano Service
+invoice-subject = Factura { $number } de { $shop }
+# $hello (Words) - Hello Ruth Hale
+# $number (Text) - 1001
+# $money (Words) - $162.00
+# $date (Date) - the last day to pay
+nudge-letter = { $hello }: le recuerdo que la factura { $number } de { $money } vence el { $date }.
+# $hello (Words) - Hello Ruth Hale
+# $number (Text) - 1001
+# $money (Words) - $162.00
+# $date (Date) - the last day to pay
+nudge-letter-late = { $hello }: le recuerdo que la factura { $number } de { $money } venció el { $date }.
+# $hello (Words) - Hello Ruth Hale
+# $number (Text) - 1001
+# $money (Words) - $162.00
+nudge-letter-no-date = { $hello }: le recuerdo que la factura { $number } de { $money } sigue pendiente.
+# $standing (Words) - Late since Jan 25, 2027
+# $asked (Date) - when the client was last written to
+nudge-asked = { $standing }. Le escribiste el { $asked }.
+
+## Earnings and reports
+
 terms-at-once = En el momento
 # $n (Count) - 30
 terms-days =
@@ -254,14 +372,62 @@ terms-days =
     }
 # $year (Text) - 2026
 earnings-year = { $year }
-# $money (Words) - $914.00
-earnings-of-which-tax = { $money } son impuestos
+# $money (Words) - $62.00
+earnings-of-which-late = { $money } con retraso
+earnings-none-open = Todo está pagado
+earnings-none-here = Ninguna
+earnings-none-found = No se encontró nada
+# The title of a reminder on the phone. The clients stand under it.
+money-reminder = Sin pagar todavía
+price-usual-badge = Afinación
+# $period (one of month, lastMonth, quarter, year, lastYear, all) - the time a report is about
+report-period =
+    { $period ->
+        [month] Este mes
+        [lastMonth] El mes pasado
+        [quarter] Este trimestre
+        [year] Este año
+        [lastYear] El año pasado
+       *[all] Todo
+    }
+# $month (Words) - Oct
+# $year (Text) - 2026
+report-month = { $month } { $year }
+# What came in before, to compare.
+# $money (Words) - $360.00
+# $period (one of month, quarter, year) - what is compared
+report-before =
+    { $period ->
+        [month] { $money } el mes anterior
+        [quarter] { $money } el trimestre anterior
+       *[year] { $money } el año anterior
+    }
+# The same, while the time isn't over.
+# $money (Words) - $360.00
+# $period (one of month, quarter, year) - what is compared
+report-before-so-far =
+    { $period ->
+        [month] { $money } a estas alturas del mes anterior
+        [quarter] { $money } a estas alturas del trimestre anterior
+       *[year] { $money } a estas alturas del año anterior
+    }
+report-work = Trabajo
+report-tips = Propinas
+report-fees = Comisiones
+report-kept = Queda después de comisiones
+report-tax = Impuestos incluidos
+# $n (Number) - 12
+report-count = { $n } ×
+# $money (Words) - $450.00
+report-invoiced = { $money } antes de impuestos, pagados o no.
 # $money (Words) - $162.00
 earnings-owed = { $money } sin pagar
 
 ## On the invoice itself, a page for the client
 
 invoice-word = Factura
+receipt-word = Recibo
+invoice-word-cancelled = Anulada
 invoice-fact-number = Número
 invoice-fact-date = Fecha
 invoice-fact-due = Vence el
@@ -278,6 +444,9 @@ invoice-tax = Impuesto, { $rate }
 invoice-total = Total
 invoice-paid-so-far = Pagado
 invoice-left = Por pagar
+invoice-too-much = Pagado de más
+invoice-given-back = Devuelto
+tip-received = Propina, gracias
 invoice-how-to-pay = Cómo pagar
 invoice-note = Nota
 # The name of the file.
@@ -294,9 +463,17 @@ csv-how = Forma de pago
 csv-amount = Importe
 csv-tax = Impuesto incluido
 csv-currency = Moneda
+csv-tip = Propina
+csv-fee = Comisión
+csv-what = Concepto
+csv-note = Nota
 # The name of the file.
 # $day (Text) - 2026-12-26
 csv-file = Pagos hasta { $day }
+# The name of the file.
+# $first (Text) - 2026-12-01
+# $last (Text) - 2026-12-26
+csv-file-span = Pagos del { $first } al { $last }
 
 ## Due for a tuning
 
@@ -361,6 +538,12 @@ did-put-off = Aplazaste el aviso de { $piano }
 did-invoice = Enviaste una factura a { $client }
 # $client (Text) - Ruth Hale
 did-pay = Pago de { $client }
+# $client (Text) - Ruth Hale
+did-cancel = Anulaste una factura de { $client }
+# $client (Text) - Ruth Hale
+did-ask-to-pay = Le recordaste un pago a { $client }
+# $client (Text) - Ruth Hale
+did-give-back = Devolviste dinero a { $client }
 # $piano (Text) - Hall upright
 did-inspect = Revisaste { $piano }
 # $piano (Text) - Hall upright

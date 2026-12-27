@@ -25,3 +25,4 @@ icu_locale_core = "2.4"
 icu_provider = { version = "2.4", features = ["sync"] }
 # who made a pack of newer screens
 ed25519-dalek = { version = "2", default-features = false, features = ["alloc"] }
+qrcodegen = "1.8.0"

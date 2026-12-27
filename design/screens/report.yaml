@@ -1,0 +1,25 @@
+# What came in over some time, how, and what for.
+title: report-title
+layout: form
+opensAs: page
+body:
+  - section:
+      children:
+        - choice: { title: report-period-title, value: $report.period, options: $report.periodOptions, action: { do: report.setPeriod } }
+        - stat: { label: report-taken, value: $report.taken, detail: $report.before, large: true }
+        - list: { items: $report.sums }
+  - section:
+      title: report-ways
+      children:
+        - list: { items: $report.ways, empty: report-nothing }
+  - section:
+      title: report-items
+      footer: $report.invoiced
+      visible: $report.hasItems
+      children:
+        - list: { items: $report.items }
+  - section:
+      footer: earnings-export-why
+      visible: $report.canExport
+      children:
+        - button: { title: earnings-export, icon: share, action: { do: report.export } }

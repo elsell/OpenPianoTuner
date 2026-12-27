@@ -562,6 +562,11 @@ impl Core {
             // gone already, which is what was wanted
             (Ask::Drop { link, kind, key, .. }, Some(404)) => return self.forget_row(link, *kind, key),
             (Ask::Cut { .. }, Some(404)) => return self.cut(&ask),
+            // the other side put something there meanwhile, and a link with rows under it stays
+            (Ask::Cut { link }, Some(409 | 500)) => {
+                self.portal.sides.remove(link);
+                return self.portal.later(now, 5.0 * SECOND);
+            }
             (Ask::Read { link, .. } | Ask::List { link, .. } | Ask::Put { link, .. }, Some(404)) => {
                 let since = *self.portal.missing.get_or_insert(now);
                 self.portal.sides.remove(link);

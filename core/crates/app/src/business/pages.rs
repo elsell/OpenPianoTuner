@@ -4,7 +4,7 @@
 //!
 //! A page is a list of records, each with its key, so that the owner's app can keep them and work without a connection.
 
-use super::books::{Card, Client, MAIN, Photo, Service, Shop};
+use super::books::{Card, Client, Invoice, MAIN, Payment, Photo, Service, Shop};
 use super::portal::{TOO_LONG, rev};
 use crate::Core;
 use crate::export::base64;
@@ -97,7 +97,7 @@ impl Core {
         let mut all: Vec<(String, String)> = Vec::new();
         let s = b.shop();
         // how the tuner counts tax and how long they give is on each invoice
-        let shop = Shop { every: s.every, name: s.name, address: s.address, phone: s.phone, email: s.email, tax_number: s.tax_number, how_to_pay: s.how_to_pay, currency: self.currency().code.into(), changed: s.changed, ..Shop::default() };
+        let shop = Shop { every: s.every, name: s.name, address: s.address, phone: s.phone, email: s.email, tax_number: s.tax_number, how_to_pay: s.how_to_pay, venmo: s.venmo, venmo_business: s.venmo_business, currency: self.currency().code.into(), changed: s.changed, ..Shop::default() };
         all.push((format!("shop/{MAIN}"), write_book(&shop)));
         if let Some(c) = b.clients.get(client).cloned() {
             let own = Client { name: c.name, phone: c.phone, email: c.email, address: c.address, note: String::new(), since: c.since, changed: c.changed };
@@ -128,8 +128,9 @@ impl Core {
         }
         // an invoice is the client's own once it was handed over, and all of it is on the paper they got
         for (id, i) in b.invoices.iter().filter(|(_, i)| i.client == client && i.sent > 0.0) {
-            all.push((format!("invoice/{id}"), write_book(i)));
-            all.extend(self.payments_of(id).map(|(id, p)| (format!("payment/{id}"), write_book(p))));
+            all.push((format!("invoice/{id}"), write_book(&Invoice { reminded: 0.0, ..i.clone() })));
+            // but for what the tuner noted about a payment, and what carrying the money cost them
+            all.extend(self.payments_of(id).map(|(id, p)| (format!("payment/{id}"), write_book(&Payment { fee: 0, note: String::new(), ..p.clone() }))));
         }
         for (id, l) in b.letters.iter().filter(|(_, l)| l.client == client && l.what != "check") {
             let own = super::books::Letter { client: String::new(), ..l.clone() };

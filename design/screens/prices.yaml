@@ -1,0 +1,17 @@
+title: prices-title
+layout: form
+opensAs: page
+body:
+  - section:
+      footer: prices-why
+      children:
+        - list: { items: $shop.prices, action: { do: shop.openPrice }, empty: shop-no-prices }
+        - button: { title: shop-add-price, icon: add, action: { do: shop.addPrice } }
+  - section:
+      title: shop-tax
+      footer: shop-tax-why
+      children:
+        - numberField: { title: shop-tax-rate, value: $shop.taxRate, unit: shop-percent, min: 0, max: 100, step: 0.001, action: { do: shop.setTaxRate } }
+        - textField: { title: shop-tax-name, placeholder: shop-tax-name-example, visible: $shop.hasTax, value: $shop.tax, action: { do: shop.setTax } }
+        - textField: { title: shop-tax-number, kind: code, value: $shop.taxNumber, action: { do: shop.setTaxNumber } }
+        - choice: { title: shop-currency, value: $shop.currency, options: $shop.currencyOptions, action: { do: shop.setCurrency } }

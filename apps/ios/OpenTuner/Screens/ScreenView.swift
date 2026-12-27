@@ -18,15 +18,17 @@ struct ScreenView: View {
             .navigationSubtitle(screen.titleOpens == nil ? subtitle : "")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if let leave, leave.shows(live) {
+                let buttons = screen.toolbar.filter { $0.shows(live) }
+                let leaves = leave?.shows(live) ?? false
+                if let leave, leaves {
                     ToolbarItem(placement: .topBarLeading) { NodeView(node: leave) }
                 }
                 if let opens = screen.titleOpens {
-                    ToolbarItem(placement: .topBarLeading) { TitleButton(title: live[screen.title], subtitle: subtitle) { model.act(.opening(opens)) } }
+                    ToolbarItem(placement: .topBarLeading) { TitleButton(title: live[screen.title], subtitle: subtitle, buttons: buttons.count + (leaves ? 1 : 0)) { model.act(.opening(opens)) } }
                         .sharedBackgroundVisibility(.hidden)
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    ForEach(screen.toolbar.filter { $0.shows(live) }) { NodeView(node: $0) }
+                    ForEach(buttons) { NodeView(node: $0) }
                 }
             }
             .environment(\.place, .toolbar)
@@ -70,9 +72,11 @@ struct ScreenView: View {
                 .scrollContentBackground(.hidden)
                 // Where no heading comes first, the form would leave a gap for one.
                 .contentMargins(.top, startsWithHeading && screen.top.isEmpty ? nil : Space.s.points, for: .scrollContent)
-                .contentMargins(.horizontal, beside, for: .scrollContent)
+                // A phone held sideways keeps the form's own edges, which mind its corners.
+                .contentMargins(.horizontal, window.isShort ? nil : beside, for: .scrollContent)
                 .scrollDismissesKeyboard(.interactively)
                 .environment(\.place, .form)
+                .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar.environment(\.barHasKeys, false) }
         case .scroll:
             ScrollView {
                 Stack(axis: .vertical, gap: Space.l.points) { Nodes(screen.body) }
@@ -83,32 +87,36 @@ struct ScreenView: View {
         case .fixed:
             Fitted(nodes: screen.body)
                 .environment(\.place, .screen)
-                .safeAreaInset(edge: .bottom, spacing: 0) { if !window.isShort { bar } }
-                .safeAreaInset(edge: .trailing, spacing: 0) { if window.isShort { bar } }
+                .safeAreaInset(edge: .bottom, spacing: 0) { if !window.isShort { bottomBar } }
+                .safeAreaInset(edge: .trailing, spacing: 0) { if window.isShort { sideBar } }
         }
     }
 
     /// The controls of a live screen, where a thumb already is: along the bottom, or down the side of a phone held sideways.
-    @ViewBuilder private var bar: some View {
-        if !screen.bar.isEmpty {
+    private var bottomBar: some View {
+        bar {
+            Stack(axis: .horizontal, gap: Space.s.points, across: .center) { Nodes(screen.bar) }
+                .frame(maxWidth: Measure.bar)
+                .padding(.horizontal, Space.l.points)
+                .padding(.vertical, Space.s.points)
+                .environment(\.place, .bar)
+        }
+    }
+    private var sideBar: some View {
+        bar {
+            VStack(spacing: Space.s.points) { Nodes(screen.bar) }
+                .frame(width: Measure.side)
+                .padding(.trailing, Space.s.points)
+                .environment(\.place, .side)
+        }
+    }
+    @ViewBuilder private func bar(@ViewBuilder _ buttons: () -> some View) -> some View {
+        if screen.bar.contains(where: { $0.shows(live) }) {
             // No spacing, so that neighbouring buttons stay apart instead of running together.
-            GlassEffectContainer(spacing: 0) {
-                if window.isShort {
-                    VStack(spacing: Space.s.points) { Nodes(screen.bar) }
-                        .frame(width: Measure.side)
-                        .padding(.trailing, Space.s.points)
-                        .environment(\.place, .side)
-                } else {
-                    Stack(axis: .horizontal, gap: Space.s.points, across: .center) { Nodes(screen.bar) }
-                        .frame(maxWidth: Measure.bar)
-                        .padding(.horizontal, Space.l.points)
-                        .padding(.vertical, Space.s.points)
-                        .environment(\.place, .bar)
-                }
-            }
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            // In every language: its arrows go down and up the keyboard, which has its low end on the left.
-            .environment(\.layoutDirection, .leftToRight)
+            GlassEffectContainer(spacing: 0) { buttons() }
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                // In every language: its arrows go down and up the keyboard, which has its low end on the left.
+                .environment(\.layoutDirection, .leftToRight)
         }
     }
 }
@@ -194,12 +202,19 @@ private struct Fitted: View {
 private struct TitleButton: View {
     let title: String
     let subtitle: String
+    /// How many buttons stand beside it.
+    let buttons: Int
     let open: () -> Void
     @Environment(\.window) private var window
+    /// Never so wide that the last button goes into a menu for want of room.
+    private var widest: CGFloat {
+        let left = window.width - CGFloat(buttons) * (Touch.least + Space.m.points) - 3 * Space.l.points - Space.xs.points
+        return max(0, min(left, window.width * (window.isWide ? 0.25 : 0.36)))
+    }
 
     var body: some View {
         Button(action: open) {
-            AtMost(width: window.width * (window.isWide ? 0.25 : 0.36)) { words }
+            AtMost(width: widest) { words }
                 .frame(minHeight: Touch.least)
                 .contentShape(.rect)
         }
@@ -216,6 +231,7 @@ private struct TitleButton: View {
             if !subtitle.isEmpty { Text(subtitle).font(TypeRole.label.font).foregroundStyle(Palette.textSecondary) }
         }
         .lineLimit(1)
+        .minimumScaleFactor(0.85)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }

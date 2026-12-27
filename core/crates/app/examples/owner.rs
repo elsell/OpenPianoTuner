@@ -77,7 +77,7 @@ fn main() {
     for (field, value) in [("shop.setName", "Anna's Pianos"), ("shop.setPhone", "555 0100"), ("shop.setEmail", "anna@example.com"), ("shop.setHowToPay", "By bank transfer.")] {
         anna.set(field, value);
     }
-    let secrets = ["Slow to pay. SECRETNOTE", "Cracked bridge, tell nobody. SECRETVISIT", "SECRETOTHER", "SECRETPART", "SECRETPHOTO", "SECRETDRAFT"];
+    let secrets = ["Slow to pay. SECRETNOTE", "Cracked bridge, tell nobody. SECRETVISIT", "SECRETOTHER", "SECRETPART", "SECRETPHOTO", "SECRETDRAFT", "SECRETPAYMENT"];
     for (name, note) in [(format!("Ben {run}"), secrets[0]), (format!("SECRETOTHER {run}"), "")] {
         anna.go("clients.new");
         anna.set("clients.setName", name);
@@ -98,7 +98,7 @@ fn main() {
         anna.set("service.setTuned", true);
         anna.go("invoice.ofVisit");
         anna.act("invoice.openLine", json!({ "id": "0" }));
-        anna.set("line.setAmount", 150.0);
+        anna.set("line.setEach", 150.0);
     }
     // back to Ben's
     let ben_row = rows(&anna, "clients.list").iter().find(|r| r["title"].as_str().is_some_and(|t| t == format!("Ben {run}"))).expect("Ben")["id"].clone();
@@ -161,6 +161,14 @@ fn main() {
     anna.act("service.open", visit.clone());
     anna.set("service.setTold", "New hammer at F5. Keep the room above 40% humidity.");
     anna.act("invoice.open", first(&anna, "service.invoice"));
+    // he paid a part of it, and what she noted about that is hers
+    anna.go("pay.open");
+    anna.set("pay.setAmount", 100.0);
+    anna.set("pay.setHow", "check");
+    anna.set("pay.setNote", secrets[6]);
+    anna.go("pay.done");
+    anna.go("pay.close");
+    anna.set("shop.setVenmo", "@anna-berg-pianos");
     anna.go("invoice.share");
     until("A note for him and the invoice come", &mut anna, &mut ben, |_, b| rows(b, "mine.toPay").len() == 1 && rows(b, "mine.news").iter().any(|r| r["detail"].as_str().is_some_and(|d| d.starts_with("New hammer"))));
     until("The photo she showed him too", &mut anna, &mut ben, |_, b| b.kept.keys().filter(|k| k.starts_with("image/")).count() == 1);
@@ -170,6 +178,9 @@ fn main() {
     ben.act("mine.openInvoice", first(&ben, "mine.toPay"));
     ben.go("mine.savePdf");
     check("And keep the invoice as a PDF", ben.files.last().is_some_and(|f| f.0.ends_with(".pdf") && f.1.starts_with(b"%PDF")));
+    println!("      {} {}, {}", ben.text("invoice.bigTitle"), ben.text("invoice.big"), ben.text("invoice.standing"));
+    ben.go("mine.payVenmo");
+    check("And pay the rest with Venmo, two taps from home", ben.state["mine.canVenmo"] == true && ben.message.starts_with("https://venmo.com/u/anna-berg-pianos?txn=pay&amount=50.00&note="));
     check("With a call one tap away", ben.state["mine.canCall"] == true && ben.text("mine.callDetail") == "555 0100");
     let on_his = all(&ben);
     for s in secrets.iter().map(|s| s.split_whitespace().last().unwrap_or("?")) {

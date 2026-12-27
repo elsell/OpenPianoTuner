@@ -82,6 +82,12 @@ own-sign-in = Sign in again to stay in touch with { $tuner }. Everything on this
 
 ## Asking for a visit
 
+# Under the button that pays with Venmo.
+# $profile (one of business, personal) - the technician's profile there. Venmo wants a payment for work to a personal one to be marked
+own-venmo-why = { $profile ->
+    [business] Venmo opens with the amount filled in. Your technician marks the invoice as paid.
+   *[personal] Venmo opens with the amount filled in. Please mark it as a purchase there. Your technician marks the invoice as paid.
+}
 # $kind (one of tuning, repair, question) - what it is about
 wish-kind = { $kind ->
     [tuning] A tuning

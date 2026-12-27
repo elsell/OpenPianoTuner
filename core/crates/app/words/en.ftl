@@ -251,24 +251,74 @@ money-below = −{ $money }
 invoice-tuning = Piano tuning
 invoice-number = Invoice { $number }
 invoice-not-sent = Not sent
+invoice-open = Not paid yet
 invoice-due = Due { $date }
 invoice-late = Late since { $date }
 invoice-part-paid = { $money } paid. The rest is due { $date }.
+invoice-part-paid-no-date = { $money } paid
+invoice-part-paid-late = { $money } paid. The rest is late since { $date }.
 invoice-paid = Paid
 invoice-paid-on = Paid { $date }
+invoice-some-back = Paid, and { $money } given back
+invoice-all-back = Paid, and all of it given back
+invoice-cancelled = Cancelled { $date }
 invoice-line-empty = Something without a name
-invoice-add = Pick something
 invoice-add-own = Something else
-price-and-amount = { $name }, { $money }
-pay-not-yet = Not yet
+invoice-discount = Discount
+line-times = { $n } × { $money }
+invoice-send = Send
+invoice-send-again = Send again
+invoice-send-receipt = Send receipt
+invoice-page = Page { $n } of { $all }. Tap it to turn.
 paid-how =
     { $how ->
         [cash] Cash
+        [venmo] Venmo
         [check] Check
         [card] Card
         [transfer] Bank transfer
        *[other] Another way
     }
+payments =
+    { $n ->
+        [one] { $n } payment
+       *[other] { $n } payments
+    }
+pay-work = Piano work
+pay-with-tip = { $money } and a tip of { $tip }
+pay-with-tax = { $money } of it is tax
+pay-rest = { $money } is still to pay after this.
+pay-too-much = That is { $money } more than is left.
+tip-none = No tip
+tip-own = Other
+tips-off = Don't ask
+tips-on = Tips
+cash-exact = Exact
+cash-change = Give back { $money }
+venmo-to = Venmo @{ $name }, { $money }
+venmo-scan = Point your phone's camera here, or tap. Venmo opens with the amount filled in.
+venmo-mark = Please mark it as a purchase in Venmo.
+venmo-pay = Pay with Venmo:
+venmo-pay-marked = Pay with Venmo, and please mark it as a purchase there:
+pay-mark = Mark { $money } as paid
+pay-marked = { $how }, { $money }
+pay-all-paid = Everything on this invoice is paid.
+given-back = Given back, { $how }
+with-tip = tip of { $money }
+payment-in = Payment
+payment-back = Money given back
+refund-most = At most { $money }.
+refund-mark = Mark { $money } as given back
+letter-hello = Hello
+letter-hello-name = Hello { $name }
+invoice-letter = { $hello }, here is invoice { $number } for { $money }, due on { $date }. Thank you!
+invoice-letter-no-date = { $hello }, here is invoice { $number } for { $money }. Thank you!
+receipt-letter = { $hello }, here is your receipt for invoice { $number }, { $money } paid. Thank you!
+invoice-subject = Invoice { $number } from { $shop }
+nudge-letter = { $hello }, a short reminder that invoice { $number } for { $money } is due on { $date }.
+nudge-letter-late = { $hello }, a short reminder that invoice { $number } for { $money } was due on { $date }.
+nudge-letter-no-date = { $hello }, a short reminder that invoice { $number } for { $money } is still open.
+nudge-asked = { $standing }. You wrote on { $asked }.
 terms-at-once = At once
 terms-days =
     { $n ->
@@ -276,9 +326,45 @@ terms-days =
        *[other] { $n } days
     }
 earnings-year = { $year }
-earnings-of-which-tax = { $money } of it is tax
+earnings-of-which-late = { $money } late
+earnings-none-open = Everything is paid
+earnings-none-here = None
+earnings-none-found = Nothing found
+money-reminder = Not paid yet
+price-usual-badge = Tuning
+report-period =
+    { $period ->
+        [month] This month
+        [lastMonth] Last month
+        [quarter] This quarter
+        [year] This year
+        [lastYear] Last year
+       *[all] All of it
+    }
+report-month = { $month } { $year }
+report-before =
+    { $period ->
+        [month] { $money } the month before
+        [quarter] { $money } the quarter before
+       *[year] { $money } the year before
+    }
+report-before-so-far =
+    { $period ->
+        [month] { $money } by this day a month before
+        [quarter] { $money } by this day a quarter before
+       *[year] { $money } by this day a year before
+    }
+report-work = Work
+report-tips = Tips
+report-fees = Fees
+report-kept = Left after fees
+report-tax = Tax in it
+report-count = { $n } ×
+report-invoiced = { $money } before tax, paid or not.
 earnings-owed = { $money } unpaid
 invoice-word = Invoice
+receipt-word = Receipt
+invoice-word-cancelled = Cancelled
 invoice-fact-number = Number
 invoice-fact-date = Date
 invoice-fact-due = Pay by
@@ -292,6 +378,9 @@ invoice-tax = Tax, { $rate }
 invoice-total = Total
 invoice-paid-so-far = Paid
 invoice-left = Still to pay
+invoice-too-much = Paid too much
+invoice-given-back = Given back
+tip-received = Tip, thank you
 invoice-how-to-pay = How to pay
 invoice-note = Note
 invoice-file = Invoice { $number } { $client }
@@ -302,7 +391,12 @@ csv-how = Paid by
 csv-amount = Amount
 csv-tax = Tax in it
 csv-currency = Currency
+csv-tip = Tip
+csv-fee = Fee
+csv-what = For
+csv-note = Note
 csv-file = Payments until { $day }
+csv-file-span = Payments { $first } to { $last }
 due-line = { $piano }. Tuned { $date }.
 due-letter = Hello { $name }, your piano was last tuned on { $date }, so it's due again. Would you like to set a time?
 due-letter-no-date = Hello { $name }, your piano is due for a tuning. Would you like to set a time?
@@ -335,6 +429,9 @@ did-remind = Reminded { $client } of a tuning
 did-put-off = Put off the reminder for { $piano }
 did-invoice = Sent an invoice to { $client }
 did-pay = { $client } paid
+did-cancel = Cancelled an invoice to { $client }
+did-ask-to-pay = Asked { $client } for a payment
+did-give-back = Gave money back to { $client }
 did-inspect = Looked over { $piano }
 did-photo = Took photos of { $piano }
 did-share = Invited { $client } to see their pianos
@@ -863,6 +960,11 @@ own-check-kept = This check stays on this device. Connect to your technician to 
 own-sending = Sending to { $tuner }.
 own-waiting = No connection. What you sent goes to { $tuner } as soon as there is one.
 own-sign-in = Sign in again to stay in touch with { $tuner }. Everything on this device is safe.
+own-venmo-why =
+    { $profile ->
+        [business] Venmo opens with the amount filled in. Your technician marks the invoice as paid.
+       *[personal] Venmo opens with the amount filled in. Please mark it as a purchase there. Your technician marks the invoice as paid.
+    }
 wish-kind =
     { $kind ->
         [tuning] A tuning
@@ -1439,52 +1541,100 @@ visit-invoice = Invoice
 visit-make-invoice = Make an invoice
 earnings-title = Earnings
 earnings-empty = No invoices yet
-earnings-empty-why = Make one from a visit, or from a client's page. What was paid shows here, month by month.
+earnings-empty-why = Make one from a visit, or here. What was paid shows up month by month.
 earnings-month = This month
 earnings-owed-now = Unpaid
 earnings-chart = What came in each month
+earnings-chart-why = Tap a month for its report.
 earnings-invoices = Invoices
 earnings-open = Unpaid
+earnings-drafts = Not sent
+earnings-paid = Paid
 earnings-all = All
-earnings-none-open = Everything is paid
+earnings-search = Client or number
 earnings-export = Export payments
-earnings-export-why = A table of every payment, for a spreadsheet or whoever does your taxes.
+earnings-export-why = A table of every payment in this time, for a spreadsheet or whoever does your taxes.
+earnings-remind = Remind me of unpaid invoices
+earnings-remind-why = On this device, on the morning after the last day to pay.
+earnings-remind-refused = This app isn't allowed to remind you. Turn on notifications for it in the device's settings.
+report-title = Report
+report-period-title = Time
+report-taken = Came in
+report-ways = How clients paid
+report-items = What you invoiced
+report-nothing = Nothing came in
 invoice-nameless = Your own name and address aren't on it yet.
 invoice-nameless-button = Add them
-invoice-for = For
-invoice-no-client = This piano has no client yet, so the invoice has no name on it. Set one on the piano's page.
+invoice-changed = It has changed since you sent it. Send it again.
+invoice-work = Work
 invoice-no-lines = Nothing on it yet
-invoice-add-title = Add
-invoice-before-tax-short = Before tax
-invoice-total-short = Total
-invoice-left-short = Still to pay
-invoice-share = Share invoice
-invoice-paid-title = Payment
-invoice-paid-why = This only notes what you were paid. The app moves no money.
-invoice-pay = Paid by
+invoice-add-title = Add to the invoice
+invoice-payments = Payments
+invoice-paid-why = Tap a payment to correct it or to give money back.
 invoice-details = Details
+invoice-page-title = As your client gets it
+invoice-client = Client
 invoice-number-title = Number
 invoice-on = Date
 invoice-due-title = Pay by
 invoice-no-day = No day
 invoice-note-title = Note on the invoice
 invoice-note-example = Thank you. See you next year.
+invoice-copy = New invoice like this one
+invoice-cancel = Cancel invoice
+invoice-cancel-why = Nobody owes anything for it any more. It stays in your list with its number and its payments.
+invoice-cancel-yes = Cancel invoice
+invoice-restore = It counts after all
 invoice-delete = Delete invoice
-invoice-delete-why = The invoice and its payments go from all your devices, and can't be brought back.
+invoice-delete-why = It goes from all your devices, and can't be brought back.
 invoice-delete-yes = Delete invoice
 invoice-keep = Keep it
+items-search = Find
+items-own = Something else
+items-off = Discount
 line-title = On the invoice
+line-comes-to = Comes to
 line-text = What it is for
 line-text-example = Piano tuning
+line-each = Price
+line-count = How many
 line-amount = Amount
+line-off-kind = Take off
+line-off = Discount
 line-taxed = Taxed
 line-keep = Add to your prices
 line-remove = Take it off
-payment-title = Payment
-payment-why = If they paid only a part, change the amount. The rest stays open.
+nudge-title = Ask for the payment
+nudge-share = Send it with the invoice
+pay-title = Take payment
+pay-what = What for
+pay-open-invoices = Or for one of these
+pay-total = To pay
+pay-now = Paying now
+pay-tip = Tip
+pay-way = Paid by
+pay-note = Note, like the check's number
+pay-given = Cash you were given
+pay-code = Code that opens Venmo with the amount filled in
+pay-code-how = Your client points their phone's camera at this. Venmo opens with the amount filled in.
+pay-venmo-why = This app can't see your Venmo account. Look there that the money has come before you mark it as paid.
+pay-send-link = Send a link instead
+pay-undo = Undo
+pay-receipt = Send receipt
+pay-close = Done
+payment-fee = Fee
+payment-fee-why = What Venmo or your card reader kept of it, for your reports.
 payment-remove = Remove this payment
+payment-remove-why = Remove one that never came, like a check that wasn't good. The invoice is unpaid again.
+refund-title = Give money back
+refund-way = Given back by
+refund-why = This only notes it. Hand the money back yourself, or send it in the app it came through.
+refund-note = Why
+refund-note-example = The string broke again
+prices-title = Your prices
+prices-why = One tap puts them on an invoice.
+paying-title = Getting paid
 shop-title = Your business
-shop-prices = What you charge
 shop-no-prices = No prices yet
 shop-add-price = Add a price
 shop-currency = Currency
@@ -1494,10 +1644,22 @@ shop-name = Name
 shop-address = Address
 shop-phone = Phone
 shop-email = Email
-shop-paying = Paying
+shop-venmo-title = Venmo
+shop-venmo = Your name on Venmo
+shop-venmo-example = @your-piano-service
+shop-venmo-why = Your invoices get a code and a link that open Venmo with the amount filled in. Venmo keeps a fee from payments for work.
+shop-venmo-wrong = Names on Venmo have only letters, digits, hyphens and underscores.
+shop-venmo-business = This is a business profile
+shop-venmo-business-why = Venmo takes payments for work on a business profile. On a personal one your client has to mark it as a purchase, so your invoices ask them to.
+shop-venmo-try = See that it opens your profile
+shop-tips-title = Tips
+shop-tips = Offer
+shop-tips-why = Shown when you take a payment. They are worked out before tax, and aren't part of the invoice.
+shop-paying = On your invoices
 shop-terms = Time to pay
-shop-how-to-pay = How clients can pay
+shop-how-to-pay = Other ways to pay
 shop-how-to-pay-example = By check to my name, or cash at the visit
+shop-how-to-pay-why = Stands on each invoice in your own words.
 shop-tax = Tax
 shop-tax-why = Leave it at 0 if you don't charge tax. It is added to your prices, and a change counts for new invoices.
 shop-tax-rate = Rate
@@ -1506,6 +1668,8 @@ shop-tax-name = What it is called
 shop-tax-name-example = Sales tax
 shop-tax-number = Your tax number
 price-title = Price
+price-usual = This is what a tuning costs
+price-usual-why = The invoice of a tuning starts with it.
 price-remove = Remove this price
 welcome-question = How will you use OpenTuner?
 welcome-why = Piano owners and technicians each get an app of their own.
@@ -1533,6 +1697,7 @@ own-visits-empty = Your tunings and checks will be here
 own-invoices-empty = No invoices
 own-visit-told = From your technician
 own-visit-tuning = The tuning
+own-invoice-venmo = Pay with Venmo
 own-invoice-pdf = Save as PDF
 own-invoice-how = How to pay
 hear-curve = Every key, before and after

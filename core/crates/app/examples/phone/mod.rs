@@ -97,8 +97,9 @@ impl Phone {
                     self.tab = tab.word().into();
                     self.core.act(&json!({ "do": "app.tab", "tab": self.tab }).to_string());
                 }
+                Effect::Reach(Contact::Web { to }) => self.message = to,
                 Effect::Reach(Contact::Text { text, .. } | Contact::Email { text, .. }) => self.message = text,
-                Effect::Share(files) => self.files.extend(files.into_iter().map(|f| (f.name, f.data))),
+                Effect::Share { files, .. } => self.files.extend(files.into_iter().map(|f| (f.name, f.data))),
                 _ => {}
             }
         }

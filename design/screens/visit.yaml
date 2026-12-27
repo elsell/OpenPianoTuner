@@ -17,6 +17,7 @@ body:
   - section:
       title: visit-invoice
       children:
+        - button: { title: pay-title, icon: money, visible: $service.canPay, action: { do: pay.ofVisit } }
         - button: { title: visit-make-invoice, icon: invoice, visible: $service.notInvoiced, action: { do: invoice.ofVisit } }
         - list: { items: $service.invoice, visible: $service.invoiced, action: { do: invoice.open } }
   - section:

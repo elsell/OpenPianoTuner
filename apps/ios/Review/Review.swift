@@ -39,7 +39,10 @@ import XCTest
         deeper.tap()
         XCTAssert(app.navigationBars["Advanced"].waitForExistence(timeout: 10), "Advanced wasn't pushed")
         keep("touch-pushed")
-        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars["Advanced"].buttons.firstMatch.tap()
+        see("Settings")
+        app.navigationBars["Settings"].buttons.firstMatch.tap() // to the piano's sheet, which it was opened from
+        see("Pianos")
         app.buttons["Close"].firstMatch.tap()
         expect(deeper, "exists == false", "Settings didn't close")
 
@@ -53,7 +56,7 @@ import XCTest
     }
 
     /// From the first screen to a client, a piano and its tuning, and back out to the visit.
-    func testBusiness() {
+    func testWorkingDay() {
         XCUIDevice.shared.orientation = .portrait
         app.launchArguments = []
         app.launch()

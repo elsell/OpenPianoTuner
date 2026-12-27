@@ -10,7 +10,7 @@ body:
       footer: $piano.visitInfo
       children:
         - link: { title: pianos-visit, detail: $service.summary, icon: note, opens: visit }
-        - link: { title: pianos-settings, icon: settings, opens: pianoSettings }
+        - link: { title: pianos-settings, icon: piano, opens: pianoSettings }
         - button: { title: pianos-new-visit, icon: add, visible: "!$piano.askNewVisit", action: { do: piano.askNewVisit } }
         - text: { text: pianos-new-visit-why, style: detail, visible: $piano.askNewVisit }
         - button: { title: pianos-start-visit, role: primary, visible: $piano.askNewVisit, action: { do: piano.startVisit } }

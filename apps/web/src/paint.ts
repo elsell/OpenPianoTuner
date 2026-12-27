@@ -152,6 +152,17 @@ export function paint(canvas: HTMLCanvasElement, { strokes: s, words }: Picture,
       case 10:
         c.restore();
         break;
+      case 11: {
+        color();
+        const size = next(), bold = next();
+        // words-ok: names of fonts
+        c.font = `${bold ? 700 : 400} ${size}px Helvetica, Arial, sans-serif`;
+        const [x, y, wide, word] = [next(), next(), next(), next()];
+        c.textAlign = 'left';
+        c.textBaseline = 'alphabetic';
+        c.fillText(words[word] ?? '', x, y, wide);
+        break;
+      }
       default:
         console.error(`A drawing has a stroke this app doesn't know: ${code}`);
         return;

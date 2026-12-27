@@ -173,7 +173,7 @@ impl Phone {
                 }
                 Effect::SignIn { page, .. } => self.page = page,
                 Effect::Play { samples, .. } => self.played.push(samples),
-                Effect::Share(files) => self.shared = files.iter().map(|f| serde_json::from_slice(&f.data).expect("JSON")).collect(),
+                Effect::Share { files, .. } => self.shared = files.iter().map(|f| serde_json::from_slice(&f.data).expect("JSON")).collect(),
                 _ => {}
             }
         }

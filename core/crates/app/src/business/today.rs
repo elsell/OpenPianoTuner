@@ -88,7 +88,7 @@ impl Core {
         s.due.truncate(MOST);
         // what is late first, then what was sent, then what still has to be
         let mut unpaid = self.invoices(|_| true);
-        unpaid.retain(|i| i.2 != Stands::Paid);
+        unpaid.retain(|i| i.2.is_open() || i.2 == Stands::NotSent);
         unpaid.sort_by_key(|i| match i.2 {
             Stands::Late => 0,
             Stands::Open => 1,

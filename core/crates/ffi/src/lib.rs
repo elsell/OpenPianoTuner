@@ -76,9 +76,10 @@ pub enum Effect {
     /// Ask whether the app may show notifications, and answer with `may_remind`.
     AskToRemind,
     /// Show these at their times, also with the app closed, and forget all earlier ones. A tap on one opens the app with the action
-    /// `app.open` of the screen `due`.
+    /// `app.open` of the screen it `opens`.
     Remind { all: Vec<Reminder> },
-    Share { files: Vec<Export> },
+    /// The cover goes along where the way the person picks has room for words. There may be no file, and only a cover.
+    Share { files: Vec<Export>, cover: Cover },
     /// Let the person pick a file, and pass what is in it to `opened`. Do nothing when they pick none.
     PickFile,
     StayAwake { on: bool },
@@ -89,6 +90,15 @@ pub struct Reminder {
     pub at: f64,
     pub title: String,
     pub text: String,
+    pub opens: String,
+}
+/// Words that go with files. Any of them may be empty.
+#[derive(uniffi::Record)]
+pub struct Cover {
+    /// An email address.
+    pub to: String,
+    pub subject: String,
+    pub text: String,
 }
 /// A way to reach a client.
 #[derive(uniffi::Enum)]
@@ -98,6 +108,8 @@ pub enum Contact {
     Email { to: String, subject: String, text: String },
     /// An address as it was typed.
     Map { to: String },
+    /// A page on the web, or the app on this device that takes its address.
+    Web { to: String },
 }
 /// A finished file for the person: JSON, PDF or CSV, as the end of its name says.
 #[derive(uniffi::Record)]
@@ -237,7 +249,7 @@ fn effect(e: app::Effect) -> Effect {
         app::Effect::Save(r) => Effect::Save { record: SavedRecord { key: r.key, text: r.text, blob: r.blob } },
         app::Effect::Delete { key } => Effect::Delete { key },
         app::Effect::AskToRemind => Effect::AskToRemind,
-        app::Effect::Remind(all) => Effect::Remind { all: all.into_iter().map(|r| Reminder { at: r.at, title: r.title, text: r.text }).collect() },
+        app::Effect::Remind(all) => Effect::Remind { all: all.into_iter().map(|r| Reminder { at: r.at, title: r.title, text: r.text, opens: r.opens.word().to_owned() }).collect() },
         app::Effect::Load { key } => Effect::Load { key },
         app::Effect::TakePhoto { camera } => Effect::TakePhoto { camera },
         app::Effect::SaveSecret { key, text } => Effect::SaveSecret { key, text },
@@ -258,10 +270,11 @@ fn effect(e: app::Effect) -> Effect {
                 app::Contact::Text { to, text } => Contact::Text { to, text },
                 app::Contact::Email { to, subject, text } => Contact::Email { to, subject, text },
                 app::Contact::Map { to } => Contact::Map { to },
+                app::Contact::Web { to } => Contact::Web { to },
             },
         },
         app::Effect::ShowTab(s) => Effect::ShowTab { screen: s.word().to_owned() },
-        app::Effect::Share(files) => Effect::Share { files: files.into_iter().map(|f| Export { name: f.name, data: f.data }).collect() },
+        app::Effect::Share { files, cover: c } => Effect::Share { files: files.into_iter().map(|f| Export { name: f.name, data: f.data }).collect(), cover: Cover { to: c.to, subject: c.subject, text: c.text } },
         app::Effect::PickFile => Effect::PickFile,
         app::Effect::StayAwake(on) => Effect::StayAwake { on },
     }

@@ -246,6 +246,19 @@ private class Brush {
                 drawContext.canvas.clipRect(at.x, at.y, at.x + next() * d, at.y + next() * d)
             }
             10 -> drawContext.canvas.restore()
+            11 -> {
+                text.color = color().toArgb()
+                text.fontFeatureSettings = null
+                text.textSize = next() * d
+                text.typeface = if (next() > 0f) Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) else Typeface.SANS_SERIF
+                val at = point()
+                val wide = next() * d
+                val words = picture.words[next().toInt()]
+                // The letters are nearly those of the printed page, so a line is drawn no wider than it is there.
+                text.textScaleX = (wide / text.measureText(words)).coerceIn(0.7f, 1f)
+                drawContext.canvas.nativeCanvas.drawText(words, at.x, at.y, text)
+                text.textScaleX = 1f
+            }
             else -> error("no stroke $code")
         }
     }

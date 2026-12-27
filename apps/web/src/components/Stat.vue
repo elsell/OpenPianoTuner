@@ -6,10 +6,10 @@ defineProps<{ node: StatNode }>();
 </script>
 
 <template>
-  <dl class="stat" :class="`tone-${read(node.tone ?? defaults.stat.tone)}`">
+  <dl class="stat" :class="[`tone-${read(node.tone ?? defaults.stat.tone)}`, { large: node.large }]">
     <dt class="type-label">{{ read(node.label) }}</dt>
     <dd class="value" :class="{ nothing: !read(node.value) }">{{ read(node.value) || "–" }}</dd>
-    <dd v-if="node.detail" class="type-detail">{{ read(node.detail) }}</dd>
+    <dd v-if="node.detail && read(node.detail)" class="type-detail">{{ read(node.detail) }}</dd>
   </dl>
 </template>
 
@@ -19,6 +19,10 @@ defineProps<{ node: StatNode }>();
 .stat .value:not(.nothing) { color: var(--tone); }
 .stat .value { font: var(--type-title); font-variant-numeric: tabular-nums; }
 .stat dd:not(.value) { color: var(--text-secondary); }
+/* What a screen is about. */
+.stat.large { text-align: center; }
+.stat.large .value { color: var(--text); font: var(--type-amount); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat.large dd:not(.value) { color: var(--tone); }
 /* Side by side a value stays on its line, or everything under the row would move when the words change. Only when there really is
    no room for all of them does the last go below. */
 .row:has(> .stat) { flex-wrap: wrap; }

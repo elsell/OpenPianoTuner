@@ -68,7 +68,7 @@ impl Core {
         self.store.piano_by_id(&self.desk.piano).unwrap_or_else(|| self.store.piano())
     }
     /// All clients by name.
-    fn by_name(&self) -> Vec<(&str, &Client)> {
+    pub(super) fn by_name(&self) -> Vec<(&str, &Client)> {
         let mut all: Vec<(&str, &Client)> = self.store.books.clients.iter().map(|(id, c)| (id.as_str(), c)).collect();
         all.sort_by_cached_key(|c| by_name(&c.1.name));
         all

@@ -8,7 +8,6 @@
 use super::books::{Client, Invoice, Letter, Shop};
 use super::clients::Way;
 use super::day::Day;
-use super::invoices::Stands;
 use super::pages::records;
 use super::portal::{Mirrored, Saved, Whose};
 use super::sharing::{CHECK, CheckHead, Invitation, Wish, known_wish};
@@ -16,7 +15,7 @@ use crate::generated::{Choice, JoinState, MineState, Row, Screen, Tone, WishStat
 use crate::sounds::Found;
 use crate::store::{Piano, Visit};
 use crate::words::{Say, say};
-use crate::{Core, Effect, File};
+use crate::{Contact, Core, Cover, Effect, File};
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -273,7 +272,18 @@ impl Core {
         let Some(i) = self.store.get::<Invoice>(&id).cloned() else { return };
         let name = format!("{}.pdf", self.word(say::invoice_file(&i.number, &i.to)).replace(['/', '\\', ':'], "-"));
         let data = self.print(&id, &i);
-        self.effects.push(Effect::Share(vec![File { name, data }]));
+        self.effects.push(Effect::Share { files: vec![File { name, data }], cover: Cover::default() });
+    }
+    /// Venmo with what is left of this invoice, if their tuner takes it.
+    fn own_venmo(&self) -> Option<String> {
+        let i = self.store.get::<Invoice>(&self.desk.invoice)?;
+        let sums = self.sums(&self.desk.invoice, i);
+        self.stands(i, &sums).is_open().then(|| self.venmo_link(i, sums.left())).flatten()
+    }
+    pub(crate) fn mine_venmo(&mut self) {
+        if let Some(to) = self.own_venmo() {
+            self.effects.push(Effect::Reach(Contact::Web { to }));
+        }
     }
     pub(crate) fn mine_reach(&mut self, way: &str) {
         let Some(way) = Way::from_id(way) else { return };
@@ -410,11 +420,13 @@ impl Core {
         s.news = visits.iter().filter(|v| !v.check).take(NEWS).map(|v| self.own_visit_row(v)).collect();
         s.has_news = !s.news.is_empty();
         let invoices = self.invoices(|_| true);
-        s.to_pay = invoices.iter().filter(|(_, _, stands)| *stands != Stands::Paid).map(|(id, i, _)| self.invoice_row(id, i, false)).collect();
+        s.to_pay = invoices.iter().filter(|(_, _, stands)| stands.is_open()).map(|(id, i, _)| self.invoice_row(id, i, false)).collect();
         s.has_to_pay = !s.to_pay.is_empty();
         s.invoices = invoices.iter().map(|(id, i, _)| self.invoice_row(id, i, false)).collect();
         s.how_to_pay = self.store.books.shop().how_to_pay.trim().to_owned();
         s.has_how_to_pay = !s.how_to_pay.is_empty();
+        s.can_venmo = self.own_venmo().is_some();
+        s.venmo_why = self.word(say::own_venmo_why(if self.store.books.shop().venmo_business { "business" } else { "personal" }));
 
         let (_, v) = self.visit_on_desk();
         let date = self.at(self.day_of(v));

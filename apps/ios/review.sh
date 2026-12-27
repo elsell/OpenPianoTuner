@@ -17,8 +17,8 @@ found = [(d["name"], d["udid"]) for kind in json.load(sys.stdin)["devices"].valu
 print(max(found)[1])' "$1"
 }
 case "${1:-iphone}" in
-  iphone) name=iphone model='iPhone \d+ Pro$' touches=(testGraphs testTouches testBusiness testSideways) ;;
-  ipad) name=ipad model='iPad Pro 13-inch' touches=(testBusiness testSideways) ;;
+  iphone) name=iphone model='iPhone \d+ Pro$' touches=(testGraphs testTouches testSideways testWorkingDay) ;;
+  ipad) name=ipad model='iPad Pro 13-inch' touches=(testSideways testWorkingDay) ;;
 esac
 device="$(find_device "$model")" || { echo "no such simulator" >&2; exit 1; }
 xcrun simctl boot "$device" &
@@ -109,7 +109,7 @@ photograph_languages() { # device, its name. The made-up languages of words/READ
 }
 photograph_business() { # device, its name. The business side, where the app opens: its tabs, their pages and what opens over them
   local screen language
-  local all="today clients pianos earnings clientInfo card visit inspection invoice shop due activity clientEdit newPiano part photo invoiceLine payment price reminder"
+  local all="today clients pianos earnings clientInfo card visit inspection invoice report shop prices paying invoicePage due activity clientEdit newPiano part photo invoiceAdd invoiceLine nudge pay payment refund price reminder"
   for screen in $all; do
     photograph "$1" "$2-business-$screen" -screen $screen
     [ "$2" = ipad ] || photograph "$1" "$2-business-language-$screen" -screen $screen -AppleLanguages "(en-XA)"
@@ -118,8 +118,12 @@ photograph_business() { # device, its name. The business side, where the app ope
   local wait='{"do":"tune.setWave","value":"trace"}'
   photograph "$1" "$2-business-left-tuning" -screen tune -act "$(printf '%s\n' '{"do":"tune.skipSweep"}' '{"do":"test.strike"}' "$wait" "$wait" "$wait" "$wait" "$wait" '{"do":"app.leave"}')"
   photograph "$1" "$2-business-at-work" -screen today
+  photograph "$1" "$2-business-pay-venmo" -screen pay -act '{"do":"pay.setHow","value":"venmo"}'
+  photograph "$1" "$2-business-pay-cash" -screen pay -act '{"do":"pay.setTip","value":"20"}'$'\n{"do":"pay.setHow","value":"cash"}'
+  photograph "$1" "$2-business-pay-quick" -screen earnings -act '{"do":"pay.quick"}'
   xcrun simctl ui "$1" appearance dark
-  for screen in today clientInfo card visit earnings invoice; do photograph "$1" "$2-business-$screen-dark" -screen $screen; done
+  photograph "$1" "$2-business-pay-venmo-dark" -screen pay -act '{"do":"pay.setHow","value":"venmo"}'
+  for screen in today clientInfo card visit earnings invoice invoicePage; do photograph "$1" "$2-business-$screen-dark" -screen $screen; done
   xcrun simctl ui "$1" appearance light
   photograph "$1" "$2-business-today-right-to-left" -screen today -AppleLanguages "(ar-XB)"
   photograph "$1" "$2-business-card-right-to-left" -screen card -AppleLanguages "(ar-XB)"
@@ -127,6 +131,8 @@ photograph_business() { # device, its name. The business side, where the app ope
   photograph "$1" "$2-business-today-large-text" -screen today
   photograph "$1" "$2-business-visit-large-text" -screen visit
   xcrun simctl ui "$1" content_size large
+  # last, since it stays paid
+  photograph "$1" "$2-business-pay-done" -screen pay -act '{"do":"pay.setHow","value":"check"}'$'\n{"do":"pay.done"}'
 }
 photograph_owner() { # device, its name. A piano owner's side, and what comes from them in the tuner's app
   local screen language
@@ -147,7 +153,7 @@ photograph_owner() { # device, its name. A piano owner's side, and what comes fr
   fi
   fill "$1" "" piano shared
   for screen in clients clientInfo sharing; do photograph "$1" "$2-shared-$screen" -screen $screen; done
-  photograph "$1" "$2-shared-letter" -screen clientInfo -act '{"do":"letter.open","id":"my5vdm09bdzrf"}'
+  photograph "$1" "$2-shared-letter" -screen clientInfo -act '{"do":"letter.open","id":"my5vdim0bl39l"}'
   fill "$1"
 }
 photograph_graphs() { # device, its name. Every graph of Tune: small, large and, where it zooms, closer

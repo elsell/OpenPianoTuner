@@ -5,34 +5,25 @@ opensAs: sheet
 body:
   - section:
       children:
-        - row:
-            align: top
-            gap: l
-            wrap: true
-            children:
-              - stat: { label: invoice-total-short, value: $invoice.total, grow: 1 }
-              - stat: { label: invoice-left-short, value: $invoice.left, visible: $invoice.hasPaid, grow: 1 }
-        - text: { text: $invoice.standing, tone: $invoice.tone }
-        - button: { title: own-invoice-pdf, icon: share, role: primary, fill: true, action: { do: mine.savePdf } }
+        - stat: { label: $invoice.bigTitle, value: $invoice.big, detail: $invoice.standing, tone: $invoice.tone, large: true }
+        - button: { title: own-invoice-venmo, icon: money, role: primary, fill: true, visible: $mine.canVenmo, action: { do: mine.payVenmo } }
+        - text: { text: $mine.venmoWhy, style: detail, tone: secondary, visible: $mine.canVenmo }
+        - button: { title: own-invoice-pdf, icon: share, fill: true, action: { do: mine.savePdf } }
   - section:
       title: own-invoice-how
       visible: $mine.hasHowToPay
       children:
         - text: { text: $mine.howToPay }
   - section:
-      title: invoice-for
+      title: invoice-work
       children:
         - list: { items: $invoice.lines }
-        - row:
-            align: top
-            gap: l
-            wrap: true
-            visible: $invoice.hasTax
-            children:
-              - stat: { label: invoice-before-tax-short, value: $invoice.beforeTax, grow: 1 }
-              - stat: { label: $invoice.taxName, value: $invoice.tax, grow: 1 }
   - section:
-      title: invoice-paid-title
+      visible: $invoice.hasSums
+      children:
+        - list: { items: $invoice.sums }
+  - section:
+      title: invoice-payments
       visible: $invoice.hasPaid
       children:
         - list: { items: $invoice.payments }

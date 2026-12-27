@@ -25,8 +25,10 @@ enum Palette {
     static let heat2 = dynamic(0x1E9696, 0x1E9696)
     static let heat3 = dynamic(0xE6C35C, 0xE6C35C)
     static let heat4 = dynamic(0xFFFFF0, 0xFFFFF0)
+    static let paper = dynamic(0xFFFFFF, 0xFFFFFF)
+    static let print = dynamic(0x0E1011, 0x0E1011)
     /// Drawings from the core name colours by position.
-    static let all: [Color] = [background, surface, surfaceSunken, line, text, textSecondary, textMuted, accent, onAccent, good, near, off, inverse, scrim, onInverse, heat0, heat1, heat2, heat3, heat4]
+    static let all: [Color] = [background, surface, surfaceSunken, line, text, textSecondary, textMuted, accent, onAccent, good, near, off, inverse, scrim, onInverse, heat0, heat1, heat2, heat3, heat4, paper, print]
     private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
         Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
     }
@@ -64,11 +66,12 @@ enum Touch { static let least: CGFloat = 44 }
 
 /// Text roles, on the system's own text styles so the reader's size setting works.
 enum TypeRole: Int, CaseIterable {
-    case note, reading, title, headline, value, body, detail, label, chart
+    case note, reading, amount, title, headline, value, body, detail, label, chart
     var font: Font {
         switch self {
         case .note: .system(size: 144, weight: .bold)
         case .reading: .system(size: 96, weight: .semibold).monospacedDigit()
+        case .amount: .system(.largeTitle, weight: .bold).monospacedDigit()
         case .title: .system(.title2, weight: .bold)
         case .headline: .system(.headline, weight: .semibold)
         case .value: .system(.headline, weight: .semibold).monospacedDigit()
@@ -83,6 +86,7 @@ enum TypeRole: Int, CaseIterable {
         switch self {
         case .note: 144
         case .reading: 96
+        case .amount: 44
         case .title: 22
         case .headline: 17
         case .value: 17
@@ -99,15 +103,16 @@ extension IconName {
         case .home: "house"
         case .sweep: "pianokeys"
         case .tune: "tuningfork"
-        case .check: "checkmark.circle"
-        case .octave: "arrow.up.and.down"
+        case .check: "ear"
+        case .octave: "arrow.left.and.right"
         case .client: "person.text.rectangle"
         case .settings: "gearshape"
         case .piano: "pianokeys"
         case .previous: "chevron.backward"
         case .next: "chevron.forward"
+        case .skip: "forward.end"
         case .mic: "mic"
-        case .micOff: "mic.slash"
+        case .recording: "waveform"
         case .lock: "lock"
         case .unlock: "lock.open"
         case .play: "play.fill"
@@ -121,10 +126,13 @@ extension IconName {
         case .checkMark: "checkmark"
         case .warning: "exclamationmark.triangle"
         case .info: "info.circle"
-        case .methods: "slider.horizontal.3"
+        case .methods: "chart.xyaxis.line"
         case .plan: "checklist"
+        case .move: "arrowshape.turn.up.forward"
         case .history: "clock.arrow.circlepath"
-        case .test: "waveform"
+        case .test: "play.circle"
+        case .selfCheck: "stethoscope"
+        case .present: "rectangle.inset.filled.and.person.filled"
         case .larger: "arrow.up.left.and.arrow.down.right"
         case .smaller: "arrow.down.right.and.arrow.up.left"
         case .whole: "minus.magnifyingglass"

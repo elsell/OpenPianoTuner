@@ -33,7 +33,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -82,6 +82,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -92,6 +94,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import org.opentuner.app.AppModel
 import org.opentuner.app.R
@@ -177,7 +180,7 @@ private fun Tabs(model: AppModel) {
     val shown = model.pages.lastOrNull() ?: model.tab
     val page = @Composable {
         holder.SaveableStateProvider(shown.word) {
-            Page(model.pack.screen(shown)) {
+            Page(model.pack.screen(shown), typing = model.sheets.isEmpty()) {
                 if (model.pages.isNotEmpty()) BackButton(model.live.words(AppText.Back)) { model.pages.removeLastOrNull() }
                 else area.leave?.takeIf { it.isVisible() }?.let { ToolButton(it) }
             }
@@ -209,8 +212,17 @@ private fun BackButton(says: String, back: () -> Unit) = Tip(says) { IconButton(
 
 // ---- a tab's screen ----
 
-/** What the system keeps for itself. The keyboard isn't in it: it belongs to a sheet, and the screen behind stays as it is. */
+/** What the system keeps for itself. The keyboard isn't in it: see `aboveKeyboard`. */
 private val bars @Composable get() = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+
+/** Ends above the keyboard, and `least` above the end of the window. What stands below this, like the tabs, counts towards it. */
+@Composable
+private fun Modifier.aboveKeyboard(least: Int = 0): Modifier {
+    val window = LocalView.current
+    var below by remember { mutableIntStateOf(0) }
+    val lift = with(LocalDensity.current) { (maxOf(WindowInsets.ime.getBottom(this), least) - below).coerceAtLeast(0).toDp() }
+    return onGloballyPositioned { below = (window.rootView.height - it.positionInWindow().y - it.size.height).roundToInt().coerceAtLeast(0) }.padding(bottom = lift)
+}
 
 /** Tall enough for the title and any line under it, however large the reader's text. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -223,7 +235,7 @@ private fun barHeight(screen: Screen, least: Dp = Touch.least): Dp {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Page(screen: Screen, wayOut: @Composable () -> Unit) {
+private fun Page(screen: Screen, typing: Boolean, wayOut: @Composable () -> Unit) {
     val p = LocalPalette.current
     val short = LocalRoom.current.short
     val bar = screen.bar.filter { it.isVisible() }
@@ -236,22 +248,27 @@ private fun Page(screen: Screen, wayOut: @Composable () -> Unit) {
             windowInsets = bars.only(WindowInsetsSides.Top),
             colors = TopAppBarDefaults.topAppBarColors(containerColor = p.background, titleContentColor = p.text, actionIconContentColor = p.textSecondary),
         )
-        Row(Modifier.weight(1f).padding(bottom = if (bar.isEmpty()) Space.S.dp else 0.dp)) {
-            Body(screen, Modifier.weight(1f))
-            if (short && bar.isNotEmpty()) SideBar(bar)
+        // An instrument, and what lies behind a sheet, stay as they are when the keyboard comes.
+        Column(if (typing && screen.layout != ScreenLayout.Fixed) Modifier.weight(1f).aboveKeyboard() else Modifier.weight(1f)) {
+            Row(Modifier.weight(1f).padding(bottom = if (bar.isEmpty()) Space.S.dp else 0.dp)) {
+                Body(screen, Modifier.weight(1f))
+                if (short && bar.isNotEmpty()) SideBar(bar, screen.hasKeys)
+            }
+            if (!short && bar.isNotEmpty()) ControlBar(bar, screen.hasKeys)
         }
-        if (!short && bar.isNotEmpty()) ControlBar(bar)
     }
 }
 
-/** The arrows among the controls go down and up the keyboard, which has its low end on the left in every language. */
+/** The arrows among an instrument's controls go down and up the keyboard, which has its low end on the left in every language. */
 @Composable
-private fun Controls(place: Place, content: @Composable () -> Unit) = CompositionLocalProvider(LocalPlace provides place, LocalLayoutDirection provides LayoutDirection.Ltr, content = content)
+private fun Controls(place: Place, hasKeys: Boolean, content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalPlace provides place, LocalLayoutDirection provides if (hasKeys) LayoutDirection.Ltr else LocalLayoutDirection.current, content = content)
+private val Screen.hasKeys get() = layout != ScreenLayout.Form
 
 /** On a phone on its side there is width to spare and no height, so the controls stand where the right thumb is. */
 @Composable
-private fun SideBar(bar: List<ScreenNode>) = Box(Modifier.fillMaxHeight().width(80.dp + Space.L.dp).padding(end = Space.L.dp)) {
-    Controls(Place.Side) {
+private fun SideBar(bar: List<ScreenNode>, hasKeys: Boolean) = Box(Modifier.fillMaxHeight().width(80.dp + Space.L.dp).padding(end = Space.L.dp)) {
+    Controls(Place.Side, hasKeys) {
         Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(Space.S.dp, Alignment.CenterVertically)) {
             for (n in bar) Node(n, Modifier.fillMaxWidth())
         }
@@ -260,8 +277,8 @@ private fun SideBar(bar: List<ScreenNode>) = Box(Modifier.fillMaxHeight().width(
 
 /** What the thumbs reach for: always at the bottom, and no wider than two hands. */
 @Composable
-private fun ControlBar(bar: List<ScreenNode>) {
-    Controls(Place.Bar) {
+private fun ControlBar(bar: List<ScreenNode>, hasKeys: Boolean) {
+    Controls(Place.Bar, hasKeys) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Row(
                 Modifier.widthIn(max = 640.dp).padding(horizontal = Space.L.dp, vertical = Space.S.dp),
@@ -328,7 +345,7 @@ private fun Body(screen: Screen, modifier: Modifier) {
         ScreenLayout.Fixed -> Fitted(screen.body, screenGap(), edge = Space.L.dp, modifier)
         ScreenLayout.Scroll, ScreenLayout.Form -> Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             if (screen.top.isNotEmpty()) Pinned(screen.top)
-            Box(Modifier.weight(1f).fillMaxWidth().imePadding().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
                 Column(Modifier.widthIn(max = 640.dp)) {
                     if (screen.top.isNotEmpty()) Spacer(Modifier.height(Space.M.dp))
                     Stack(if (screen.layout == ScreenLayout.Form) Space.L.dp else Space.M.dp, Modifier.padding(start = Space.L.dp, end = Space.L.dp, bottom = Space.Xl.dp)) { Nodes(screen.body) }
@@ -464,7 +481,12 @@ private fun SheetPages(model: AppModel, open: Boolean, insets: WindowInsets) {
                 windowInsets = insets,
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = p.background, titleContentColor = p.text, navigationIconContentColor = p.textSecondary, actionIconContentColor = p.textSecondary),
             )
-            Body(screen, Modifier.weight(1f))
+            val bar = screen.bar.filter { it.isVisible() }
+            val rest = if (bar.isEmpty()) 0 else WindowInsets.navigationBars.getBottom(LocalDensity.current)
+            Column(Modifier.weight(1f).aboveKeyboard(rest)) {
+                Body(screen, Modifier.weight(1f))
+                if (bar.isNotEmpty()) ControlBar(bar, screen.hasKeys)
+            }
         }
     }
 }

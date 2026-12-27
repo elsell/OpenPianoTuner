@@ -80,6 +80,13 @@ own-sending = Enviando a { $tuner }.
 own-waiting = Sin conexión. Lo que has enviado le llegará a { $tuner } en cuanto la haya.
 # $tuner (Text) - Ruth Hale Piano Service
 own-sign-in = Vuelve a iniciar sesión para seguir en contacto con { $tuner }. Todo lo que hay en este dispositivo está a salvo.
+# Under the button that pays with Venmo.
+# $profile (one of business, personal) - the technician's profile there. Venmo wants a payment for work to a personal one to be marked
+own-venmo-why =
+    { $profile ->
+        [business] Venmo se abre con el importe puesto. Tu afinador marca la factura como pagada.
+       *[personal] Venmo se abre con el importe puesto. Márcalo allí como compra, por favor. Tu afinador marca la factura como pagada.
+    }
 # $kind (one of tuning, repair, question) - what it is about
 wish-kind =
     { $kind ->

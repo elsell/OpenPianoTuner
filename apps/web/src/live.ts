@@ -48,7 +48,7 @@ function perform(e: Effect): void {
     case 'back': return route.coreGoesBack();
     case 'reach': return device.reach(e);
     case 'showTab': return route.show(e.screen);
-    case 'share': return void device.share(e.files);
+    case 'share': return void device.share(e);
     case 'takePhoto': return takePhoto(e.camera);
     case 'pickFile': return device.pickFile();
     case 'stayAwake': return void device.stayAwake(e.on);

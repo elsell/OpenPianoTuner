@@ -1,0 +1,22 @@
+# Newer actions and images as pull requests, once a week: the version and its SHA move together. A person merges them. PostgreSQL's image
+# (backend/cluster/base/postgres) isn't among them, because Dependabot can't read that file, so that one is moved by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups: { actions: { patterns: ['*'] } }
+    commit-message: { prefix: ci }
+  - package-ecosystem: docker
+    directories: [/backend, /backend/cluster/base/spicedb, /backend/cluster/trial, /apps/web]
+    schedule: { interval: weekly }
+    groups: { images: { patterns: ['*'] } }
+    commit-message: { prefix: build }
+    ignore:
+      - dependency-name: golang # backend/Containerfile, which Stego writes
+      - dependency-name: library/golang
+  - package-ecosystem: docker-compose
+    directory: /backend
+    schedule: { interval: weekly }
+    groups: { development: { patterns: ['*'] } }
+    commit-message: { prefix: build }

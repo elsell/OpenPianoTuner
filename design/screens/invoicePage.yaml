@@ -1,0 +1,7 @@
+# The invoice as the client gets it.
+title: invoice-page-title
+subtitle: $invoice.pageTitle
+layout: fixed
+opensAs: page
+body:
+  - drawing: { name: invoicePage, label: invoice-page-title, height: fill, grow: 1, action: { do: invoice.turnPage } }
