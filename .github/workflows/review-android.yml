@@ -6,7 +6,7 @@ on:
     paths: [apps/android/**, core/**, design/**, review/**, tools/post-pictures.sh, .github/workflows/review-android.yml]
   workflow_dispatch:
 permissions:
-  contents: write # for the pictures' own branch
+  contents: write # keeps the pictures (tools/post-pictures.sh)
 concurrency:
   group: review-android-${{ github.ref }}
   cancel-in-progress: true
@@ -94,5 +94,5 @@ jobs:
           path: |
             pictures
             ${{ runner.temp }}/emulator-*.log
-          retention-days: 14
+          retention-days: 3
           if-no-files-found: ignore

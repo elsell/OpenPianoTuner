@@ -9,7 +9,7 @@ concurrency:
   group: review-web-${{ github.ref }}
   cancel-in-progress: true
 permissions:
-  contents: write # for the pictures' own branch
+  contents: write # keeps the pictures (tools/post-pictures.sh)
 jobs:
   look:
     runs-on: ubuntu-24.04
@@ -45,3 +45,10 @@ jobs:
         run: |
           command -v convert > /dev/null || { sudo apt-get update -q; sudo apt-get install -qy imagemagick; }
           tools/post-pictures.sh web "$RUNNER_TEMP/pictures"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: pictures
+          path: ${{ runner.temp }}/pictures
+          retention-days: 3
+          if-no-files-found: ignore
