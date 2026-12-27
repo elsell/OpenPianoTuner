@@ -54,7 +54,7 @@ struct Saved {
     in_step: f64,
     /// Everything here still waits to be sent.
     everything: bool,
-    /// Settings, recording sessions and files were sent too. Versions before 0.13 sent none.
+    /// Settings, recording sessions and files were sent too. Versions before files were shared sent none.
     with_files: bool,
 }
 impl Default for Saved {

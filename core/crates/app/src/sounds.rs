@@ -17,7 +17,7 @@ const PATIENCE: f64 = 20_000.0;
 struct Mark {
     rate: f64,
     changed: f64,
-    /// 0 as long as the samples are in the record itself, as they were before version 0.13.
+    /// 0 as long as the samples are in the record itself, as they were at first.
     bytes: usize,
 }
 struct Asked {

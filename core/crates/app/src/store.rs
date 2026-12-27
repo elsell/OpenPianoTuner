@@ -879,7 +879,7 @@ impl Store {
         self.unsent = self.versions.iter().filter(|(_, v)| v.changed > 0.0).map(|(k, _)| k.clone()).collect();
         self.send_all_files();
     }
-    /// What versions before 0.13 kept to this device waits as well: settings, recording sessions and files.
+    /// What versions before files were shared kept to this device waits as well: settings, recording sessions and files.
     pub fn send_later_kinds(&mut self) {
         let is_later = |k: &&String| k.starts_with("setting/") || k.starts_with("session/");
         for key in self.versions.keys().filter(is_later).cloned().collect::<Vec<_>>() {

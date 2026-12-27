@@ -71,32 +71,32 @@ private fun sample(side: Int, wanted: Int): Int {
     return by
 }
 
-/** The pictures of photos, a file each. They aren't read at the start, and stay out of the backup, which has room for little. */
-class PhotoFiles(context: Context) {
-    private val folder = File(context.filesDir, FOLDER)
+/** Photos or sounds, a file each. They aren't read at the start, and stay out of the backup, which has room for little. */
+open class SideFiles(context: Context, /** What the key of such a record begins with. */ private val key: String, folder: String, private val ending: String) {
+    private val folder = File(context.filesDir, folder)
 
-    fun write(id: String, jpeg: ByteArray) {
+    fun has(key: String) = key.startsWith(this.key)
+    fun write(key: String, file: ByteArray) {
         folder.mkdirs()
-        // Written beside it first, so that nobody sees half a picture.
-        val new = File(folder, "$id.new")
-        new.writeBytes(jpeg)
-        if (!new.renameTo(place(id))) throw IOException(place(id).path)
+        // Written beside it first, so that nobody sees half of it.
+        val new = File(folder, key.removePrefix(this.key) + ".new")
+        new.writeBytes(file)
+        if (!new.renameTo(place(key))) throw IOException(place(key).path)
     }
-    fun read(id: String): ByteArray? = try { place(id).readBytes() } catch (_: IOException) { null }
-    fun delete(id: String) { place(id).delete() }
-
+    fun read(key: String): ByteArray? = try { place(key).readBytes() } catch (_: IOException) { null }
+    fun delete(key: String) { place(key).delete() }
+    protected fun place(key: String) = File(folder, "${key.removePrefix(this.key)}.$ending")
+}
+class PhotoFiles(context: Context) : SideFiles(context, KEY, "images", "jpg") {
     /** Read just large enough for this many pixels. */
     fun open(id: String, side: Int): Bitmap? {
-        val path = place(id).path
+        val path = place(KEY + id).path
         val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path, size)
         return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample(minOf(size.outWidth, size.outHeight), side) })
     }
-    private fun place(id: String) = File(folder, "$id.jpg")
 
     companion object {
-        const val FOLDER = "images"
-        /** What the key of such a record begins with. */
         const val KEY = "image/"
     }
 }

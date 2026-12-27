@@ -1,3 +1,4 @@
+import Network
 import OSLog
 import QuartzCore
 import UIKit
@@ -11,6 +12,7 @@ enum Log {
     nonisolated let records = Records()
     private nonisolated let queue = DispatchQueue(label: "org.opentuner.core", qos: .userInteractive)
     private nonisolated let core: Core
+    private nonisolated let network = NWPathMonitor()
     private var sound: Sound?
     private var take: ((Tick) -> Void)?
     private var link: CADisplayLink?
@@ -29,6 +31,11 @@ enum Log {
         self.sound = sound
         self.take = take
         queue.async { [core, records] in core.restore(records: records.all() + Secrets.all()) }
+        // mobile data, or someone's hotspot: sounds and photos wait for a better line
+        network.pathUpdateHandler = { [core] path in
+            if path.status == .satisfied { core.metered(metered: path.isExpensive) }
+        }
+        network.start(queue: queue)
         let link = CADisplayLink(target: FrameTarget { [weak self] in self?.frame() }, selector: #selector(FrameTarget.step))
         link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
         link.add(to: .main, forMode: .common)
@@ -50,9 +57,9 @@ enum Log {
             queue.async { core.answered(id: request.id, status: status, body: body) }
         }
     }
-    /// Reads a picture the core asked for, and always answers it.
+    /// Reads a photo or a sound the core asked for, and always answers it.
     func load(_ key: String) {
-        records.photo(key) { [queue, core] photo in queue.async { core.loaded(key: key, blob: photo) } }
+        records.read(key) { [queue, core] file in queue.async { core.loaded(key: key, blob: file) } }
     }
     nonisolated func mayRemind(_ yes: Bool) {
         queue.async { [core] in core.mayRemind(yes: yes) }

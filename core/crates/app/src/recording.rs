@@ -168,7 +168,7 @@ impl Session {
         self.parts.values().flat_map(|p| &p.sounds).map(|s| s.0.clone()).collect()
     }
 }
-/// A piece as versions before 0.13 saved it: a record of its own with the sound in it. The session holds the list now, and the sounds are
+/// A piece as versions before files were shared saved it: a record of its own with the sound in it. The session holds the list now, and the sounds are
 /// files like all others (sounds.rs).
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
