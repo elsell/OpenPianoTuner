@@ -57,10 +57,15 @@ impl Core {
             _ if self.recording.is_running() => self.recording.key().unwrap_or(self.test.key),
             _ if check.is_some() => check.unwrap_or(self.test.key),
             Screen::Sweep => self.sweep.key,
+            Screen::Tune if self.needs_sweep() => self.sweep.key,
             _ => self.tune.key,
         };
     }
     pub(crate) fn test_strike(&mut self) {
+        // on Tune nothing is heard before the sweep
+        if self.tab == Screen::Tune && self.needs_sweep() {
+            self.show_tab(Screen::Sweep);
+        }
         self.stop_clips();
         let t = &self.test;
         // tuned to the targets in use, then put off by the sliders

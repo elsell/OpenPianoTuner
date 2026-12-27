@@ -14,6 +14,7 @@ mod key;
 mod math;
 mod net;
 mod onset;
+mod pairs;
 mod pitch;
 mod spectrum;
 mod strike;
@@ -38,6 +39,7 @@ pub use intervals::{
 pub use key::{CentsReference, KEY_COUNT, Key, Tuning, typical_inharmonicity};
 pub use math::cents;
 pub use onset::{Onset, OnsetDetector, OnsetEvent, SampleRing, Segment, SegmentInfo, Stage};
+pub use pairs::{Pair, Sounded, both_sounded};
 pub use pitch::{LiveFrame, Pitch, PitchReader};
 pub use strike::{
     Bars, Candidate, Evidence, Judgement, PartialPeak, Reason, StrikeAnalysis, StrikeAnalyzer,

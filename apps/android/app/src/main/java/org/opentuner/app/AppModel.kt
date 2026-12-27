@@ -24,6 +24,7 @@ import org.opentuner.app.ui.opening
 sealed interface Ask {
     data object Microphone : Ask
     data class Share(val intent: Intent) : Ask
+    data object File : Ask
     data class SignIn(val page: String) : Ask
 }
 

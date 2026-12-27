@@ -2,10 +2,12 @@
 
 use crate::curves::{self, IN_TUNE};
 use crate::generated::{ClientState, Row, Screen, Tone};
-use crate::store::{Pass, Strike};
+use crate::export;
+use crate::store::{Pass, Strike, Visit};
 use crate::words::{Say, cents as in_cents, exactly, say};
 use crate::{Core, Effect};
 use opentuner_dsp::{Segment, Stage, StrikeReading, cents};
+use serde_json::{Value, json};
 
 /// The keys asked for, and what `self-check-where` knows each by.
 pub const KEYS: [(u8, &str); 9] = [(4, "c1"), (16, "c2"), (28, "c3"), (37, "a3"), (40, "c4"), (49, "a4"), (52, "c5"), (64, "c6"), (76, "c7")];
@@ -39,6 +41,44 @@ pub struct Compared {
     pub off: f64,
     /// Change since the last tuning in cents, and whether that is more than the readings' uncertainty.
     pub change: Option<(f64, bool)>,
+}
+
+/// Which keys moved since the last tuning. None when there was none to compare with.
+fn moved_words(keys: &[Compared]) -> Option<Say> {
+    let moved: Vec<Say> = keys.iter().filter(|k| k.change.is_some_and(|c| c.1)).map(|k| Say::Key(k.key)).collect();
+    let is_known = keys.iter().any(|k| k.change.is_some());
+    is_known.then(|| if moved.is_empty() { say::self_check_none_moved() } else { say::self_check_moved(moved) })
+}
+
+const FORMAT: &str = "opentuner-self-check";
+/// The most a file may hold: a check has one strike for each key, and each rings for a few seconds.
+const LONGEST: usize = 2_000_000;
+
+/// The visit and the strikes in a file, or None when it isn't a whole self-check. It comes from outside, so nothing in it is trusted.
+fn read_file(data: &[u8]) -> Option<(Visit, Vec<(Strike, Vec<u8>)>)> {
+    let mut file: Value = serde_json::from_slice(data).ok()?;
+    if file["format"] != FORMAT {
+        return None;
+    }
+    let is_id = |id: &str| (1..=40).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric());
+    let visit: Visit = serde_json::from_value(file["visit"].take()).ok()?;
+    let visit = Visit { id: visit.id, began: visit.began, check: true, targets_from: visit.began, ..Visit::default() };
+    if !is_id(&visit.id) || !(visit.began > 0.0) {
+        return None;
+    }
+    let mut strikes = Vec::new();
+    for mut one in file["strikes"].as_array_mut()?.drain(..).take(88) {
+        let sound = one["sound"].take();
+        let sound = export::from_base64(sound.as_str().unwrap_or_default()).filter(|s| s.len() <= LONGEST)?;
+        let s: Strike = serde_json::from_value(one).ok()?;
+        let clip = s.clip.clone().filter(|c| (4_000.0..=200_000.0).contains(&c.rate));
+        let is_sound = is_id(&s.id) && (1..=88).contains(&s.key) && (1..=40).contains(&s.partial) && s.frequency > 0.0 && s.frequency < 30_000.0 && s.at > 0.0;
+        if !is_sound || s.visit != visit.id {
+            return None;
+        }
+        strikes.push((Strike { pass: Pass::Check, settled: true, clip, ..s }, sound));
+    }
+    (!strikes.is_empty()).then_some((visit, strikes))
 }
 
 impl Core {
@@ -130,6 +170,59 @@ impl Core {
         self.self_check_next();
     }
 
+    // ---- as a file ----
+
+    /// Hands the check over as one file, with the sound of its keys.
+    pub(crate) fn self_check_send(&mut self) {
+        let Some(id) = self.self_check.as_ref().map(|c| c.visit.clone()) else { return };
+        let piano = self.store.piano();
+        let Some(visit) = piano.visits.iter().find(|v| v.id == id) else { return };
+        let strikes: Vec<Value> = self.store.in_visit(&id).map(|s| self.with_sound(s, &s.id)).collect();
+        let about = json!({ "format": FORMAT, "version": 1, "app": self.device.app, "piano": piano.name, "visit": visit, "sound": export::SOUND });
+        let name = export::file_name("self-check", &piano.name, &crate::words::stamp(visit.began, self.device.minutes_from_utc));
+        self.hand_over(&name, &about, vec![("strikes", strikes)]);
+    }
+    /// The person picked this file: a client's self-check, to be kept as a visit of the piano that is open.
+    pub fn opened(&mut self, data: &[u8]) {
+        if self.now == 0.0 || self.store.pianos.is_empty() {
+            return;
+        }
+        self.stale = true;
+        self.effects.push(Effect::Close);
+        let Some((visit, strikes)) = read_file(data) else {
+            self.notice = Some(say::self_check_no_file());
+            return;
+        };
+        let id = visit.id.clone();
+        if let Some(piano) = self.store.pianos.iter().find(|p| p.visits.iter().any(|v| v.id == id)).map(|p| p.id.clone()) {
+            if piano != self.store.piano().id {
+                self.open_piano(&piano);
+            }
+            self.notice = Some(say::self_check_here_already());
+        } else {
+            let began = visit.began;
+            // the visit being worked on stays the newest that isn't a check, wherever this one falls
+            self.store.change_this_piano(|p| {
+                let at = p.visits.partition_point(|v| v.began <= began);
+                p.visits.insert(at, visit);
+            });
+            for (strike, sound) in strikes {
+                self.store.add_strike(strike, sound);
+            }
+            self.strikes_changed();
+            let keys = self.compared(&id);
+            let near = keys.iter().filter(|k| k.off.abs() <= IN_TUNE).count();
+            let result = say::self_check_opened(began, near, keys.len(), exactly(IN_TUNE));
+            self.notice = Some(moved_words(&keys).map_or(result.clone(), |moved| say::two_sentences(result, moved)));
+        }
+        self.show_tab(Screen::Client);
+        self.stop_clips();
+        self.client.presenting = false;
+        self.client.heard = None;
+        self.client.visit = id;
+        self.client.revision += 1;
+    }
+
     /// Every key of a check against its target and against the last tuning before it.
     pub(crate) fn compared(&self, visit: &str) -> Vec<Compared> {
         let piano = self.store.piano();
@@ -152,6 +245,7 @@ impl Core {
         let Some(c) = &self.self_check else { return };
         s.self_running = c.key().is_some();
         s.self_done = !s.self_running;
+        s.self_can_send = s.self_done && self.store.in_visit(&c.visit).next().is_some();
         s.self_progress = self.word(say::self_check_progress((c.at + 1).min(KEYS.len()), KEYS.len()));
         s.self_key = c.key().map_or(String::new(), |n| self.words.key(n));
         s.self_where = KEYS.get(c.at).map_or(String::new(), |k| self.word(say::self_check_where(k.1)));
@@ -162,12 +256,12 @@ impl Core {
         }
         let rows = self.compared(&c.visit);
         let near = rows.iter().filter(|r| r.off.abs() <= IN_TUNE).count();
-        let moved: Vec<Say> = rows.iter().filter(|r| r.change.is_some_and(|c| c.1)).map(|r| Say::Key(r.key)).collect();
         if !rows.is_empty() {
             let result = say::self_check_result(near, rows.len(), exactly(IN_TUNE));
-            let known = rows.iter().any(|r| r.change.is_some());
-            let change = if moved.is_empty() { say::self_check_none_moved() } else { say::self_check_moved(moved) };
-            s.self_message = self.word(if known { say::two_sentences(result, change) } else { result });
+            s.self_message = self.word(match moved_words(&rows) {
+                Some(moved) => say::two_sentences(result, moved),
+                None => result,
+            });
         }
         s.self_results = rows
             .iter()
