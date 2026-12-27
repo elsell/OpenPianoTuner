@@ -8,6 +8,7 @@ use crate::ink::{Pen, Place};
 use crate::methods::example_pull;
 use crate::store::Strike;
 use crate::sweep::{Quality, stiffness_cents};
+use crate::words::{Say, exactly, say};
 use opentuner_dsp::KEY_COUNT;
 use opentuner_tuning::{RaiseRule, Temperament};
 use std::collections::BTreeMap;
@@ -128,7 +129,7 @@ pub fn client(pen: &mut Pen, core: &Core) -> Vec<Hit> {
         }
     }
     if shown.is_empty() {
-        p.nothing(pen, "No strikes in this visit");
+        p.nothing(pen, say::drawing_client_empty());
     }
     hits
 }
@@ -197,7 +198,7 @@ fn stiffness_with(pen: &mut Pen, core: &Core, with_curve: bool) {
         if p.holds(v.log10()) && last - y > 26.0 {
             pen.alpha(FAINT).line(Ink::Line, 1.0, &[(p.left, y), (p.right, y)]);
             pen.alpha(1.0);
-            words(pen, Ink::TextMuted, p.left - 5.0, within(y, pen.height, 6.0), Place::End, Place::Middle, format!("{v}"));
+            words(pen, Ink::TextMuted, p.left - 5.0, within(y, pen.height, 6.0), Place::End, Place::Middle, Say::Number(exactly(v)));
             last = y;
         }
     }
@@ -208,8 +209,8 @@ fn stiffness_with(pen: &mut Pen, core: &Core, with_curve: bool) {
             pen.dashed(Ink::TextMuted, 1.0, 3.0, &[(x, p.top), (x, p.bottom)]);
         }
         if pen.height > 90.0 && p.shows(f64::from(k.number()) - 0.5) {
-            words(pen, Ink::TextMuted, x - 5.0, p.top, Place::End, Place::Start, "wound");
-            words(pen, Ink::TextMuted, x + 5.0, p.top, Place::Start, Place::Start, "plain");
+            words(pen, Ink::TextMuted, x - 5.0, p.top, Place::End, Place::Start, say::drawing_wound());
+            words(pen, Ink::TextMuted, x + 5.0, p.top, Place::Start, Place::Start, say::drawing_plain());
         }
     }
     pen.clip();
@@ -311,7 +312,7 @@ pub fn last_tuning(pen: &mut Pen, core: &Core) {
     p.value_axis(pen, &CENT_STEPS, few_cents);
     p.flat_band(pen);
     if l.dots.is_empty() {
-        return p.nothing(pen, "Sweep the piano before you tune it");
+        return p.nothing(pen, say::drawing_last_empty());
     }
     let moved = |n: u8| matches!(&l.found, Some(Ok(f)) if f.moved.iter().any(|m| m.key.number() as u8 == n));
     let size = dot_size(pen);

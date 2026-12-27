@@ -1,13 +1,14 @@
 //! One shape for every list of methods to choose from.
 
-/// Declares an enum of methods with its texts: `Variant: "id", "title", "credit", "explanation"`. The first is the default.
+/// Declares an enum of methods: `Variant: "id", "whose it is"`. The first is the default. What the app calls each and says about it is
+/// in `words/en/methods.ftl`.
 macro_rules! choices {
     (
         $(#[$meta:meta])*
         $name:ident {
             $(#[$first_meta:meta])*
-            $first:ident: $first_id:literal, $first_title:literal, $first_credit:literal, $first_text:literal;
-            $( $(#[$variant_meta:meta])* $variant:ident: $id:literal, $title:literal, $credit:literal, $text:literal; )*
+            $first:ident: $first_id:literal, $first_credit:literal;
+            $( $(#[$variant_meta:meta])* $variant:ident: $id:literal, $credit:literal; )*
         }
     ) => {
         $(#[$meta])*
@@ -31,19 +32,9 @@ macro_rules! choices {
                 $name::ALL.into_iter().find(|choice| choice.id() == id)
             }
 
-            /// What to call it on screen.
-            pub fn title(self) -> &'static str {
-                match self { $name::$first => $first_title, $($name::$variant => $title),* }
-            }
-
-            /// Whose method it is; empty when there is no one to name.
+            /// Whose method it is, never shown; empty when there is no one to name.
             pub fn credit(self) -> &'static str {
                 match self { $name::$first => $first_credit, $($name::$variant => $credit),* }
-            }
-
-            /// What it does, in a sentence or two for a working tuner.
-            pub fn explanation(self) -> &'static str {
-                match self { $name::$first => $first_text, $($name::$variant => $text),* }
             }
         }
     };

@@ -10,7 +10,7 @@
 use crate::generated::{Screen, SettingsState};
 use crate::sign_in::{Chance, Secret, escape, server};
 use crate::store::{Noting, Store, gone, is_newer, read_record};
-use crate::wording::{self, Local};
+use crate::words::{Say, parts, say};
 use crate::{Core, Effect, Record, Request};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -137,7 +137,7 @@ pub struct Sync {
     sign_in_failed: bool,
     signed_out_there: bool,
     /// What Settings shows of it: the line, whether someone is signed in, and whether Sync now can be pressed.
-    shown: (String, bool, bool),
+    shown: (Say, bool, bool),
 }
 
 impl Sync {
@@ -482,23 +482,28 @@ impl Sync {
 
     // ---- words ----
 
-    fn words(&self, now: f64, local: Local, unsent: usize) -> String {
+    fn words(&self, now: f64, unsent: usize) -> Say {
         let refused = self.refused.len().min(unsent);
         let waiting = unsent - refused;
-        let changes = |n| wording::count(n, "change", "changes");
-        let last = local.ago(self.saved.in_step, now);
-        let line = match waiting {
-            1.. if self.offline => format!("{} waiting for a connection.", changes(waiting)),
-            1.. => format!("{} waiting to be sent.", changes(waiting)),
-            _ if self.round != Round::Over && self.saved.looked == 0.0 => "Fetching what your other devices have.".into(),
-            _ if self.offline && self.saved.in_step == 0.0 => "No connection to the server.".into(),
-            _ if self.offline => format!("No connection to the server. Last in step {last}."),
-            _ if !self.arrived.is_empty() => "Changes from another device show up when you stop listening.".into(),
-            _ if self.saved.in_step == 0.0 => "Connecting.".into(),
-            _ if self.behind => format!("In step, {last}, but for changes from a newer version of the app. Update this one to see them."),
-            _ => format!("In step, {last}."),
+        let last = self.saved.in_step;
+        let ago = match ((now - last) / 60_000.0).max(0.0) as usize {
+            0 => ("now", 0),
+            m @ 1..60 => ("minutes", m),
+            m @ 60..1440 => ("hours", m / 60),
+            _ => ("day", 0),
         };
-        if refused == 0 { line } else { format!("{line} The server doesn't take {}. They are safe on this device.", changes(refused)) }
+        let line = match waiting {
+            1.. if self.offline => say::sync_waiting_connection(waiting),
+            1.. => say::sync_waiting(waiting),
+            _ if self.round != Round::Over && self.saved.looked == 0.0 => say::sync_fetching(),
+            _ if self.offline && self.saved.in_step == 0.0 => say::sync_offline(),
+            _ if self.offline => say::sync_offline_since(ago.0, ago.1, last),
+            _ if !self.arrived.is_empty() => say::sync_arrived(),
+            _ if self.saved.in_step == 0.0 => say::sync_connecting(),
+            _ if self.behind => say::sync_in_step_behind(ago.0, ago.1, last),
+            _ => say::sync_in_step(ago.0, ago.1, last),
+        };
+        if refused == 0 { line } else { say::two_sentences(line, say::sync_refused(refused)) }
     }
 }
 
@@ -585,7 +590,7 @@ impl Core {
         }
         let s = &self.sync;
         let can_sync = s.is_signed_in() && (s.offline || s.round == Round::Over && !s.wanted);
-        let shown = (s.words(now, self.local(), self.store.unsent.len()), s.is_signed_in(), can_sync);
+        let shown = (s.words(now, self.store.unsent.len()), s.is_signed_in(), can_sync);
         if self.sync.shown != shown {
             self.sync.shown = shown;
             self.stale = true;
@@ -637,17 +642,17 @@ impl Core {
         (s.signed_in, s.signed_out, s.can_sync) = (sync.shown.1, !sync.shown.1, sync.shown.2);
         s.can_sign_in = server(&sync.saved.server).is_some();
         let (title, text) = if s.signed_in {
-            ("Signed in", sync.shown.0.clone())
+            (say::account_signed_in(), sync.shown.0.clone())
         } else if sync.signed_out_there {
-            ("Sign in again", "The sign-in ran out. Your pianos are safe on this device. Sign in again to keep them in step.".into())
+            (say::account_again(), say::account_again_why())
         } else if sync.sign_in_failed {
-            ("Not signed in", "The sign-in didn't work. Try it once more.".into())
+            (say::account_not_signed_in(), say::account_failed())
         } else if s.can_sign_in {
-            ("Not signed in", "Everything works without an account. Sign in to keep your pianos in step on your other devices.".into())
+            (say::account_not_signed_in(), say::account_can())
         } else {
-            ("Not signed in", "Everything works without an account. To keep your pianos in step on your other devices, type the address of an OpenTuner server and sign in there.".into())
+            (say::account_not_signed_in(), say::account_needs_server())
         };
-        (s.account_title, s.account_text) = (title.into(), text);
+        (s.account_title, s.account_text) = (self.word(title), self.word(text));
     }
 }
 
@@ -705,7 +710,7 @@ impl Change {
 
 /// `2026-12-26T14:14:08.120Z`.
 fn iso(ms: f64) -> String {
-    let (year, month, day, minutes) = Local { minutes_from_utc: 0, clock_24_hours: true }.parts(ms);
+    let (year, month, day, minutes) = parts(ms, 0);
     format!("{year}-{:02}-{day:02}T{:02}:{:02}:{:06.3}Z", month + 1, minutes / 60, minutes % 60, ms.rem_euclid(MINUTE) / SECOND)
 }
 fn from_iso(text: &str) -> Option<f64> {

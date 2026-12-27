@@ -4,65 +4,65 @@ titleOpens: piano
 layout: fixed
 live: true
 toolbar:
-  - { title: Tuning plan, icon: plan, active: $plan.changed, action: { do: app.open, screen: plan } }
-  - { title: Methods, icon: methods, action: { do: app.open, screen: methods } }
-  - { title: Test piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
-  - { title: Settings, icon: settings, action: { do: app.open, screen: settings } }
+  - { title: shared-tuning-plan, icon: plan, active: $plan.changed, action: { do: app.open, screen: plan } }
+  - { title: sweep-methods, icon: methods, action: { do: app.open, screen: methods } }
+  - { title: shared-test-piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
+  - { title: shared-settings, icon: settings, action: { do: app.open, screen: settings } }
 bar:
-  - button: { title: Restart, icon: restart, action: { do: sweep.restart } }
-  - button: { title: Skip key, icon: next, action: { do: sweep.skip }, fill: true }
+  - button: { title: sweep-restart, icon: restart, action: { do: sweep.restart } }
+  - button: { title: sweep-skip, icon: next, action: { do: sweep.skip }, fill: true }
   - button: { title: $app.micTitle, icon: $app.micIcon, active: $app.micOn, role: primary, action: { do: app.toggleMic }, fill: true }
 body:
-  - banner: { text: $app.notice, tone: near, button: OK, action: { do: app.clearNotice }, visible: $app.hasNotice }
-  - banner: { text: $piano.wrongPiano, tone: near, button: Check, action: { do: app.showWrongPiano }, visible: $piano.hasWrongPiano }
+  - banner: { text: $app.notice, tone: near, button: shared-ok, action: { do: app.clearNotice }, visible: $app.hasNotice }
+  - banner: { text: $piano.wrongPiano, tone: near, button: shared-check, action: { do: app.showWrongPiano }, visible: $piano.hasWrongPiano }
   - split:
       grow: 1
       share: 0.45
       first:
-        - choice: { value: $sweep.pass, style: segmented, action: { do: sweep.setPass }, options: [{ id: before, title: Before tuning }, { id: after, title: After tuning }] }
+        - choice: { value: $sweep.pass, style: segmented, action: { do: sweep.setPass }, options: [{ id: before, title: sweep-before }, { id: after, title: sweep-after }] }
         - panel:
-            title: Strike this key
+            title: sweep-this-key
             detail: $sweep.keyState
             children:
               - row:
                   children:
                     - text: { text: $sweep.key, style: title, tone: $sweep.keyTone, grow: 1 }
-                    - stat: { label: Tries, value: $sweep.tries, grow: 1 }
-                    - stat: { label: Partials, value: $sweep.partials, grow: 1 }
+                    - stat: { label: sweep-tries, value: $sweep.tries, grow: 1 }
+                    - stat: { label: sweep-partials, value: $sweep.partials, grow: 1 }
               - row:
                   yields: 1
                   children:
-                    - stat: { label: Stiffness, value: $sweep.stiffness, grow: 1 }
-                    - stat: { label: Last key, value: $sweep.fit, grow: 1 }
+                    - stat: { label: sweep-stiffness-label, value: $sweep.stiffness, grow: 1 }
+                    - stat: { label: sweep-last-key, value: $sweep.fit, grow: 1 }
               - text: { text: $sweep.message, tone: $sweep.messageTone, style: detail }
-              - drawing: { name: level, height: strip, yields: 3, label: How loud the microphone hears the room }
+              - drawing: { name: level, height: strip, yields: 3, label: sweep-level }
         - panel:
-            title: Keys
+            title: sweep-keys
             detail: $sweep.count
             children:
-              - drawing: { name: sweepKeyboard, height: strip, label: "Keys read in this pass. Tap a key to go to it, or slide along to the one you want", action: { do: sweep.pickKey }, slide: { do: sweep.slideKey } }
+              - drawing: { name: sweepKeyboard, height: strip, label: sweep-keys-drawing, action: { do: sweep.pickKey }, slide: { do: sweep.slideKey } }
               - row:
                   yields: 2
                   children:
-                    - stat: { label: Time, value: $sweep.time, grow: 1 }
-                    - stat: { label: Strikes per key, value: $sweep.perKey, grow: 1 }
-                    - button: { title: Redo weak keys, visible: $sweep.hasWeak, action: { do: sweep.redoWeak } }
+                    - stat: { label: sweep-time, value: $sweep.time, grow: 1 }
+                    - stat: { label: sweep-strikes-per-key, value: $sweep.perKey, grow: 1 }
+                    - button: { title: sweep-redo-weak, visible: $sweep.hasWeak, action: { do: sweep.redoWeak } }
       second:
         - panel:
-            title: Stiffness of each string
+            title: sweep-stiffness-title
             yields: 4
             detail: $sweep.stiffnessTitle
             grow: 1
             children:
-              - drawing: { name: inharmonicity, height: fill, grow: 1, label: Measured stiffness of each string and the line through them }
+              - drawing: { name: inharmonicity, height: fill, grow: 1, label: sweep-stiffness-drawing }
         - panel:
-            title: Tuning curve
+            title: sweep-curve
             detail: $sweep.curveTitle
             grow: 1
             children:
-              - drawing: { name: sweepCurve, height: fill, grow: 1, label: The tuning curve worked out from this piano so far }
+              - drawing: { name: sweepCurve, height: fill, grow: 1, label: sweep-curve-drawing }
               - row:
                   children:
                     - badge: { text: $sweep.curveState, tone: $sweep.curveTone, grow: 1 }
-                    - button: { title: Lock curve, icon: lock, role: primary, visible: $sweep.unlocked, enabled: $sweep.canLock, action: { do: sweep.lockCurve } }
-                    - button: { title: Unlock, icon: unlock, visible: $sweep.locked, action: { do: sweep.unlockCurve } }
+                    - button: { title: sweep-lock, icon: lock, role: primary, visible: $sweep.unlocked, enabled: $sweep.canLock, action: { do: sweep.lockCurve } }
+                    - button: { title: sweep-unlock, icon: unlock, visible: $sweep.locked, action: { do: sweep.unlockCurve } }

@@ -3,7 +3,8 @@
 use crate::curves::key;
 use crate::ear::Playing;
 use crate::generated::{OctaveState, Row, Screen, Tone};
-use crate::{Core, wording};
+use crate::Core;
+use crate::words::{self, Say, n, number, say};
 use opentuner_dsp::{Stage, cents, synthesize};
 use opentuner_tuning::octave::{self, OctaveReading, OctaveType, Verdict};
 use std::collections::VecDeque;
@@ -44,13 +45,17 @@ impl Octaves {
     }
 }
 
-/// `4 to 2`, as tuners say it.
-pub fn pair_name(t: OctaveType) -> &'static str {
+/// What the texts know the types by.
+fn id(t: OctaveType) -> &'static str {
     match t {
-        OctaveType::TwoOne => "2 to 1",
-        OctaveType::FourTwo => "4 to 2",
-        OctaveType::SixThree => "6 to 3",
+        OctaveType::TwoOne => "two-one",
+        OctaveType::FourTwo => "four-two",
+        OctaveType::SixThree => "six-three",
     }
+}
+/// `4 to 2`, as tuners say it.
+pub fn pair_name(t: OctaveType) -> Say {
+    say::octave_type(id(t))
 }
 fn partials(t: OctaveType) -> (usize, usize) {
     match t {
@@ -80,7 +85,7 @@ impl Core {
         let near = (1.5 * self.ear.rate) as i64;
         let same = self.octaves.latest().is_some_and(|o| o.reading.lower == reading.lower && (info.onset - o.onset) < near);
         let first_look = info.stage == Stage::Early;
-        self.tune.decide(format!("Octave {} with {}", reading.lower, reading.upper), "two keys struck together, not logged as a strike", self.moment(info.onset), Tone::Accent);
+        self.tune.decide(say::octave_heard(n(reading.lower), n(reading.upper)), say::octave_heard_why(), self.moment(info.onset), Tone::Accent);
         if !same || !first_look {
             self.octaves.serial += 1;
             let heard = Heard { sigma: reading.width_sigma.hypot(LEAST_SIGMA), first_look, onset: info.onset, at: self.now, serial: self.octaves.serial, reading };
@@ -117,54 +122,52 @@ impl Core {
         let o = &self.octaves;
         s.test_key = o.test_key.to_string();
         s.test_width = o.test_width;
-        s.test_width_shown = wording::cents_long(o.test_width);
+        s.test_width_shown = self.word(words::cents_long(o.test_width));
         s.log = o
             .log
             .iter()
             .map(|h| Row {
                 id: format!("o{}", h.serial),
-                title: format!("{} to {}", h.reading.lower, h.reading.upper),
-                detail: self.local().time(h.at),
-                trailing: format!("{} c", wording::cents(h.reading.width)),
+                title: self.word(say::octave_name(n(h.reading.lower), n(h.reading.upper))),
+                detail: self.word(Say::Time(h.at)),
+                trailing: self.word(say::cents_short(words::cents(h.reading.width))),
                 tone: if h.reading.confidence < SURE { Tone::Muted } else { Tone::Plain },
                 ..Row::default()
             })
             .collect();
         (s.has, s.none) = (!o.log.is_empty(), o.log.is_empty());
-        if s.guide.is_empty() {
-            s.guide = [
-                ("width", "Width", "How many cents wide or narrow it is, and whether this piano's curve asks for more or less"),
-                ("type", "Matching partials", "Which kind of octave it is nearest to, such as 2 to 1 or 4 to 2"),
-                ("beats", "Beats", "How fast the two keys beat against each other, as a number and as a wave"),
-            ]
-            .map(|(id, title, detail)| Row { id: id.into(), title: title.into(), detail: detail.into(), ..Row::default() })
-            .into();
-        }
+        s.guide = [
+            ("width", say::octave_guide_width(), say::octave_guide_width_about()),
+            ("type", say::octave_guide_type(), say::octave_guide_type_about()),
+            ("beats", say::octave_guide_beats(), say::octave_guide_beats_about()),
+        ]
+        .map(|(id, title, detail)| Row { id: id.into(), title: self.word(title), detail: self.word(detail), ..Row::default() })
+        .into();
         let Some(h) = o.latest() else { return };
         let r = &h.reading;
-        s.name = format!("{} to {}", r.lower, r.upper);
-        s.width = wording::cents(r.width);
+        s.name = self.word(say::octave_name(n(r.lower), n(r.upper)));
+        s.width = self.word(Say::Number(words::cents(r.width)));
         let wanted = octave::target_width(self.curves.curve(), r.lower);
         s.width_tone = wanted.map_or(Tone::Plain, |w| crate::curves::tone(r.width - w));
-        s.width_detail = format!("{}, {}", wording::give_or_take(h.sigma), if r.width.abs() < 0.05 { "pure 2 to 1" } else if r.width > 0.0 { "wide of pure" } else { "narrow of pure" });
+        s.width_detail = self.word(say::octave_width(words::give_or_take(h.sigma), if r.width.abs() < 0.05 { "pure" } else if r.width > 0.0 { "wide" } else { "narrow" }));
         (s.stage, s.stage_tone) = match (r.confidence < SURE, h.first_look) {
-            (true, _) => ("Not sure".into(), Tone::Near),
-            (false, true) => ("First look".into(), Tone::Accent),
-            (false, false) => ("Settled".into(), Tone::Good),
+            (true, _) => (self.word(say::octave_unsure()), Tone::Near),
+            (false, true) => (self.word(say::octave_first_look()), Tone::Accent),
+            (false, false) => (self.word(say::octave_settled()), Tone::Good),
         };
         let verdict = r.verdict();
         let nearest = verdict.first().map(|v| v.0);
-        s.verdict = match verdict.first() {
-            Some((t, Verdict::Still)) => format!("A pure {} octave", pair_name(*t)),
-            Some((t, Verdict::Wide { beats })) => format!("Nearest to a {} octave, wide by {}", pair_name(*t), wording::beats_long(*beats)),
-            Some((t, Verdict::Narrow { beats })) => format!("Nearest to a {} octave, narrow by {}", pair_name(*t), wording::beats_long(*beats)),
-            None => String::new(),
+        let kind = match verdict.first() {
+            Some((t, Verdict::Still)) => say::octave_pure(id(*t)),
+            Some((t, Verdict::Wide { beats })) => say::octave_nearest_wide(id(*t), words::beats_long(*beats)),
+            Some((t, Verdict::Narrow { beats })) => say::octave_nearest_narrow(id(*t), words::beats_long(*beats)),
+            None => Say::Nothing,
         };
-        if let Some(w) = wanted {
-            let apart = r.width - w;
-            let than = if apart.abs() < LEAST_SIGMA { "just as this piano's curve asks".into() } else { format!("{:.1} cents {} than this piano's curve asks", apart.abs(), if apart > 0.0 { "wider" } else { "narrower" }) };
-            s.verdict = format!("{}, {than}.", s.verdict);
-        }
+        s.verdict = self.word(match wanted.map(|w| r.width - w) {
+            None => kind,
+            Some(apart) if apart.abs() < LEAST_SIGMA => say::octave_verdict_right(kind),
+            Some(apart) => say::octave_verdict(kind, number(apart.abs(), 1), if apart > 0.0 { "wider" } else { "narrower" }),
+        });
         s.pairs = r
             .pairs
             .iter()
@@ -174,11 +177,11 @@ impl Core {
                 let is_nearest = Some(p.pair) == nearest;
                 Row {
                     id: p.pair.name().into(),
-                    title: pair_name(p.pair).into(),
-                    detail: format!("{} of {} with {} of {}", crate::tune::ordinal(a), r.lower, crate::tune::ordinal(b), r.upper),
-                    trailing: format!("{} c, {}", wording::cents(c), wording::beats(p.beats.abs())),
+                    title: self.word(pair_name(p.pair)),
+                    detail: self.word(say::octave_pair(a, n(r.lower), b, n(r.upper))),
+                    trailing: self.word(say::octave_pair_off(words::cents(c), words::beats(p.beats.abs()))),
                     tone: if is_nearest { Tone::Good } else { Tone::Plain },
-                    badge: if is_nearest { "Nearest".into() } else { String::new() },
+                    badge: if is_nearest { self.word(say::octave_pair_nearest()) } else { String::new() },
                     selected: is_nearest,
                 }
             })

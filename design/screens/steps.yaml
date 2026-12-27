@@ -4,4 +4,4 @@ opensAs: sheet
 body:
   - section:
       children:
-        - list: { items: $steps.list, action: { do: steps.go }, empty: "Pick a tuning order first, in the tuning plan at the top of Tune" }
+        - list: { items: $steps.list, action: { do: steps.go }, empty: steps-empty }

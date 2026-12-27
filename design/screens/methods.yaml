@@ -1,26 +1,26 @@
-title: Tuning methods
+title: methods-title
 subtitle: $piano.name
 layout: form
 opensAs: sheet
 toolbar:
-  - { title: Usual settings, icon: restart, action: { do: methods.reset }, visible: $methods.changed }
+  - { title: shared-usual-settings, icon: restart, action: { do: methods.reset }, visible: $methods.changed }
 top:
-  - drawing: { name: methodCurves, height: medium, label: "Every tuning curve to choose from, the chosen one heavy" }
+  - drawing: { name: methodCurves, height: medium, label: methods-drawing }
 body:
   - section:
-      title: Tuning curve
-      footer: "Where every key should be. The methods all read the same saved strikes, so switching changes no measurement and needs no new sweep."
+      title: methods-curve
+      footer: methods-curve-why
       children:
-        - toggle: { title: Show this sweep, detail: $methods.sweepDetail, value: $methods.showSweep, visible: $methods.hasSweep, action: { do: methods.setShowSweep } }
+        - toggle: { title: methods-show-sweep, detail: $methods.sweepDetail, value: $methods.showSweep, visible: $methods.hasSweep, action: { do: methods.setShowSweep } }
         - text: { text: $methods.curveText, style: detail, tone: secondary }
         - choice: { value: $methods.curve, style: list, options: $methods.curveOptions, action: { do: methods.setCurve } }
   - section:
-      title: Stiffness over the keyboard
+      title: methods-keyboard
       footer: $methods.keyboardFitText
       children:
-        - choice: { title: Fit, value: $methods.keyboardFit, options: $methods.keyboardFitOptions, action: { do: methods.setKeyboardFit } }
+        - choice: { title: methods-fit, value: $methods.keyboardFit, options: $methods.keyboardFitOptions, action: { do: methods.setKeyboardFit } }
   - section:
-      title: Stiffness of one string
+      title: methods-string
       footer: $methods.stringFitText
       children:
-        - choice: { title: Fit, value: $methods.stringFit, options: $methods.stringFitOptions, action: { do: methods.setStringFit } }
+        - choice: { title: methods-fit, value: $methods.stringFit, options: $methods.stringFitOptions, action: { do: methods.setStringFit } }

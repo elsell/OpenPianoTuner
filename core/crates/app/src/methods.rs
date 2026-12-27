@@ -3,10 +3,11 @@
 use crate::curves::Table;
 use crate::generated::{Choice, MethodsState, PlanState, Row, StepsState};
 use crate::store::{Aims, Kind, Pass, Settings, Strike};
-use crate::{Core, wording};
+use crate::words::{self, Say, cents, n, number, say};
+use crate::{Core, names};
 use opentuner_dsp::KEY_COUNT;
 use std::collections::BTreeMap;
-use opentuner_tuning::{BeatPair, Check, CurveMethod, KeyboardFit, Order, PassAdvice, RaiseCap, RaiseOptions, RaiseRule, Step, StringFit, Temperament, sweep_gaps};
+use opentuner_tuning::{Check, CurveMethod, Hint, KeyboardFit, Mind, Order, PassAdvice, RaiseCap, RaiseOptions, RaiseRule, Step, StringFit, Temperament, sweep_gaps};
 
 /// Fewest swept keys that say which curve lies nearest.
 const ENOUGH: usize = 6;
@@ -18,7 +19,7 @@ pub struct Compared {
     from: Option<u64>,
     pub revision: u64,
     /// Which keys nobody struck can be left out.
-    gaps: String,
+    gaps: Vec<Say>,
 }
 
 #[derive(Default)]
@@ -27,37 +28,54 @@ pub struct Steps {
     from: String,
 }
 
-macro_rules! choices {
-    ($kind:ty, $detail:expr) => {
-        <$kind>::ALL
-            .iter()
-            .map(|m| Choice { id: m.id().into(), title: m.title().into(), detail: $detail(*m) })
-            .collect()
-    };
-}
 fn known<T>(ids: Option<T>, value: &str) -> Option<String> {
     ids.map(|_| value.to_owned())
 }
 fn known_curve(v: &str) -> Option<String> {
     known(CurveMethod::from_id(v), v).or(known(Table::from_id(v), v))
 }
-/// Marks the one that fits nearly everyone.
-pub(crate) fn recommend(options: &mut [Choice], id: &str) {
-    if let Some(o) = options.iter_mut().find(|o| o.id == id) {
-        o.title.push_str(" (recommended)");
-    }
-}
 /// What a rule asks for at a key of a piano that is 40 cents flat all over, with the keys below already tuned.
 pub(crate) fn example_pull(rule: RaiseRule, n: u8) -> f64 {
     let options = RaiseOptions { tuned: std::array::from_fn(|k| k + 1 < usize::from(n)), ..RaiseOptions::default() };
     opentuner_tuning::raise(rule, &[Some(-40.0); KEY_COUNT], &options).map_or(0.0, |p| p.over[usize::from(n) - 1])
 }
-fn example(rule: RaiseRule) -> String {
-    let pull = |n: u8| example_pull(rule, n);
-    format!("If all is 40 cents flat: {:.0} cents past at A1, {:.0} at A4, {:.0} at A6.", pull(13), pull(49), pull(73))
+/// What a rule does, how to tune with it, since each counts on what is already done, and what it comes to.
+fn raise_detail(rule: RaiseRule) -> Say {
+    let about = names::raise(rule).about;
+    let order = match rule.made_for() {
+        Some(Order::UpFromA0) => "up",
+        Some(_) => "tenor",
+        None if rule == RaiseRule::Off => return about,
+        None => "any",
+    };
+    let pull = |n: u8| number(example_pull(rule, n), 0);
+    say::raise_detail(order, about, pull(13), pull(49), pull(73))
 }
-fn pair(p: &BeatPair) -> String {
-    format!("{} with {}", p.lower, p.upper)
+/// One sentence after another.
+fn sentences(all: impl IntoIterator<Item = Say>) -> Say {
+    all.into_iter().reduce(say::two_sentences).unwrap_or_default()
+}
+/// How to set a key, `at` the start of a sentence or in the middle of one.
+fn hint_words(hint: &Hint, at: &'static str) -> Say {
+    let Hint::From { key, apart, up, mind } = hint else { return say::step_fork(at) };
+    let interval = match apart {
+        3 => "minor-third",
+        4 => "third",
+        5 => "fourth",
+        7 => "fifth",
+        9 => "sixth",
+        _ => "octave",
+    };
+    let step = say::step_from(interval, if *up { "up" } else { "down" }, n(*key), at);
+    match mind {
+        None => step,
+        Some(Mind::Wide42) => say::step_wide_4_2(step),
+        Some(Mind::Wide63) => say::step_wide_6_3(step),
+        Some(Mind::ShareOut(low, high)) => say::step_share_out(step, n(*low), n(*high)),
+        Some(Mind::NoBeat) => say::step_no_beat(step),
+        Some(Mind::Even) => say::step_even(step),
+        Some(Mind::Closes(low, high)) => say::step_circle(step, n(*low), n(*high)),
+    }
 }
 
 impl Core {
@@ -179,36 +197,38 @@ impl Core {
         self.go_to_step((at + by).max(0) as usize);
     }
     /// What to do and hear at one step.
-    fn step_detail(&self, step: &Step, short: bool) -> String {
+    fn step_detail(&self, step: &Step, short: bool) -> Option<Say> {
         let curve = self.curves.curve();
-        let mut parts: Vec<String> = if step.hint.is_empty() { Vec::new() } else { vec![step.hint.clone()] };
-        for c in &step.checks {
+        let hint = step.hint.iter().map(|h| hint_words(h, if short { "middle" } else { "start" }));
+        let checks = step.checks.iter().map(|c| {
             let Check { interval, window } = c;
             let e = c.expected(curve);
-            let mut text = format!("{} {}", pair(interval), wording::beats_long(e.rate));
-            if let (Some((slower, faster)), Some((a, b)), true, false) = (window, e.window, e.window_holds, short) {
-                text = format!("{text}, faster than {} at {} and slower than {} at {}", pair(slower), wording::beats_long(a), pair(faster), wording::beats_long(b));
+            let (lower, upper, beats) = (n(interval.lower), n(interval.upper), words::beats_long(e.rate));
+            if let (Some((slow, fast)), Some((a, b)), true, false) = (window, e.window, e.window_holds, short) {
+                return say::step_check_between(lower, upper, beats, n(slow.lower), n(slow.upper), words::beats_long(a), n(fast.lower), n(fast.upper), words::beats_long(b));
             }
-            parts.push(text);
-        }
-        wording::capital(&parts.join("; "))
+            say::step_check(lower, upper, beats)
+        });
+        hint.chain(checks).reduce(say::step_both)
     }
-    pub(crate) fn step_words(&self) -> Option<String> {
+    pub(crate) fn step_words(&self) -> Option<Say> {
         let (at, step) = self.step_at()?;
-        let detail = self.step_detail(step, true);
-        let start = format!("Step {} of {}, {}", at + 1, self.steps.list.len(), step.key);
-        Some(if detail.is_empty() { start } else { format!("{start}: {}", lower_first(&detail)) })
+        let (at, of, key) = (at + 1, self.steps.list.len(), n(step.key));
+        Some(match self.step_detail(step, true) {
+            None => say::step_now(at, of, key),
+            Some(what) => say::step_now_do(at, of, key, what),
+        })
     }
     pub(crate) fn view_steps(&self, s: &mut StepsState) {
         let order = Order::from_id(&self.store.settings.order).unwrap_or_default();
-        s.title = order.title().into();
+        s.title = self.word(names::order(order).title);
         let now = self.step_at().map(|s| s.0);
         s.list = self
             .steps
             .list
             .iter()
             .enumerate()
-            .map(|(i, step)| Row { id: i.to_string(), title: format!("{}. {}", i + 1, step.key), detail: self.step_detail(step, false), selected: Some(i) == now, ..Row::default() })
+            .map(|(i, step)| Row { id: i.to_string(), title: self.word(say::step_title(i + 1, n(step.key))), detail: self.word(self.step_detail(step, false).unwrap_or_default()), selected: Some(i) == now, ..Row::default() })
             .collect();
     }
 
@@ -247,127 +267,120 @@ impl Core {
     }
     pub(crate) fn view_methods(&self, s: &mut MethodsState) {
         let (set, on) = (self.store.aims(), self.store.settings.sweep_on_curves);
-        let about = |m: CurveMethod| m.explanation().to_owned();
-        let none = |text: &str| text.to_owned();
+        let option = |id: &str, named: names::Named, says_more: bool| Choice { id: id.into(), title: self.word(named.title), detail: if says_more { self.word(named.about) } else { String::new() } };
         s.curve = set.curve.clone();
-        s.curve_options = choices!(CurveMethod, about);
-        s.curve_options.extend(Table::ALL.map(|t| Choice { id: t.id().into(), title: t.title().into(), detail: t.explanation().into() }));
+        let methods = CurveMethod::ALL.into_iter().map(|m| option(m.id(), names::curve(m), true));
+        s.curve_options = methods.chain(Table::ALL.into_iter().map(|t| option(t.id(), names::table(t), true))).collect();
         let table = Table::from_id(&set.curve);
-        let n = self.curves.measured();
+        let measured = self.curves.measured();
         let widest = (0..KEY_COUNT)
             .map(|i| {
-                let measured = || self.compared.curves.iter().filter(|c| Table::from_id(c.0).is_none());
-                let at = |f: fn(f64, f64) -> f64, start| measured().map(|c| c.1[i]).fold(start, f);
+                let all = || self.compared.curves.iter().filter(|c| Table::from_id(c.0).is_none());
+                let at = |f: fn(f64, f64) -> f64, start| all().map(|c| c.1[i]).fold(start, f);
                 (at(f64::max, f64::NEG_INFINITY) - at(f64::min, f64::INFINITY), i)
             })
             .max_by(|a, b| a.0.total_cmp(&b.0))
             .filter(|w| w.0.is_finite() && w.0 > 0.0);
-        let from = if n == 0 { "No targets from this piano yet, so these are for a typical one.".into() } else { format!("From {}; the heavy line is in use.", wording::count(n, "measured key", "measured keys")) };
+        let mut text = Vec::new();
         let (asked, used) = (CurveMethod::from_id(&set.curve).unwrap_or_default(), self.curves.curve().method);
-        let from = if asked == used || table.is_some() { from } else { format!("{} can't be worked out for these strings, so the targets come from the {}. {from}", asked.title(), lower_first(used.title())) };
-        s.curve_text = widest.map_or(from.clone(), |(apart, i)| format!("{from} The methods differ most at {}, by {apart:.0} cents.", wording::name(i as u8 + 1)));
+        if asked != used && table.is_none() {
+            text.push(say::curves_cannot(names::curve(asked).title, names::curve_inside(used)));
+        }
+        text.push(if measured == 0 { say::curves_typical() } else { say::curves_from(measured) });
+        text.extend(widest.map(|(apart, i)| say::curves_differ(i as u8 + 1, number(apart, 0))));
         let swept = self.swept();
         s.has_sweep = !swept.is_empty();
         s.show_sweep = on;
-        let pass = if self.sweep.pass == Pass::After { "after" } else { "before" };
-        s.sweep_detail = format!("{} from the {pass} pass of this visit", wording::count(swept.len(), "key", "keys"));
+        let keys = say::keys(swept.len());
+        s.sweep_detail = self.word(if self.sweep.pass == Pass::After { say::curves_sweep_after(keys) } else { say::curves_sweep_before(keys) });
         if let Some((id, away)) = self.nearest_curve(&swept).filter(|_| on) {
-            let title = CurveMethod::from_id(id).map_or_else(|| Table::from_id(id).map_or("", Table::title), CurveMethod::title);
-            s.curve_text = format!("This sweep lies nearest to \"{title}\", {away:.1} cents away on average. {}", s.curve_text);
+            let named = CurveMethod::from_id(id).map(names::curve).or(Table::from_id(id).map(names::table));
+            text.insert(0, say::curves_nearest(named.map(|n| n.title).unwrap_or_default(), number(away, 1)));
         }
+        s.curve_text = self.word(sentences(text));
 
         let keyboard = KeyboardFit::from_id(&set.keyboard_fit).unwrap_or_default();
         s.keyboard_fit = set.keyboard_fit.clone();
-        s.keyboard_fit_options = choices!(KeyboardFit, |_| none(""));
-        let locked = if self.curves.is_locked() { " The curve is locked, so this moves no target until you unlock it." } else { "" };
-        s.keyboard_fit_text = format!("{}{locked}{}", keyboard.explanation(), self.compared.gaps);
+        s.keyboard_fit_options = KeyboardFit::ALL.map(|f| option(f.id(), names::keyboard_fit(f), false)).into();
+        let locked = || self.curves.is_locked().then(say::fit_locked);
+        s.keyboard_fit_text = self.word(sentences([names::keyboard_fit(keyboard).about].into_iter().chain(locked()).chain(self.compared.gaps.iter().cloned())));
         let string = StringFit::from_id(&set.string_fit).unwrap_or_default();
         s.string_fit = set.string_fit.clone();
-        s.string_fit_options = choices!(StringFit, |_| none(""));
-        s.string_fit_text = format!("{}{locked}", string.explanation());
+        s.string_fit_options = StringFit::ALL.map(|f| option(f.id(), names::string_fit(f), false)).into();
+        s.string_fit_text = self.word(sentences([names::string_fit(string).about].into_iter().chain(locked())));
 
-        s.curve_name = table.map_or(used.title(), Table::title).into();
+        s.curve_name = self.word(table.map_or_else(|| names::curve(used), names::table).title);
         let mut plain = set.clone();
         usual_curve(&mut plain, &self.store.settings.usual);
         s.changed = plain != *set;
     }
     pub(crate) fn view_plan(&self, s: &mut PlanState) {
         let (set, order_id) = (self.store.aims(), &self.store.settings.order);
-        let none = |text: &str| text.to_owned();
         let temperament = Temperament::from_id(&set.temperament).unwrap_or_default();
         s.temperament = set.temperament.clone();
         if s.temperament_options.is_empty() {
-            s.temperament_options = choices!(Temperament, |t: Temperament| format!("Music: {}\n{}", t.music().unwrap_or("any, with no period of its own"), t.explanation()));
-            recommend(&mut s.temperament_options, Temperament::Equal.id());
+            let detail = |t| say::temperament_detail(names::music(t).unwrap_or_else(say::temperament_any_music), names::temperament(t).about);
+            s.temperament_options = Temperament::ALL.map(|t| Choice { id: t.id().into(), title: self.word(names::temperament_in_list(t)), detail: self.word(detail(t)) }).into();
         }
-        s.temperament_name = temperament.title().into();
-        s.temperament_text = match temperament.music() {
-            _ if temperament == Temperament::Equal => "Every key sounds alike. The usual choice.".into(),
-            Some(years) => format!("Suits music of {years}."),
-            None => "Modern, for music of any period.".into(),
-        };
-        s.temperament_cents = if temperament == Temperament::Equal {
-            "In use: Equal.".into()
+        let title = || names::temperament(temperament).title;
+        s.temperament_name = self.word(title());
+        s.temperament_text = self.word(match names::music(temperament) {
+            _ if temperament == Temperament::Equal => say::temperament_text_equal(),
+            Some(years) => say::temperament_text(years),
+            None => say::temperament_text_modern(),
+        });
+        s.temperament_cents = self.word(if temperament == Temperament::Equal {
+            say::temperament_in_use_equal()
         } else {
-            let notes = ["A", "A♯", "B", "C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯"];
-            let each: Vec<String> = notes.iter().zip(1u8..).map(|(name, n)| format!("{name} {}", wording::cents(temperament.offset(crate::curves::key(n))))).collect();
-            format!("In use: {}. Cents from equal, on top of the curve: {}.", temperament.title(), each.join(", "))
-        };
-        s.temperament_graph = if temperament == Temperament::Equal {
-            "The graph is this piano's tuning curve. Pick another temperament to see which notes it moves.".into()
-        } else {
-            format!("The heavy line is this piano's tuning curve in {}, and the thin one is the same curve in Equal.", temperament.title())
-        };
+            let each = (1..=12).map(|n| say::temperament_note(n, cents(temperament.offset(crate::curves::key(n)))));
+            say::temperament_in_use(title(), each.collect())
+        });
+        s.temperament_graph = self.word(if temperament == Temperament::Equal { say::temperament_graph_equal() } else { say::temperament_graph(title()) });
 
         let rule = RaiseRule::from_id(&set.raise).unwrap_or_default();
         let order = Order::from_id(order_id).unwrap_or_default();
         s.raise = set.raise.clone();
         if s.raise_options.is_empty() {
-            s.raise_options = choices!(RaiseRule, |r: RaiseRule| match r.tune() {
-                Some(order) => format!("Tune: {order}\n{}\n{}", r.explanation(), example(r)),
-                None => r.explanation().to_owned(),
-            });
+            s.raise_options = RaiseRule::ALL.map(|r| Choice { id: r.id().into(), title: self.word(names::raise(r).title), detail: self.word(raise_detail(r)) }).into();
         }
-        s.raise_name = rule.title().into();
+        s.raise_name = self.word(names::raise(rule).title);
         s.raise_on = rule != RaiseRule::Off;
-        let state = match (&self.curves.raise, s.raise_on) {
-            (Some(plan), _) => format!("The before pass is {} in the middle. {}", flat_or_sharp(plan.median), PassAdvice::for_median(plan.median).text()),
-            (None, true) => "It needs a before pass of this visit to work from.".into(),
-            (None, false) => "You tune straight to the target. Turn it on for a piano more than about 10 cents from pitch.".into(),
-        };
-        s.raise_text = state;
-        s.raise_graph = match (&self.curves.raise, s.raise_on) {
-            (Some(_), _) => "The thin line is the target and the heavy one is where to aim. The faint ones are the other ways to guess.",
-            (None, true) => "The thin line is the target and the heavy one is where to aim, on a piano 40 cents flat until this visit has a before pass.",
-            (None, false) if self.store.in_visit(&self.store.visit().id).any(|s| s.pass != Pass::After) => "The heavy line is the target. The faint ones are where each way to guess would aim.",
-            (None, false) => "The heavy line is the target. The faint ones are where each way to guess would aim on a piano 40 cents flat, until this visit has a before pass.",
-        }
-        .into();
+        s.raise_text = self.word(match (&self.curves.raise, s.raise_on) {
+            (Some(plan), _) => say::raise_before(words::flat_or_sharp(plan.median), names::advice(PassAdvice::for_median(plan.median))),
+            (None, true) => say::raise_needs_sweep(),
+            (None, false) => say::raise_not_on(),
+        });
+        s.raise_graph = self.word(match (&self.curves.raise, s.raise_on) {
+            (Some(_), _) => say::raise_graph(),
+            (None, true) => say::raise_graph_example(),
+            (None, false) if self.store.in_visit(&self.store.visit().id).any(|s| s.pass != Pass::After) => say::raise_graph_off(),
+            (None, false) => say::raise_graph_off_example(),
+        });
         s.cap = set.cap.clone();
         s.kind = if self.store.piano().kind == Kind::Upright { "upright".into() } else { "grand".into() };
         let made_for = rule.made_for().filter(|o| order != Order::Free && order != *o);
         s.has_raise_warning = made_for.is_some();
-        s.raise_warning = made_for.map_or(String::new(), |o| format!("This pitch raise was made for the order \"{}\". In another order its amounts are off.", o.title()));
+        s.raise_warning = made_for.map_or(String::new(), |o| self.word(say::raise_other_order(names::order(o).title)));
 
         s.order = order_id.clone();
-        s.order_options = choices!(Order, |_| none(""));
-        s.order_text = order.explanation().into();
+        s.order_options = Order::ALL.map(|o| Choice { id: o.id().into(), title: self.word(names::order(o).title), detail: String::new() }).into();
+        s.order_text = self.word(names::order(order).about);
 
         let mut plain = set.clone();
         usual_plan(&mut plain, &self.store.settings.usual);
         s.changed = plain != *set || order != Order::default();
     }
     /// Which keys nobody struck can be left out of a sweep.
-    fn gap_words(&self) -> String {
+    fn gap_words(&self) -> Vec<Say> {
         let strings = self.curves.latest_live().map(|l| &l.strings);
-        let Some(gaps) = strings.and_then(|s| sweep_gaps(s, self.store.piano().plain_low.map(crate::curves::key))) else { return String::new() };
-        let runs = |keys: &[opentuner_dsp::Key]| wording::runs(&keys.iter().map(|k| k.number() as u8).collect::<Vec<_>>());
-        let mut text = String::new();
+        let Some(gaps) = strings.and_then(|s| sweep_gaps(s, self.store.piano().plain_low.map(crate::curves::key))) else { return Vec::new() };
+        let runs = |keys: &[opentuner_dsp::Key]| words::runs(&keys.iter().map(|k| n(*k)).collect::<Vec<_>>());
+        let mut text = Vec::new();
         if !gaps.worth_striking.is_empty() {
-            text = format!(" Worth striking, because their neighbours don't settle them: {}.", runs(&gaps.worth_striking));
+            text.push(say::fit_worth_striking(runs(&gaps.worth_striking)));
         }
         if !gaps.safe_to_skip.is_empty() {
-            text = format!("{text} Safe to skip: {}.", runs(&gaps.safe_to_skip));
+            text.push(say::fit_safe_to_skip(runs(&gaps.safe_to_skip)));
         }
         text
     }
@@ -379,19 +392,4 @@ fn usual_curve(s: &mut Aims, usual: &Aims) {
 }
 fn usual_plan(s: &mut Aims, usual: &Aims) {
     (s.temperament, s.raise, s.cap) = (usual.temperament.clone(), usual.raise.clone(), usual.cap.clone());
-}
-/// `12.0 cents flat`.
-pub fn flat_or_sharp(cents: f64) -> String {
-    match cents {
-        c if c.abs() < 0.05 => "on pitch".into(),
-        c => format!("{:.1} cents {}", c.abs(), if c < 0.0 { "flat" } else { "sharp" }),
-    }
-}
-/// For the middle of a sentence, unless it starts with a key's name or a person's.
-fn lower_first(text: &str) -> String {
-    let mut chars = text.chars();
-    match (chars.next(), chars.next()) {
-        (Some(a), Some(b)) if b.is_lowercase() => a.to_lowercase().chain([b]).chain(chars).collect(),
-        _ => text.to_owned(),
-    }
 }

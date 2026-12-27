@@ -2,7 +2,8 @@
 
 use crate::generated::{Choice, PianoState, Row, Screen, Tone};
 use crate::store::{Strike, Visit};
-use crate::{Core, Effect, wording};
+use crate::words::{self, Say, say};
+use crate::{Core, Effect};
 use opentuner_dsp::{LoadedPiano, StringReading, check_loaded_piano, recognise_piano, split_latest_visit};
 use std::collections::BTreeSet;
 
@@ -27,7 +28,7 @@ pub struct Which {
     /// The groups ticked and the target picked on the Move screen.
     ticked: BTreeSet<String>,
     to: String,
-    done: String,
+    done: Say,
 }
 
 /// Strikes that can be moved together.
@@ -126,13 +127,13 @@ impl Core {
         let ticked = self.move_groups().iter().filter(|g| doubted(g)).map(|g| g.id.clone()).collect();
         self.which.ticked = ticked;
         self.which.to = self.which.fits.clone().unwrap_or_default();
-        self.which.done.clear();
+        self.which.done = Say::Nothing;
     }
     pub(crate) fn tick_group(&mut self, id: &str) {
         if !self.which.ticked.remove(id) {
             self.which.ticked.insert(id.to_owned());
         }
-        self.which.done.clear();
+        self.which.done = Say::Nothing;
     }
     pub(crate) fn set_move_to(&mut self, piano: String) {
         self.which.to = piano;
@@ -151,7 +152,7 @@ impl Core {
         let mut to = self.move_to();
         let made = to == NEW_PIANO;
         if made {
-            to = self.store.add_piano(&format!("Piano {}", self.store.pianos.len() + 1), None);
+            to = self.store.add_piano(&self.word(say::piano_numbered(self.store.pianos.len() + 1)), None);
         }
         let mut arriving = Vec::new();
         let mut moved = 0;
@@ -185,56 +186,58 @@ impl Core {
         let source = self.store.piano_by_id(&from).expect("still there");
         let stale = source.lock.as_ref().is_some_and(|l| groups.iter().any(|g| g.first <= l.at));
         let (from_name, to_name) = (source.name.clone(), self.store.piano_by_id(&to).map_or(String::new(), |p| p.name.clone()));
-        let mut done = format!("{} moved to {to_name}.", wording::count(moved, "strike", "strikes"));
+        let mut done = say::moved(say::strikes(moved), &to_name);
         if self.which.doubt == Some(Doubt::Other) {
             // a session begun on the wrong piano goes on with the right one
-            done.push_str(" That piano is open now.");
+            done = say::two_sentences(done, say::moved_open());
             self.open_piano(&to);
         } else {
             self.open_piano(&from);
         }
         if stale {
-            done.push_str(&format!(" {from_name}'s curve was locked with them in it: unlock it on Sweep and lock it again."));
+            done = say::two_sentences(done, say::moved_locked(&from_name));
         }
         self.which = Which { done, ..Which::default() };
     }
 
-    fn days(&self, visits: &[String]) -> String {
-        let mut days: Vec<String> = Vec::new();
+    fn day(&self, at: f64) -> (i64, usize, i64) {
+        let (year, month, day, _) = words::parts(at, self.device.minutes_from_utc);
+        (year, month, day)
+    }
+    fn days(&self, visits: &[String]) -> Vec<Say> {
+        let mut days: Vec<f64> = Vec::new();
         for s in self.store.strikes.iter().filter(|s| visits.contains(&s.visit)) {
-            let d = self.local().day(s.at);
-            if !days.contains(&d) {
-                days.push(d);
+            if !days.iter().any(|d| self.day(*d) == self.day(s.at)) {
+                days.push(s.at);
             }
         }
-        if days.len() > 3 { format!("{} to {}", days[0], days[days.len() - 1]) } else { wording::listed(&days) }
+        if days.len() > 3 { vec![say::day_range(days[0], days[days.len() - 1])] } else { days.into_iter().map(Say::Day).collect() }
     }
     pub(crate) fn view_which(&self, s: &mut PianoState) {
         let name = &self.store.piano().name;
         let fits = self.which.fits.as_ref().and_then(|id| self.store.piano_by_id(id)).map(|p| &p.name);
         s.has_wrong_piano = self.which.doubt.is_some() && self.tab != Screen::Client;
-        s.wrong_piano = match &self.which.doubt {
-            None => String::new(),
-            Some(Doubt::Other) => format!("This may not be {name}. Its saved strings don't match these{}", fits.map_or(".".into(), |f| format!(", but those of {f} do."))),
-            Some(Doubt::Mixed(visits)) => format!("Some strikes saved under {name}, from {}, may be another piano's.", self.days(visits)),
-        };
-        s.move_intro = match (&self.which.doubt, self.which.done.is_empty()) {
+        s.wrong_piano = self.word(match &self.which.doubt {
+            None => Say::Nothing,
+            Some(Doubt::Other) => fits.map_or_else(|| say::wrong_piano(name), |f| say::wrong_piano_fits(name, f)),
+            Some(Doubt::Mixed(visits)) => say::wrong_piano_mixed(name, self.days(visits)),
+        });
+        s.move_intro = self.word(match (&self.which.doubt, self.which.done.is_nothing()) {
             (_, false) => self.which.done.clone(),
-            (Some(Doubt::Other), _) => format!("Too many of these strings differ from the ones saved for {name}. Pitch isn't counted, so drift or a pitch raise doesn't cause this. New strings can."),
-            (Some(Doubt::Mixed(_)), _) => format!("The strikes just made match some of those saved for {name}, but not the ones ticked here."),
-            (None, _) => "Readings and sound move together, and nothing is lost: they can be moved back the same way.".into(),
-        };
+            (Some(Doubt::Other), _) => say::move_why_other(name),
+            (Some(Doubt::Mixed(_)), _) => say::move_why_mixed(name),
+            (None, _) => say::move_why(),
+        });
         let groups = self.move_groups();
         s.move_groups = groups
             .iter()
             .map(|g| {
-                let (a, b) = (self.local().day(g.first), self.local().day(g.last));
-                let days = if a == b { a } else { format!("{a} to {b}") };
+                let days = if self.day(g.first) == self.day(g.last) { Say::Day(g.first) } else { say::day_range(g.first, g.last) };
                 Row {
                     id: g.id.clone(),
-                    title: format!("{days}, {}", wording::count(g.strikes.len(), "strike", "strikes")),
-                    detail: if g.lowest == g.highest { wording::name(g.lowest) } else { format!("{} to {}", wording::name(g.lowest), wording::name(g.highest)) },
-                    badge: if g.latest { "Latest".into() } else { String::new() },
+                    title: self.word(say::move_group(days, say::strikes(g.strikes.len()))),
+                    detail: self.word(words::key_range(g.lowest, g.highest)),
+                    badge: if g.latest { self.word(say::move_latest()) } else { String::new() },
                     selected: self.which.ticked.contains(&g.id),
                     tone: Tone::Plain,
                     trailing: String::new(),
@@ -244,7 +247,7 @@ impl Core {
         s.move_to = self.move_to();
         let here = &self.store.piano().id;
         s.move_to_options = self.store.pianos.iter().filter(|p| p.id != *here).map(|p| Choice { id: p.id.clone(), title: p.name.clone(), detail: String::new() }).collect();
-        s.move_to_options.push(Choice { id: NEW_PIANO.into(), title: "A new piano".into(), detail: String::new() });
+        s.move_to_options.push(Choice { id: NEW_PIANO.into(), title: self.word(say::move_new()), detail: String::new() });
         s.can_move = groups.iter().any(|g| self.which.ticked.contains(&g.id)) && self.self_check.is_none();
     }
 }

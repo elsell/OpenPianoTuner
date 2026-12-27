@@ -1,12 +1,12 @@
 //! The signal graphs: what the engine hears, for a curious tuner or a bug report.
 
 use super::live::time_axis;
-use super::plot::{BAND, BOTTOM, FAINT, LOW, Plot, TOP, few_cents, nothing, word_width, words};
+use super::plot::{BAND, BOTTOM, FAINT, LOW, Plot, TOP, few_cents, nothing, put, word_width, words};
 use super::{Core, Drawing, keyboard};
 use crate::ear::FRAMES;
 use crate::generated::Ink;
 use crate::ink::{Pen, Place, };
-use crate::wording;
+use crate::words::{Say, exactly, number, say, signed};
 use std::collections::VecDeque;
 use std::f32::consts::PI;
 
@@ -38,8 +38,8 @@ pub struct Signal {
     filtered: Held,
     said_at: f64,
     /// What the live graphs say beside their names.
-    pub peak: String,
-    pub rise: String,
+    pub peak: Say,
+    pub rise: Say,
 }
 
 /// A scale that rises at once and then falls slowly, so that a dying note is seen to shrink.
@@ -76,8 +76,8 @@ pub fn listen(core: &mut Core) {
     if now - s.said_at >= WORDS {
         s.said_at = now;
         let peak = core.ear.latest((core.ear.rate * 0.1) as usize).iter().fold(0f32, |p, v| p.max(v.abs()));
-        core.charts.signal.peak = if peak > 1e-5 { format!("peak {} dB", wording::signed(20.0 * f64::from(peak.log10()), 0)) } else { "silent".into() };
-        core.charts.signal.rise = core.ear.frames.back().map_or(String::new(), |f| format!("now {:.0}, bar {:.0}", f.0, f.1));
+        core.charts.signal.peak = if peak > 1e-5 { say::graph_sound_peak(signed(20.0 * f64::from(peak.log10()), 0)) } else { say::graph_sound_silent() };
+        core.charts.signal.rise = core.ear.frames.back().map_or(Say::Nothing, |f| say::graph_rises(number(f64::from(f.0), 0), number(f64::from(f.1), 0)));
     }
     if !core.charts.is_showing(Drawing::Spectrum) && !core.charts.is_showing(Drawing::Spectrogram) {
         return;
@@ -164,7 +164,7 @@ fn stretch(pen: &mut Pen, sound: &[f32], show: usize, rate: f64, scale: &mut Hel
     let length = 1000.0 * show as f64 / rate;
     let area = room(pen, 2.0);
     let p = Plot::inside(pen, area, (0.0, length), (-1.05, 1.05));
-    p.across_axis(pen, &[0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0], |v| format!("{v} ms"));
+    p.across_axis(pen, &[0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0], |v| say::drawing_milliseconds(exactly(v)));
     pen.line(Ink::Line, 1.0, &[(p.left, p.y_held(0.0)), (p.right, p.y_held(0.0))]);
     let start = (1..sound.len().saturating_sub(show)).find(|i| sound[i - 1] <= 0.0 && sound[*i] > 0.0).unwrap_or(0);
     let part = &sound[start..(start + show).min(sound.len())];
@@ -220,10 +220,10 @@ fn hertz_axis(pen: &mut Pen, p: &Plot) {
             let x = p.x(at);
             pen.alpha(FAINT).line(Ink::Line, 1.0, &[(x, p.top), (x, p.bottom)]);
             pen.alpha(1.0);
-            let name = if f >= 1000.0 { format!("{}k", f / 1000.0) } else { format!("{f:.0}") };
+            let name = pen.word(if f >= 1000.0 { say::drawing_thousands(exactly(f64::from(f / 1000.0))) } else { Say::Number(number(f64::from(f), 0)) });
             let half = word_width(&name) / 2.0;
             if x - half > last + 8.0 && x + half < pen.width && pen.height >= LOW {
-                words(pen, Ink::TextMuted, x, pen.height, Place::Middle, Place::End, name);
+                put(pen, Ink::TextMuted, x, pen.height, Place::Middle, Place::End, name);
                 last = x + half;
             }
         }
@@ -240,11 +240,11 @@ fn partials_of(core: &Core) -> (Option<u8>, bool, Vec<(u32, f64, bool)>) {
     (Some(n), false, (1..=30).map(|p| (p, core.curves.partial(k, p), false)).take_while(|p| p.1 < f64::from(HIGHEST)).collect())
 }
 /// What the colours over the spectrum mean.
-pub fn spectrum_words(core: &Core) -> String {
+pub fn spectrum_words(core: &Core) -> Say {
     match partials_of(core) {
-        (Some(n), true, _) => format!("{}'s partials, yellow ones didn't fit", wording::name(n)),
-        (Some(n), false, _) => format!("where {}'s partials belong", wording::name(n)),
-        _ => String::new(),
+        (Some(n), true, _) => say::graph_spectrum(n),
+        (Some(n), false, _) => say::graph_spectrum_expected(n),
+        _ => Say::Nothing,
     }
 }
 pub fn spectrum(pen: &mut Pen, core: &Core) {
@@ -253,9 +253,9 @@ pub fn spectrum(pen: &mut Pen, core: &Core) {
     let p = Plot::inside(pen, area, (0.0, 1.0), (f64::from(s.loudest - DEEP), f64::from(s.loudest + 6.0)));
     hertz_axis(pen, &p);
     if s.levels.is_empty() {
-        return p.nothing(pen, "No sound yet");
+        return p.nothing(pen, say::drawing_spectrum_empty());
     }
-    p.value_axis(pen, &[1.0, 2.0, 5.0, 10.0, 20.0, 40.0], |v| wording::signed(v, 0));
+    p.value_axis(pen, &[1.0, 2.0, 5.0, 10.0, 20.0, 40.0], |v| Say::Number(signed(v, 0)));
     pen.clip();
     let (_, measured, list) = partials_of(core);
     let tall = (p.bottom - p.top) * 0.2;
@@ -268,7 +268,7 @@ pub fn spectrum(pen: &mut Pen, core: &Core) {
         pen.alpha(if measured { 0.9 } else { 0.5 }).dashed(color, 1.5, if measured { 0.0 } else { 3.0 }, &[(x, p.top), (x, p.top + tall)]);
         pen.alpha(1.0);
         if pen.height > 90.0 && (number <= 8 || number % 5 == 0) {
-            words(pen, color, x + 3.0, p.top, Place::Start, Place::Start, number.to_string());
+            words(pen, color, x + 3.0, p.top, Place::Start, Place::Start, Say::Count(number as usize));
         }
     }
     let rate = core.ear.rate as f32;
@@ -325,7 +325,7 @@ pub fn spectrogram(pen: &mut Pen, core: &Core) {
         }
         if (is_c || shown == Some(n) || semitone > 14.0) && last - y > 13.0 {
             pen.alpha(0.9);
-            words(pen, Ink::Heat4, p.left + 4.0, y - 2.0, Place::Start, Place::End, wording::name(n));
+            words(pen, Ink::Heat4, p.left + 4.0, y - 2.0, Place::Start, Place::End, Say::Key(n));
             last = y;
         }
     }
@@ -347,10 +347,10 @@ pub fn spectrogram(pen: &mut Pen, core: &Core) {
 
 /// The partials of the last strike: how loud each is, and how far above its harmonic.
 pub fn partials(pen: &mut Pen, core: &Core) {
-    let Some((_, string)) = &core.tune.partials else { return nothing(pen, "The partials of a strike show here") };
+    let Some((_, string)) = &core.tune.partials else { return nothing(pen, say::drawing_partials_empty()) };
     let list = &string.partials;
     let above = |p: &(u32, f64, f64, bool)| opentuner_dsp::cents(p.1, f64::from(p.0) * string.fundamental);
-    let Some(last) = list.last() else { return nothing(pen, "No partials were read") };
+    let Some(last) = list.last() else { return nothing(pen, say::drawing_partials_none()) };
     let most = list.iter().map(above).fold(4.0, f64::max) * 1.12;
     let loudest = list.iter().map(|p| p.2).fold(f64::NEG_INFINITY, f64::max);
     let p = Plot::new(pen, 34.0, (0.3, f64::from(last.0) + 0.7), (0.0, most));
@@ -359,10 +359,10 @@ pub fn partials(pen: &mut Pen, core: &Core) {
     let mut right = f32::NEG_INFINITY;
     for q in list.iter().filter(|q| p.shows(f64::from(q.0))) {
         let x = p.x(f64::from(q.0));
-        let name = q.0.to_string();
+        let name = pen.word(Say::Count(q.0 as usize));
         let half = word_width(&name) / 2.0;
         if pen.height >= LOW && x - half > right + 5.0 {
-            words(pen, Ink::TextMuted, x, pen.height, Place::Middle, Place::End, name);
+            put(pen, Ink::TextMuted, x, pen.height, Place::Middle, Place::End, name);
             right = x + half;
         }
     }
@@ -386,10 +386,10 @@ pub fn partials(pen: &mut Pen, core: &Core) {
     }
     pen.unclip();
 }
-pub fn partials_words(core: &Core) -> String {
-    core.tune.partials.as_ref().map_or(String::new(), |(n, s)| {
+pub fn partials_words(core: &Core) -> Say {
+    core.tune.partials.as_ref().map_or(Say::Nothing, |(n, s)| {
         let stiff = crate::sweep::stiffness_cents(s.b);
-        format!("{}, {} of {} fit, {:.2} Hz, stiffness {:.2} cents", wording::name(*n), s.partials.iter().filter(|p| p.3).count(), s.partials.len(), s.fundamental, stiff)
+        say::graph_partials(*n, s.partials.iter().filter(|p| p.3).count(), s.partials.len(), number(s.fundamental, 2), number(stiff, 2))
     })
 }
 
@@ -406,7 +406,7 @@ pub fn onsets(pen: &mut Pen, core: &Core) {
     for v in [0.0, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0f32] {
         let y = p.y(squeezed(v));
         if p.holds(squeezed(v)) && last - y > 17.0 {
-            p.mark(pen, squeezed(v), &format!("{v:.0}"));
+            p.mark(pen, squeezed(v), Say::Number(number(f64::from(v), 0)));
             last = y;
         }
     }

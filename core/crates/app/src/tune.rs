@@ -6,7 +6,8 @@ use crate::curves::{self, IN_TUNE, Table};
 use crate::generated::{Icon, Row, Screen, Tone, TuneState};
 use crate::session::{Steadiness, Unison, clip, refusal, unison_words};
 use crate::store::{Pass, Strike};
-use crate::{Core, Effect, wording};
+use crate::words::{self, Number, Say, number, say, signed};
+use crate::{Core, Effect};
 use opentuner_dsp::{FollowEvent, NeedleFrame, Segment, Stage, StrikeReading};
 use opentuner_tuning::CurveMethod;
 use std::collections::VecDeque;
@@ -92,12 +93,12 @@ struct Measuring {
 enum Outcome {
     None,
     Settled,
-    Again(String),
-    Ignored(String),
+    Again(Say),
+    Ignored(Say),
 }
 struct Banner {
-    words: String,
-    button: &'static str,
+    words: Say,
+    button: Say,
     tone: Tone,
     does: Does,
 }
@@ -107,8 +108,8 @@ enum Does {
     UseCurve,
 }
 struct Decision {
-    title: String,
-    detail: String,
+    title: Say,
+    detail: Say,
     at: f64,
     tone: Tone,
 }
@@ -130,8 +131,8 @@ pub struct Tune {
     measuring: Option<Measuring>,
     outcome: Outcome,
     decisions: VecDeque<Decision>,
-    /// The other keys the sound being decided on could have been.
-    weighed: String,
+    /// What the sound being decided on had to reach to count, and the other keys it could have been.
+    weighed: Option<(Number, Vec<Say>)>,
     decided: u64,
     /// When the number came within tolerance, and whether that was already felt.
     in_tune_since: Option<f64>,
@@ -158,7 +159,7 @@ impl Default for Tune {
             measuring: None,
             outcome: Outcome::None,
             decisions: VecDeque::new(),
-            weighed: String::new(),
+            weighed: None,
             decided: 0,
             in_tune_since: None,
             knocked: false,
@@ -213,10 +214,13 @@ impl Tune {
     pub fn is_moving(&self, now: f64) -> bool {
         self.following.is_some_and(|f| now - f.live_at.max(f.fast_at) < 2.0 * LIVE_FOR) || self.measuring.is_some() || self.shown.look == Look::Live
     }
-    pub fn decide(&mut self, title: impl Into<String>, detail: impl Into<String>, at: f64, tone: Tone) {
-        let weighed = std::mem::take(&mut self.weighed);
-        let detail = [detail.into(), weighed].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(". ");
-        self.decisions.push_front(Decision { title: title.into(), detail, at, tone });
+    pub fn decide(&mut self, title: Say, detail: Say, at: f64, tone: Tone) {
+        let detail = match self.weighed.take() {
+            None => detail,
+            Some((bar, others)) if others.is_empty() => say::decision_weighed(detail, bar),
+            Some((bar, others)) => say::decision_weighed_others(detail, bar, others),
+        };
+        self.decisions.push_front(Decision { title, detail, at, tone });
         self.decisions.truncate(DECISIONS);
         self.decided += 1;
     }
@@ -227,11 +231,9 @@ impl Tune {
 }
 
 /// What a sound had to reach to count, and the other keys it could have been.
-fn weighed(j: &opentuner_dsp::Judgement) -> String {
-    let others: Vec<String> =
-        j.candidates.iter().filter(|c| c.key != j.key && c.probability >= 0.005).take(3).map(|c| format!("{} {:.0}%", wording::name(c.key.number() as u8), 100.0 * c.probability)).collect();
-    let bar = format!("Needed {:.0}%", 100.0 * j.bar);
-    if others.is_empty() { bar } else { format!("{bar}, also {}", others.join(", ")) }
+fn weighed(j: &opentuner_dsp::Judgement) -> (Number, Vec<Say>) {
+    let others = j.candidates.iter().filter(|c| c.key != j.key && c.probability >= 0.005).take(3).map(|c| say::decision_other(words::n(c.key), number(100.0 * c.probability, 0)));
+    (number(100.0 * j.bar, 0), others.collect())
 }
 
 impl Core {
@@ -373,7 +375,7 @@ impl Core {
             return;
         }
         let judged = analysis.judgement.as_ref().map(|j| (j.key.number() as u8, j.probability));
-        self.tune.weighed = analysis.judgement.as_ref().map_or(String::new(), weighed);
+        self.tune.weighed = analysis.judgement.as_ref().map(weighed);
         if stage == Stage::Early && !analysis.is_accepted() {
             // not sure yet: the whole ring decides
             let held = analysis.reasons.iter().any(|r| matches!(r, opentuner_dsp::Reason::HeldTone | opentuner_dsp::Reason::PitchSlides));
@@ -413,12 +415,12 @@ impl Core {
             && sure >= bars.pending
             && let Some(r) = self.read_as(segment, n)
         {
-            let why = format!("Probably {}, {:.0}% sure. Strike it again.", wording::name(n), 100.0 * sure);
+            let why = say::tune_probably(n, number(100.0 * sure, 0));
             self.hold(segment, &r, sure, Some(why));
             return;
         }
-        let why = analysis.reasons.first().map_or("not a piano strike", |r| refusal(*r));
-        self.tune.decide("Sound ignored", why, at, Tone::Muted);
+        let why = analysis.reasons.first().map_or_else(say::refused, |r| refusal(*r));
+        self.tune.decide(say::decision_ignored(), why.clone(), at, Tone::Muted);
         self.forget_live();
         // a sound over a ringing note, often the note's own decay, leaves the screen as it was
         let since = |t: f64| (0.0..4000.0).contains(&(at - t));
@@ -428,7 +430,7 @@ impl Core {
         }
         if self.tune.held.is_none() {
             self.tune.shown = self.tune.taken.as_ref().map_or(Shown { key: self.tune.lock, ..Shown::default() }, |t| t.shown.clone());
-            self.tune.outcome = Outcome::Ignored(format!("Ignored a sound: {why}."));
+            self.tune.outcome = Outcome::Ignored(why);
         }
     }
 
@@ -441,7 +443,7 @@ impl Core {
     }
 
     /// Shows a strike that isn't sure enough, and keeps it until a second one agrees.
-    fn hold(&mut self, segment: &Segment, r: &StrikeReading, sure: f64, why: Option<String>) {
+    fn hold(&mut self, segment: &Segment, r: &StrikeReading, sure: f64, why: Option<Say>) {
         let n = r.key.number() as u8;
         let (strike, sound) = self.record(segment, r, sure, Pass::None);
         self.tune.partials = strike.string.clone().map(|s| (n, s));
@@ -451,7 +453,7 @@ impl Core {
         self.tune.shown = Shown { key: Some(n), cents: Some(r.cents), sigma: r.sigma, look: Look::Unsure, reading: Some(r.clone()), sure };
         self.tune.key = n;
         if let Some(why) = why {
-            self.tune.decide(format!("{}?", wording::name(n)), format!("sure {sure:.2}, waiting for a second strike"), self.now, Tone::Accent);
+            self.tune.decide(say::decision_unsure(n), say::decision_unsure_why(number(sure, 2)), self.now, Tone::Accent);
             self.tune.outcome = Outcome::Again(why);
             self.trace_reading();
         }
@@ -467,7 +469,7 @@ impl Core {
             end = t.end;
             if sure <= t.sure {
                 self.tune.shown = t.shown.clone();
-                self.tune.decide(format!("{} again", wording::name(n)), "same strike, kept the first reading", at, Tone::Muted);
+                self.tune.decide(say::decision_again(n), say::decision_again_why(), at, Tone::Muted);
                 return;
             }
             let id = t.id.clone();
@@ -478,7 +480,7 @@ impl Core {
         if let Some(h) = self.tune.held.take() {
             if h.strike.key == n && needed_help && (h.cents - r.cents).abs() > HELD_WITHIN {
                 // two unrelated sounds can land on one key; only two that agree count
-                let why = format!("The pitch moved {:.1} cents since the last strike. Strike {} again.", (h.cents - r.cents).abs(), wording::name(n));
+                let why = say::tune_pitch_moved(number((h.cents - r.cents).abs(), 1), n);
                 return self.hold(segment, r, sure, Some(why));
             }
             if h.strike.key == n {
@@ -513,8 +515,8 @@ impl Core {
         self.tune.taken = Some(Taken { key: n, id, end, sure, shown: Shown { look: if early { Look::First } else { Look::Whole }, cents: Some(r.cents), sigma: r.sigma, ..self.tune.shown.clone() } });
         self.tune.key = n;
         self.tune.outcome = Outcome::Settled;
-        let title = if confirmed { format!("{} taken, both strikes", wording::name(n)) } else { format!("{} taken", wording::name(n)) };
-        self.tune.decide(title, format!("sure {sure:.3}, {}", wording::count(used, "partial", "partials")), at, Tone::Good);
+        let title = if confirmed { say::decision_taken_both(n) } else { say::decision_taken(n) };
+        self.tune.decide(title, say::decision_taken_why(number(sure, 3), say::partials(used)), at, Tone::Good);
         self.test_follows_screen();
         self.strikes_changed();
     }
@@ -609,61 +611,68 @@ impl Core {
     // ---- what is shown ----
 
     /// Word, reason, tone and progress of the status line.
-    fn status(&self) -> (String, String, Tone, f64) {
+    fn status(&self) -> (Say, Say, Tone, f64) {
         let (now, t) = (self.now, &self.tune);
         let measured = t.measured_for(now);
-        let apart = t.strings_apart().map(|c| format!("by {c:.0} cents, tune the unison first"));
+        let apart = t.strings_apart().map(|c| say::tune_strings_apart_why(number(c, 0)));
         if let Some(f) = t.following.filter(|_| self.tab == Screen::Tune) {
             let waiting = t.measuring.as_ref().is_some_and(|m| f.fast_at < m.since && now - m.since < 1200.0);
             let progress = if waiting { (measured.unwrap_or(0.0) / 0.36).min(1.0) } else { 1.0 };
             if let Some(why) = &apart {
-                return ("Strings apart".into(), why.clone(), Tone::Near, progress);
+                return (say::tune_strings_apart(), why.clone(), Tone::Near, progress);
             }
-            let mut why = if t.is_live(now) { "the number moves with the pin".to_owned() } else { "strike it, or turn the pin while it rings".into() };
+            let mut why = if t.is_live(now) { say::tune_following_live() } else { say::tune_following_wait() };
             if let Some((c, sigma)) = f.strike.filter(|_| !t.is_live(now)) {
-                why = format!("last strike {} {}, read in {:.1} s", wording::cents(c - self.aim(f.key)), wording::give_or_take(sigma), f.latency);
+                why = say::tune_following_strike(words::cents(c - self.aim(f.key)), words::give_or_take(sigma), number(f.latency, 1));
             }
-            return (format!("Following {}", wording::name(f.key)), why, Tone::Accent, progress);
+            return (say::tune_following(f.key), why, Tone::Accent, progress);
         }
         if let (Some(m), Some(s)) = (&t.measuring, measured) {
             let why = match m.unsure {
-                Some(n) => format!("could be {}, waiting for the whole ring", wording::name(n)),
-                None if s < 1.0 => "let it ring".into(),
-                None => "listening to the rest of the ring".into(),
+                Some(n) => say::tune_measuring_unsure(n),
+                None if s < 1.0 => say::tune_measuring_ring(),
+                None => say::tune_measuring_rest(),
             };
-            return ("Measuring".into(), why, Tone::Secondary, if s < 1.0 { s } else { (s / 2.6).min(1.0) });
+            return (say::tune_measuring(), why, Tone::Secondary, if s < 1.0 { s } else { (s / 2.6).min(1.0) });
         }
         match &t.outcome {
-            Outcome::Again(why) => return ("Strike again".into(), why.clone(), Tone::Accent, 0.0),
+            Outcome::Again(why) => return (say::tune_again(), why.clone(), Tone::Accent, 0.0),
             Outcome::Settled => {
                 if let Some(why) = apart {
-                    return ("Strings apart".into(), why, Tone::Near, 1.0);
+                    return (say::tune_strings_apart(), why, Tone::Near, 1.0);
                 }
                 if let Some(r) = &t.shown.reading {
-                    let ring = if t.shown.look == Look::First { "first look".into() } else { format!("full ring {}", wording::seconds(r.unison.seconds)) };
-                    let sigma = t.shown.sigma.map_or(String::new(), |s| format!(", {}", wording::give_or_take(s)));
-                    return ("Settled".into(), format!("{ring}, sure {:.3}{sigma}", t.shown.sure), Tone::Plain, 1.0);
+                    let sure = number(t.shown.sure, 3);
+                    let ring = words::seconds(r.unison.seconds);
+                    let why = match (t.shown.look == Look::First, t.shown.sigma.map(words::give_or_take)) {
+                        (true, Some(give)) => say::tune_settled_first(sure, give),
+                        (true, None) => say::tune_settled_first_only(sure),
+                        (false, Some(give)) => say::tune_settled_full(ring, sure, give),
+                        (false, None) => say::tune_settled_full_only(ring, sure),
+                    };
+                    return (say::tune_settled(), why, Tone::Plain, 1.0);
                 }
             }
-            Outcome::Ignored(why) => return ("Ignored".into(), why.trim_start_matches("Ignored a sound: ").trim_end_matches('.').into(), Tone::Muted, 0.0),
+            Outcome::Ignored(why) => return (say::tune_ignored(), why.clone(), Tone::Muted, 0.0),
             Outcome::None => {}
         }
         match (self.ear.is_open(), t.lock) {
-            (true, Some(n)) => (format!("Listening for {}", wording::name(n)), "every strike is read as this key".into(), Tone::Secondary, 0.0),
-            (true, None) => ("Listening".into(), "strike a key and let it ring".into(), Tone::Secondary, 0.0),
-            (false, _) if self.store.settings.test_piano => ("Ready".into(), "tap Listen, or try the test piano".into(), Tone::Secondary, 0.0),
-            (false, _) => ("Ready".into(), "tap Listen to start".into(), Tone::Secondary, 0.0),
+            (true, Some(n)) => (say::tune_listening_for(n), say::tune_listening_for_why(), Tone::Secondary, 0.0),
+            (true, None) => (say::tune_listening(), say::tune_listening_why(), Tone::Secondary, 0.0),
+            (false, _) if self.store.settings.test_piano => (say::tune_ready(), say::tune_ready_why_test(), Tone::Secondary, 0.0),
+            (false, _) => (say::tune_ready(), say::tune_ready_why(), Tone::Secondary, 0.0),
         }
     }
 
     /// The part of the screen that moves while a key rings.
     pub(crate) fn view_tune_live(&self, s: &mut TuneState) {
         let t = &self.tune;
-        (s.word, s.why, s.tone, s.progress) = self.status();
+        let (word, why, tone, progress) = self.status();
+        (s.word, s.why, s.tone, s.progress) = (self.word(word), self.word(why), tone, progress);
         s.progress = (s.progress * 60.0).round() / 60.0;
         s.strong = matches!(t.shown.look, Look::First | Look::Whole | Look::Follow);
         let shown = &t.shown;
-        (s.letter, s.accidental, s.octave) = shown.key.map_or(("".into(), String::new(), String::new()), wording::name_parts);
+        (s.letter, s.accidental, s.octave) = shown.key.map_or(Default::default(), |n| self.words.key_parts(n));
         s.note_tone = match shown.look {
             Look::Nothing | Look::Live => Tone::Muted,
             Look::Unsure => Tone::Accent,
@@ -671,32 +680,33 @@ impl Core {
         };
         let off = shown.key.zip(shown.cents).map(|(n, c)| c - self.aim(n));
         let apart = t.strings_apart();
-        s.cents = off.map_or("".into(), wording::cents);
+        s.cents = off.map_or(String::new(), |c| self.word(Say::Number(words::cents(c))));
         s.cents_tone = match (off, shown.look) {
             (None, _) | (_, Look::Nothing | Look::Live) => Tone::Muted,
             (_, Look::Unsure) => Tone::Accent,
             (Some(c), _) => t.tone(c),
         };
-        s.cents_detail = match (off, shown.sigma) {
-            (None, _) => "cents".into(),
-            (Some(_), _) if apart.is_some() => "cents, strings apart".into(),
-            (Some(_), Some(sigma)) => wording::give_or_take(sigma),
-            (Some(_), None) => "cents, still moving".into(),
-        };
+        s.cents_detail = self.word(match (off, shown.sigma) {
+            (None, _) => say::tune_cents(),
+            (Some(_), _) if apart.is_some() => say::tune_cents_apart(),
+            (Some(_), Some(sigma)) => words::give_or_take(sigma),
+            (Some(_), None) => say::tune_cents_moving(),
+        });
         s.following = t.following.is_some() && self.tab == Screen::Tune;
-        s.trace_detail = self.trace_words();
-        s.beats_detail = t.unison.filter(|u| Some(u.key) == shown.key).map_or(String::new(), |u| u.words());
+        s.trace_detail = self.word(self.trace_words());
+        s.beats_detail = t.unison.filter(|u| Some(u.key) == shown.key).map_or(String::new(), |u| self.word(u.words()));
         s.wave_detail = if self.store.settings.wave == "beat" { s.beats_detail.clone() } else { s.trace_detail.clone() };
         if self.ear.is_open() {
-            s.sound_detail = format!("{} Hz, {}", wording::thousands(self.ear.rate as i64), self.charts.signal.peak);
-            s.rises_detail = self.charts.signal.rise.clone();
+            s.sound_detail = self.word(say::graph_sound(self.ear.rate as usize, self.charts.signal.peak.clone()));
+            s.rises_detail = self.word(self.charts.signal.rise.clone());
         }
     }
-    fn trace_words(&self) -> String {
+    fn trace_words(&self) -> Say {
         match self.tune.trace.trend(self.now) {
-            Some(rate) if rate.abs() < 0.5 => "steady".into(),
-            Some(rate) => format!("{} {:.1} cents a second", if rate > 0.0 { "rising" } else { "falling" }, rate.abs()),
-            None => String::new(),
+            Some(rate) if rate.abs() < 0.5 => say::trace_steady(),
+            Some(rate) if rate > 0.0 => say::trace_rising(number(rate, 1)),
+            Some(rate) => say::trace_falling(number(rate.abs(), 1)),
+            None => Say::Nothing,
         }
     }
 
@@ -706,64 +716,64 @@ impl Core {
         let set = &self.store.settings;
         let shown = &t.shown;
         let unison = t.unison.filter(|u| Some(u.key) == shown.key);
-        s.unison = unison.map_or("".into(), |u| u.words());
+        s.unison = unison.map_or(String::new(), |u| self.word(u.words()));
         s.unison_tone = match unison.map(|u| u.state) {
             Some(Steadiness::Clean) => Tone::Good,
             Some(Steadiness::Beating) => Tone::Near,
             _ => Tone::Muted,
         };
-        s.target = shown.key.map_or("".into(), |n| match self.curves.drawn()[usize::from(n) - 1] + self.aim(n) {
-            c if c.abs() < 0.05 => "equal".into(),
-            c => format!("{} from equal", wording::cents(c)),
+        s.target = shown.key.map_or(String::new(), |n| match self.curves.drawn()[usize::from(n) - 1] + self.aim(n) {
+            c if c.abs() < 0.05 => self.word(say::target_equal()),
+            c => self.word(say::target_from_equal(words::cents(c))),
         });
-        s.ring = shown.reading.as_ref().map_or("".into(), |r| wording::seconds(r.unison.seconds));
+        s.ring = shown.reading.as_ref().map_or(String::new(), |r| self.word(words::seconds(r.unison.seconds)));
         s.wave = set.wave.clone();
         (s.is_beats, s.is_trace) = (set.wave == "beat", set.wave != "beat");
         s.locked = t.lock.is_some();
-        s.lock_title = t.lock.map_or("Any key".into(), |n| format!("Only {}", wording::name(n)));
+        s.lock_title = self.word(t.lock.map_or_else(say::tune_any_key, say::tune_only_key));
         s.lock_icon = if s.locked { Icon::Lock } else { Icon::Unlock };
         let keys = self.store.by_key(&self.store.visit().id);
         let good = keys.values().filter(|k| k.best().is_some_and(|b| self.curves.strike_tone(b) == Tone::Good)).count();
-        s.keys_summary = if t.picked.is_some() {
-            format!("Picked {}", wording::name(t.key))
-        } else if keys.is_empty() { "No keys yet".into() } else { format!("{} of 88 keys, {good} in tune", keys.len()) };
+        s.keys_summary = self.word(if t.picked.is_some() {
+            say::tune_picked(t.key)
+        } else if keys.is_empty() {
+            say::tune_no_keys()
+        } else {
+            say::tune_keys_summary(keys.len(), good)
+        });
         s.graph = set.graph.clone();
         s.graph_big = self.graphs.big;
         s.graph_zoomed = self.graphs.zoomed().into();
         let here = keys.get(&t.key);
-        s.curve_detail = match here.and_then(|k| k.list.last()) {
-            Some(last) => format!("{}, {} {}", wording::count(keys.len(), "key", "keys"), wording::name(t.key), wording::cents(self.curves.off(last))),
-            None => wording::count(keys.len(), "key", "keys"),
-        };
-        s.key_detail = format!("{}, {:.2} Hz", wording::name(t.key), self.curves.engine().target(curves::key(t.key)));
-        s.time_detail = self.time_words();
-        s.spectrum_detail = crate::charts::signal::spectrum_words(self);
-        s.partials_detail = crate::charts::signal::partials_words(self);
+        s.curve_detail = self.word(match here.and_then(|k| k.list.last()) {
+            Some(last) => say::graph_curve(say::keys(keys.len()), t.key, words::cents(self.curves.off(last))),
+            None => say::keys(keys.len()),
+        });
+        s.key_detail = self.word(say::graph_key(t.key, number(self.curves.engine().target(curves::key(t.key)), 2)));
+        s.time_detail = self.word(self.time_words());
+        s.spectrum_detail = self.word(crate::charts::signal::spectrum_words(self));
+        s.partials_detail = self.word(crate::charts::signal::partials_words(self));
         let curve = self.curves.drawn();
-        s.stiffness_detail = format!(
-            "{}, dashes are the curve, {} to {} cents",
-            match self.curves.latest_live().map_or(0, |l| l.strings.len()) {
-                0 => "a typical piano".into(),
-                n => wording::count(n, "string", "strings"),
-            },
-            wording::signed(curve[0], 0),
-            wording::signed(curve[87], 0)
-        );
-        s.filtered_detail = match (&shown.reading, shown.key) {
-            (Some(r), Some(n)) => format!("{} partial of {}, {:.1} Hz", ordinal(r.partial), wording::name(n), r.partial_frequency),
-            _ => format!("around {:.0} Hz", self.ear.wave.frequency()),
+        let strings = match self.curves.latest_live().map_or(0, |l| l.strings.len()) {
+            0 => say::graph_stiffness_typical(),
+            n => say::strings(n),
         };
-        s.decisions_detail = if shown.reading.is_some() { format!("sure {:.3}", shown.sure) } else { String::new() };
+        s.stiffness_detail = self.word(say::graph_stiffness(strings, signed(curve[0], 0), signed(curve[87], 0)));
+        s.filtered_detail = self.word(match (&shown.reading, shown.key) {
+            (Some(r), Some(n)) => say::graph_filtered(r.partial, n, number(r.partial_frequency, 1)),
+            _ => say::graph_filtered_around(number(self.ear.wave.frequency(), 0)),
+        });
+        s.decisions_detail = if shown.reading.is_some() { self.word(say::graph_decisions(number(shown.sure, 3))) } else { String::new() };
         s.history = here.map_or(Vec::new(), |k| {
             let row = |x: &&Strike| Row {
                 id: x.id.clone(),
-                title: wording::cents_long(self.curves.off(x)),
-                detail: format!("{}, {}", self.local().time(x.at), unison_words(x)),
-                trailing: ordinal(usize::from(x.partial)),
+                title: self.word(words::cents_long(self.curves.off(x))),
+                detail: self.word(say::strike_detail(x.at, unison_words(x))),
+                trailing: self.word(say::strike_partial(usize::from(x.partial))),
                 tone: curves::tone(self.curves.off(x)),
                 badge: match () {
-                    () if k.before.is_some_and(|b| b.id == x.id) => "Before".into(),
-                    () if k.after.is_some_and(|a| a.id == x.id) => "After".into(),
+                    () if k.before.is_some_and(|b| b.id == x.id) => self.word(say::strike_before()),
+                    () if k.after.is_some_and(|a| a.id == x.id) => self.word(say::strike_after()),
                     () => String::new(),
                 },
                 selected: self.client.playing_strike() == Some(x.id.as_str()),
@@ -778,9 +788,9 @@ impl Core {
             .enumerate()
             .map(|(i, d)| Row {
                 id: format!("d{}", first + (t.decisions.len() - i) as u64),
-                title: d.title.clone(),
-                detail: d.detail.clone(),
-                trailing: self.local().time_to_second(d.at),
+                title: self.words.say(&d.title),
+                detail: self.words.say(&d.detail),
+                trailing: self.word(Say::TimeToSecond(d.at)),
                 tone: d.tone,
                 ..Row::default()
             })
@@ -791,50 +801,42 @@ impl Core {
         let set = self.store.aims();
         if let Some(table) = Table::from_id(&set.curve) {
             let name = match table {
-                Table::None => "equal temperament with no stretch",
-                Table::Light => "the light stretch table",
-                Table::Medium => "the medium stretch table",
+                Table::None => "none",
+                Table::Light => "light",
+                Table::Medium => "medium",
             };
-            let words = format!("Targets come from {name}, not from this piano's own strings.");
-            return Some(Banner { words, button: "Use its curve", tone: Tone::Near, does: Does::UseCurve });
+            return Some(Banner { words: say::banner_table(name), button: say::banner_table_button(), tone: Tone::Near, does: Does::UseCurve });
         }
         if set.raise != "off" {
             let Some(plan) = &self.curves.raise else {
-                return Some(Banner { words: "The pitch raise needs a before pass of this visit. Sweep the piano first.".into(), button: "Sweep", tone: Tone::Near, does: Does::Sweep });
+                return Some(Banner { words: say::banner_raise_needs_sweep(), button: say::banner_sweep_button(), tone: Tone::Near, does: Does::Sweep });
             };
             let n = self.tune.shown.key.unwrap_or(self.tune.key);
             let i = usize::from(n) - 1;
-            let words = format!(
-                "Pitch raise: zero on {} is {}{}. It was {}.",
-                wording::name(n),
-                match plan.over[i] {
-                    c if c.abs() < 0.05 => "its target".into(),
-                    c => format!("{} of its target", crate::methods::flat_or_sharp(c)),
-                },
-                if plan.capped[i] { ", the most allowed" } else { "" },
-                crate::methods::flat_or_sharp(plan.before[i])
-            );
-            return Some(Banner { words, button: "Plan", tone: Tone::Accent, does: Does::Plan });
+            let (over, before) = (words::flat_or_sharp(plan.over[i]), words::flat_or_sharp(plan.before[i]));
+            let words = match (plan.over[i].abs() < 0.05, plan.capped[i]) {
+                (true, false) => say::banner_raise_none(n, before),
+                (true, true) => say::banner_raise_none_most(n, before),
+                (false, false) => say::banner_raise(n, over, before),
+                (false, true) => say::banner_raise_most(n, over, before),
+            };
+            return Some(Banner { words, button: say::banner_plan_button(), tone: Tone::Accent, does: Does::Plan });
         }
         // a tuning order needs the room
         if self.store.piano().lock.is_some() || self.step_words().is_some() {
             return None;
         }
         let swept = self.store.by_key(&self.store.visit().id).values().filter(|k| k.list.iter().any(|x| x.pass == Pass::Before)).count();
-        let words = if swept >= 40 {
-            "The tuning curve isn't locked. Lock it on Sweep so targets come from the strings you measured."
-        } else {
-            "The tuning curve isn't locked. Sweep the piano first so targets come from its own strings."
-        };
-        Some(Banner { words: words.into(), button: "Sweep", tone: Tone::Accent, does: Does::Sweep })
+        let words = if swept >= 40 { say::banner_lock() } else { say::banner_sweep() };
+        Some(Banner { words, button: say::banner_sweep_button(), tone: Tone::Accent, does: Does::Sweep })
     }
     fn view_banner(&self, s: &mut TuneState) {
         let step = self.step_words();
         s.has_step = step.is_some();
-        s.step = step.unwrap_or_default();
+        s.step = self.word(step.unwrap_or_default());
         let banner = self.banner();
         s.has_banner = banner.is_some();
-        (s.banner, s.banner_button, s.banner_tone) = banner.map_or_else(Default::default, |b| (b.words, b.button.into(), b.tone));
+        (s.banner, s.banner_button, s.banner_tone) = banner.map_or_else(Default::default, |b| (self.word(b.words), self.word(b.button), b.tone));
     }
     pub(crate) fn banner_pressed(&mut self) {
         match self.banner().map(|b| b.does) {
@@ -843,14 +845,5 @@ impl Core {
             Some(Does::UseCurve) => self.set_curve(CurveMethod::default().id()),
             None => {}
         }
-    }
-}
-
-pub fn ordinal(n: usize) -> String {
-    match n {
-        1 => "1st".into(),
-        2 => "2nd".into(),
-        3 => "3rd".into(),
-        n => format!("{n}th"),
     }
 }

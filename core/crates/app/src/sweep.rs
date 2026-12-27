@@ -4,7 +4,8 @@
 
 use crate::generated::{SweepState, Tone};
 use crate::store::{Kept, Pass, Strike, StringRecord};
-use crate::{Core, wording};
+use crate::Core;
+use crate::words::{self, Say, number, say};
 use opentuner_dsp::{KEY_COUNT, Stage};
 use std::collections::{BTreeMap, VecDeque};
 
@@ -109,7 +110,7 @@ pub struct Sweep {
     attempts: usize,
     /// The key a tap asked for again, and what it was before.
     asked: Option<(u8, Quality, usize)>,
-    message: (String, Tone),
+    message: (Say, Tone),
     last: Option<(u8, Option<StringRecord>)>,
     /// Earlier fits of the curve, oldest first, with the number of keys they rest on.
     pub fits: VecDeque<([f64; KEY_COUNT], usize)>,
@@ -131,7 +132,7 @@ impl Default for Sweep {
             ended: 0.0,
             attempts: 0,
             asked: None,
-            message: (String::new(), Tone::Secondary),
+            message: (Say::Nothing, Tone::Secondary),
             last: None,
             fits: VecDeque::new(),
             change: None,
@@ -154,16 +155,16 @@ impl Sweep {
     fn time(&self, now: f64) -> f64 {
         if self.began == 0.0 { 0.0 } else { (if self.running { now } else { self.ended }) - self.began }
     }
-    fn say(&mut self, text: impl Into<String>, tone: Tone) {
-        self.message = (text.into(), tone);
+    fn say(&mut self, text: Say, tone: Tone) {
+        self.message = (text, tone);
     }
     pub fn forget_fits(&mut self) {
         self.fits.clear();
         self.change = None;
     }
 }
-fn first_words(pass: Pass) -> &'static str {
-    if pass == Pass::After { "Strike each key once more from A0 up, now that it is tuned." } else { "Strike each key once from A0 up, firmly, and let it ring about 2 seconds." }
+fn first_words(pass: Pass) -> Say {
+    if pass == Pass::After { say::sweep_first_after() } else { say::sweep_first() }
 }
 
 impl Core {
@@ -189,9 +190,9 @@ impl Core {
             k.judge(*n, pass);
         }
         sweep.key = sweep.next(sweep.keys.keys().next_back().map_or(1, |n| (n + 1).min(88))).unwrap_or(88);
-        sweep.say(if sweep.keys.is_empty() { first_words(pass).into() } else { format!("Go on with {}.", wording::name(sweep.key)) }, Tone::Secondary);
+        sweep.say(if sweep.keys.is_empty() { first_words(pass) } else { say::sweep_go_on(sweep.key) }, Tone::Secondary);
         if sweep.done() + sweep.count(Quality::Skipped) >= 88 {
-            sweep.say("This pass is done.", Tone::Good);
+            sweep.say(say::sweep_pass_done(), Tone::Good);
         }
         self.sweep = sweep;
         self.test_follows_screen();
@@ -219,7 +220,7 @@ impl Core {
             k.quality = Quality::Waiting;
             k.old = k.strikes.len();
         }
-        self.sweep.say(format!("Strike {}.", wording::name(n)), Tone::Secondary);
+        self.sweep.say(say::sweep_strike(n), Tone::Secondary);
         self.sweep.revision += 1;
         self.test_follows_screen();
     }
@@ -249,7 +250,7 @@ impl Core {
                 }
             }
         }
-        self.sweep_go_on(n, format!("{} skipped.", wording::name(n)), Tone::Secondary);
+        self.sweep_go_on(n, say::sweep_skipped(n), Tone::Secondary);
     }
     pub(crate) fn sweep_redo_weak(&mut self) {
         for k in self.sweep.keys.values_mut().filter(|k| matches!(k.quality, Quality::Weak | Quality::Skipped)) {
@@ -259,30 +260,27 @@ impl Core {
         if let Some(n) = self.sweep.next(1) {
             self.sweep.key = n;
             self.sweep.running = self.sweep.began > 0.0;
-            self.sweep.say(format!("Weak and skipped keys once more, from {}.", wording::name(n)), Tone::Secondary);
+            self.sweep.say(say::sweep_redo(n), Tone::Secondary);
         }
         self.sweep.revision += 1;
         self.test_follows_screen();
     }
-    fn sweep_go_on(&mut self, n: u8, said: String, tone: Tone) {
+    fn sweep_go_on(&mut self, n: u8, said: Say, tone: Tone) {
         self.sweep.revision += 1;
         match self.sweep.next((n + 1).min(88)) {
             Some(next) => {
                 self.sweep.key = next;
-                self.sweep.say(format!("{said} Next {}.", wording::name(next)), tone);
+                self.sweep.say(say::sweep_next(said, next), tone);
             }
             None => {
                 self.sweep.running = false;
                 self.sweep.ended = self.now;
                 let s = &self.sweep;
-                let mut parts = vec![format!("{} good", s.count(Quality::Good))];
-                for (q, word) in [(Quality::Weak, "weak"), (Quality::PitchOnly, "pitch only"), (Quality::Skipped, "skipped")] {
-                    if s.count(q) > 0 {
-                        parts.push(format!("{} {word}", s.count(q)));
-                    }
-                }
-                let then = if s.pass == Pass::After { "The Client screen shows what changed." } else { "Lock the curve, then tune." };
-                let text = format!("Done in {}: {}. {then}", wording::clock(s.time(self.now)), wording::listed(&parts));
+                let mut parts = vec![say::sweep_count_good(s.count(Quality::Good))];
+                let others: [(Quality, fn(usize) -> Say); 3] = [(Quality::Weak, say::sweep_count_weak), (Quality::PitchOnly, say::sweep_count_pitch_only), (Quality::Skipped, say::sweep_count_skipped)];
+                parts.extend(others.into_iter().filter(|(q, _)| s.count(*q) > 0).map(|(q, says)| says(s.count(q))));
+                let time = words::clock(s.time(self.now));
+                let text = if s.pass == Pass::After { say::sweep_done_after(time, parts) } else { say::sweep_done(time, parts) };
                 self.sweep.say(text, Tone::Good);
             }
         }
@@ -305,9 +303,9 @@ impl Core {
         if reading.is_none() && sure < HARDLY {
             // the tail of a ring, a bump, the room: nothing to count
             if self.sweep.running {
-                self.sweep.say(format!("No clear strike there. Strike {}.", wording::name(expected)), Tone::Secondary);
+                self.sweep.say(say::sweep_no_strike(expected), Tone::Secondary);
             }
-            self.tune.decide("Sound ignored", format!("waiting for {}", wording::name(expected)), at, Tone::Muted);
+            self.tune.decide(say::decision_ignored(), say::sweep_waiting_for(expected), at, Tone::Muted);
             return;
         }
         // the key just read, still ringing: no mistake
@@ -321,12 +319,11 @@ impl Core {
         self.sweep.attempts += 1;
         let Some(r) = reading else {
             self.sweep.keys.entry(expected).or_default().tries += 1;
-            let want = wording::name(expected);
             let text = match (&analysis.reading, judged) {
-                (Some(_), Some((n, _))) => format!("That sounded like {}, not {want}. Strike {want}, or tap {} on the keyboard to go there.", wording::name(n), wording::name(n)),
-                _ => format!("That wasn't clear. Strike {want} again."),
+                (Some(_), Some((n, _))) => say::sweep_other_key(n, expected),
+                _ => say::sweep_not_clear(expected),
             };
-            self.tune.decide(format!("Not {want}"), judged.map_or(String::new(), |j| format!("heard {}, sure {:.2}", wording::name(j.0), j.1)), at, Tone::Muted);
+            self.tune.decide(say::sweep_not(expected), judged.map_or(Say::Nothing, |j| say::sweep_heard(j.0, number(j.1, 2))), at, Tone::Muted);
             self.sweep.say(text, Tone::Near);
             return;
         };
@@ -355,20 +352,19 @@ impl Core {
         if pass == Pass::Before {
             self.sweep_fit();
         }
-        self.tune.decide(format!("{} taken", wording::name(n)), format!("sure {sure:.3}, {}", wording::count(used, "partial", "partials")), at, Tone::Good);
-        let name = wording::name(n);
+        self.tune.decide(say::decision_taken(n), say::decision_taken_why(number(sure, 3), say::partials(used)), at, Tone::Good);
         if moves_on {
             let (text, tone) = match quality {
-                Quality::Weak => (format!("{name} is still loose after {MOST_STRIKES} strikes, so it is marked weak."), Tone::Near),
-                Quality::PitchOnly => (format!("{name} read, but it has too few partials to measure its stiffness."), Tone::Secondary),
-                _ => (format!("{name} read."), Tone::Good),
+                Quality::Weak => (say::sweep_weak(n, MOST_STRIKES), Tone::Near),
+                Quality::PitchOnly => (say::sweep_pitch_only(n), Tone::Secondary),
+                _ => (say::sweep_read(n), Tone::Good),
             };
             self.sweep_go_on(n, text, tone);
         } else {
-            let why = if used < LEAST_PARTIALS { "too few partials came through" } else { "its strikes don't agree well enough yet" };
+            let again = if used < LEAST_PARTIALS { say::sweep_again_partials(n) } else { say::sweep_again_loose(n) };
             self.sweep.key = n;
             self.sweep.revision += 1;
-            self.sweep.say(format!("Strike {name} again: {why}."), Tone::Near);
+            self.sweep.say(again, Tone::Near);
         }
         self.test_follows_screen();
     }
@@ -397,73 +393,75 @@ impl Core {
         let (kept, keys) = (Kept::new(&live.basis.plan(a4), live.model.lowest_plain), live.strings.len());
         self.store.lock(kept, keys);
         self.targets_changed();
-        self.sweep.say(format!("Curve locked on {}. Targets on Tune come from it now.", wording::count(keys, "key", "keys")), Tone::Good);
+        self.sweep.say(say::sweep_locked(say::keys(keys)), Tone::Good);
     }
     pub(crate) fn sweep_unlock(&mut self) {
         self.store.unlock();
         self.targets_changed();
-        self.sweep.say("Curve unlocked. Targets follow the strikes so far.", Tone::Secondary);
+        self.sweep.say(say::sweep_unlocked(), Tone::Secondary);
     }
 
     pub(crate) fn view_sweep(&self, s: &mut SweepState) {
         let w = &self.sweep;
         s.pass = if w.pass == Pass::After { "after".into() } else { "before".into() };
         let done = w.done();
-        s.count = format!("{done} of 88");
-        s.time = wording::clock(w.time(self.now));
-        s.per_key = if done > 0 { format!("{:.1}", w.attempts as f64 / done as f64) } else { "".into() };
-        s.key = wording::name(w.key);
+        s.count = self.word(say::part_of(done, 88));
+        s.time = self.word(words::clock(w.time(self.now)));
+        s.per_key = if done > 0 { self.word(Say::Number(number(w.attempts as f64 / done as f64, 1))) } else { "".into() };
+        s.key = self.words.key(w.key);
         let here = w.keys.get(&w.key);
         let struck = here.map_or(0, |k| k.strikes.len() - k.old);
         let measuring = self.tune.measured_for(self.now).is_some();
-        (s.key_state, s.key_tone) = match () {
-            () if measuring => ("Let it ring".into(), Tone::Accent),
-            () if struck > 0 => ("Once more".into(), Tone::Near),
-            () if w.next(1).is_none() => ("All read".into(), Tone::Good),
-            () if !self.ear.is_open() => ("Tap Listen, then strike it".into(), Tone::Plain),
-            () => ("Waiting for a strike".into(), Tone::Plain),
+        let state;
+        (state, s.key_tone) = match () {
+            () if measuring => (say::sweep_state_ring(), Tone::Accent),
+            () if struck > 0 => (say::sweep_state_again(), Tone::Near),
+            () if w.next(1).is_none() => (say::sweep_state_all(), Tone::Good),
+            () if !self.ear.is_open() => (say::sweep_state_listen(), Tone::Plain),
+            () => (say::sweep_state_waiting(), Tone::Plain),
         };
+        s.key_state = self.word(state);
         let most = if w.pass == Pass::After || w.key > LAST_RICH_KEY { 1 } else { MOST_STRIKES };
-        s.tries = format!("{} of {most}", struck.min(most));
-        s.partials = w.last.as_ref().map_or("".into(), |l| l.1.as_ref().map_or(0, |b| b.used).to_string());
+        s.tries = self.word(say::part_of(struck.min(most), most));
+        s.partials = w.last.as_ref().map_or("".into(), |l| self.word(Say::Count(l.1.as_ref().map_or(0, |b| b.used))));
         s.stiffness = w.last.as_ref().and_then(|l| w.keys.get(&l.0)?.together()).map_or("".into(), |(ln, sigma)| {
             let cents = stiffness_cents(ln.exp());
-            format!("{cents:.2} ± {:.2} cents", (cents * sigma).max(0.01))
+            self.word(say::sweep_stiffness(number(cents, 2), number((cents * sigma).max(0.01), 2)))
         });
         s.fit = w.last.as_ref().map_or("".into(), |l| {
             let quality = w.keys.get(&l.0).map_or(Quality::Waiting, |k| k.quality);
             let word = match quality {
                 Quality::Good => "good",
                 Quality::Weak => "weak",
-                Quality::PitchOnly => "pitch only",
+                Quality::PitchOnly => "pitch-only",
                 Quality::Waiting | Quality::Skipped => "again",
             };
-            format!("{}, {word}", wording::name(l.0))
+            self.word(say::sweep_fit(l.0, word))
         });
-        (s.message, s.message_tone) = w.message.clone();
+        (s.message, s.message_tone) = (self.words.say(&w.message.0), w.message.1);
         s.has_weak = !w.running && w.count(Quality::Weak) + w.count(Quality::Skipped) > 0;
         let measured = self.curves.latest_live().map_or(0, |l| l.strings.len());
-        s.stiffness_title = if measured == 0 { "Nothing measured yet".into() } else { format!("{} measured", wording::count(measured, "string", "strings")) };
+        s.stiffness_title = self.word(if measured == 0 { say::sweep_measured_none() } else { say::sweep_measured(say::strings(measured)) });
         let lock = self.store.piano().lock.as_ref();
-        s.curve_title = match (lock, w.change) {
-            (Some(l), _) => format!("Locked {}", self.local().date(l.at)),
-            (None, Some((_, true))) => "Settled".into(),
-            (None, Some((change, false))) => format!("Settling, last change {change:.1} cents"),
-            (None, None) if measured > 0 => "Settling".into(),
-            (None, None) => "A typical piano until keys are read".into(),
-        };
+        s.curve_title = self.word(match (lock, w.change) {
+            (Some(l), _) => say::sweep_curve_locked(l.at),
+            (None, Some((_, true))) => say::sweep_curve_settled(),
+            (None, Some((change, false))) => say::sweep_curve_settling_by(number(change, 1)),
+            (None, None) if measured > 0 => say::sweep_curve_settling(),
+            (None, None) => say::sweep_curve_typical(),
+        });
         (s.curve_state, s.curve_tone) = match lock {
-            Some(l) => (format!("Locked on {}", wording::count(l.keys, "key", "keys")), Tone::Good),
-            None => ("Not locked".into(), if w.change.is_some_and(|c| c.1) { Tone::Good } else { Tone::Near }),
+            Some(l) => (self.word(say::sweep_lock_state(say::keys(l.keys))), Tone::Good),
+            None => (self.word(say::sweep_lock_state_none()), if w.change.is_some_and(|c| c.1) { Tone::Good } else { Tone::Near }),
         };
         (s.locked, s.unlocked) = (lock.is_some(), lock.is_none());
         s.can_lock = measured >= LEAST_KEYS;
     }
     /// The parts of the sweep that move with time.
     pub(crate) fn view_sweep_live(&self, s: &mut SweepState) {
-        s.time = wording::clock(self.sweep.time(self.now));
+        s.time = self.word(words::clock(self.sweep.time(self.now)));
         if self.tune.measured_for(self.now).is_some() {
-            s.key_state = "Let it ring".into();
+            s.key_state = self.word(say::sweep_state_ring());
             s.key_tone = Tone::Accent;
         }
     }

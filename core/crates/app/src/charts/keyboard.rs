@@ -5,7 +5,8 @@ use super::plot::{within, word_width};
 use crate::generated::{Ink, Screen, TypeRole};
 use crate::ink::{Pen, Place};
 use crate::sweep::Quality;
-use crate::{Core, self_check, wording};
+use crate::words::Say;
+use crate::{Core, self_check};
 
 const WHITE: usize = 52;
 /// Share of the height a black key takes, and of a white key's width.
@@ -89,7 +90,7 @@ impl Keys {
     }
     /// Its name, under the mark.
     fn name(&self, pen: &mut Pen, n: u8) {
-        let name = wording::name(n);
+        let name = pen.word(Say::Key(n));
         let half = word_width(&name);
         let x = within(self.middle(n), pen.width, half);
         pen.words(Ink::Accent, TypeRole::Value, x, pen.height, Place::Middle, Place::End, name);

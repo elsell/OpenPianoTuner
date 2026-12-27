@@ -1,7 +1,8 @@
 //! The list of pianos, their visits, and the settings.
 
 use crate::generated::{Choice, PianoState, Row, SettingsState, Tone};
-use crate::{Core, wording};
+use crate::Core;
+use crate::words::{Say, number, say};
 use opentuner_tuning::Temperament;
 
 /// Where a piano's lowest plain string can be.
@@ -68,11 +69,10 @@ impl Core {
     pub(crate) fn view_piano(&self, s: &mut PianoState) {
         let piano = self.store.piano();
         let visit = self.store.visit();
-        let local = self.local();
         let tunings = |p: &crate::store::Piano| p.visits.iter().filter(|v| !v.check).count();
         s.name = piano.name.clone();
         let number = piano.visits.iter().filter(|v| !v.check).position(|v| v.id == visit.id).map_or(1, |i| i + 1);
-        s.visit = format!("Visit {number}, {}", local.day(visit.began));
+        s.visit = self.word(say::piano_visit(number, visit.began));
         // the ones used last first; the open one has a place of its own
         let used = self.store.used();
         let mut pianos: Vec<_> = self.store.pianos.iter().zip(&used).filter(|(p, _)| p.id != piano.id).collect();
@@ -80,10 +80,11 @@ impl Core {
         s.list = pianos
             .into_iter()
             .map(|(p, &(_, strikes))| {
+                let (visits, strikes) = (say::visits(tunings(p)), say::strikes(strikes));
                 Row {
                     id: p.id.clone(),
                     title: p.name.clone(),
-                    detail: format!("{}, {}{}", wording::count(tunings(p), "visit", "visits"), wording::count(strikes, "strike", "strikes"), if p.lock.is_some() { ", curve locked" } else { "" }),
+                    detail: self.word(if p.lock.is_some() { say::piano_summary_locked(visits, strikes) } else { say::piano_summary(visits, strikes) }),
                     tone: Tone::Plain,
                     ..Row::default()
                 }
@@ -93,21 +94,25 @@ impl Core {
         s.can_add = !s.new_name.trim().is_empty();
         s.rename = piano.name.clone();
         s.plain_low = piano.plain_low.map_or("auto".into(), |n| n.to_string());
-        s.plain_low_options = std::iter::once(Choice { id: "auto".into(), title: "Find it".into(), detail: String::new() })
-            .chain(PLAIN_LOW.map(|n| Choice { id: n.to_string(), title: wording::name(n), detail: String::new() }))
+        s.plain_low_options = std::iter::once(Choice { id: "auto".into(), title: self.word(say::piano_plain_low_auto()), detail: String::new() })
+            .chain(PLAIN_LOW.map(|n| Choice { id: n.to_string(), title: self.words.key(n), detail: String::new() }))
             .collect();
         let here = self.store.in_visit(&visit.id).count();
-        s.visit_info = format!("Visit {number} began on {} and has {}.", local.day(visit.began), wording::count(here, "strike", "strikes"));
+        s.visit_info = self.word(say::piano_visit_info(number, visit.began, say::strikes(here)));
         s.ask_new_visit = self.piano_form.ask_new_visit;
         s.a4 = self.store.aims().a4;
-        s.strings = match (&self.store.piano().lock, self.curves.measured()) {
-            (Some(l), n) => format!("Curve locked on {} from {}.{}", self.local().day(l.at), wording::count(n, "key", "keys"), self.break_words()),
-            (None, 0) => match self.curves.latest_live().map_or(0, |l| l.strings.len()) {
-                0 => "No keys measured yet, so targets are those of a typical piano.".into(),
-                n => format!("{} measured. Lock the curve on Sweep to tune to it.", wording::count(n, "key", "keys")),
-            },
-            (None, n) => format!("{} measured.{}", wording::count(n, "key", "keys"), self.break_words()),
+        let with_break = |text: Say| match self.curves.lowest_plain(&self.store) {
+            Some(k) => say::two_sentences(text, say::piano_lowest_plain(crate::words::n(k))),
+            None => text,
         };
+        s.strings = self.word(match (&self.store.piano().lock, self.curves.measured()) {
+            (Some(l), n) => with_break(say::piano_locked(l.at, say::keys(n))),
+            (None, 0) => match self.curves.latest_live().map_or(0, |l| l.strings.len()) {
+                0 => say::piano_not_measured(),
+                n => say::piano_measured_unlocked(say::keys(n)),
+            },
+            (None, n) => with_break(say::piano_measured(say::keys(n))),
+        });
         self.view_which(s);
     }
 
@@ -116,27 +121,21 @@ impl Core {
         s.a4 = set.usual.a4;
         s.curve = set.usual.curve.clone();
         s.temperament = set.usual.temperament.clone();
-        if s.temperament_options.is_empty() {
-            s.temperament_options = Temperament::ALL.map(|t| Choice { id: t.id().into(), title: t.title().into(), detail: String::new() }).into();
-            crate::methods::recommend(&mut s.temperament_options, Temperament::Equal.id());
-        }
+        s.temperament_options = Temperament::ALL.map(|t| Choice { id: t.id().into(), title: self.word(crate::names::temperament_in_list(t)), detail: String::new() }).into();
         s.theme = set.theme.clone();
         s.new_detector = set.new_detector;
         let bytes = self.store.sound_bytes() + self.recording.bytes();
-        s.storage = format!("{} and {}, {}, on this device.", wording::count(self.store.pianos.len(), "piano", "pianos"), wording::count(self.store.strikes.len(), "strike", "strikes"), megabytes(bytes));
+        s.storage = self.word(say::settings_storage(say::pianos(self.store.pianos.len()), say::strikes(self.store.strikes.len()), megabytes(bytes)));
         s.version = self.device.app.clone();
-        s.screens = "Screens 1, built in".into();
+        s.screens = self.word(say::settings_screens_info());
         self.view_account(s);
-    }
-    fn break_words(&self) -> String {
-        self.curves.lowest_plain(&self.store).map_or(String::new(), |k| format!(" The lowest plain string is {k}."))
     }
 }
 
-pub fn megabytes(bytes: usize) -> String {
+pub fn megabytes(bytes: usize) -> Say {
     match bytes as f64 / 1e6 {
-        mb if mb < 0.1 => "under 1 MB".into(),
-        mb if mb < 10.0 => format!("{mb:.1} MB"),
-        mb => format!("{} MB", wording::thousands(mb.round() as i64)),
+        mb if mb < 0.1 => say::megabytes_few(),
+        mb if mb < 10.0 => say::megabytes(number(mb, 1)),
+        mb => say::megabytes(number(mb, 0)),
     }
 }

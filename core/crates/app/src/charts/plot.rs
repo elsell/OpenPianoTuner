@@ -3,7 +3,7 @@
 use crate::curves::IN_TUNE;
 use crate::generated::{Ink, TypeRole};
 use crate::ink::{Pen, Place};
-use crate::wording;
+use crate::words::{Say, signed};
 
 /// Room left of a chart for its cents, above it, right of it, and below it for the key names.
 const LEFT: f32 = 30.0;
@@ -21,10 +21,22 @@ const THINNEST: f32 = 2.5;
 
 /// About how wide words come out in the chart's type.
 pub fn word_width(words: &str) -> f32 {
-    words.chars().map(|c| if matches!(c, ' ' | '.' | ',' | 'l' | 'i' | 'I' | '/' | '\'') { 3.4 } else { 6.6 }).sum()
+    let wide = |c: char| match c {
+        ' ' | '.' | ',' | 'l' | 'i' | 'I' | '/' | '\'' => 3.4,
+        // marks over other letters, and those that only say which way words run
+        '\u{300}'..='\u{36f}' | '\u{591}'..='\u{5bd}' | '\u{64b}'..='\u{65f}' | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' => 0.0,
+        '\u{1100}'..='\u{11ff}' | '\u{2e80}'..='\u{d7ff}' | '\u{f900}'..='\u{faff}' | '\u{ff00}'..='\u{ff60}' => 11.0,
+        _ => 6.6,
+    };
+    words.chars().map(wide).sum()
 }
 /// Small words of a chart.
-pub fn words(pen: &mut Pen, ink: Ink, x: f32, y: f32, across: Place, down: Place, text: impl Into<String>) {
+pub fn words(pen: &mut Pen, ink: Ink, x: f32, y: f32, across: Place, down: Place, text: Say) {
+    let text = pen.word(text);
+    put(pen, ink, x, y, across, down, text);
+}
+/// The same for words that were measured first.
+pub fn put(pen: &mut Pen, ink: Ink, x: f32, y: f32, across: Place, down: Place, text: String) {
     pen.words(ink, TypeRole::Chart, x, y, across, down, text);
 }
 /// This far from both ends of a stretch that starts at 0, or in its middle where that is too short: while a screen is laid out, a
@@ -34,17 +46,20 @@ pub fn within(v: f32, all: f32, edge: f32) -> f32 {
     v.clamp(edge, all - edge)
 }
 /// Words centred on `x`, moved just enough to stay inside.
-pub fn words_inside(pen: &mut Pen, ink: Ink, x: f32, y: f32, down: Place, text: &str) {
-    let half = word_width(text) / 2.0 + 2.0;
+pub fn words_inside(pen: &mut Pen, ink: Ink, x: f32, y: f32, down: Place, text: Say) {
+    let text = pen.word(text);
+    let half = word_width(&text) / 2.0 + 2.0;
     let x = within(x, pen.width, half);
-    words(pen, ink, x, y, Place::Middle, down, text);
+    put(pen, ink, x, y, Place::Middle, down, text);
 }
 /// What an empty picture says.
-pub fn nothing(pen: &mut Pen, text: &str) {
-    say(pen, 0.0, pen.width, pen.height / 2.0, text);
+pub fn nothing(pen: &mut Pen, text: Say) {
+    in_the_middle(pen, 0.0, pen.width, pen.height / 2.0, text);
 }
 /// Words in the middle of a stretch, with room made for them in what lies behind; on two lines when one is too short.
-fn say(pen: &mut Pen, left: f32, right: f32, y: f32, text: &str) {
+fn in_the_middle(pen: &mut Pen, left: f32, right: f32, y: f32, text: Say) {
+    let text = pen.word(text);
+    let text = text.as_str();
     let x = (left + right) / 2.0;
     let lines = if word_width(text) + 16.0 <= right - left || pen.height < 40.0 {
         vec![text]
@@ -57,7 +72,7 @@ fn say(pen: &mut Pen, left: f32, right: f32, y: f32, text: &str) {
     let tall = 16.0 * lines.len() as f32;
     pen.alpha(1.0).fill(Ink::Surface, x - wide / 2.0, y - tall / 2.0 - 1.0, wide, tall + 2.0, 4.0);
     for (i, line) in lines.iter().enumerate() {
-        words(pen, Ink::TextMuted, x, y - tall / 2.0 + 8.0 + 16.0 * i as f32, Place::Middle, Place::Middle, *line);
+        put(pen, Ink::TextMuted, x, y - tall / 2.0 + 8.0 + 16.0 * i as f32, Place::Middle, Place::Middle, (*line).to_owned());
     }
 }
 
@@ -116,28 +131,28 @@ impl Plot {
             let x = self.x(f64::from(n));
             pen.alpha(FAINT).line(Ink::Line, 1.0, &[(x, self.top), (x, self.bottom)]);
             pen.alpha(1.0);
-            let name = wording::name(n as u8);
+            let name = pen.word(Say::Key(n as u8));
             let half = word_width(&name) / 2.0;
             if pen.height >= LOW && x - half > last + GAP && x + half <= pen.width {
-                words(pen, Ink::TextMuted, x, pen.height, Place::Middle, Place::End, name);
+                put(pen, Ink::TextMuted, x, pen.height, Place::Middle, Place::End, name);
                 last = x + half;
             }
         }
     }
     /// Marks values on the left, as many as have room, with hairlines across.
-    pub fn value_axis(&self, pen: &mut Pen, steps: &[f64], write: impl Fn(f64) -> String) {
+    pub fn value_axis(&self, pen: &mut Pen, steps: &[f64], write: impl Fn(f64) -> Say) {
         let scale = (self.bottom - self.top) as f64 / (self.y.1 - self.y.0);
         // a tall chart has fewer lines than would fit
         let rows = f64::from(17.0 + (pen.height - 110.0) * 0.08).clamp(17.0, 32.0);
         let step = steps.iter().copied().find(|s| s * scale >= rows).unwrap_or(steps[steps.len() - 1]);
         let mut v = (self.y.0 / step).ceil() * step;
         while v <= self.y.1 + 1e-9 {
-            self.mark(pen, v, &write(v));
+            self.mark(pen, v, write(v));
             v += step;
         }
     }
     /// Marks values along the bottom, as many as have room, with hairlines up from them.
-    pub fn across_axis(&self, pen: &mut Pen, steps: &[f64], write: impl Fn(f64) -> String) {
+    pub fn across_axis(&self, pen: &mut Pen, steps: &[f64], write: impl Fn(f64) -> Say) {
         let scale = f64::from(self.right - self.left) / (self.x.1 - self.x.0);
         let step = steps.iter().copied().find(|s| s * scale >= 58.0).unwrap_or(steps[steps.len() - 1]);
         let mut last = f32::NEG_INFINITY;
@@ -146,16 +161,16 @@ impl Plot {
             let x = self.x(i as f64 * step);
             pen.alpha(FAINT).line(Ink::Line, 1.0, &[(x, self.top), (x, self.bottom)]);
             pen.alpha(1.0);
-            let text = write(i as f64 * step);
+            let text = pen.word(write(i as f64 * step));
             let half = word_width(&text) / 2.0;
             let at = x.min(pen.width - half - 1.0).max(half + 1.0);
             if pen.height >= LOW && at - half > last + GAP {
-                words(pen, Ink::TextMuted, at, pen.height, Place::Middle, Place::End, text);
+                put(pen, Ink::TextMuted, at, pen.height, Place::Middle, Place::End, text);
                 last = at + half;
             }
         }
     }
-    pub fn mark(&self, pen: &mut Pen, v: f64, text: &str) {
+    pub fn mark(&self, pen: &mut Pen, v: f64, text: Say) {
         let y = self.y(v);
         pen.alpha(if v.abs() < 1e-9 { 1.0 } else { FAINT }).line(Ink::Line, 1.0, &[(self.left, y), (self.right, y)]);
         pen.alpha(1.0);
@@ -182,8 +197,8 @@ impl Plot {
         pen.alpha(1.0);
     }
     /// What an empty chart says.
-    pub fn nothing(&self, pen: &mut Pen, text: &str) {
-        say(pen, self.left, self.right, (self.top + self.bottom) / 2.0, text);
+    pub fn nothing(&self, pen: &mut Pen, text: Say) {
+        in_the_middle(pen, self.left, self.right, (self.top + self.bottom) / 2.0, text);
     }
     /// A small triangle at the edge for a dot that lies outside.
     pub fn beyond(&self, pen: &mut Pen, ink: Ink, x: f32, above: bool) {
@@ -203,6 +218,6 @@ pub fn cents_range(values: impl Iterator<Item = f64>, least: f64, most: f64) -> 
 }
 pub const CENT_STEPS: [f64; 9] = [0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0];
 /// Whole cents, unless a zoomed chart marks parts of one.
-pub fn few_cents(v: f64) -> String {
-    wording::signed(v, usize::from((v - v.round()).abs() > 0.01))
+pub fn few_cents(v: f64) -> Say {
+    Say::Number(signed(v, usize::from((v - v.round()).abs() > 0.01)))
 }

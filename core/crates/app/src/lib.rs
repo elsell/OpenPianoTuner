@@ -19,6 +19,7 @@ mod export;
 mod graphs;
 mod last_tuning;
 mod methods;
+mod names;
 mod news;
 mod octaves;
 mod pianos;
@@ -33,7 +34,7 @@ mod test_piano;
 mod timing;
 mod tune;
 mod which;
-mod wording;
+mod words;
 
 pub use app::Core;
 pub use generated::{Drawing, Screen};
@@ -47,6 +48,8 @@ pub struct Device {
     /// Minutes the local clock is ahead of UTC.
     pub minutes_from_utc: i32,
     pub clock_24_hours: bool,
+    /// The languages the person asks the device for, best first, like "pt-BR".
+    pub languages: Vec<String>,
     /// The app's own address, where a sign-in page sends the person back to.
     pub back: String,
     /// 32 bytes from the device's own source of chance, new at each start. Whatever nobody may guess is made from them.

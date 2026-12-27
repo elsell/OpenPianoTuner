@@ -34,7 +34,7 @@ impl Core {
                 id: i.to_string(),
                 title: n.note.into(),
                 detail: format!("{}, {}", n.version, n.day),
-                badge: if i < unread { "New".into() } else { String::new() },
+                badge: if i < unread { self.word(crate::words::say::news_new()) } else { String::new() },
                 ..Row::default()
             })
             .collect();

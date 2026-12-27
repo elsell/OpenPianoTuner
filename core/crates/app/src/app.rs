@@ -21,10 +21,11 @@ use crate::test_piano::TestPiano;
 use crate::timing::Timing;
 use crate::tune::Tune;
 use crate::which::Which;
-use crate::wording::Local;
+use crate::words::{Choice, Say, Words, say};
 use crate::{Device, Effect, Mic, Record, Tick, charts};
 use opentuner_dsp::{Event, Stage, StrikeModel};
 use serde_json::Value;
+use std::sync::Arc;
 
 /// Milliseconds without a strike before slow work is done.
 const QUIET: f64 = 1500.0;
@@ -40,7 +41,9 @@ pub struct Core {
     pub(crate) tab: Screen,
     /// A strike that began before this belongs to the screen it was struck on.
     pub(crate) tab_since: f64,
-    pub(crate) notice: Option<String>,
+    /// The language everything is worded in. Nothing that is kept or compared goes through it.
+    pub(crate) words: Arc<Words>,
+    pub(crate) notice: Option<Say>,
     pub(crate) tune: Tune,
     pub(crate) sweep: Sweep,
     pub(crate) check: Checking,
@@ -74,7 +77,9 @@ pub struct Core {
 
 impl Core {
     pub fn new(device: Device) -> Core {
+        let words = Arc::new(Words::new(Choice { device: device.languages.clone(), minutes_from_utc: device.minutes_from_utc, clock_24_hours: device.clock_24_hours, ..Choice::default() }));
         Core {
+            words,
             sync: Sync::new(device.seed),
             device,
             now: 0.0,
@@ -120,8 +125,9 @@ impl Core {
         }
         self.store.restore(records);
     }
-    pub(crate) fn local(&self) -> Local {
-        Local { minutes_from_utc: self.device.minutes_from_utc, clock_24_hours: self.device.clock_24_hours }
+    /// In the person's language.
+    pub(crate) fn word(&self, what: Say) -> String {
+        self.words.say(&what)
     }
     fn has_begun(&self) -> bool {
         !self.store.pianos.is_empty() && self.now > 0.0
@@ -145,7 +151,7 @@ impl Core {
         }
         self.ear.mic_on = on;
         if mic == Mic::Refused {
-            self.notice = Some("The microphone is off for this app. Turn it on in the device's settings.".into());
+            self.notice = Some(say::app_no_mic());
         }
         self.stale = true;
     }
@@ -563,7 +569,7 @@ impl Core {
         Tick { state: (!changes.is_empty()).then(|| Value::Object(changes).to_string()), pictures, effects: std::mem::take(&mut self.effects) }
     }
     fn begin(&mut self) {
-        self.store.begin(self.now, self.sync.mark());
+        self.store.begin(self.now, self.sync.mark(), self.words.say(&say::piano_practice()));
         self.sync_begin();
         self.targets_changed();
         self.sweep_resume();
@@ -613,9 +619,9 @@ impl Core {
             self.tell_wave();
             let mut s = std::mem::take(&mut self.state);
             s.app.mic_on = self.ear.mic_on;
-            s.app.mic_title = if s.app.mic_on { "Stop".into() } else { "Listen".into() };
+            s.app.mic_title = self.word(if s.app.mic_on { say::app_stop() } else { say::app_listen() });
             s.app.mic_icon = if s.app.mic_on { Icon::MicOff } else { Icon::Mic };
-            s.app.notice = self.notice.clone().unwrap_or_default();
+            s.app.notice = self.notice.as_ref().map_or(String::new(), |n| self.words.say(n));
             s.app.has_notice = self.notice.is_some();
             s.app.test_piano = self.store.settings.test_piano;
             self.view_piano(&mut s.piano);

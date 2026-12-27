@@ -1,12 +1,12 @@
 //! The pictures that move while a key rings. Everything eases with time, not with frames, so they look the same at any rate.
 
-use super::plot::{BAND, BOTTOM, CENT_STEPS, LOW, Plot, TOP, few_cents, word_width, words, words_inside};
+use super::plot::{BAND, BOTTOM, CENT_STEPS, LOW, Plot, TOP, few_cents, word_width, put, words, words_inside};
 use super::{Core, ink};
 use crate::curves::{self, IN_TUNE};
 use crate::generated::{Ink, Tone};
 use crate::ink::{Pen, Place, View};
 use crate::tune::{Look, Tune};
-use crate::wording;
+use crate::words::{Say, cents, exactly, number, say, signed};
 use std::collections::VecDeque;
 
 /// Half widths of the scale in cents. The scale opens at once and closes only after a while, so it never flickers.
@@ -88,24 +88,24 @@ pub fn meter(pen: &mut Pen, tune: &Tune) {
     let mut last = 0.0;
     pen.line(Ink::TextSecondary, 1.5, &[(middle, floor - 9.0), (middle, floor)]);
     if labels {
-        words(pen, Ink::TextSecondary, middle, h, Place::Middle, Place::End, "0");
+        words(pen, Ink::TextSecondary, middle, h, Place::Middle, Place::End, Say::Number(number(0.0, 0)));
     }
     for &c in all.iter().filter(|c| **c <= n.range + 0.01) {
         let big = named.contains(&c);
         for side in [-c, c] {
             pen.line(Ink::TextMuted, 1.0, &[(x(side), floor - if big { 7.0 } else { 4.0 }), (x(side), floor)]);
         }
-        let text = wording::signed(c, 0);
-        let room = word_width(&text) + 6.0;
+        let text = Say::Number(signed(c, 0));
+        let room = word_width(&pen.word(text.clone())) + 6.0;
         if labels && big && (x(c) - middle) - last > room {
             last = x(c) - middle;
-            words_inside(pen, Ink::TextMuted, x(c), h, Place::End, &text);
-            words_inside(pen, Ink::TextMuted, x(-c), h, Place::End, &wording::signed(-c, 0));
+            words_inside(pen, Ink::TextMuted, x(c), h, Place::End, text);
+            words_inside(pen, Ink::TextMuted, x(-c), h, Place::End, Say::Number(signed(-c, 0)));
         }
     }
     let Some(v) = n.value else {
-        words(pen, Ink::TextMuted, 2.0, 0.0, Place::Start, Place::Start, "flat");
-        words(pen, Ink::TextMuted, w - 2.0, 0.0, Place::End, Place::Start, "sharp");
+        words(pen, Ink::TextMuted, 2.0, 0.0, Place::Start, Place::Start, say::drawing_flat());
+        words(pen, Ink::TextMuted, w - 2.0, 0.0, Place::End, Place::Start, say::drawing_sharp());
         return;
     };
     let color = match tune.shown.look {
@@ -201,7 +201,7 @@ impl Trace {
 const SECOND_STEPS: [f64; 6] = [0.05, 0.1, 0.2, 0.5, 1.0, 2.0];
 /// Marks seconds along the bottom, `now` on the right.
 pub fn time_axis(pen: &mut Pen, p: &Plot) {
-    p.across_axis(pen, &SECOND_STEPS, |v| if v.abs() < 1e-6 { "now".into() } else { format!("{} s ago", (-v * 100.0).round() / 100.0) });
+    p.across_axis(pen, &SECOND_STEPS, |v| if v.abs() < 1e-6 { say::drawing_now() } else { say::drawing_seconds_ago(exactly((-v * 100.0).round() / 100.0)) });
 }
 
 /// Cents of the key over the last six seconds: the live line, and a dot for each strike.
@@ -223,12 +223,12 @@ pub fn trace(pen: &mut Pen, t: &mut Trace, now: f64) {
         p.value_axis(pen, &CENT_STEPS, few_cents);
     } else {
         let mut last = p.y(0.0);
-        p.mark(pen, 0.0, "0");
+        p.mark(pen, 0.0, Say::Number(number(0.0, 0)));
         for &c in marks(r).1.iter().filter(|c| **c <= r * 1.01) {
             if last - p.y(c) >= 14.0 {
                 last = p.y(c);
-                p.mark(pen, c, &wording::signed(c, 0));
-                p.mark(pen, -c, &wording::signed(-c, 0));
+                p.mark(pen, c, Say::Number(signed(c, 0)));
+                p.mark(pen, -c, Say::Number(signed(-c, 0)));
             }
         }
     }
@@ -236,7 +236,7 @@ pub fn trace(pen: &mut Pen, t: &mut Trace, now: f64) {
     p.flat_band(pen);
     pen.line(Ink::TextMuted, 1.0, &[(p.left, p.y(0.0)), (p.right, p.y(0.0))]);
     if t.points.is_empty() && t.dots.is_empty() {
-        p.nothing(pen, "Each strike lands here, and the line follows the pin");
+        p.nothing(pen, say::drawing_trace_empty());
         return pen.unclip();
     }
     let x = |at: f64| p.x((at - now) / 1000.0);
@@ -276,7 +276,7 @@ pub fn trace(pen: &mut Pen, t: &mut Trace, now: f64) {
         pen.dot(color, px, py, 4.0);
         if !zoomed && !p.holds(d.cents) {
             let (y, down) = if d.cents > 0.0 { (py + 8.0, Place::Start) } else { (py - 8.0, Place::End) };
-            words_inside(pen, Ink::TextSecondary, px, y, down, &wording::cents(d.cents));
+            words_inside(pen, Ink::TextSecondary, px, y, down, Say::Number(cents(d.cents)));
         }
     }
     if let Some(q) = points.last().filter(|q| now - q.at < 400.0) {
@@ -311,7 +311,7 @@ pub fn wave(pen: &mut Pen, core: &mut Core, expected: Option<f64>) {
     let y0 = p.y(0.0);
     pen.line(Ink::Line, 1.0, &[(p.left, y0), (p.right, y0)]);
     if peak < 1e-5 {
-        p.nothing(pen, if core.tune.shown.key.is_some() { "Strike the key again to see its beats" } else { "Strike a key to see its strings beat" });
+        p.nothing(pen, if core.tune.shown.key.is_some() { say::drawing_beats_empty_key() } else { say::drawing_beats_empty() });
         return pen.unclip();
     }
     let n = columns.len();
@@ -354,9 +354,14 @@ pub fn level(pen: &mut Pen, core: &Core) {
     pen.alpha(BAND).fill(Ink::Good, good.0, top, good.1 - good.0, bar, 0.0);
     pen.alpha(1.0);
     if labels {
-        words(pen, Ink::TextMuted, 1.0, h, Place::Start, Place::End, "quiet");
-        words(pen, Ink::TextMuted, w - 1.0, h, Place::End, Place::End, "too loud");
-        words(pen, Ink::TextMuted, (good.0 + good.1) / 2.0, h, Place::Middle, Place::End, "good");
+        let (quiet, fine, loud) = (pen.word(say::drawing_quiet()), pen.word(say::drawing_good()), pen.word(say::drawing_loud()));
+        let (at, half) = ((good.0 + good.1) / 2.0, word_width(&fine) / 2.0);
+        let has_room = at - half > 1.0 + word_width(&quiet) && at + half < w - 1.0 - word_width(&loud);
+        put(pen, Ink::TextMuted, 1.0, h, Place::Start, Place::End, quiet);
+        put(pen, Ink::TextMuted, w - 1.0, h, Place::End, Place::End, loud);
+        if has_room {
+            put(pen, Ink::TextMuted, at, h, Place::Middle, Place::End, fine);
+        }
     }
     if !core.ear.is_open() {
         return;

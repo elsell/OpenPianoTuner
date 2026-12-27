@@ -3,7 +3,8 @@
 use crate::curves::key;
 use crate::ear::Playing;
 use crate::generated::{Choice, Screen, TestState};
-use crate::{Core, Effect, wording};
+use crate::words::{self, number, say};
+use crate::{Core, Effect};
 use opentuner_dsp::{DemoNoise, Key, SynthNote, synthesize, synthesize_noise, typical_inharmonicity, unison_strings};
 
 const SECONDS: f64 = 3.2;
@@ -106,11 +107,11 @@ impl Core {
     pub(crate) fn view_test(&self, s: &mut TestState) {
         let t = &self.test;
         s.key = t.key.to_string();
-        s.key_options = (1..=88).map(|n: u8| Choice { id: n.to_string(), title: wording::name(n), detail: String::new() }).collect();
+        s.key_options = (1..=88).map(|n: u8| Choice { id: n.to_string(), title: self.words.key(n), detail: String::new() }).collect();
         s.strings = t.strings.to_string();
         s.off = t.off;
-        s.off_shown = wording::cents_long(t.off);
+        s.off_shown = self.word(words::cents_long(t.off));
         s.spread = t.spread;
-        s.spread_shown = format!("{:.1} cents", t.spread);
+        s.spread_shown = self.word(say::cents_size(number(t.spread, 1)));
     }
 }

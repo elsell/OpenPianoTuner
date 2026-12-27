@@ -11,23 +11,17 @@ choices! {
     /// The order to tune the keys in.
     Order {
         /// No guide.
-        Free: "free", "My own order", "",
-            "No guide. Strike any key.";
+        Free: "free", "";
         /// Every key in turn.
-        UpFromA0: "up", "A0 up to C8", "CyberTuner, TuneLab, pianoscope",
-            "Every key in turn, with its unisons. Most pitch raise methods expect this order.";
+        UpFromA0: "up", "CyberTuner, TuneLab, pianoscope";
         /// Plain strings up, then wound strings down.
-        TenorThenBass: "tenor", "Tenor up, then bass down", "Verituner, PianoMeter",
-            "From the lowest plain string up to C8, then from the top of the wound strings down to A0.";
+        TenorThenBass: "tenor", "Verituner, PianoMeter";
         /// Stacked thirds and fourths.
-        Thirds: "sanderson", "Temperament in thirds", "Sanderson and Baldassin",
-            "Splits the octaves between A2 and A4 into thirds, then fills in with fourths. Any error shows up at the last step, where you share it out.";
+        Thirds: "sanderson", "Sanderson and Baldassin";
         /// Each interval between two others.
-        BeatWindows: "cerisano", "Beat windows", "Cerisano 2015",
-            "Each new key must beat faster than one interval and slower than another, so every step is a yes or no.";
+        BeatWindows: "cerisano", "Cerisano 2015";
         /// The traditional circle.
-        FourthsAndFifths: "roeder", "Fourths and fifths", "The traditional circle, as Roeder gives it",
-            "Goes around by fourths and fifths from A3 and ends where it began.";
+        FourthsAndFifths: "roeder", "The traditional circle, as Roeder gives it";
     }
 }
 
@@ -38,10 +32,45 @@ pub struct Step {
     pub key: Key,
     /// The key it is tuned from, always one that is done by then. `None`: the fork, or its own target.
     pub from: Option<Key>,
-    /// What to do, in words. Empty when there is nothing to say.
-    pub hint: String,
+    /// What to do. `None` when there is nothing to say.
+    pub hint: Option<Hint>,
     /// Intervals to listen to.
     pub checks: Vec<Check>,
+}
+
+/// How to set the key of a step.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Hint {
+    /// To the fork, or to its own target.
+    Fork,
+    /// By an interval from a key that is done.
+    From {
+        /// The key that is done.
+        key: Key,
+        /// How many keys apart they are.
+        apart: i32,
+        /// The new key is above it.
+        up: bool,
+        /// What else to mind.
+        mind: Option<Mind>,
+    },
+}
+
+/// What to mind at a step.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mind {
+    /// A cent wide as a 4:2 octave.
+    Wide42,
+    /// A cent wide as a 6:3 octave.
+    Wide63,
+    /// Check these two: a quarter of the error belongs to each of the last four fourths.
+    ShareOut(Key, Key),
+    /// No beat at all.
+    NoBeat,
+    /// From here the thirds speed up evenly.
+    Even,
+    /// Check these two, where the circle closes.
+    Closes(Key, Key),
 }
 
 /// An interval to listen to.
@@ -87,7 +116,7 @@ impl Order {
                 .filter_map(|i| {
                     let key = Key::new(keys[i].into())?;
                     let from = Key::new(from[i].into());
-                    let hint = self.hint(key, from);
+                    let hint = Some(self.hint(key, from));
                     Some(Step {
                         key,
                         from,
@@ -108,7 +137,7 @@ impl Order {
             .map(|key| Step {
                 key,
                 from: None,
-                hint: String::new(),
+                hint: None,
                 checks: Vec::new(),
             })
             .collect()
@@ -124,32 +153,27 @@ impl Order {
         }
     }
 
-    fn hint(self, key: Key, from: Option<Key>) -> String {
+    fn hint(self, key: Key, from: Option<Key>) -> Hint {
         let Some(from) = from else {
-            return "Set it to your fork, or to its target".to_owned();
+            return Hint::Fork;
         };
         let apart = key.number() - from.number();
-        let interval = match apart.abs() {
-            3 => "Minor third",
-            4 => "Third",
-            5 => "Fourth",
-            7 => "Fifth",
-            9 => "Sixth",
-            _ => "Octave",
+        let pair = |low, high| Some((Key::new(low)?, Key::new(high)?));
+        let mind = match (self, key.number()) {
+            (Order::Thirds, 37) => Some(Mind::Wide42),
+            (Order::Thirds, 25) => Some(Mind::Wide63),
+            (Order::Thirds, 35) => pair(35, 39).map(|(g3, b3)| Mind::ShareOut(g3, b3)),
+            (Order::BeatWindows, 37) => Some(Mind::NoBeat),
+            (Order::BeatWindows, 41) => Some(Mind::Even),
+            (Order::FourthsAndFifths, 47) => pair(42, 47).map(|(d4, g4)| Mind::Closes(d4, g4)),
+            _ => None,
         };
-        let direction = if apart > 0 { "up" } else { "down" };
-        let note = match (self, key.number()) {
-            (Order::Thirds, 37) => ", a cent wide as a 4:2 octave",
-            (Order::Thirds, 25) => ", a cent wide as a 6:3 octave",
-            (Order::Thirds, 35) => {
-                ". Then check G3–B3: a quarter of its error belongs to each of the last four fourths"
-            }
-            (Order::BeatWindows, 37) => ", with no beat",
-            (Order::BeatWindows, 41) => ". The thirds speed up evenly from here",
-            (Order::FourthsAndFifths, 47) => ". Then check D4–G4, where the circle closes",
-            _ => "",
-        };
-        format!("{interval} {direction} from {from}{note}")
+        Hint::From {
+            key: from,
+            apart: apart.abs(),
+            up: apart > 0,
+            mind,
+        }
     }
 }
 

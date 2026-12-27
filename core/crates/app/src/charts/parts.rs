@@ -1,11 +1,12 @@
 //! The smaller charts: time for each key, the gauge and log of checks, and where an octave lies.
 
-use super::plot::{BAND, Plot, within, word_width, words, words_inside};
+use super::plot::{BAND, Plot, put, within, word_width, words, words_inside};
 use super::{Core, ink};
 use crate::curves::{self, IN_TUNE};
 use crate::generated::{Ink, Tone};
 use crate::ink::{Pen, Place};
-use crate::{octaves, wording};
+use crate::octaves;
+use crate::words::{Say, clock, exactly, number, say, signed};
 use opentuner_dsp::IntervalVerdict;
 use opentuner_tuning::octave::{self, OctaveType};
 
@@ -16,9 +17,9 @@ pub fn times(pen: &mut Pen, core: &Core) {
     let longest = t.now.keys.values().chain(before.into_iter().flat_map(|b| b.values())).map(|k| k.seconds).fold(30.0, f64::max).min(600.0);
     let p = Plot::over_keys(pen, 0.0, longest * 1.12);
     p.key_axis(pen);
-    p.value_axis(pen, &[10.0, 15.0, 30.0, 60.0, 120.0, 300.0], |v| if v >= 60.0 { format!("{}:{:02}", v as u32 / 60, v as u32 % 60) } else { format!("{v} s") });
+    p.value_axis(pen, &[10.0, 15.0, 30.0, 60.0, 120.0, 300.0], |v| if v >= 60.0 { clock(1000.0 * v) } else { say::seconds(exactly(v)) });
     if t.now.keys.is_empty() && before.is_none() {
-        return p.nothing(pen, "The time each key takes shows up here as you tune");
+        return p.nothing(pen, say::drawing_time_empty());
     }
     pen.clip();
     let wide = (p.step() * 0.74).max(1.5);
@@ -64,8 +65,8 @@ pub fn check_gauge(pen: &mut Pen, core: &Core) {
     while v <= most + 1e-9 {
         pen.line(Ink::TextMuted, 1.0, &[(x(v), floor - 5.0), (x(v), floor)]);
         if labels {
-            let unit = if v == 0.0 { "0/s".into() } else if step < 1.0 { format!("{v:.1}") } else { format!("{v:.0}") };
-            words_inside(pen, Ink::TextMuted, x(v), h, Place::End, &unit);
+            let unit = if v == 0.0 { say::drawing_no_beats() } else { Say::Number(number(v, usize::from(step < 1.0))) };
+            words_inside(pen, Ink::TextMuted, x(v), h, Place::End, unit);
         }
         v += step;
     }
@@ -84,16 +85,18 @@ pub fn check_gauge(pen: &mut Pen, core: &Core) {
 /// Every check of the visit: how its beats compared with the ones expected.
 pub fn check_chart(pen: &mut Pen, core: &Core) {
     // twice as fast is as far up as half as fast is down
-    let p = Plot::new(pen, 58.0, (0.0, 89.0), (-1.15, 1.15));
+    let rows = [(1.0, say::drawing_twice_as_fast()), (0.0, say::drawing_expected()), (-1.0, say::drawing_half_as_fast())];
+    let widest = rows.iter().map(|r| word_width(&pen.word(r.1.clone()))).fold(0.0, f32::max);
+    let p = Plot::new(pen, (widest + 4.0).clamp(58.0, 120.0), (0.0, 89.0), (-1.15, 1.15));
     p.key_axis(pen);
     let (a, b) = (p.y(1.07f64.log2()), p.y(0.93f64.log2()));
     pen.alpha(BAND).fill(Ink::Good, p.left, a - 1.0, p.right - p.left, b - a + 2.0, 2.0);
     pen.alpha(1.0);
-    for (v, text) in [(1.0, "2× fast"), (0.0, "expected"), (-1.0, "½ as fast")] {
+    for (v, text) in rows {
         p.mark(pen, v, text);
     }
     if core.check.log.is_empty() {
-        return words(pen, Ink::TextMuted, (p.left + p.right) / 2.0, (p.top + p.y(0.0)) / 2.0, Place::Middle, Place::Middle, "No checks yet");
+        return words(pen, Ink::TextMuted, (p.left + p.right) / 2.0, (p.top + p.y(0.0)) / 2.0, Place::Middle, Place::Middle, say::drawing_checks_empty());
     }
     for c in &core.check.log {
         // both hardly beating is a match, not a ratio of two small numbers
@@ -110,8 +113,8 @@ pub fn octave_scale(pen: &mut Pen, core: &Core) {
     let r = &o.reading;
     let wanted = octave::target_width(core.curves.curve(), r.lower);
     let mut marks: Vec<(f64, String, Ink)> =
-        [OctaveType::TwoOne, OctaveType::FourTwo, OctaveType::SixThree].iter().filter(|t| r.pairs.iter().any(|p| p.pair == **t)).map(|t| (r.still_width(*t), octaves::pair_name(*t).to_owned(), Ink::TextSecondary)).collect();
-    marks.extend(wanted.map(|w| (w, "curve".to_owned(), Ink::Good)));
+        [OctaveType::TwoOne, OctaveType::FourTwo, OctaveType::SixThree].iter().filter(|t| r.pairs.iter().any(|p| p.pair == **t)).map(|t| (r.still_width(*t), pen.word(octaves::pair_name(*t)), Ink::TextSecondary)).collect();
+    marks.extend(wanted.map(|w| (w, pen.word(say::drawing_curve()), Ink::Good)));
     marks.sort_by(|a, b| a.0.total_cmp(&b.0));
     let ends = marks.iter().map(|m| m.0).chain([r.width - o.sigma, r.width + o.sigma]);
     let (low, high) = ends.fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), v| (a.min(v), b.max(v)));
@@ -134,7 +137,7 @@ pub fn octave_scale(pen: &mut Pen, core: &Core) {
     let mut v = (low / step).ceil() * step;
     while v <= high {
         pen.line(Ink::TextMuted, 1.0, &[(x(v), floor), (x(v), floor + 4.0)]);
-        words_inside(pen, Ink::TextMuted, x(v), h, Place::End, &wording::signed(v, if step < 1.0 { 1 } else { 0 }));
+        words_inside(pen, Ink::TextMuted, x(v), h, Place::End, Say::Number(signed(v, usize::from(step < 1.0))));
         v += step;
     }
     // names that would touch go one row up; the third in a tight group is left to its line
@@ -148,7 +151,7 @@ pub fn octave_scale(pen: &mut Pen, core: &Core) {
         pen.alpha(1.0);
         if let Some(row) = row {
             free[row] = at + half;
-            words(pen, *color, at, 14.0 * (rows - row - 1) as f32, Place::Middle, Place::Start, name.clone());
+            put(pen, *color, at, 14.0 * (rows - row - 1) as f32, Place::Middle, Place::Start, name.clone());
         }
     }
     let color = ink(wanted.map_or(Tone::Plain, |c| curves::tone(r.width - c)));

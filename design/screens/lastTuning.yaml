@@ -1,16 +1,16 @@
-title: Last tuning
+title: last-tuning-title
 layout: form
 opensAs: sheet
 body:
-  - empty: { icon: history, title: Sweep the piano before you tune it, text: "With 40 or more keys read, the app can tell how the last tuner most likely tuned it.", visible: $last.none }
+  - empty: { icon: history, title: last-tuning-empty, text: last-tuning-empty-why, visible: $last.none }
   - section:
       title: $last.headline
       footer: $last.summary
       visible: $last.has
       children:
-        - drawing: { name: lastTuning, height: medium, label: "How far each key was from an even, stretched tuning" }
+        - drawing: { name: lastTuning, height: medium, label: last-tuning-drawing }
   - section:
-      title: How likely each temperament is
+      title: last-tuning-likely
       visible: $last.has
       children:
         - list: { items: $last.methods }

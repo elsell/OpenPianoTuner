@@ -8,12 +8,16 @@ import { swift, swiftTokens } from './swift.ts';
 import { kotlin, kotlinTokens } from './kotlin.ts';
 import { typescript, css } from './web.ts';
 import { rust } from './rust.ts';
+import { deviceWords, loadWords, rustWords } from './words.ts';
 
 const design = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const root = resolve(design, '..');
 
+const wrong: string[] = [];
+const words = loadWords(join(root, 'words'), (where, what) => { wrong.push(`${where}: ${what}`); });
+if (wrong.length) { console.error(wrong.join('\n')); process.exit(1); }
 let d: Design;
-try { d = load(design); } catch (e) {
+try { d = load(design, words); } catch (e) {
   if (!(e instanceof DesignError)) throw e;
   console.error(e.message); process.exit(1);
 }
@@ -31,7 +35,10 @@ const files: Record<string, string> = {
   'apps/android/app/src/main/java/org/opentuner/app/generated/Contract.kt': kotlin(d),
   'apps/android/app/src/main/java/org/opentuner/app/generated/Tokens.kt': kotlinTokens(d),
   'apps/android/app/src/main/assets/screens.json': pack,
+  'apps/web/src/generated/words.json': JSON.stringify(deviceWords(words, 'web-')),
   'core/crates/app/src/generated.rs': rust(d),
+  'core/crates/app/src/words/generated.rs': rustWords(words),
+  ...Object.fromEntries(words.languages.map(l => [`core/crates/app/words/${l.tag}.ftl`, l.ftl])),
 };
 
 const check = process.argv.includes('--check');

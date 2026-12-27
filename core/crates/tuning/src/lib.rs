@@ -33,7 +33,7 @@ pub use last_tuning::{
 pub use math::PerKey;
 pub use opentuner_dsp::{KEY_COUNT, Key};
 pub use opentuner_math::targets::Plan;
-pub use order::{Check, ExpectedBeats, Order, Step};
+pub use order::{Check, ExpectedBeats, Hint, Mind, Order, Step};
 pub use raise::{PassAdvice, PianoKind, RaiseCap, RaiseOptions, RaisePlan, RaiseRule, raise};
 pub use string::{
     Partial, Reading, StringFit, StringStiffness, TopReading, measure, read_partials, read_top,

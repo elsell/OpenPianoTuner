@@ -86,7 +86,7 @@ impl Core {
             "sound": "16-bit samples, low byte first, base64, from 10 ms before the strike; rate is in each strike's clip",
             "piano": whole, "lockedCurve": locked, "settings": self.store.settings,
         });
-        let name = file_name("piano", &piano.name, &self.local().stamp(self.now));
+        let name = file_name("piano", &piano.name, &crate::words::stamp(self.now, self.device.minutes_from_utc));
         self.hand_over(&name, &about, vec![("strikes", strikes), ("times", times)]);
     }
 

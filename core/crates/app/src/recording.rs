@@ -7,7 +7,8 @@
 use crate::export::{base64, file_name};
 use crate::generated::{RecordingState, Row, Tone};
 use crate::store::read_record;
-use crate::{Core, Record, wording};
+use crate::words::{Say, number, say};
+use crate::{Core, Record};
 use opentuner_dsp::{Segment, Stage, StrikeReading};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -38,7 +39,7 @@ enum Act {
 struct Item {
     act: Act,
     keys: [u8; 2],
-    /// How hard, which strings, which sound or which interval.
+    /// How hard, which strings, which sound or which interval, as takes and exports have it: always in English.
     how: &'static str,
     seconds: f64,
     waits_for_ready: bool,
@@ -66,41 +67,53 @@ impl Item {
             _ => &self.keys[..1],
         }
     }
-    fn names(&self, between: &str) -> String {
-        self.keys().iter().map(|k| wording::name(*k)).collect::<Vec<_>>().join(between)
+    fn names(&self) -> Vec<Say> {
+        self.keys().iter().map(|k| Say::Key(*k)).collect()
     }
 }
 struct Part {
     id: &'static str,
+    /// What exports call it, always in English.
     title: &'static str,
-    why: &'static str,
     items: Vec<Item>,
 }
 
+/// What the screen calls a part, and what it is for.
+fn named(id: &str) -> (Say, Say) {
+    match id {
+        "sweep" => (say::recording_sweep(), say::recording_sweep_about()),
+        "room" => (say::recording_room(), say::recording_room_about()),
+        "ends" => (say::recording_ends(), say::recording_ends_about()),
+        "octaves" => (say::recording_octaves(), say::recording_octaves_about()),
+        "release" => (say::recording_release(), say::recording_release_about()),
+        "noise" => (say::recording_noise(), say::recording_noise_about()),
+        "checks" => (say::recording_checks(), say::recording_checks_about()),
+        "unisons" => (say::recording_unisons(), say::recording_unisons_about()),
+        _ => (say::recording_pins(), say::recording_pins_about()),
+    }
+}
 fn parts() -> Vec<Part> {
     let one = |act, n: u8, how| Item::new(act, [n, 0], how);
     let ends = (1..=15).chain(76..=88);
     let intervals = [(4, "major third"), (5, "fourth"), (7, "fifth"), (9, "major sixth"), (16, "major tenth"), (28, "major seventeenth")];
     vec![
-        Part { id: "sweep", title: "Every key once", why: "The most useful part, best before a tuning.", items: (1..=88).map(|n| one(Act::Strike, n, "at a medium level")).collect() },
-        Part { id: "room", title: "The room", why: "What the room sounds like with nothing playing.", items: vec![one(Act::Silence, 0, "")] },
-        Part { id: "ends", title: "Bottom and top, soft and loud", why: "The keys that are hardest to hear.", items: ends.flat_map(|n| [one(Act::Strike, n, "softly"), one(Act::Strike, n, "loudly")]).collect() },
-        Part { id: "octaves", title: "Octaves together", why: "Two keys at once, up the keyboard.", items: (0..13).map(|i| Item::new(Act::Pair, [4 + 6 * i, 16 + 6 * i], "octave")).collect() },
-        Part { id: "release", title: "Hold, then let go", why: "What the dampers do to the reading.", items: [4, 16, 28, 40, 49, 52, 64, 76].map(|n| one(Act::Release, n, "")).into() },
+        Part { id: "sweep", title: "Every key once", items: (1..=88).map(|n| one(Act::Strike, n, "at a medium level")).collect() },
+        Part { id: "room", title: "The room", items: vec![one(Act::Silence, 0, "")] },
+        Part { id: "ends", title: "Bottom and top, soft and loud", items: ends.flat_map(|n| [one(Act::Strike, n, "softly"), one(Act::Strike, n, "loudly")]).collect() },
+        Part { id: "octaves", title: "Octaves together", items: (0..13).map(|i| Item::new(Act::Pair, [4 + 6 * i, 16 + 6 * i], "octave")).collect() },
+        Part { id: "release", title: "Hold, then let go", items: [4, 16, 28, 40, 49, 52, 64, 76].map(|n| one(Act::Release, n, "")).into() },
         Part {
             id: "noise",
             title: "Room sounds over a note",
-            why: "Talking, clapping and knocking while a key rings.",
             items: vec![one(Act::Noise, 16, "talk in a normal voice"), one(Act::Noise, 37, "clap your hands twice"), one(Act::Noise, 52, "knock on the case"), one(Act::Noise, 64, "rustle paper or jingle keys"), one(Act::Talk, 0, "")],
         },
-        Part { id: "checks", title: "Check intervals", why: "Real beats, to time against the expected ones.", items: [33, 38].iter().flat_map(|lo| intervals.map(|(up, name)| Item::new(Act::Pair, [*lo, lo + up], name))).collect() },
+        Part { id: "checks", title: "Check intervals", items: [33, 38].iter().flat_map(|lo| intervals.map(|(up, name)| Item::new(Act::Pair, [*lo, lo + up], name))).collect() },
         Part {
             id: "unisons",
             title: "One string, then all",
-            why: "Needs a mute strip.",
             items: [28, 49, 52, 64].iter().flat_map(|n| [one(Act::Strike, *n, "one string").after_ready(), one(Act::Strike, *n, "all strings").after_ready()]).collect(),
         },
-        Part { id: "pins", title: "Turning a pin", why: "While you tune, on four keys.", items: [28, 49, 64, 76].map(|n| one(Act::Pin, n, "").after_ready()).into() },
+        Part { id: "pins", title: "Turning a pin", items: [28, 49, 64, 76].map(|n| one(Act::Pin, n, "").after_ready()).into() },
     ]
 }
 
@@ -190,7 +203,7 @@ struct Running {
     wrong: Option<(Take, f64)>,
     let_go: Option<usize>,
     last: Option<(Vec<u8>, f64)>,
-    message: (String, Tone),
+    message: (Say, Tone),
 }
 
 #[derive(Default)]
@@ -222,6 +235,15 @@ impl Recording {
     }
 }
 
+/// What the texts know a room sound by.
+fn noise(how: &str) -> &'static str {
+    match how {
+        "talk in a normal voice" => "talk",
+        "clap your hands twice" => "clap",
+        "knock on the case" => "knock",
+        _ => "rustle",
+    }
+}
 fn loudness(sound: &[i16]) -> f64 {
     let energy: f64 = sound.iter().map(|v| (f64::from(*v) / 32768.0).powi(2)).sum();
     10.0 * (energy / sound.len().max(1) as f64 + 1e-12).log10()
@@ -292,7 +314,7 @@ impl Core {
             wrong: None,
             let_go: None,
             last: None,
-            message: (String::new(), Tone::Secondary),
+            message: (Say::Nothing, Tone::Secondary),
         });
         self.recording_begin();
     }
@@ -346,9 +368,9 @@ impl Core {
     fn recording_begin(&mut self) {
         let Some(r) = &mut self.recording.now else { return };
         let Some(item) = r.part.items.get(r.at) else {
-            let title = r.part.title;
+            let title = named(r.part.id).0;
             self.recording_pause();
-            self.notice = Some(format!("{title}: all recorded."));
+            self.notice = Some(say::recording_all(title));
             return;
         };
         r.phase = if item.waits_for_ready { Phase::Ready } else { Phase::Go };
@@ -442,7 +464,7 @@ impl Core {
                 if drop < 6.0 {
                     take.why = format!("the dampers were not heard, {drop:.1} dB");
                     take.status = if r.tries < 1 { "again".into() } else { "unsure".into() };
-                    r.message = ("The dampers weren't heard. Hold the key until it says to let go.".into(), Tone::Near);
+                    r.message = (say::recording_no_dampers(), Tone::Near);
                 }
                 self.finish_take(take);
             }
@@ -488,7 +510,6 @@ impl Core {
         if !good && judged.zip(last).is_some_and(|((n, _), (keys, at))| keys.contains(&n) && now - at < 4000.0) {
             return; // the key before, still ringing
         }
-        let names = item.names(" and ");
         let read: Vec<Value> = reads.iter().map(|(r, good)| r.as_ref().map_or(Value::Null, |r| json!({ "cents": r.cents, "sigma": r.sigma, "good": good }))).collect();
         let read = json!({ "heard": judged.map(|j| j.0), "sure": sure, "as": read, "peak": peak });
         let take = |status: &str, why: &str| Take { status: status.into(), why: why.into(), onset: Some(onset), read: read.clone(), ..Take::default() };
@@ -496,7 +517,6 @@ impl Core {
         // The reading alone can't tell: a key an octave or a fifth away lands on the partials of the key asked for. Two keys
         // together do sound like one far below, so there it says nothing.
         let good = good && !(tries < 2 && item.act != Act::Pair && heard.is_some());
-        let heard = heard.map(wording::name);
         // Hearing the key asked for settles it, even where its reading is off, as in the lowest and highest octaves of an untuned
         // piano. Less than sure, or with only one of two keys read, it is taken the second time.
         let right = judged.is_some_and(|j| item.keys().contains(&j.0)) && (item.act != Act::Pair || reads.iter().any(|r| r.1));
@@ -505,9 +525,9 @@ impl Core {
             return; // a noise in the room
         }
         let refused = if peak >= 0.98 {
-            Some(("clipped", "Too loud for the microphone. Play it softer, or move further away.".to_owned()))
+            Some(("clipped", say::recording_too_loud()))
         } else if (good || right) && peak < 0.004 {
-            Some(("too quiet", "Too quiet to measure. Play it firmer, or move closer.".to_owned()))
+            Some(("too quiet", say::recording_too_quiet()))
         } else if good || right && tries >= 1 {
             None
         } else if heard.is_none() && sure < 0.5 && !near {
@@ -515,7 +535,7 @@ impl Core {
         } else if tries >= 2 && near && heard.is_none() {
             None
         } else {
-            Some((WRONG, heard.map_or_else(|| format!("{names} didn't read clearly. Play it again and let it ring."), |h| format!("That sounded like {h}. Play {names}."))))
+            Some((WRONG, heard.map_or_else(|| say::recording_not_clear(item.names()), |h| say::recording_other_key(h, item.names()))))
         };
         if let Some((why, message)) = refused {
             let take = take("again", why);
@@ -537,7 +557,7 @@ impl Core {
             r.from = r.from.max((onset - (0.1 * RATE) as i64).max(0) as usize);
         }
         r.last = Some((item.keys().to_vec(), now));
-        r.message = if good { (format!("Got {names}."), Tone::Good) } else { (format!("Got {names}, marked as not sure."), Tone::Near) };
+        r.message = if good { (say::recording_got(item.names()), Tone::Good) } else { (say::recording_got_unsure(item.names()), Tone::Near) };
         match item.act {
             Act::Release => (r.phase, r.until, r.open) = (Phase::Hold, Some(now + 4000.0 - 1000.0 * segment.audio.len() as f64 / self.ear.rate), Some(take)),
             Act::Noise => (r.phase, r.until, r.open) = (Phase::Noise, Some(now + 4500.0), Some(take)),
@@ -562,7 +582,7 @@ impl Core {
             "split": "Takes whose first key leaves 3 when divided by 6 are for testing; of the room, the second half is.",
             "protocol": protocol, "session": session,
         });
-        let name = file_name("recordings", &self.store.piano().name, &self.local().stamp(self.now));
+        let name = file_name("recordings", &self.store.piano().name, &crate::words::stamp(self.now, self.device.minutes_from_utc));
         self.hand_over(&name, &about, vec![("pieces", sound)]);
     }
 
@@ -574,28 +594,29 @@ impl Core {
             takes.iter().filter(|t| t.status == "ok" || t.status == "unsure").map(|t| t.item).collect::<std::collections::BTreeSet<_>>().len()
         };
         let finished = all.iter().filter(|p| done(p) >= p.items.len()).count();
-        s.session = session.map_or("No session yet".into(), |x| format!("Session {}, {finished} of {} parts done", self.local().day(x.began), all.len()));
+        s.session = self.word(session.map_or_else(say::recording_no_session, |x| say::recording_session(x.began, finished, all.len())));
         s.condition = session.map_or("unknown".into(), |x| x.condition.clone());
         s.parts = all
             .iter()
             .map(|p| {
                 let (n, of) = (done(p), p.items.len());
                 let seconds: f64 = p.items.iter().map(|i| i.seconds).sum();
-                let time = if seconds < 60.0 { format!("{seconds:.0} seconds") } else { wording::count((seconds / 60.0).ceil() as usize, "minute", "minutes") };
+                let (title, about) = named(p.id);
+                let detail = if seconds < 60.0 { say::recording_part_seconds(seconds.round() as usize, about) } else { say::recording_part_minutes((seconds / 60.0).ceil() as usize, about) };
                 Row {
                     id: p.id.into(),
-                    title: p.title.into(),
-                    detail: format!("{}. {}", wording::capital(&time), p.why),
-                    trailing: format!("{n} of {of}"),
+                    title: self.word(title),
+                    detail: self.word(detail),
+                    trailing: self.word(say::part_of(n, of)),
                     tone: if n >= of { Tone::Good } else { Tone::Plain },
-                    badge: if n >= of { "Done".into() } else { String::new() },
+                    badge: if n >= of { self.word(say::recording_part_done()) } else { String::new() },
                     selected: false,
                 }
             })
             .collect();
         let takes = session.map_or(0, |x| x.parts.values().map(|p| p.takes.len()).sum());
         let bytes = session.map_or(0, |x| self.recording.pieces.iter().filter(|p| p.session == x.id).map(|p| p.sound.len()).sum());
-        s.total = if takes == 0 { "Starting a part starts a session. Each part is saved as you go, so you can stop and come back.".into() } else { format!("{}, {}", wording::count(takes, "take", "takes"), crate::pianos::megabytes(bytes)) };
+        s.total = self.word(if takes == 0 { say::recording_start() } else { say::two_facts(say::takes(takes), crate::pianos::megabytes(bytes)) });
         let r = self.recording.now.as_ref();
         (s.running, s.idle) = (r.is_some(), r.is_none());
         let Some((r, item)) = r.and_then(|r| Some((r, r.part.items.get(r.at)?))) else {
@@ -606,34 +627,45 @@ impl Core {
             return;
         };
         let left: f64 = r.part.items[r.at..].iter().map(|i| i.seconds).sum();
-        s.progress = format!("{}, {} of {}, about {} left", r.part.title, r.at + 1, r.part.items.len(), if left < 60.0 { format!("{left:.0} s") } else { format!("{:.0} min", (left / 60.0).ceil()) });
-        let names = item.names(" and ");
-        s.big = match item.act {
-            Act::Silence => "Quiet".into(),
-            Act::Talk => "Talk".into(),
-            _ => names.clone(),
+        let (title, n, of) = (named(r.part.id).0, r.at + 1, r.part.items.len());
+        s.progress = self.word(if left < 60.0 { say::recording_left_seconds(title, n, of, number(left, 0)) } else { say::recording_left_minutes(title, n, of, number((left / 60.0).ceil(), 0)) });
+        s.big = self.word(match item.act {
+            Act::Silence => say::recording_quiet(),
+            Act::Talk => say::recording_talk(),
+            _ => Say::List(item.names()),
+        });
+        let key = item.keys[0];
+        s.how = self.word(match (item.act, r.phase) {
+            (Act::Silence, _) => say::recording_do_quiet(),
+            (Act::Talk, _) => say::recording_do_talk(),
+            (Act::Strike, _) if item.how == "one string" => say::recording_do_one_string(key),
+            (Act::Strike, _) if item.how == "all strings" => say::recording_do_all_strings(key),
+            (Act::Strike, _) => say::recording_do_strike(match item.how {
+                "softly" => "softly",
+                "loudly" => "loudly",
+                _ => "medium",
+            }),
+            (Act::Pair, _) => say::recording_do_pair(match item.how {
+                "major third" => "third",
+                "major sixth" => "sixth",
+                "major tenth" => "tenth",
+                "major seventeenth" => "seventeenth",
+                same => same,
+            }),
+            (Act::Release, Phase::Hold) => say::recording_do_hold(),
+            (Act::Release, Phase::LetGo) => say::recording_do_let_go(),
+            (Act::Release, _) => say::recording_do_release(),
+            (Act::Noise, Phase::Noise) => say::recording_do_noise_now(noise(item.how)),
+            (Act::Noise, _) => say::recording_do_noise(noise(item.how)),
+            (Act::Pin, Phase::Ready) => say::recording_do_pin_ready(key),
+            (Act::Pin, _) => say::recording_do_pin(),
+        });
+        let (message, tone) = match (r.until, item.act) {
+            _ if !self.ear.is_open() => (say::recording_listen(), Tone::Accent),
+            (Some(until), Act::Silence | Act::Talk | Act::Pin) => (say::recording_countdown(number(((until - self.now) / 1000.0).ceil().max(0.0), 0)), Tone::Secondary),
+            _ => r.message.clone(),
         };
-        s.how = match (item.act, r.phase) {
-            (Act::Silence, _) => "Keep the room quiet and don't touch the piano.".into(),
-            (Act::Talk, _) => "Talk in a normal voice, without playing.".into(),
-            (Act::Strike, _) if item.how == "one string" => format!("Mute all strings of {names} but one, tap Ready, then play it once and let it ring."),
-            (Act::Strike, _) if item.how == "all strings" => format!("Take the mute out, tap Ready, then play {names} once and let it ring."),
-            (Act::Strike, _) => format!("Play it once, {}, and let it ring.", item.how),
-            (Act::Pair, _) => format!("Play both together, {} {}, and hold them for 2 seconds.", if item.how == "octave" { "an" } else { "a" }, item.how),
-            (Act::Release, Phase::Hold) => "Keep holding.".into(),
-            (Act::Release, Phase::LetGo) => "Let go now.".into(),
-            (Act::Release, _) => "Play it and keep the key down until it says to let go.".into(),
-            (Act::Noise, Phase::Noise) => format!("Now {} while it rings.", item.how),
-            (Act::Noise, _) => format!("Play it, and as soon as it sounds, {}.", item.how),
-            (Act::Pin, Phase::Ready) => format!("Put the lever on a pin of {names} and tap Ready. Then strike and turn as you normally tune."),
-            (Act::Pin, _) => "Strike and turn as you normally do. Tap Done when it's in tune.".into(),
-        };
-        (s.message, s.message_tone) = r.message.clone();
-        if !self.ear.is_open() {
-            (s.message, s.message_tone) = ("Tap Listen first.".into(), Tone::Accent);
-        } else if let (Some(until), Act::Silence | Act::Talk | Act::Pin) = (r.until, item.act) {
-            (s.message, s.message_tone) = (format!("{:.0} s", ((until - self.now) / 1000.0).ceil().max(0.0)), Tone::Secondary);
-        }
+        (s.message, s.message_tone) = (self.word(message), tone);
         s.needs_ready = r.phase == Phase::Ready;
         s.needs_done = item.act == Act::Pin && r.phase == Phase::Go;
     }

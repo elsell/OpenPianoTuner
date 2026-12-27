@@ -3,6 +3,8 @@
 # doesn't compile.
 #
 # Property types: text, bool, int, number, tone, icon, action, or a list of allowed words.
+#   A text that is the same for everyone is the name of one in words/en/screens.ftl, never the words themselves.
+#   code           a name only code reads, never shown
 #   text?          may be left out
 #   text = ""      has a default
 #   bind:text      must be bound to live state, never written in the screen
@@ -55,7 +57,7 @@ components:
       `big`, one graph fills this place, swiping goes on to the next, and every part of the same column that `yields` steps aside.
       While one is zoomed in (`zoomed` names it), a drag moves the picture instead of turning the page, and a button shows it whole.
     props: { value: "bind:text", big: "bind:bool", zoomed: "bind:text", show: "action", size: "action", whole: "action" }
-  graph: { since: 1, live: true, children: true, about: "One of the `graphs`: a drawing or a list.", props: { name: "text", title: "text", detail: "text?" } }
+  graph: { since: 1, live: true, children: true, about: "One of the `graphs`: a drawing or a list.", props: { name: "code", title: "text", detail: "text?" } }
   drawing: { since: 1, about: "A picture the core draws, line by line, so it is the same picture in every app. `action` gets where it was tapped (x, y). With `slide`, `action` is done as soon as a finger lands, and `slide` whenever it moves on, also when it has left the picture above or below, with where it is from left to right (x): so something small can be picked with a whole finger. With `zoom`, a pinch or the wheel does that action with how much closer (by), around where (x, y), and how far it was dragged (dx, dy), all as shares of its size; the core draws it again closer up.", props: { name: "drawing", label: "text", height: "[strip, short, medium, fill] = medium", action: "action?", slide: "action?", zoom: "action?" } }
 
 # What `drawing` can show. The core draws each one; `label` in the screen is what a screen reader says.
