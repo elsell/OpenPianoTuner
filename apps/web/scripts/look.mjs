@@ -290,7 +290,9 @@ const aDay = async () => {
     for (const p of await page.evaluate(inspect)) problems.push(`business ${name}: ${p}`);
     await page.screenshot({ path: join(out, `business-${String(++n).padStart(2, '0')}-${name}.png`) });
   };
-  const tap = async name => { await page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true }).first().tap(); await page.waitForTimeout(350); };
+  /** What is in front: the sheet, when one is open over the page. */
+  const front = async () => (await page.locator('dialog[open]').count()) ? page.locator('dialog[open]') : page.locator('body');
+  const tap = async name => { await (await front()).getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true }).first().tap(); await page.waitForTimeout(350); };
   const goTo = async name => { await page.getByRole('link', { name, exact: true }).tap(); await page.waitForTimeout(350); };
   const back = async () => { await page.goBack(); await page.waitForTimeout(350); };
   const expect = async (what, truth) => { if (!(await truth)) problems.push(`business: ${what}, at ${page.url().split('#')[1]}`); };
@@ -323,14 +325,14 @@ const aDay = async () => {
   await page.locator('.drawing.taps').filter({ visible: true }).last().tap({ position: { x: 300, y: 75 } });
   await page.waitForTimeout(400);
   await expect('tapping a part did not open it', at('/clients/clientInfo/card/visit/part'));
-  await page.locator('.segmented').filter({ visible: true }).getByText('Needs work').tap();
-  await page.getByRole('textbox', { name: 'Note' }).filter({ visible: true }).fill('Two are rusty.');
+  await (await front()).locator('.segmented').filter({ visible: true }).getByText('Needs work').tap();
+  await (await front()).getByRole('textbox', { name: 'Note', exact: true }).filter({ visible: true }).fill('Two are rusty.');
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Choose photos' }).filter({ visible: true }).tap()]);
   await chooser.setFiles(fileURLToPath(new URL('../../../review/photos/strings.jpg', import.meta.url)));
   await page.waitForTimeout(1200);
-  await expect('the photo is not there', page.locator('img.photo').filter({ visible: true }).count().then(n => n === 1));
+  await expect('the photo is not there', front().then(f => f.locator('img.photo').filter({ visible: true }).count()).then(n => n === 1));
   await shot('part');
-  await page.locator('.photos button').filter({ visible: true }).first().tap();
+  await (await front()).locator('.photos button').filter({ visible: true }).first().tap();
   await page.waitForTimeout(400);
   await shot('photo');
   await tap('Close');
@@ -340,9 +342,9 @@ const aDay = async () => {
   await shot('checklist');
   await tap('Back');
   // paid on the spot: a tip, and more cash than it costs
-  const tile = async name => { await page.locator('.tiles label').filter({ hasText: name, visible: true }).first().tap(); await page.waitForTimeout(300); };
+  const tile = async name => { await (await front()).locator('.tiles label').filter({ hasText: name, visible: true }).first().tap(); await page.waitForTimeout(300); };
   const says = words => page.getByText(words).filter({ visible: true }).count().then(n => n > 0);
-  const type = async (name, what) => { const box = page.getByLabel(name).filter({ visible: true }).first(); await box.fill(what); await page.waitForTimeout(150); return box; };
+  const type = async (name, what) => { const box = (await front()).getByLabel(name).filter({ visible: true }).first(); await box.fill(what); await page.waitForTimeout(150); return box; };
   await tap('Make an invoice');
   await tap('Add to the invoice');
   await tap(/^Piano tuning/);
