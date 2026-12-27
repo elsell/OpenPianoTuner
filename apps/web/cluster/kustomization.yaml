@@ -1,0 +1,9 @@
+# The web app on Kubernetes: the Service opentuner-web, port 80. backend/cluster/base takes it in, so it is deployed with the server.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [web.yaml]
+images:
+  # The Web image workflow writes the number of the build and its digest.
+  - name: ghcr.io/elsell/openpianotuner-web
+    newTag: "3"
+    digest: sha256:5e2360998f8c5e4ca16b3d5a780fedd6a9cf6182d18f4aa13c38ce968f506165

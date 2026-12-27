@@ -1,0 +1,44 @@
+# It hands out files and does nothing else: it reaches nobody, and it holds no secret and nothing about anyone.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opentuner-web
+  labels: { app.kubernetes.io/name: opentuner-web }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector: { matchLabels: { app.kubernetes.io/name: opentuner-web } }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: opentuner-web }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: web
+          image: ghcr.io/elsell/openpianotuner-web
+          ports: [{ name: http, containerPort: 8000 }]
+          readinessProbe: { httpGet: { path: /, port: http } }
+          livenessProbe: { httpGet: { path: /, port: http } }
+          resources: { requests: { cpu: 10m, memory: 24Mi }, limits: { memory: 96Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: opentuner-web
+  labels: { app.kubernetes.io/name: opentuner-web }
+spec:
+  selector: { app.kubernetes.io/name: opentuner-web }
+  ports: [{ name: http, port: 80, targetPort: http }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: opentuner-web
+spec:
+  podSelector: { matchLabels: { app.kubernetes.io/name: opentuner-web } }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports: [{ port: 8000 }]
