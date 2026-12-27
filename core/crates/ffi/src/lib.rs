@@ -77,6 +77,8 @@ pub struct Picture {
 pub struct Tick {
     /// At the start and when the language changes. It belongs before `state`.
     pub words: Option<String>,
+    /// Newer screens in place of the app's own ones with the same id, or `[]` when its own count again. They belong before `state` too.
+    pub screens: Option<String>,
     pub state: Option<String>,
     pub pictures: Vec<Picture>,
     pub effects: Vec<Effect>,
@@ -137,6 +139,10 @@ impl Core {
     pub fn came_back(&self, address: String) {
         self.core().came_back(&address);
     }
+    /// The app can't show the screens it was told.
+    pub fn refuse_screens(&self) {
+        self.core().refuse_screens();
+    }
     pub fn act(&self, action: String) {
         self.core().act(&action);
     }
@@ -149,6 +155,7 @@ impl Core {
         let t = self.core().tick(now);
         Tick {
             words: t.words,
+            screens: t.screens,
             state: t.state,
             pictures: t.pictures.into_iter().map(|p| Picture { drawing: p.drawing.word().to_owned(), strokes: bytes(&p.strokes), words: p.words }).collect(),
             effects: t.effects.into_iter().map(effect).collect(),

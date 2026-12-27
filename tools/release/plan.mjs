@@ -65,8 +65,15 @@ const bumps = all.map(c => (c.bump === 'major' && !before[0] ? 'minor' : c.bump)
 const bump = ['major', 'minor', 'patch'].find(b => bumps.includes(b));
 const [major, minor, patch] = before;
 const next = { major: [major + 1, 0, 0], minor: [major, minor + 1, 0], patch: [major, minor, patch + 1] }[bump] ?? before;
-const version = all.map(c => c.as).findLast(Boolean) ?? next.join('.');
-const release = version !== before.join('.');
+const called = all.map(c => c.as).findLast(Boolean) ?? next.join('.');
+const calls = called !== before.join('.');
+
+/** Whether all that changed since the last release can reach the apps people have as newer screens and words (docs/screens.md). */
+const fits = at => { try { return JSON.parse(git('show', `${at}:apps/web/src/generated/screens.json`)).fits; } catch { return undefined; } };
+const travels = /^(design\/screens\/|words\/(?!.*device\.ftl$)|core\/crates\/app\/(words\/|src\/words\/generated\.rs$|src\/generated\.rs$)|apps\/.*\/screens\.json$)/;
+const screensOnly = calls && !!process.env.SCREENS_KEY && !!last && !!fits(last) && fits(last) === fits('HEAD')
+  && git('diff', '--name-only', last, 'HEAD', '--', 'apps', 'core', 'design', 'words').split('\n').every(f => travels.test(f));
+const release = calls && !screensOnly, version = release ? called : before.join('.');
 
 const sections = Object.values(kinds).map(k => k[1]).filter(Boolean).map(name => [name, [...new Set(all.filter(c => c.section === name).flatMap(c => c.notes))]]).filter(s => s[1].length);
 const plain = sections.map(([name, notes]) => `${name}\n${notes.map(n => `- ${n}`).join('\n')}`).join('\n\n');
@@ -80,10 +87,11 @@ const news = [
   ...(release ? told(version, Date.now(), all) : []),
   ...tags.slice(0, 12).flatMap((tag, i) => told(tag.slice(1), git('log', '-1', '--format=%cI', tag), commits(`${tags[i + 1] ?? first}..${tag}`))),
 ].join('\n');
+const screensNews = screensOnly ? told(version, Date.now(), all).join('\n') : '';
 
 if (mode === '--github') {
-  const out = { release, version, notes: plain, page, news };
+  const out = { release, version, notes: plain, page, news, 'screens-news': screensNews };
   appendFileSync(process.env.GITHUB_OUTPUT, Object.entries(out).map(([k, v]) => `${k}<<END_OF_${k}\n${v}\nEND_OF_${k}\n`).join(''));
-  appendFileSync(process.env.GITHUB_STEP_SUMMARY, release ? `## ${version}\n\n${page}\n` : `Nothing since ${last ?? 'the start'} changes anything for someone using the app, so there is no release.\n`);
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY, release ? `## ${version}\n\n${page}\n` : screensOnly ? `## New screens and words for ${version}\n\nNo app has to be built for this.\n\n${plain}\n` : `Nothing since ${last ?? 'the start'} changes anything for someone using the app, so there is no release.\n`);
 }
-console.log(release ? `${version}\n\n${plain}` : `No release: nothing since ${last ?? 'the start'} calls for one.`);
+console.log(release ? `${version}\n\n${plain}` : screensOnly ? `New screens and words for ${version}, without a new app\n\n${plain}` : `No release: nothing since ${last ?? 'the start'} calls for one.`);

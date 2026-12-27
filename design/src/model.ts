@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
-import { SHOWN, type Words } from './words.ts';
+import { SCREENS, type Words } from './words.ts';
 
 export type Scalar = 'text' | 'bool' | 'int' | 'number' | 'tone' | 'icon';
 export type StateType = Scalar | 'rows' | 'options';
@@ -17,7 +17,7 @@ export type Prop = {
   optional: boolean;
   fallback?: unknown;
 };
-export type Component = { name: string; since: number; about: string; live: boolean; children: boolean; slots: string[]; props: Prop[] };
+export type Component = { name: string; about: string; live: boolean; children: boolean; slots: string[]; props: Prop[] };
 export type StateKey = { path: string; group: string; field: string; type: StateType; sample: unknown };
 export type ActionDef = { name: string; args: { name: string; type: string }[] };
 export type Bind = { state: string; not?: boolean };
@@ -32,7 +32,7 @@ export type Tokens = {
   icons: Record<string, [string, string, string]>;
 };
 export type Design = {
-  level: number; tokens: Tokens; components: Component[]; drawings: string[]; state: StateKey[]; actions: ActionDef[]; screens: Screen[];
+  tokens: Tokens; components: Component[]; drawings: string[]; state: StateKey[]; actions: ActionDef[]; screens: Screen[];
   app: { start: string; tabs: { screen: string; title: { text: string }; icon: string }[] };
   rowFields: Record<string, string>;
 };
@@ -55,14 +55,14 @@ export function load(root: string, words: Words): Design {
   /** A fixed text of a screen: the name of one in words/en/screens.ftl. */
   const textOf = (where: string, v: unknown): { text: unknown } => {
     const text = typeof v === 'string' ? words.english.texts.get(v) : undefined;
-    if (!text) fail(where, `${JSON.stringify(v)} isn't a text. Give it a name in words/en/${SHOWN[0]} and use that here`);
-    else if (text.file !== SHOWN[0]) fail(where, `${v} is in words/en/${text.file}, and the texts of screens are in ${SHOWN[0]}`);
+    if (!text) fail(where, `${JSON.stringify(v)} isn't a text. Give it a name in words/en/${SCREENS} and use that here`);
+    else if (text.file !== SCREENS) fail(where, `${v} is in words/en/${text.file}, and the texts of screens are in ${SCREENS}`);
     else usedTexts.add(text.id);
     return { text: v };
   };
 
   const components: Component[] = Object.entries<any>(cat.components).map(([name, c]) => ({
-    name, since: c.since, about: c.about, live: !!c.live, children: !!c.children, slots: c.slots ?? [],
+    name, about: c.about, live: !!c.live, children: !!c.children, slots: c.slots ?? [],
     props: Object.entries<string>(c.props ?? {}).map(([prop, text]) => parseProp(name, prop, text)),
   }));
   const byName = new Map(components.map(c => [c.name, c]));
@@ -198,10 +198,10 @@ export function load(root: string, words: Words): Design {
   for (const a of actions) if (!usedActions.has(a.name) && !['app.close', 'app.tab'].includes(a.name)) fail('actions', `no screen uses ${a.name}`);
   for (const s of state) if (!usedState.has(s.path) && s.path !== 'settings.theme' && s.path !== 'client.presenting') fail('state', `no screen shows ${s.path}`);
 
-  for (const t of words.english.texts.values()) if (t.file === SHOWN[0] && !usedTexts.has(t.id)) fail(`words/en/${t.file}`, `no screen uses ${t.id}`);
+  for (const t of words.english.texts.values()) if (t.file === SCREENS && !usedTexts.has(t.id)) fail(`words/en/${t.file}`, `no screen uses ${t.id}`);
 
   if (errors.length) throw new DesignError(errors.join('\n'));
-  return { level: cat.level, tokens, components, drawings: cat.drawings, state, actions, screens, app, rowFields };
+  return { tokens, components, drawings: cat.drawings, state, actions, screens, app, rowFields };
 
   function parseProp(component: string, name: string, text: string): Prop {
     let s = text.trim(), fallback: unknown;

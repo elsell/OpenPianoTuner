@@ -577,7 +577,8 @@ pianos =
         [one] { $count } ‏‮piano‬‏
        *[other] { $count } ‏‮pianos‬‏
     }
-settings-screens-info = ‏‮Screens‬‏ 1, ‏‮built‬‏ ‏‮in‬‏
+settings-screens-own = ‏‮The‬‏ ‏‮screens‬‏ ‏‮this‬‏ ‏‮version‬‏ ‏‮came‬‏ ‏‮with‬‏.
+settings-screens-newer = ‏‮Newer‬‏ ‏‮screens‬‏, ‏‮from‬‏ { $day }.
 news-new = ‏‮New‬‏
 app-stop = ‏‮Stop‬‏
 app-listen = ‏‮Listen‬‏

@@ -11,6 +11,7 @@ use crate::json::{Args, Object};
 use crate::last_tuning::Last;
 use crate::methods::{Compared, Steps};
 use crate::octaves::Octaves;
+use crate::packs::Packs;
 use crate::pianos::PianoForm;
 use crate::recording::Recording;
 use crate::self_check::SelfCheck;
@@ -21,7 +22,7 @@ use crate::test_piano::TestPiano;
 use crate::timing::Timing;
 use crate::tune::Tune;
 use crate::which::Which;
-use crate::words::{Choice, Say, Words, say};
+use crate::words::{Choice, Library, Say, Words, say};
 use crate::{Device, Effect, Mic, Record, Tick, charts};
 use opentuner_dsp::{Event, Stage, StrikeModel};
 use serde_json::Value;
@@ -43,6 +44,9 @@ pub struct Core {
     pub(crate) tab_since: f64,
     /// The language everything is worded in. Nothing that is kept or compared goes through it.
     pub(crate) words: Arc<Words>,
+    /// Every text in every language, as the app came with them or newer ones.
+    pub(crate) library: Arc<Library>,
+    pub(crate) packs: Packs,
     /// The app has its texts in this language.
     is_told: bool,
     pub(crate) notice: Option<Say>,
@@ -79,9 +83,12 @@ pub struct Core {
 
 impl Core {
     pub fn new(device: Device) -> Core {
-        let words = Arc::new(Words::new(Core::spoken(&device, &Store::default())));
+        let library = Arc::new(Library::built_in());
+        let words = Arc::new(Words::new(Core::spoken(&device, &Store::default()), library.clone()));
         Core {
             words,
+            library,
+            packs: Packs::default(),
             is_told: false,
             sync: Sync::new(device.seed),
             device,
@@ -125,6 +132,7 @@ impl Core {
         for r in &mut records {
             self.recording.restore(r);
             self.sync.restore(r);
+            self.packs.restore(r);
         }
         self.store.restore(records);
     }
@@ -133,13 +141,13 @@ impl Core {
         let set = &store.settings;
         Choice { language: set.language.clone(), key_names: set.key_names.clone(), device: device.languages.clone(), minutes_from_utc: device.minutes_from_utc, clock_24_hours: device.clock_24_hours }
     }
-    /// Words everything again if the language, the key names or the clock changed.
-    fn choose_words(&mut self) {
+    /// Words everything again if the language, the texts, the key names or the clock changed.
+    pub(crate) fn choose_words(&mut self) {
         let choice = Core::spoken(&self.device, &self.store);
-        if choice == *self.words.choice() {
+        if self.words.are_for(&choice, &self.library) {
             return;
         }
-        self.words = Arc::new(Words::new(choice));
+        self.words = Arc::new(Words::new(choice, self.library.clone()));
         self.is_told = false;
         self.state = State::default();
         self.charts.all_again();
@@ -349,6 +357,7 @@ impl Core {
         }
         if let Some(action) = Args::parse(action).and_then(|a| Action::read(&a)) {
             self.stale = true;
+            self.packs_touched(&action);
             self.do_action(action);
         }
     }
@@ -602,9 +611,10 @@ impl Core {
         let pictures = charts::draw(self);
         self.effects.append(&mut self.store.take_outbox());
         let words = (!std::mem::replace(&mut self.is_told, true)).then(|| self.words.shown().to_string());
-        Tick { words, state: (!changes.is_empty()).then(|| Value::Object(changes).to_string()), pictures, effects: std::mem::take(&mut self.effects) }
+        Tick { words, screens: self.packs.tell(), state: (!changes.is_empty()).then(|| Value::Object(changes).to_string()), pictures, effects: std::mem::take(&mut self.effects) }
     }
     fn begin(&mut self) {
+        self.packs_begin();
         self.choose_words();
         self.store.begin(self.now, self.sync.mark(), self.words.say(&say::piano_practice()));
         self.sync_begin();
@@ -638,6 +648,7 @@ impl Core {
         let quiet = self.now - self.last_strike > QUIET;
         let ringing = self.tune.is_live(self.now) || self.tune.measured_for(self.now).is_some_and(|s| s < 5.0) || self.ear.playing().is_some();
         self.sync_tick(quiet && !ringing);
+        self.packs_tick(quiet && !ringing);
         if quiet {
             if !self.curves.live_is_current(&self.store) {
                 self.curves.live(&self.store);

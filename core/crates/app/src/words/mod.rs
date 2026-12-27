@@ -13,6 +13,7 @@ use generated::{LANGUAGES, SHOWN};
 use fluent_bundle::concurrent::FluentBundle;
 use fluent_bundle::types::FluentNumberOptions;
 use fluent_bundle::{FluentArgs, FluentResource, FluentValue};
+use fluent_syntax::ast::Entry;
 use icu_calendar::{Date, Gregorian};
 use icu_datetime::fieldsets::{MD, T, YMD};
 use icu_datetime::input::Time;
@@ -25,16 +26,61 @@ use icu_list::ListFormatter;
 use icu_list::options::{ListFormatterOptions, ListLength};
 use icu_locale_core::Locale;
 use intl_memoizer::concurrent::IntlLangMemoizer;
+use serde::Deserialize;
 use serde_json::{Value, json};
+use std::borrow::Cow;
+use std::collections::HashSet;
+use std::sync::Arc;
 
+#[derive(Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Language {
-    pub tag: &'static str,
+    pub tag: Cow<'static, str>,
     /// What it calls itself.
-    pub name: &'static str,
+    pub name: Cow<'static, str>,
     /// Made up to try the app with, and offered to nobody else.
+    #[serde(default)]
     pub test: bool,
     pub right_to_left: bool,
-    texts: &'static str,
+    texts: Cow<'static, str>,
+}
+impl Language {
+    /// The names of its texts, or None when they can't all be read.
+    fn names(&self) -> Option<HashSet<String>> {
+        self.tag.parse::<unic_langid::LanguageIdentifier>().ok()?;
+        let file = FluentResource::try_new(self.texts.to_string()).ok()?;
+        let mut names = HashSet::new();
+        let once = file.entries().all(|e| match e {
+            Entry::Message(m) => names.insert(m.id.name.to_owned()),
+            Entry::Term(t) => names.insert(format!("-{}", t.id.name)),
+            _ => true,
+        });
+        once.then_some(names)
+    }
+}
+
+/// Every language there is, English first, and the names of the texts that screens and apps show as they are, each with what an app
+/// fills in.
+#[derive(Deserialize)]
+pub struct Library {
+    pub languages: Vec<Arc<Language>>,
+    shown: Vec<(Cow<'static, str>, Vec<Cow<'static, str>>)>,
+}
+impl Library {
+    /// What the app came with.
+    pub fn built_in() -> Library {
+        let shown = SHOWN.iter().map(|(id, given)| ((*id).into(), given.iter().map(|g| (*g).into()).collect())).collect();
+        Library { languages: LANGUAGES.iter().cloned().map(Arc::new).collect(), shown }
+    }
+    /// Whether all of it can be read, and nothing is missing that the code asks for.
+    pub fn is_whole(&self) -> bool {
+        let english = LANGUAGES[0].names().unwrap_or_default();
+        let theirs: Option<Vec<_>> = self.languages.iter().map(|l| l.names()).collect();
+        let Some([first, ..]) = theirs.as_deref() else { return false };
+        // names of screens' own texts come and go with the screens
+        let own = |name: &String| SHOWN.iter().any(|s| s.0.split('.').next() == Some(name) && !name.starts_with("app-"));
+        self.languages[0].tag == "en" && english.iter().all(|name| first.contains(name) || own(name)) && self.shown.iter().all(|s| first.contains(s.0.split('.').next().unwrap_or("")))
+    }
 }
 
 /// Something to say, in no language yet.
@@ -213,17 +259,17 @@ pub struct Choice {
 }
 impl Choice {
     /// Every language the person can pick. Those for tests are there when the device asks for one.
-    pub fn languages(&self) -> impl Iterator<Item = &'static Language> {
-        let testing = self.device.iter().any(|d| LANGUAGES.iter().any(|l| l.test && l.tag.eq_ignore_ascii_case(d)));
-        LANGUAGES.iter().filter(move |l| testing || !l.test)
+    fn languages<'a>(&self, all: &'a Library) -> impl Iterator<Item = &'a Arc<Language>> + use<'a> {
+        let testing = self.device.iter().any(|d| all.languages.iter().any(|l| l.test && l.tag.eq_ignore_ascii_case(d)));
+        all.languages.iter().filter(move |l| testing || !l.test)
     }
     /// The first language asked for that there is, or English.
-    fn language(&self) -> &'static Language {
-        std::iter::once(&self.language).chain(&self.device).find_map(|asked| self.find(asked)).unwrap_or(&LANGUAGES[0])
+    fn language(&self, all: &Library) -> Arc<Language> {
+        std::iter::once(&self.language).chain(&self.device).find_map(|asked| self.find(all, asked)).unwrap_or(&all.languages[0]).clone()
     }
     /// `pt-BR` itself, else `pt`, else any other Portuguese.
-    fn find(&self, asked: &str) -> Option<&'static Language> {
-        let same = |tag: &str| self.languages().find(|l| l.tag.eq_ignore_ascii_case(tag));
+    fn find<'a>(&self, all: &'a Library, asked: &str) -> Option<&'a Arc<Language>> {
+        let same = |tag: &str| self.languages(all).find(|l| l.tag.eq_ignore_ascii_case(tag));
         let mut tag = asked;
         loop {
             if tag.is_empty() {
@@ -234,7 +280,7 @@ impl Choice {
             }
             match tag.rfind('-') {
                 Some(at) => tag = &tag[..at],
-                None => return self.languages().find(|l| !l.test && l.tag.split('-').next().is_some_and(|first| first.eq_ignore_ascii_case(tag))),
+                None => return self.languages(all).find(|l| !l.test && l.tag.split('-').next().is_some_and(|first| first.eq_ignore_ascii_case(tag))),
             }
         }
     }
@@ -309,7 +355,7 @@ fn read(l: &Language) -> Texts {
     texts.set_use_isolating(l.right_to_left);
     texts.set_formatter(Some(write_number));
     texts.add_builtins().expect("only once");
-    let file = FluentResource::try_new(l.texts.to_owned()).unwrap_or_else(|(some, _)| some);
+    let file = FluentResource::try_new(l.texts.to_string()).unwrap_or_else(|(some, _)| some);
     texts.add_resource(file).expect("no text twice");
     texts
 }
@@ -342,7 +388,8 @@ fn runs_right_to_left(text: &str) -> bool {
 /// The person's language.
 pub struct Words {
     choice: Choice,
-    pub language: &'static Language,
+    pub language: Arc<Language>,
+    library: Arc<Library>,
     texts: Texts,
     /// For what isn't translated yet.
     english: Option<Texts>,
@@ -358,9 +405,9 @@ pub struct Words {
     octave: i32,
 }
 impl Words {
-    pub fn new(choice: Choice) -> Words {
-        let language = choice.language();
-        let of = || locale(language.tag);
+    pub fn new(choice: Choice, library: Arc<Library>) -> Words {
+        let language = choice.language(&library);
+        let of = || locale(&language.tag);
         let clock = |hours| {
             let mut wants: DateTimeFormatterPreferences = of().into();
             wants.hour_cycle = Some(hours);
@@ -368,12 +415,12 @@ impl Words {
         };
         let hours = if choice.clock_24_hours { HourCycle::H23 } else { HourCycle::H12 };
         // English here has no comma before "and"
-        let lists = || locale(if language.tag == "en" { "en-GB" } else { language.tag });
+        let lists = || locale(if language.tag == "en" { "en-GB" } else { &language.tag });
         let short = ListFormatterOptions::default().with_length(ListLength::Wide);
         let mut words = Words {
-            texts: read(language),
-            english: (language.tag != "en").then(|| read(&LANGUAGES[0])),
-            digits: Digits::new(language.tag),
+            texts: read(&language),
+            english: (language.tag != "en").then(|| read(&library.languages[0])),
+            digits: Digits::new(&language.tag),
             list: ListFormatter::try_new_and(lists().into(), short).expect("rules for every language"),
             series: ListFormatter::try_new_unit(lists().into(), short).expect("rules for every language"),
             day: FixedCalendarDateTimeFormatter::try_new(of().into(), MD::medium()).expect("rules for every language"),
@@ -384,6 +431,7 @@ impl Words {
             octave: 0,
             choice,
             language,
+            library,
         };
         match KeyNames::from_id(&words.choice.key_names).unwrap_or(words.usual_names()) {
             KeyNames::Letters => {}
@@ -408,8 +456,13 @@ impl Words {
     fn usual_names(&self) -> KeyNames {
         KeyNames::from_id(self.message("key-names", &[]).trim()).unwrap_or(KeyNames::Letters)
     }
-    pub fn choice(&self) -> &Choice {
-        &self.choice
+    /// Whether these are still the ones for this choice.
+    pub fn are_for(&self, choice: &Choice, library: &Arc<Library>) -> bool {
+        self.choice == *choice && Arc::ptr_eq(&self.library, library)
+    }
+    /// Every language the person can pick.
+    pub fn languages(&self) -> impl Iterator<Item = &Arc<Language>> {
+        self.choice.languages(&self.library)
     }
 
     pub fn say(&self, what: &Say) -> String {
@@ -453,7 +506,7 @@ impl Words {
         }
         time.strip_prefix('0').unwrap_or(&time).replace('\u{202f}', " ")
     }
-    fn message(&self, id: &str, args: &[(&'static str, Say)]) -> String {
+    fn message(&self, id: &str, args: &[(&str, Say)]) -> String {
         let (name, attribute) = id.split_once('.').map_or((id, None), |(n, a)| (n, Some(a)));
         let given: FluentArgs = args.iter().map(|(k, v)| (*k, self.value(v))).collect();
         for texts in std::iter::once(&self.texts).chain(&self.english) {
@@ -505,10 +558,10 @@ impl Words {
     }
     /// The texts that screens and apps show as they are, for the app to look up by name.
     pub fn shown(&self) -> Value {
-        let all: serde_json::Map<String, Value> = SHOWN.iter().map(|(id, given)| {
+        let all: serde_json::Map<String, Value> = self.library.shown.iter().map(|(id, given)| {
             // an app puts what it is given in place of `{graph}`
-            let given: Vec<_> = given.iter().map(|g| (*g, Say::Text(format!("{{{g}}}")))).collect();
-            ((*id).to_owned(), self.message(id, &given).into())
+            let given: Vec<_> = given.iter().map(|g| (&**g, Say::Text(format!("{{{g}}}")))).collect();
+            (id.to_string(), self.message(id, &given).into())
         }).collect();
         json!({ "language": self.language.tag, "rightToLeft": self.language.right_to_left, "texts": all })
     }

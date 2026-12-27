@@ -22,13 +22,20 @@ jobs:
       notes: ${{ steps.plan.outputs.notes }}
       page: ${{ steps.plan.outputs.page }}
       news: ${{ steps.plan.outputs.news }}
+      screens: ${{ steps.key.outputs.key }}
+      screens-news: ${{ steps.plan.outputs.screens-news }}
       ios: ${{ steps.look.outputs.ios }}
       android: ${{ steps.look.outputs.android }}
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
+      - id: key # the public half, which every app gets (docs/screens.md)
+        env: { KEY: '${{ secrets.SCREENS_SIGNING_KEY }}' }
+        run: |
+          [ -z "$KEY" ] || echo "key=$(openssl pkey -pubout -outform DER <<< "$KEY" | tail -c 32 | od -An -v -tx1 | tr -d ' \n')" >> "$GITHUB_OUTPUT"
       - id: plan
         run: node tools/release/plan.mjs --github
+        env: { SCREENS_KEY: '${{ steps.key.outputs.key }}' }
       - id: look
         env:
           IOS: ${{ secrets.BUILD_CERTIFICATE_BASE64 != '' && secrets.P12_PASSWORD != '' && secrets.BUILD_PROVISION_PROFILE_BASE64 != '' && secrets.APP_STORE_CONNECT_API_KEY_BASE64 != '' && secrets.APP_STORE_CONNECT_KEY_ID != '' && secrets.APP_STORE_CONNECT_ISSUER_ID != '' }}
@@ -37,6 +44,24 @@ jobs:
           echo "ios=$IOS" >> "$GITHUB_OUTPUT"; echo "android=$ANDROID" >> "$GITHUB_OUTPUT"
           [ "$IOS" = true ] || echo "TestFlight: waiting for its six secrets. docs/accounts.md says where each comes from." >> "$GITHUB_STEP_SUMMARY"
           [ "$ANDROID" = true ] || echo "Google Play: waiting for its three secrets. docs/accounts.md says where each comes from." >> "$GITHUB_STEP_SUMMARY"
+  screens: # newer screens and words for the apps people have (docs/screens.md)
+    needs: plan
+    if: needs.plan.outputs.screens != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # for the branch `screens`
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: design/package-lock.json }
+      - run: npm ci
+        working-directory: design
+      - run: tools/release/screens.sh screens
+        env:
+          SCREENS_SIGNING_KEY: ${{ secrets.SCREENS_SIGNING_KEY }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          OPENTUNER_NEWS: ${{ needs.plan.outputs.screens-news }}
   testflight:
     needs: plan
     if: needs.plan.outputs.send == 'true' && needs.plan.outputs.ios == 'true'
@@ -52,6 +77,7 @@ jobs:
         env:
           VERSION: ${{ needs.plan.outputs.version }}
           OPENTUNER_NEWS: ${{ needs.plan.outputs.news }}
+          OPENTUNER_SCREENS_KEY: ${{ needs.plan.outputs.screens }}
           BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
           BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
           P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
@@ -82,6 +108,7 @@ jobs:
           UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
           VERSION: ${{ needs.plan.outputs.version }}
           OPENTUNER_NEWS: ${{ needs.plan.outputs.news }}
+          OPENTUNER_SCREENS_KEY: ${{ needs.plan.outputs.screens }}
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
           export JAVA_HOME=$JAVA_HOME_21_X64 UPLOAD_KEY=$RUNNER_TEMP/upload.p12

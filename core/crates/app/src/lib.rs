@@ -22,6 +22,7 @@ mod methods;
 mod names;
 mod news;
 mod octaves;
+mod packs;
 mod pianos;
 mod recording;
 mod self_check;
@@ -128,6 +129,9 @@ pub struct Tick {
     /// At the start and when the language changes: `{ language, rightToLeft, texts }`, with every text that screens and the app itself
     /// show as it is, by name. It belongs before `state`.
     pub words: Option<String>,
+    /// Newer screens to show in place of the ones the app came with, as a JSON list in the form of its own; an empty one when its own
+    /// count again. An app that can't show them says so with `refuse_screens`. They belong before `state` too.
+    pub screens: Option<String>,
     /// The live state that changed, as a JSON object.
     pub state: Option<String>,
     pub pictures: Vec<Picture>,

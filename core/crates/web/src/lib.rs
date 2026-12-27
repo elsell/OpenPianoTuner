@@ -75,6 +75,11 @@ impl Core {
     pub fn came_back(&mut self, address: &str) {
         self.0.came_back(address);
     }
+    /// The window can't show the screens it was told.
+    #[wasm_bindgen(js_name = refuseScreens)]
+    pub fn refuse_screens(&mut self) {
+        self.0.refuse_screens();
+    }
     pub fn act(&mut self, action: &str) {
         self.0.act(action);
     }
@@ -83,7 +88,7 @@ impl Core {
             self.0.place(d, width, height);
         }
     }
-    /// `{ words?: string, state?: string, pictures: { drawing, strokes, words }[], effects: { do, ... }[] }`
+    /// `{ words?: string, screens?: string, state?: string, pictures: { drawing, strokes, words }[], effects: { do, ... }[] }`
     pub fn tick(&mut self, now: f64) -> JsValue {
         let t = self.0.tick(now);
         let pictures: Array = t
@@ -98,7 +103,8 @@ impl Core {
             })
             .collect();
         let effects: Array = t.effects.into_iter().map(effect).collect();
-        object(&[("words", t.words.map_or(JsValue::UNDEFINED, JsValue::from)), ("state", t.state.map_or(JsValue::UNDEFINED, JsValue::from)), ("pictures", pictures.into()), ("effects", effects.into())])
+        let text = |t: Option<String>| t.map_or(JsValue::UNDEFINED, JsValue::from);
+        object(&[("words", text(t.words)), ("screens", text(t.screens)), ("state", text(t.state)), ("pictures", pictures.into()), ("effects", effects.into())])
     }
 }
 
