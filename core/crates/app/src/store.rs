@@ -30,9 +30,10 @@ const NEWEST: u32 = LATER_VERSION;
 /// What a tuner's devices share as records: pianos, their visits, strikes, checks, locked curves, how long each key took, settings and
 /// recording sessions. Sounds and pictures are shared as files (sounds.rs). Only the sign-in and LOCAL stay on this device.
 const SHARED: [&str; 8] = ["piano", "visit", "strike", "check", "lock", "times", "setting", "session"];
-/// Settings that make sense on one device only: which piano is open and how far along its order, the mark in ids made here, what this
-/// device may do (show reminders, use mobile data), and which news were read in the version it has.
-const LOCAL: [&str; 8] = ["piano", "step", "device", "remind", "remindMoney", "mobileData", "news", "changed"];
+/// Settings that make sense on one device only: which piano is open, how far along its order, whether the tuning was open
+/// last, the mark in ids made here, what this device may do (show reminders, use mobile data), and which news were read in the version
+/// it has.
+const LOCAL: [&str; 9] = ["piano", "step", "tuning", "device", "remind", "remindMoney", "mobileData", "news", "changed"];
 /// Whether a record with this key is shared. All of the business is (business/books.rs).
 fn is_shared(key: &str) -> bool {
     key.split_once('/').is_some_and(|k| SHARED.contains(&k.0) || Books::has(k.0))
@@ -316,7 +317,7 @@ pub struct Settings {
     pub client_view: String,
     /// The readings of the sweep lie over the methods' curves.
     pub sweep_on_curves: bool,
-    /// The tuning was open last, not the business around it.
+    /// The tuning was open last on this device, not the business around it.
     pub tuning: bool,
     pub order: String,
     pub step: usize,
