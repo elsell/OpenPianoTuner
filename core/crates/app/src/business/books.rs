@@ -370,12 +370,16 @@ books! {
     entries: Entry = "entry",
 }
 impl Books {
+    /// Every page of work: invoices, estimates and those that repeat.
+    pub fn pages(&self) -> impl Iterator<Item = &Invoice> {
+        self.invoices.values().chain(self.estimates.values().map(|e| &e.page)).chain(self.repeats.values().map(|r| &r.page))
+    }
     /// Nothing was written down for a visit.
     pub fn is_untouched(&self, visit: &str) -> bool {
         self.services.get(visit).is_none_or(|s| Service { changed: 0.0, ..s.clone() } == Service::default())
             && self.inspections.get(visit).is_none_or(|i| i.parts.is_empty())
             && !self.photos.values().any(|p| p.visit == visit)
-            && !self.invoices.values().chain(self.estimates.values().map(|e| &e.page)).any(|i| i.visit == visit)
+            && !self.pages().any(|i| i.visit == visit)
     }
     pub fn shop(&self) -> Shop {
         self.shops.get(MAIN).cloned().unwrap_or_default()

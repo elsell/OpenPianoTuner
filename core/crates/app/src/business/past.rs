@@ -345,6 +345,7 @@ impl Core {
                 || b.inspections.contains_key(v)
                 || b.photos.values().any(|p| p.visit == v)
                 || b.invoices.iter().any(|(id, i)| i.visit == v && id != v)
+                || b.estimates.values().any(|e| e.page.visit == v)
                 || b.payments.iter().any(|(id, p)| p.invoice == v && id != v)
         };
         let gone: HashSet<String> = visits.iter().filter(|v| !is_used(v)).cloned().collect();
@@ -366,7 +367,7 @@ impl Core {
             }
         }
         for c in of("client") {
-            let is_own = changed(&self.store, "client", &c) || !self.pianos_of(&c).is_empty() || self.store.books.invoices.values().any(|i| i.client == c);
+            let is_own = changed(&self.store, "client", &c) || !self.pianos_of(&c).is_empty() || self.store.books.pages().any(|i| i.client == c);
             if !is_own {
                 self.store.remove::<Client>(&c);
             }
