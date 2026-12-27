@@ -120,7 +120,6 @@ photograph_business() { # device, its name. The business side, where the app ope
   photograph "$1" "$2-business-at-work" -screen today
   photograph "$1" "$2-business-pay-venmo" -screen pay -act '{"do":"pay.setHow","value":"venmo"}'
   photograph "$1" "$2-business-pay-cash" -screen pay -act '{"do":"pay.setTip","value":"20"}'$'\n{"do":"pay.setHow","value":"cash"}'
-  photograph "$1" "$2-business-pay-done" -screen pay -act '{"do":"pay.setHow","value":"check"}'$'\n{"do":"pay.done"}'
   photograph "$1" "$2-business-pay-quick" -screen earnings -act '{"do":"pay.quick"}'
   xcrun simctl ui "$1" appearance dark
   photograph "$1" "$2-business-pay-venmo-dark" -screen pay -act '{"do":"pay.setHow","value":"venmo"}'
@@ -132,6 +131,8 @@ photograph_business() { # device, its name. The business side, where the app ope
   photograph "$1" "$2-business-today-large-text" -screen today
   photograph "$1" "$2-business-visit-large-text" -screen visit
   xcrun simctl ui "$1" content_size large
+  # last, since it stays paid
+  photograph "$1" "$2-business-pay-done" -screen pay -act '{"do":"pay.setHow","value":"check"}'$'\n{"do":"pay.done"}'
 }
 photograph_graphs() { # device, its name. Every graph of Tune: small, large and, where it zooms, closer
   local device="$1" name="$2" strike='{"do":"test.strike"}' n=0 graph as

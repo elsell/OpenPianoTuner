@@ -42,7 +42,7 @@ struct ChoiceView: View {
         case .tiles:
             VStack(alignment: .leading, spacing: Space.s.points) {
                 if let title { Text(title).foregroundStyle(Palette.text) }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: Measure.tile), spacing: Space.s.points)], spacing: Space.s.points) {
+                TileRows(least: Measure.tile, gap: Space.s.points) {
                     ForEach(live[n.options]) { option in
                         Button { choose(option.id) } label: { tile(option, chosen: option.id == live.text(n.value)) }
                             .buttonStyle(.plain)
@@ -64,7 +64,7 @@ struct ChoiceView: View {
         .minimumScaleFactor(0.7)
         .multilineTextAlignment(.center)
         .padding(Space.s.points)
-        .frame(maxWidth: .infinity, minHeight: Touch.least + Space.l.points)
+        .frame(maxWidth: .infinity, minHeight: Touch.least + Space.l.points, maxHeight: .infinity)
         .background(chosen ? Palette.accent.opacity(0.12) : Palette.surfaceSunken, in: shape)
         .overlay { shape.strokeBorder(chosen ? Palette.accent : Palette.line, lineWidth: chosen ? 2 : 1) }
         .contentShape(shape)
@@ -313,5 +313,35 @@ struct DateFieldView: View {
         var c = Calendar(identifier: .gregorian)
         c.timeZone = .current
         return c
+    }
+}
+
+/// As many beside each other as there is room for, all as wide, and those of one row as tall.
+private struct TileRows: Layout {
+    let least: CGFloat, gap: CGFloat
+
+    private func measured(_ width: CGFloat, _ tiles: Subviews) -> (across: Int, wide: CGFloat, heights: [CGFloat]) {
+        let across = max(1, min(tiles.count, Int((width + gap) / (least + gap))))
+        let wide = (width - gap * CGFloat(across - 1)) / CGFloat(across)
+        let heights = stride(from: 0, to: tiles.count, by: across).map { first in
+            tiles[first ..< min(first + across, tiles.count)].map { $0.sizeThatFits(ProposedViewSize(width: wide, height: nil)).height }.max() ?? 0
+        }
+        return (across, wide, heights)
+    }
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.replacingUnspecifiedDimensions(by: CGSize(width: least, height: 0)).width
+        guard width.isFinite, width > 0 else { return CGSize(width: least, height: 0) }
+        let heights = measured(width, subviews).heights
+        return CGSize(width: width, height: heights.reduce(0, +) + gap * CGFloat(max(0, heights.count - 1)))
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let (across, wide, heights) = measured(bounds.width, subviews)
+        var top = bounds.minY
+        for (row, height) in heights.enumerated() {
+            for (column, tile) in subviews[row * across ..< min((row + 1) * across, subviews.count)].enumerated() {
+                tile.place(at: CGPoint(x: bounds.minX + CGFloat(column) * (wide + gap), y: top), proposal: ProposedViewSize(width: wide, height: height))
+            }
+            top += height + gap
+        }
     }
 }

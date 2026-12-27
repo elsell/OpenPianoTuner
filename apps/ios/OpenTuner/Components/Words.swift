@@ -54,6 +54,7 @@ struct StatView: View {
             if let detail = n.detail, !live[detail].isEmpty { Text(live[detail]).font(TypeRole.detail.font).foregroundStyle(live[n.tone].color).multilineTextAlignment(.center) }
         }
         .frame(maxWidth: .infinity)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 } // the line under it begins where the others do, not at the words
         .accessibilityElement(children: .combine)
     }
     private var small: some View {
