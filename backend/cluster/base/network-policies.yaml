@@ -1,0 +1,20 @@
+# Only the front can be reached from outside this namespace, and each part only by those that need it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: opentuner-parts
+spec:
+  podSelector: { matchExpressions: [{ key: app.kubernetes.io/name, operator: In, values: [opentuner-accounts] }] }
+  policyTypes: [Ingress]
+  ingress: [{ ports: [{ port: 8000 }] }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: opentuner-spicedb
+spec:
+  podSelector: { matchLabels: { app.kubernetes.io/name: opentuner-spicedb } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: { matchExpressions: [{ key: app.kubernetes.io/part-of, operator: In, values: [opentuner] }] } }, { podSelector: { matchLabels: { app.kubernetes.io/name: opentuner } } }]
+      ports: [{ port: 50051 }]

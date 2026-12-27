@@ -1,0 +1,11 @@
+# The pianos, and what SpiceDB knows. An operator called CloudNativePG runs it. An overlay adds the backups.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: opentuner-postgres
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.3-system-trixie
+  enableSuperuserAccess: true # prepare makes the roles that Stego asks for
+  storage: { size: 5Gi }
+  resources: { requests: { cpu: 50m, memory: 192Mi }, limits: { memory: 512Mi } }

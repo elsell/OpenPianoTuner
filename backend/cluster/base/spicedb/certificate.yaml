@@ -1,0 +1,19 @@
+# Stego talks to SpiceDB only over TLS. This certificate is its own authority and is for these programs alone.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: opentuner-internal
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: opentuner-spicedb
+spec:
+  secretName: opentuner-spicedb-tls
+  commonName: opentuner-spicedb
+  dnsNames: [opentuner-spicedb]
+  duration: 87600h # ten years, since whoever trusts it reads it only at the start
+  privateKey: { algorithm: ECDSA, size: 256 }
+  issuerRef: { name: opentuner-internal }
