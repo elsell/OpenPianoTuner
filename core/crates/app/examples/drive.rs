@@ -27,6 +27,7 @@ impl Session {
             s.core.place(d, 360.0, 120.0);
         }
         s.tick();
+        s.act("app.tab", json!({ "tab": "tune" }));
         s
     }
     fn tick(&mut self) {

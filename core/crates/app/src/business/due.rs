@@ -200,29 +200,32 @@ impl Core {
         }
     }
 
+    pub(super) fn due_rows(&self, due: &[Due]) -> Vec<Row> {
+        let today = self.today();
+        let row = |d: &Due| Row {
+            id: d.piano.id.clone(),
+            title: self.owner(&d.piano.id).map_or("", |o| o.1.name.as_str()).to_owned(),
+            detail: match d.last {
+                Some(l) => self.word(say::due_line(&d.piano.name, self.at(l))),
+                None => d.piano.name.clone(),
+            },
+            trailing: self.word(self.near_day(d.on)),
+            tone: match today.since(d.on) {
+                31.. => Tone::Off,
+                0..=30 => Tone::Near,
+                _ => Tone::Plain,
+            },
+            badge: if self.asked(d.piano).is_some() { self.word(say::due_asked_badge()) } else { String::new() },
+            ..Row::default()
+        };
+        due.iter().map(row).collect()
+    }
     pub(super) fn view_due(&self, s: &mut DueState) {
         let today = self.today();
         let all = self.due_by(today.plus_months(SOON));
-        let (now, soon): (Vec<&Due>, Vec<&Due>) = all.iter().partition(|d| d.on <= today);
-        let row = |d: &&Due| {
-            Row {
-                id: d.piano.id.clone(),
-                title: self.owner(&d.piano.id).map_or("", |o| o.1.name.as_str()).to_owned(),
-                detail: match d.last {
-                    Some(l) => self.word(say::due_line(&d.piano.name, self.at(l))),
-                    None => d.piano.name.clone(),
-                },
-                trailing: self.word(self.near_day(d.on)),
-                tone: match today.since(d.on) {
-                    31.. => Tone::Off,
-                    0..=30 => Tone::Near,
-                    _ => Tone::Plain,
-                },
-                badge: if self.asked(d.piano).is_some() { self.word(say::due_asked_badge()) } else { String::new() },
-                ..Row::default()
-            }
-        };
-        (s.list, s.soon) = (now.iter().map(row).collect(), soon.iter().map(row).collect());
+        let split = all.iter().position(|d| d.on > today).unwrap_or(all.len());
+        let (now, soon) = all.split_at(split);
+        (s.list, s.soon) = (self.due_rows(now), self.due_rows(soon));
         (s.none, s.has) = (all.is_empty(), !all.is_empty());
         s.summary = if now.is_empty() { String::new() } else { self.word(Say::Count(now.len())) };
         s.can_remind = self.device.reminds;

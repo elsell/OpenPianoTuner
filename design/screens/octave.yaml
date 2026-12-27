@@ -5,7 +5,6 @@ layout: fixed
 live: true
 toolbar:
   - { title: shared-test-piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
-  - { title: shared-settings, icon: settings, action: { do: app.open, screen: settings } }
 bar:
   - button: { title: $app.micTitle, icon: $app.micIcon, active: $app.micOn, role: primary, action: { do: app.toggleMic }, fill: true }
 body:

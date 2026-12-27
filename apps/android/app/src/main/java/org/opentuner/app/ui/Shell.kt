@@ -72,11 +72,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -154,12 +154,28 @@ fun Shell(model: AppModel) {
 private fun Tabs(model: AppModel) {
     val p = LocalPalette.current
     val room = LocalRoom.current
-    // Back goes home before it leaves the app, as elsewhere on Android.
-    BackHandler(model.sheets.isEmpty() && model.tab != model.pack.start) { model.showTab(model.pack.start) }
+    val area = model.area
+    // Back goes home before it leaves the app, as elsewhere on Android. Out of an area it goes the way its own button does.
+    val leaves = area.leave?.isVisible() ?: false
+    BackHandler(model.sheets.isEmpty() && (model.pages.isNotEmpty() || model.tab != model.pack.start)) {
+        when {
+            model.pages.isNotEmpty() -> model.pages.removeLastOrNull()
+            leaves -> area.leave?.let { model.act(it.action) }
+            area.leave == null -> model.showTab(model.pack.start)
+        }
+    }
+    val holder = rememberSaveableStateHolder()
+    // A page that was closed begins at its top when it is opened for something else.
+    val open = model.pages.toList()
+    var before by remember { mutableStateOf(open) }
+    LaunchedEffect(open) {
+        for (page in before - open.toSet()) holder.removeState(page.word)
+        before = open
+    }
     val type = if (room.sideBySide) NavigationSuiteType.WideNavigationRailCollapsed else NavigationSuiteType.ShortNavigationBarCompact
     NavigationSuiteScaffold(
         navigationItems = {
-            for (t in model.pack.tabs) NavigationSuiteItem(
+            for (t in area.tabs) NavigationSuiteItem(
                 selected = t.screen == model.tab,
                 onClick = { model.showTab(t.screen) },
                 icon = { Symbol(t.icon) },
@@ -173,9 +189,19 @@ private fun Tabs(model: AppModel) {
         containerColor = p.background,
         contentColor = p.text,
     ) {
-        key(model.tab) { Page(model.pack.screen(model.tab)) }
+        // The page in front. Those behind it are where they were when it goes.
+        val shown = model.pages.lastOrNull() ?: model.tab
+        holder.SaveableStateProvider(shown.word) {
+            Page(model.pack.screen(shown)) {
+                if (model.pages.isNotEmpty()) BackButton(model.live.words(AppText.Back)) { model.pages.removeLastOrNull() }
+                else area.leave?.takeIf { it.isVisible() }?.let { ToolButton(it) }
+            }
+        }
     }
 }
+
+@Composable
+private fun BackButton(says: String, back: () -> Unit) = Tip(says) { IconButton(back) { Icon(painterResource(R.drawable.symbol_arrow_back), says) } }
 
 // ---- a tab's screen ----
 
@@ -193,13 +219,14 @@ private fun barHeight(screen: Screen, least: Dp = Touch.least): Dp {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Page(screen: Screen) {
+private fun Page(screen: Screen, wayOut: @Composable () -> Unit) {
     val p = LocalPalette.current
     val short = LocalRoom.current.short
     val bar = screen.bar.filter { it.isVisible() }
     Column(Modifier.fillMaxSize().background(p.background).windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
         TopAppBar(
             title = { Heading(screen) },
+            navigationIcon = wayOut,
             actions = { Tools(screen) },
             expandedHeight = barHeight(screen, if (short) Touch.least else TopAppBarDefaults.TopAppBarExpandedHeight),
             windowInsets = bars.only(WindowInsetsSides.Top),
@@ -422,10 +449,7 @@ private fun SheetPages(model: AppModel, open: Boolean, insets: WindowInsets) {
             TopAppBar(
                 title = { Heading(screen) },
                 navigationIcon = {
-                    if (depth > 1) {
-                        val back = model.live.words(AppText.Back)
-                        Tip(back) { IconButton(model::back) { Icon(painterResource(R.drawable.symbol_arrow_back), back) } }
-                    }
+                    if (depth > 1) BackButton(model.live.words(AppText.Back), model::back)
                 },
                 actions = {
                     Tools(screen)

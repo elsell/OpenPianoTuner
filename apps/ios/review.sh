@@ -17,8 +17,8 @@ found = [(d["name"], d["udid"]) for kind in json.load(sys.stdin)["devices"].valu
 print(max(found)[1])' "$1"
 }
 case "${1:-iphone}" in
-  iphone) name=iphone model='iPhone \d+ Pro$' touches=(testGraphs testTouches testSideways) ;;
-  ipad) name=ipad model='iPad Pro 13-inch' touches=(testSideways) ;;
+  iphone) name=iphone model='iPhone \d+ Pro$' touches=(testGraphs testTouches testBusiness testSideways) ;;
+  ipad) name=ipad model='iPad Pro 13-inch' touches=(testBusiness testSideways) ;;
 esac
 device="$(find_device "$model")" || { echo "no such simulator" >&2; exit 1; }
 xcrun simctl boot "$device" &
@@ -77,7 +77,7 @@ photograph_all() { # device, its name
   photograph "$device" "$name-octave" "${octave[@]}"
   photograph "$device" "$name-tune-graph" -screen tune -act '{"do":"tune.sizeGraph","value":"spectrogram"}'
   for screen in sweep client piano pianoSettings newPiano settings account newPianos advanced methods stiffness plan pitchRaise temperament lastTuning testPiano recording selfCheck checks; do
-    photograph "$device" "$name-$screen" -screen $screen
+    photograph "$device" "$name-$screen" -tab tune -screen $screen
   done
   photograph "$device" "$name-methods-sweep" -screen methods -act '{"do":"methods.setShowSweep","value":true}'
   xcrun simctl ui "$device" appearance dark
@@ -103,25 +103,35 @@ photograph_languages() { # device, its name. The made-up languages of words/READ
     photograph "$1" "$as-octave" "${octave[@]}" -AppleLanguages "($language)"
     for graph in key rises beats; do photograph "$1" "$as-graph-$graph" -screen tune -act '{"do":"tune.showGraph","value":"'$graph'"}' -AppleLanguages "($language)"; done
     for screen in sweep client piano pianoSettings settings account newPianos advanced methods stiffness plan pitchRaise temperament testPiano recording lastTuning; do
-      photograph "$1" "$as-$screen" -screen $screen -AppleLanguages "($language)"
+      photograph "$1" "$as-$screen" -tab tune -screen $screen -AppleLanguages "($language)"
     done
   done
 }
-photograph_business() { # device, its name. Clients, visits and the rest of the business side
+photograph_business() { # device, its name. The business side, where the app opens: its tabs, their pages and what opens over them
   local screen language
-  for screen in piano newPiano clients clientInfo clientEdit card visit inspection part photo earnings report invoice invoiceAdd invoiceLine invoicePage nudge pay payment refund shop prices price paying due reminder activity; do
+  local all="today clients pianos earnings clientInfo card visit inspection invoice report shop prices paying invoicePage due activity clientEdit newPiano part photo invoiceAdd invoiceLine nudge pay payment refund price reminder"
+  for screen in $all; do
     photograph "$1" "$2-business-$screen" -screen $screen
     [ "$2" = ipad ] || photograph "$1" "$2-business-language-$screen" -screen $screen -AppleLanguages "(en-XA)"
   done
+  # leaving the tuning after a strike leads to its visit, and from there to a day with work in it
+  local wait='{"do":"tune.setWave","value":"trace"}'
+  photograph "$1" "$2-business-left-tuning" -screen tune -act "$(printf '%s\n' '{"do":"tune.skipSweep"}' '{"do":"test.strike"}' "$wait" "$wait" "$wait" "$wait" "$wait" '{"do":"app.leave"}')"
+  photograph "$1" "$2-business-at-work" -screen today
   photograph "$1" "$2-business-pay-venmo" -screen pay -act '{"do":"pay.setHow","value":"venmo"}'
   photograph "$1" "$2-business-pay-cash" -screen pay -act '{"do":"pay.setTip","value":"20"}'$'\n{"do":"pay.setHow","value":"cash"}'
   photograph "$1" "$2-business-pay-done" -screen pay -act '{"do":"pay.setHow","value":"check"}'$'\n{"do":"pay.done"}'
   photograph "$1" "$2-business-pay-quick" -screen earnings -act '{"do":"pay.quick"}'
   xcrun simctl ui "$1" appearance dark
   photograph "$1" "$2-business-pay-venmo-dark" -screen pay -act '{"do":"pay.setHow","value":"venmo"}'
-  for screen in clientInfo card visit earnings invoice invoicePage; do photograph "$1" "$2-business-$screen-dark" -screen $screen; done
+  for screen in today clientInfo card visit earnings invoice invoicePage; do photograph "$1" "$2-business-$screen-dark" -screen $screen; done
   xcrun simctl ui "$1" appearance light
+  photograph "$1" "$2-business-today-right-to-left" -screen today -AppleLanguages "(ar-XB)"
   photograph "$1" "$2-business-card-right-to-left" -screen card -AppleLanguages "(ar-XB)"
+  xcrun simctl ui "$1" content_size accessibility-large
+  photograph "$1" "$2-business-today-large-text" -screen today
+  photograph "$1" "$2-business-visit-large-text" -screen visit
+  xcrun simctl ui "$1" content_size large
 }
 photograph_graphs() { # device, its name. Every graph of Tune: small, large and, where it zooms, closer
   local device="$1" name="$2" strike='{"do":"test.strike"}' n=0 graph as
@@ -156,7 +166,7 @@ P
 part="${2:-all}" failed=0
 prepare "$device" || exit 1
 if [ "$name" = iphone ] && [[ $part = all || $part = pictures ]]; then # before anything was heard
-  for screen in tune sweep octave newPiano; do photograph "$device" "new-$screen" -screen $screen; done
+  for screen in today clients pianos tune sweep octave newPiano; do photograph "$device" "new-$screen" -screen $screen; done
 fi
 fill "$device"
 [[ $part = all || $part = pictures ]] && { photograph_all "$device" "$name" || failed=1; }

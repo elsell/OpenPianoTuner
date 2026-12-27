@@ -1,7 +1,7 @@
 # What came in over some time, how, and what for.
 title: report-title
 layout: form
-opensAs: sheet
+opensAs: page
 body:
   - section:
       children:

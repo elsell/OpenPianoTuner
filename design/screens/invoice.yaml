@@ -2,7 +2,7 @@
 title: $invoice.title
 subtitle: $invoice.subtitle
 layout: form
-opensAs: sheet
+opensAs: page
 bar:
   - button: { title: $invoice.shareTitle, icon: share, fill: true, visible: $invoice.canShare, action: { do: invoice.share } }
   - button: { title: pay-title, icon: money, role: primary, fill: true, visible: $invoice.canPay, action: { do: pay.open } }

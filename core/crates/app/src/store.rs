@@ -307,6 +307,8 @@ pub struct Settings {
     pub client_view: String,
     /// The readings of the sweep lie over the methods' curves.
     pub sweep_on_curves: bool,
+    /// The tuning was open last, not the business around it.
+    pub tuning: bool,
     pub order: String,
     pub step: usize,
     /// This device says so on the day a client is due for a tuning.
@@ -335,6 +337,7 @@ impl Default for Settings {
             graph: s("curve"),
             client_view: s("both"),
             sweep_on_curves: false,
+            tuning: false,
             order: s("free"),
             step: 0,
             remind: false,

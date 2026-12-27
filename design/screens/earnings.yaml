@@ -1,7 +1,6 @@
 # The money: what came in, what is still open, and the invoices.
 title: earnings-title
 layout: form
-opensAs: sheet
 bar:
   - button: { title: client-info-new-invoice, icon: invoice, fill: true, action: { do: invoice.ofNobody } }
   - button: { title: pay-title, icon: money, role: primary, fill: true, action: { do: pay.quick } }
