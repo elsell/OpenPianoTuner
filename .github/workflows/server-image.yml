@@ -31,8 +31,10 @@ jobs:
           kind load docker-image server:try
           kubectl apply --server-side -f https://github.com/cert-manager/cert-manager/releases/download/v1.22.0/cert-manager.yaml > /dev/null
           kubectl apply --server-side -f https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v1.31.0/cnpg-1.31.0.yaml > /dev/null
+          kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.15.1/deploy/static/provider/cloud/deploy.yaml > /dev/null
           kubectl wait --for=condition=Available deployment --all -n cert-manager --timeout=3m
           kubectl wait --for=condition=Available deployment --all -n cnpg-system --timeout=3m
+          kubectl wait --for=condition=Available deployment --all -n ingress-nginx --timeout=3m
       - run: |
           echo 127.0.0.1 kanidm.sign-in.svc | sudo tee -a /etc/hosts > /dev/null
           backend/cluster/try.sh server:try

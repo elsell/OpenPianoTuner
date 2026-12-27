@@ -4,6 +4,10 @@ From building OpenTuner's backend with Stego at commit `e0f6bce74377ab2c59d49b69
 on December 26, 2026, with Go 1.27.5 on Linux, PostgreSQL 18.6, SpiceDB 1.57.1 and Dex 2.44.0. Everything here was run
 and seen, then checked again against the docs and the code, unless it says "only read". Most important first within each kind.
 
+**Since then**: runtime v0.264.0 takes tokens without a `typ` (B1), so OpenTuner uses the provider's own tokens and its accounts program is
+gone. A way to open one's own tenant (M3) is on its way. What we met on the way there, on December 27 with `jwt-auth` 3.0.0 and Kanidm 1.12.4,
+is under [The provider's own tokens](#the-providers-own-tokens).
+
 To reproduce the running cases, `./dev.sh up` starts a complete stack around any `service.yaml` named `opentuner`. "Todo" below is
 the README's quick-start service with this entity, `upsert_key: [key]`, and every operation:
 
@@ -251,6 +255,23 @@ CORS works for an app on another address. The default allowed headers leave out 
 Stego itself asks for, and there is no `Access-Control-Expose-Headers`, so a browser can't read `Authz-Revocation-Location`.
 
 **Fix**: add these to the document and the defaults.
+
+## The provider's own tokens
+
+What works: `jwt-auth` with `algorithms: [ES256]` takes Kanidm's access tokens as they are, with `claim: sub`.
+
+- **T1. `oidc-auth` wants the issuer in `service.yaml`**, so in the image. Ours is public and runs in more than one place, and the issuer is
+  the address of somebody's own sign-in. We use `jwt-auth`, which takes the issuer, the audience and the keys' address from the environment,
+  and lose the name that says what it is for. **Fix**: let `oidc-auth` take the issuer from the environment, and find the keys itself.
+- **T2. An app can't learn from the service where to sign in.** The address of the service is all a person types. RFC 9728 has an answer for
+  this, `/.well-known/oauth-protected-resource`, with a pointer in the `401`. **Instead**: the ingress answers
+  `/.well-known/openid-configuration` with the provider's. **Fix**: the service answers it from the settings it already has.
+- **T3. The issuer is part of every grant in SpiceDB**, so a service that changes its issuer locks everyone out: the tenant is open and its
+  admin is someone else. Nothing says so at the start. **Fix**: say it in the docs, and a way to move the grants.
+- **T4. `validate` accepts a relation that nothing writes.** With `relation owner: user` in the schema, permissions that lean on it and no
+  `relationships` on the entity, it finds no issues, and every row is `404` to the person who made it.
+- **T5. Going from "everyone in the tenant" to "whoever made it"** is refused for good (ST-GEN-INV33): rows made before would have no owner. That
+  is right, but there is no step that gives them one. We went back to a tenant for each person instead.
 
 ## Friction and unclear docs
 

@@ -2,7 +2,7 @@
 //
 //	prepare database   the roles, their passwords and the two databases, as PostgreSQL's administrator
 //	prepare wait       nothing, until SpiceDB answers, which it does once its database is there
-//	prepare operator   the grant in SpiceDB that lets the accounts program open a tuner's space, after the service's migrate
+//	prepare operator <id>   the grant in SpiceDB that lets a person open and end tenants, after the service's migrate
 //
 // The administrator's connection comes from the PG variables that every PostgreSQL tool reads. The passwords are the ones in the
 // addresses that the service and SpiceDB themselves use, so each is written down once.
@@ -33,10 +33,13 @@ func main() {
 	log.SetFlags(0)
 	ctx, done := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer done()
-	steps := map[string]func(context.Context) error{"database": database, "wait": wait, "operator": operator}
+	steps := map[string]func(context.Context) error{"database": database, "wait": wait}
 	step := steps[strings.Join(os.Args[1:], " ")]
+	if len(os.Args) == 3 && os.Args[1] == "operator" {
+		step = func(ctx context.Context) error { return operator(ctx, os.Args[2]) }
+	}
 	if step == nil {
-		log.Fatal("usage: prepare database | wait | operator")
+		log.Fatal("usage: prepare database | wait | operator <id>")
 	}
 	// What it leans on may still be starting.
 	for {
@@ -183,15 +186,15 @@ func wait(ctx context.Context) error {
 	return err
 }
 
-func operator(ctx context.Context) error {
+func operator(ctx context.Context, id string) error {
 	spicedb, ctx, err := spicedb(ctx)
 	if err != nil {
 		return err
 	}
 	defer spicedb.Close()
-	// Stego knows a person by who vouches for them and their name there. accounts/main.go signs as "accounts".
+	// Stego knows a person by who vouches for them and their id there.
 	encode := base64.RawURLEncoding.EncodeToString
-	person := encode([]byte(os.Getenv("STEGO_AUTHN_ISSUER"))) + "|" + encode([]byte("accounts"))
+	person := encode([]byte(os.Getenv("STEGO_AUTHN_ISSUER"))) + "|" + encode([]byte(id))
 	_, err = v1.NewPermissionsServiceClient(spicedb).WriteRelationships(ctx, &v1.WriteRelationshipsRequest{Updates: []*v1.RelationshipUpdate{{
 		Operation: v1.RelationshipUpdate_OPERATION_TOUCH,
 		Relationship: &v1.Relationship{
@@ -201,7 +204,7 @@ func operator(ctx context.Context) error {
 		},
 	}}})
 	if err == nil {
-		log.Print("The accounts program may open spaces.")
+		log.Print("The operator may open tenants.")
 	}
 	return err
 }

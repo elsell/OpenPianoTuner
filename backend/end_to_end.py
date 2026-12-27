@@ -4,78 +4,61 @@
 This is the server's side of it: what it keeps, refuses and hides. The app's own side, with its real core, follows in
 core/crates/app/examples/sync.rs. Device is also the smallest example of how the app keeps in step.
 """
-import base64, datetime, hashlib, html, http.client, http.cookies, json, os, pathlib, re, secrets, sys, time
-from urllib.parse import parse_qs, urlencode, urljoin, urlparse
+import base64, datetime, hashlib, json, os, pathlib, secrets, sys, time
+from urllib.parse import parse_qs, urlencode, urlparse
 
 HERE = pathlib.Path(__file__).parent
+sys.path.append(str(HERE / "trial"))
+from browser import FORM, ask, visit
+from people import Kanidm
+
 PASSWORDS = dict(line.split("=", 1) for line in (HERE / ".dev/secrets.env").read_text().split())
 # One address has it all, as in the app. SERVER names another one than ./dev.sh up makes, and with it goes the check of the service's
 # own door, which only ./dev.sh opens.
 SERVER = os.environ.get("SERVER", "http://localhost:" + os.environ.get("FRONT_PORT", "8000"))
 API = None if "SERVER" in os.environ else "http://127.0.0.1:" + os.environ.get("PORT", "8080")
+CLIENT = "open-piano-tuner"
 BACK = os.environ.get("BACK", "opentuner://signed-in")  # where the phone apps are called back
-FORM = {"Content-Type": "application/x-www-form-urlencoded"}
-
-
-def ask(method, url, body=None, headers=None, cookies=None):
-    at = urlparse(url)
-    connection = (http.client.HTTPSConnection if at.scheme == "https" else http.client.HTTPConnection)(at.netloc, timeout=60)
-    headers = dict(headers or {})
-    if cookies:
-        headers["Cookie"] = "; ".join(f"{k}={v}" for k, v in cookies.items())
-    connection.request(method, f"{at.path}?{at.query}" if at.query else at.path, body, headers)
-    answer = connection.getresponse()
-    text = answer.read()
-    connection.close()
-    if cookies is not None:
-        for line in answer.headers.get_all("Set-Cookie") or []:
-            cookies.update({name: one.value for name, one in http.cookies.SimpleCookie(line).items()})
-    is_json = "json" in (answer.getheader("Content-Type") or "")
-    return answer.status, answer.headers, json.loads(text) if is_json and text else text.decode(errors="replace")
-
-
-def fill_in(form, name):
-    """What a person does with a page of the sign-in: their name, their password, and yes to whatever else it asks."""
-    fields = {}
-    for box in re.findall(r"<input[^>]*>", form):
-        box = dict(re.findall(r'([a-z]+)="([^"]*)"', box))
-        if "name" in box and box.get("type") != "checkbox":
-            fields[box["name"]] = html.unescape(box.get("value", ""))
-    fields |= {key: value for key, value in {"username": name, "login": f"{name}@opentuner.example", "password": PASSWORDS[name.upper()]}.items() if key in fields}
-    return urlencode(fields)
 
 
 def sign_in(name):
-    """What the app does: the code flow with PKCE, with this script in place of a browser. It goes wherever the pages send it. None when
-    the provider doesn't let this person in."""
+    """What the app does: the code flow with PKCE. None when the provider doesn't let this person in."""
     proof = secrets.token_urlsafe(48)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(proof.encode()).digest()).rstrip(b"=").decode()
-    query = {"client_id": "opentuner", "redirect_uri": BACK, "response_type": "code", "scope": "openid",
+    status, _, provider = ask("GET", SERVER + "/.well-known/openid-configuration")
+    assert status == 200, provider
+    query = {"client_id": CLIENT, "redirect_uri": BACK, "response_type": "code", "scope": "pianos",
              "state": secrets.token_urlsafe(9), "code_challenge": challenge, "code_challenge_method": "S256"}
-    at, cookies = SERVER + "/dex/auth?" + urlencode(query), {}
-    status, headers, page = ask("GET", at, cookies=cookies)
-    for _ in range(12):
-        if status in (302, 303):
-            at = urljoin(at, headers["Location"])
-            if at.startswith(BACK + "?"):
-                break
-            status, headers, page = ask("GET", at, cookies=cookies)
-        elif "Access Denied" in page:
-            return None
-        else:
-            form = re.search(r'<form[^>]*action="([^"]+)".*?</form>', page, re.S)
-            assert status == 200 and form, f"The sign-in stopped with {status} at {at}: {page[:300]}"
-            at = urljoin(at, html.unescape(form[1]))
-            status, headers, page = ask("POST", at, fill_in(form[0], name), FORM, cookies)
-    assert at.startswith(BACK + "?"), "The provider did not take the password"
+    at = visit(provider["authorization_endpoint"] + "?" + urlencode(query), BACK, name, PASSWORDS[name.upper()])
+    if at is None:
+        return None
     back = parse_qs(urlparse(at).query)
     assert back["state"] == [query["state"]], "The answer is to another question"
-    status, _, tokens = ask("POST", SERVER + "/dex/token", urlencode({
-        "grant_type": "authorization_code", "code": back["code"][0], "redirect_uri": BACK, "client_id": "opentuner", "code_verifier": proof}), FORM)
-    assert status == 200, tokens
-    status, _, token = ask("POST", SERVER + "/accounts/token", headers={"Authorization": "Bearer " + tokens["access_token"]})
-    assert status == 200, token
-    return token["access_token"]
+    return Tokens(provider["token_endpoint"], {"grant_type": "authorization_code", "code": back["code"][0], "redirect_uri": BACK, "code_verifier": proof})
+
+
+class Tokens:
+    """The provider's own. The server takes the access token as it is. The other one gets the next pair, once."""
+    def __init__(self, url, proof):
+        self.url = url
+        assert self.fetch(proof), "The provider gives no token for the code"
+
+    def fetch(self, proof):
+        status, _, answer = ask("POST", self.url, urlencode(proof | {"client_id": CLIENT}), FORM)
+        if status == 200:
+            self.access, self.refresh = answer["access_token"], answer["refresh_token"]
+        return status == 200
+
+    def renew(self):
+        return self.fetch({"grant_type": "refresh_token", "refresh_token": self.refresh})
+
+
+def open_tenant(access):
+    """Someone new needs a tenant, and only an operator can open one."""
+    person = json.loads(base64.urlsafe_b64decode(access.split(".")[1] + "=="))["sub"]
+    status, _, answer = ask("POST", SERVER + "/api/v1/stego/tenants", json.dumps({"tenant_id": person, "admins": [{"subject": person}]}),
+                            {"Authorization": "Bearer " + sign_in("olga").access, "Content-Type": "application/json", "Idempotency-Key": f'"open-{person}"'})
+    assert status in (200, 201), answer
 
 
 class Device:
@@ -83,25 +66,32 @@ class Device:
     LATE = datetime.timedelta(minutes=10)
 
     def __init__(self, person):
-        self.token = sign_in(person)
+        self.tokens = sign_in(person)
         self.outbox = []     # changes to send, oldest first
         self.changes = {}    # every change this device knows, by id
         self.bookmark = ""   # where to start looking next time
-        # Everyone's library has the same name, so two devices that start at the same moment get the same one.
+        # A tuner has one library, always with this name, so every device ends up at the same one.
         status, headers, library = self.api("PUT", "/libraries", {"name": "main"})
-        assert status in (200, 201, 409), library
-        if status == 409:
-            time.sleep(1)
-            library = self.api("GET", "/libraries")[2]["items"][0]
+        if status == 403 and library["code"].endswith("tenant.not_provisioned"):
+            open_tenant(self.tokens.access)
+            for _ in range(50):  # until the server knows whose it is
+                status, headers, library = self.api("PUT", "/libraries", {"name": "main"})
+                if status not in (403, 404):
+                    break
+                time.sleep(0.2)
+        assert status in (200, 201), library
         self.path = f"/libraries/{library['id']}/changes"
-        self.after = headers.get("Authz-Revocation-Location", "").rsplit("/", 1)[-1] if status == 201 else ""
+        self.after = headers.get("Authz-Revocation-Location", "").rsplit("/", 1)[-1]
         for _ in range(50):  # the first time, until the server knows whose it is
             if self.api("GET", self.path)[0] != 404:
                 break
             time.sleep(0.2)
 
+    def libraries(self):
+        return self.api("GET", "/libraries")[2]["items"]
+
     def api(self, method, path, body=None, headers=None):
-        headers = {"Authorization": "Bearer " + self.token, "Content-Type": "application/json"} | (headers or {})
+        headers = {"Authorization": "Bearer " + self.tokens.access, "Content-Type": "application/json"} | (headers or {})
         return ask(method, SERVER + "/api/v1" + path, None if body is None else json.dumps(body), headers)
 
     def save(self, record, content=None, deleted=False, at=None):
@@ -225,11 +215,18 @@ def main():
     check("Ben can't list Anna's changes", stranger.api("GET", phone.path)[0] == 404)
     check("Ben can't read one by its id", stranger.api("GET", f"{phone.path}/{one}")[0] == stranger.api("GET", f"{stranger.path}/{one}")[0] == 404)
     check("Ben can't add one", stranger.api("PUT", phone.path, sent[0])[0] == 404)
-    check("Ben's list of libraries holds only his own", [f"/libraries/{x['id']}/changes" for x in stranger.api("GET", "/libraries")[2]["items"]] == [stranger.path])
+    check("Ben's list of libraries holds only his own", [f"/libraries/{x['id']}/changes" for x in stranger.libraries()] == [stranger.path])
     check("Nobody gets in without signing in", ask("GET", SERVER + "/api/v1" + phone.path)[0] == 401)
 
-    if "EVE" in PASSWORDS:
-        check("Eve has an account at the provider, but isn't one of the tuners, and isn't let in", sign_in("eve") is None)
+    check("Eve has an account at Kanidm, but isn't one of the tuners, and isn't let in", sign_in("eve") is None)
+
+    check("Both of Anna's devices stay signed in side by side", phone.tokens.renew() and laptop.tokens.renew() and phone.tokens.renew())
+    check("The server takes the new token", phone.pull() == 0)
+    kanidm = Kanidm(PASSWORDS["KANIDM"], PASSWORDS["KANIDM_ADMIN"])
+    kanidm.close("ben")
+    check("Ben's account is closed in Kanidm: his device gets no new token", not stranger.tokens.renew())
+    kanidm.open("ben")
+
     if API:
         status, headers, _ = ask("OPTIONS", API + "/api/v1/libraries", headers={"Origin": "http://localhost:5173", "Access-Control-Request-Method": "PUT"})
         check("The web app may call it from its own address", status == 204 and headers.get("Access-Control-Allow-Origin") == "http://localhost:5173")

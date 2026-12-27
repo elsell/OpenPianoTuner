@@ -29,7 +29,7 @@ services:
 
   spicedb:
     image: *spicedb
-    # The HTTP door is only for dev.sh, which writes the operator's grant through it.
+    # The HTTP door is only for dev.sh, which waits for it.
     command: serve --http-enabled --telemetry-endpoint=
     env_file: [.dev/spicedb.env]
     ports:
@@ -38,11 +38,11 @@ services:
     depends_on:
       spicedb-tables: { condition: service_completed_successfully }
 
-  dex:
-    image: dexidp/dex:v2.44.0
-    command: dex serve /etc/dex/dex.yaml
-    volumes: ["./.dev/dex:/etc/dex:ro"]
-    ports: ["${DEX_PORT:-5556}:5556"]
+  kanidm:
+    image: kanidm/server:1.12.4
+    command: /sbin/kanidmd server
+    volumes: ["./.dev/kanidm:/data"]
+    ports: ["127.0.0.1:${KANIDM_PORT:-8444}:8443"]
 
 volumes:
   database:

@@ -1,4 +1,4 @@
 registry:
     - url: https://github.com/910-software-solutions/stego.git
-      ref: e0f6bce74377ab2c59d49b697e1d5454b046f58d
+      ref: 155e7e8fa3c3666c189d6a8555995166b5fe79e1
       path: registry

@@ -13,7 +13,7 @@ metadata:
     app.kubernetes.io/component: migration
     app.kubernetes.io/name: opentuner
     app.kubernetes.io/part-of: opentuner
-  name: opentuner-migrate-7bb2951139
+  name: opentuner-migrate-fb2fbda8c2
 spec:
   activeDeadlineSeconds: 7200
   backoffLimit: 2
