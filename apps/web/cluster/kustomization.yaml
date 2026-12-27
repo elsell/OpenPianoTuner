@@ -3,7 +3,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources: [web.yaml]
 images:
-  # The Web image workflow writes the number of the build and its digest.
+  # A build that passed, for whoever tries these files from here. On deploy/server the Web image workflow writes the newest one.
   - name: ghcr.io/elsell/openpianotuner-web
-    newTag: "9"
-    digest: sha256:b2efbebf4c9440d15d0c8c7db242c3d764d25c0bffc217cdd275854dce255bca
+    newTag: "10"
+    digest: sha256:7906fa530f93b643842a2a3f36cf0cbc17b47cfc5d475ba9ce712b1c937a282b
