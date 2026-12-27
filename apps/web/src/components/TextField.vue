@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { type Row, type TextFieldNode, defaults } from '../generated/contract.ts';
 import { useHeld } from '../held.ts';
 import { act, read } from '../live.ts';
@@ -27,8 +27,11 @@ function type(e: Event) {
 const typing = ref(false);
 const rows = computed(() => (typing.value && props.node.rows && read<Row[]>(props.node.rows)) || []);
 const below = ref<HTMLElement>();
-// On a phone the keyboard may be over them.
-watch(() => rows.value.length, n => { if (n) void nextTick(() => below.value?.scrollIntoView({ block: 'nearest' })); });
+// On a phone the keyboard may be over them, and it may come only after them.
+const uncover = () => below.value?.scrollIntoView({ block: 'nearest' });
+watch(() => rows.value.length, n => { if (n) void nextTick(uncover); });
+onMounted(() => visualViewport?.addEventListener('resize', uncover));
+onBeforeUnmount(() => visualViewport?.removeEventListener('resize', uncover));
 
 /** Going on to one of the rows with the keyboard isn't leaving. */
 function leave(e: FocusEvent) {

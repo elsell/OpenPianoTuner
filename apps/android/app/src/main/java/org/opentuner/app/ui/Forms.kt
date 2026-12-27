@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -33,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -217,9 +220,10 @@ fun TextFieldView(node: ScreenNode.TextField, modifier: Modifier) {
     val search = node.kind == TextFieldKind.Search
     var typing by remember { mutableStateOf(false) }
     val rows = node.rows?.takeIf { typing }?.let { LocalLive.current.rows(it) }.orEmpty()
-    // The keyboard would cover what comes in under the field.
+    // The keyboard would cover what comes in under the field, and may come only after it.
     val below = remember { BringIntoViewRequester() }
-    LaunchedEffect(rows.size) { if (rows.isNotEmpty()) below.bringIntoView() }
+    val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(rows.size, keyboard) { if (rows.isNotEmpty()) below.bringIntoView() }
     Column(modifier) {
         OutlinedTextField(
             value = text,

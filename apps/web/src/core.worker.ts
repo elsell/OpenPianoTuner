@@ -76,10 +76,20 @@ async function start(m: ToCore & { do: 'start' }) {
     core = undefined;
     return tell({ do: 'trouble', what: 'broken' });
   }
+  tellNetwork();
   for (const w of early.splice(0)) take(w);
   tick();
   // A hidden window sends no frames. The core still has to hear and save.
   setInterval(() => { if (performance.now() - lastTick > 200) tick(); }, 250);
+}
+
+/** Only some browsers say what the connection is. The others are left to the person. */
+function tellNetwork() {
+  const line = (navigator as Navigator & { connection?: EventTarget & { type?: string } }).connection;
+  if (!line?.type) return;
+  const tell = () => { if (core) guard(() => core!.metered(line.type === 'cellular')); };
+  line.addEventListener('change', tell);
+  tell();
 }
 
 /** Two windows writing the same pianos would undo each other's work, so only one runs the core. */

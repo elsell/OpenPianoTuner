@@ -22,7 +22,8 @@ const FIRST_ID: u64 = 1 << 40;
 const MOST: usize = 5;
 const MINUTE: f64 = 60_000.0;
 const DAY: f64 = 24.0 * 60.0 * MINUTE;
-/// Houses are built and streets are named, so a list that is used and older than this is fetched again.
+/// Houses are built and streets are named, so a list that is used and older than this is fetched again, though not over
+/// mobile data, since nobody asked for it just then.
 const OLD: f64 = 180.0 * DAY;
 /// The longest wait for a list.
 const PATIENCE: f64 = 5.0 * MINUTE;
@@ -141,7 +142,7 @@ impl Core {
         (self.addresses.whose, self.addresses.typed) = (whose, value.clone());
         self.set_address(whose, value);
         self.find_addresses();
-        let old: Vec<usize> = self.addresses.held.iter().filter(|h| self.now - h.at > OLD).map(|h| h.state).collect();
+        let old: Vec<usize> = self.addresses.held.iter().filter(|h| self.now - h.at > OLD && self.sync.files.metered != Some(true)).map(|h| h.state).collect();
         for state in old {
             self.ask_for_list(state);
         }
