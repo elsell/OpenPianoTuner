@@ -594,6 +594,13 @@ impl Core {
             self.sync.save(&mut self.store);
         }
     }
+    /// The web app came from this server, so nobody has to type it. An address that someone did type stays.
+    pub fn at_home(&mut self, server: &str) {
+        if self.sync.saved.server.is_empty() {
+            self.set_server(server.to_owned());
+            self.stale = true;
+        }
+    }
     pub(crate) fn sign_in(&mut self) {
         let Some(server) = server(&self.sync.saved.server).filter(|_| !self.sync.is_signed_in()) else { return };
         let secret = Secret::new(&mut self.sync.chance);

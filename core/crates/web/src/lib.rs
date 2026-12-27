@@ -71,6 +71,11 @@ impl Core {
     pub fn answered(&mut self, id: f64, status: Option<u16>, body: &[u8]) {
         self.0.answered(id as u64, status, body);
     }
+    /// The address this app itself came from, when that is a server to sign in at.
+    #[wasm_bindgen(js_name = atHome)]
+    pub fn at_home(&mut self, server: &str) {
+        self.0.at_home(server);
+    }
     #[wasm_bindgen(js_name = cameBack)]
     pub fn came_back(&mut self, address: &str) {
         self.0.came_back(address);
