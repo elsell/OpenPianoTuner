@@ -6,8 +6,9 @@ use super::{Language, Number, Say};
 use std::borrow::Cow::Borrowed;
 
 /// Every language there is, English first. Those for tests are only for a device that asks for them.
-pub static LANGUAGES: [Language; 3] = [
+pub static LANGUAGES: [Language; 4] = [
     Language { tag: Borrowed("en"), name: Borrowed("English"), test: false, right_to_left: false, texts: Borrowed(include_str!("../../words/en.ftl")) },
+    Language { tag: Borrowed("es"), name: Borrowed("Español"), test: false, right_to_left: false, texts: Borrowed(include_str!("../../words/es.ftl")) },
     Language { tag: Borrowed("en-XA"), name: Borrowed("Test: long words"), test: true, right_to_left: false, texts: Borrowed(include_str!("../../words/en-XA.ftl")) },
     Language { tag: Borrowed("ar-XB"), name: Borrowed("Test: right to left"), test: true, right_to_left: true, texts: Borrowed(include_str!("../../words/ar-XB.ftl")) },
 ];
@@ -1120,8 +1121,8 @@ pub mod say {
     }
 
     // { $sign }{ $amount }
-    pub fn money(sign: &str, amount: Say) -> Say {
-        Say::Message("money", vec![("sign", Say::Text(sign.to_owned())), ("amount", amount)])
+    pub fn money(sign: &str, amount: Say, currency: &'static str) -> Say {
+        Say::Message("money", vec![("sign", Say::Text(sign.to_owned())), ("amount", amount), ("currency", Say::Word(one_of(currency, &["USD", "EUR", "GBP", "CAD", "AUD", "NZD", "CHF", "SEK", "NOK", "DKK", "ISK", "PLN", "CZK", "HUF", "RON", "JPY", "KRW", "CNY", "TWD", "HKD", "SGD", "INR", "BRL", "MXN", "ZAR", "ILS", "TRY"])))])
     }
 
     // −{ $money }

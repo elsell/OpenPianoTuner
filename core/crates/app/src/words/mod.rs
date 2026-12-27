@@ -271,6 +271,16 @@ impl Choice {
     fn language(&self, all: &Library) -> Arc<Language> {
         std::iter::once(&self.language).chain(&self.device).find_map(|asked| self.find(all, asked)).unwrap_or(&all.languages[0]).clone()
     }
+    /// Whose rules numbers and dates follow: Spanish has 1,5 in Spain and 1.5 in Mexico, with the same texts. It is the region the device
+    /// names beside the language, or else the one it is in. English is written one way.
+    fn rules(&self, language: &Language) -> String {
+        let tag = &*language.tag;
+        if tag == "en" || tag.contains('-') {
+            return tag.to_owned();
+        }
+        let same = self.device.iter().filter(|d| d.split(['-', '_']).next().is_some_and(|first| first.eq_ignore_ascii_case(tag)));
+        same.chain(&self.device).find_map(|d| region(d)).map_or(tag.to_owned(), |r| format!("{tag}-{r}"))
+    }
     /// `pt-BR` itself, else `pt`, else any other Portuguese.
     fn find<'a>(&self, all: &'a Library, asked: &str) -> Option<&'a Arc<Language>> {
         let same = |tag: &str| self.languages(all).find(|l| l.tag.eq_ignore_ascii_case(tag));
@@ -288,6 +298,12 @@ impl Choice {
             }
         }
     }
+}
+
+/// The part of a language that says where: US, or 419 for all of Latin America.
+pub fn region(tag: &str) -> Option<String> {
+    let is_one = |p: &&str| p.len() == 2 || (p.len() == 3 && p.bytes().all(|b| b.is_ascii_digit()));
+    tag.split(['-', '_']).skip(1).find(is_one).map(str::to_uppercase)
 }
 
 /// Writes numbers by the rules of one language.
@@ -353,8 +369,9 @@ fn locale(tag: &str) -> Locale {
     tag.parse().unwrap_or(Locale::UNKNOWN)
 }
 type Texts = FluentBundle<FluentResource>;
-fn read(l: &Language) -> Texts {
-    let mut texts = FluentBundle::new_concurrent(vec![l.tag.parse().expect("a language")]);
+/// Its texts, with numbers written by the rules of a tag.
+fn read(l: &Language, rules: &str) -> Texts {
+    let mut texts = FluentBundle::new_concurrent(vec![rules.parse().or_else(|_| l.tag.parse()).expect("a language")]);
     // Marks around what goes into a text keep a key or a number in one piece where words run the other way.
     texts.set_use_isolating(l.right_to_left);
     texts.set_formatter(Some(write_number));
@@ -412,7 +429,8 @@ pub struct Words {
 impl Words {
     pub fn new(choice: Choice, library: Arc<Library>) -> Words {
         let language = choice.language(&library);
-        let of = || locale(&language.tag);
+        let rules = choice.rules(&language);
+        let of = || locale(&rules);
         let clock = |hours| {
             let mut wants: DateTimeFormatterPreferences = of().into();
             wants.hour_cycle = Some(hours);
@@ -423,9 +441,9 @@ impl Words {
         let lists = || locale(if language.tag == "en" { "en-GB" } else { &language.tag });
         let short = ListFormatterOptions::default().with_length(ListLength::Wide);
         let mut words = Words {
-            texts: read(&language),
-            english: (language.tag != "en").then(|| read(&library.languages[0])),
-            digits: Digits::new(&language.tag),
+            texts: read(&language, &rules),
+            english: (language.tag != "en").then(|| read(&library.languages[0], "en")),
+            digits: Digits::new(&rules),
             list: ListFormatter::try_new_and(lists().into(), short).expect("rules for every language"),
             series: ListFormatter::try_new_unit(lists().into(), short).expect("rules for every language"),
             month: FixedCalendarDateTimeFormatter::try_new(of().into(), M::medium()).expect("rules for every language"),
@@ -571,7 +589,7 @@ impl Words {
             let given: Vec<_> = given.iter().map(|g| (&**g, Say::Text(format!("{{{g}}}")))).collect();
             (id.to_string(), self.message(id, &given).into())
         }).collect();
-        json!({ "language": self.language.tag, "rightToLeft": self.language.right_to_left, "texts": all })
+        json!({ "language": self.language.tag, "rules": self.choice.rules(&self.language), "rightToLeft": self.language.right_to_left, "texts": all })
     }
 
     fn local(&self, ms: f64) -> (Date<Gregorian>, Time) {

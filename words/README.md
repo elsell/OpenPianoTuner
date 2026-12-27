@@ -16,8 +16,12 @@ Crowdin read these files as they are.
 3. Run `npm run generate` in `design/`. It says what can't be right, such as a text that asks for something it isn't given, and how much
    is still missing. A missing text shows in English.
 4. Look at it. Set your device to the language, or pick it under Language in Settings.
+   Numbers and dates follow the person's own country, so 1,5 in Spain is 1.5 in Mexico.
 5. Have someone who tunes pianos in that language read it. Words like *unison*, *stretch* and *setting the pin* have their own names in
    every trade, and a dictionary doesn't know them. Until then the language isn't ready for others.
+
+Spanish (`es`) was written with the words of Spain's training standard for piano tuners (INCUAL, ART635) and of tuners' own pages. No tuner
+who speaks it has read it yet.
 
 Nothing else has to change. Numbers, decimal marks, dates and lists follow the language's own rules
 ([Unicode's](https://cldr.unicode.org)), and a language written from right to left turns the screens around. Drawings, the
@@ -61,6 +65,9 @@ strikes-kept = { $n ->
    - a screen names it: `title: sweep-skip`
    - the core says it: `say::sweep_skipped(key)`
    - an app asks for it, when it is in `apps.ftl`: `.words(.close)`
+
+Then add it to the other languages too, and change it in all of them when the English changes. Until then a new text shows in English there,
+and a changed one still says the old thing.
 
 Write whole sentences. Never build one from pieces, and never pick a word by its number in code: other languages order and bend them
 differently. `npm run check` looks for words left in code.

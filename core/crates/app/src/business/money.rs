@@ -70,7 +70,7 @@ impl Currency {
     }
     /// `$1,234.50`.
     pub fn say(&self, amount: i64) -> Say {
-        let size = say::money(self.sign, Say::Amount(number(self.plain(amount.abs()), self.places)));
+        let size = say::money(self.sign, Say::Amount(number(self.plain(amount.abs()), self.places)), self.code);
         if amount < 0 { say::money_below(size) } else { size }
     }
 }

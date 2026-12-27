@@ -98,6 +98,9 @@ ${d.state.map(s => `    var ${camel(s.path)}: ${stateType(s.type)} by mutableSta
     /** The language everything is worded in, which way it runs, and the texts of screens and apps in it. */
     var language by mutableStateOf("en")
         private set
+    /** Whose rules numbers and dates follow, like es-US. */
+    var rules by mutableStateOf("en")
+        private set
     var rightToLeft by mutableStateOf(false)
         private set
     private var texts by mutableStateOf(emptyMap<String, String>())
@@ -105,6 +108,7 @@ ${d.state.map(s => `    var ${camel(s.path)}: ${stateType(s.type)} by mutableSta
     fun speak(json: String) {
         val o = Json.parseToJsonElement(json).jsonObject
         language = o.need("language").text()
+        rules = o.need("rules").text()
         rightToLeft = o.need("rightToLeft").bool()
         texts = o.need("texts").jsonObject.mapValues { it.value.text() }
     }
