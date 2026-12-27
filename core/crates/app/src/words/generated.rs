@@ -879,7 +879,7 @@ pub mod say {
         Say::Message("ask-payment-owed", vec![("number", Say::Text(number.to_owned())), ("money", money)])
     }
 
-    // Invoice { $number } goes back to your drafts. Delete it there if it was a mistake too.
+    // Invoice { $number } goes back to “Not sent”. Delete it there if it was a mistake too.
     pub fn ask_payment_not_sent(number: &str) -> Say {
         Say::Message("ask-payment-not-sent", vec![("number", Say::Text(number.to_owned()))])
     }
