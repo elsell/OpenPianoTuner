@@ -39,7 +39,7 @@ show tune light -S --ez sample true; sleep 5
 for t in light dark; do for s in tune sweep check octave client; do tab $s $t; shot $s-$t; done; done
 if [ "$kind" = phone ]; then
   tab tune light
-  for s in settings methods plan piano pianoSettings testPiano; do show $s light; shot $s-light; swipe_up; swipe_up; shot $s-light-further; done
+  for s in settings methods plan pitchRaise temperament piano pianoSettings testPiano; do show $s light; shot $s-light; swipe_up; swipe_up; shot $s-light-further; done
   for s in recording lastTuning newPiano; do show $s light; shot $s-light; done
   tab tune dark
   for s in settings testPiano; do show $s dark; shot $s-dark; done

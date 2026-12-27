@@ -126,17 +126,19 @@ pub enum Screen {
     Octave,
     Piano,
     PianoSettings,
+    PitchRaise,
     Plan,
     Recording,
     SelfCheck,
     Settings,
     Steps,
     Sweep,
+    Temperament,
     TestPiano,
     Tune,
 }
 impl Screen {
-    pub const ALL: [Screen; 18] = [Screen::Check, Screen::Client, Screen::LastTuning, Screen::Methods, Screen::MoveStrikes, Screen::NewPiano, Screen::News, Screen::Octave, Screen::Piano, Screen::PianoSettings, Screen::Plan, Screen::Recording, Screen::SelfCheck, Screen::Settings, Screen::Steps, Screen::Sweep, Screen::TestPiano, Screen::Tune];
+    pub const ALL: [Screen; 20] = [Screen::Check, Screen::Client, Screen::LastTuning, Screen::Methods, Screen::MoveStrikes, Screen::NewPiano, Screen::News, Screen::Octave, Screen::Piano, Screen::PianoSettings, Screen::PitchRaise, Screen::Plan, Screen::Recording, Screen::SelfCheck, Screen::Settings, Screen::Steps, Screen::Sweep, Screen::Temperament, Screen::TestPiano, Screen::Tune];
     pub fn word(self) -> &'static str {
         match self {
             Screen::Check => "check",
@@ -149,12 +151,14 @@ impl Screen {
             Screen::Octave => "octave",
             Screen::Piano => "piano",
             Screen::PianoSettings => "pianoSettings",
+            Screen::PitchRaise => "pitchRaise",
             Screen::Plan => "plan",
             Screen::Recording => "recording",
             Screen::SelfCheck => "selfCheck",
             Screen::Settings => "settings",
             Screen::Steps => "steps",
             Screen::Sweep => "sweep",
+            Screen::Temperament => "temperament",
             Screen::TestPiano => "testPiano",
             Screen::Tune => "tune",
         }
@@ -547,16 +551,19 @@ pub struct MethodsState {
     pub show_sweep: bool,
     pub has_sweep: bool,
     pub sweep_detail: String,
-    pub summary: String,
+    pub curve_name: String,
     pub changed: bool,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct PlanState {
     pub temperament: String,
     pub temperament_options: Vec<Choice>,
+    pub temperament_name: String,
     pub temperament_text: String,
+    pub temperament_cents: String,
     pub raise: String,
     pub raise_options: Vec<Choice>,
+    pub raise_name: String,
     pub raise_text: String,
     pub raise_on: bool,
     pub cap: String,
@@ -586,6 +593,7 @@ pub struct SettingsState {
     pub a4: f64,
     pub curve: String,
     pub temperament: String,
+    pub temperament_options: Vec<Choice>,
     pub theme: String,
     pub new_detector: bool,
     pub storage: String,
@@ -814,13 +822,16 @@ impl State {
         if shown.is_none_or(|s| s.methods.show_sweep != self.methods.show_sweep) { write_value(out, "methods.showSweep", &self.methods.show_sweep); }
         if shown.is_none_or(|s| s.methods.has_sweep != self.methods.has_sweep) { write_value(out, "methods.hasSweep", &self.methods.has_sweep); }
         if shown.is_none_or(|s| s.methods.sweep_detail != self.methods.sweep_detail) { write_value(out, "methods.sweepDetail", &self.methods.sweep_detail); }
-        if shown.is_none_or(|s| s.methods.summary != self.methods.summary) { write_value(out, "methods.summary", &self.methods.summary); }
+        if shown.is_none_or(|s| s.methods.curve_name != self.methods.curve_name) { write_value(out, "methods.curveName", &self.methods.curve_name); }
         if shown.is_none_or(|s| s.methods.changed != self.methods.changed) { write_value(out, "methods.changed", &self.methods.changed); }
         if shown.is_none_or(|s| s.plan.temperament != self.plan.temperament) { write_value(out, "plan.temperament", &self.plan.temperament); }
         if shown.is_none_or(|s| s.plan.temperament_options != self.plan.temperament_options) { write_value(out, "plan.temperamentOptions", &self.plan.temperament_options); }
+        if shown.is_none_or(|s| s.plan.temperament_name != self.plan.temperament_name) { write_value(out, "plan.temperamentName", &self.plan.temperament_name); }
         if shown.is_none_or(|s| s.plan.temperament_text != self.plan.temperament_text) { write_value(out, "plan.temperamentText", &self.plan.temperament_text); }
+        if shown.is_none_or(|s| s.plan.temperament_cents != self.plan.temperament_cents) { write_value(out, "plan.temperamentCents", &self.plan.temperament_cents); }
         if shown.is_none_or(|s| s.plan.raise != self.plan.raise) { write_value(out, "plan.raise", &self.plan.raise); }
         if shown.is_none_or(|s| s.plan.raise_options != self.plan.raise_options) { write_value(out, "plan.raiseOptions", &self.plan.raise_options); }
+        if shown.is_none_or(|s| s.plan.raise_name != self.plan.raise_name) { write_value(out, "plan.raiseName", &self.plan.raise_name); }
         if shown.is_none_or(|s| s.plan.raise_text != self.plan.raise_text) { write_value(out, "plan.raiseText", &self.plan.raise_text); }
         if shown.is_none_or(|s| s.plan.raise_on != self.plan.raise_on) { write_value(out, "plan.raiseOn", &self.plan.raise_on); }
         if shown.is_none_or(|s| s.plan.cap != self.plan.cap) { write_value(out, "plan.cap", &self.plan.cap); }
@@ -841,6 +852,7 @@ impl State {
         if shown.is_none_or(|s| s.settings.a4 != self.settings.a4) { write_value(out, "settings.a4", &self.settings.a4); }
         if shown.is_none_or(|s| s.settings.curve != self.settings.curve) { write_value(out, "settings.curve", &self.settings.curve); }
         if shown.is_none_or(|s| s.settings.temperament != self.settings.temperament) { write_value(out, "settings.temperament", &self.settings.temperament); }
+        if shown.is_none_or(|s| s.settings.temperament_options != self.settings.temperament_options) { write_value(out, "settings.temperamentOptions", &self.settings.temperament_options); }
         if shown.is_none_or(|s| s.settings.theme != self.settings.theme) { write_value(out, "settings.theme", &self.settings.theme); }
         if shown.is_none_or(|s| s.settings.new_detector != self.settings.new_detector) { write_value(out, "settings.newDetector", &self.settings.new_detector); }
         if shown.is_none_or(|s| s.settings.storage != self.settings.storage) { write_value(out, "settings.storage", &self.settings.storage); }

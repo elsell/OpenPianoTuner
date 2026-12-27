@@ -82,6 +82,7 @@ function pick(e: Event) {
 .choice.list .icon { color: var(--accent); visibility: hidden; }
 .choice.list label:has(:checked) .icon { visibility: visible; }
 .choice.list label { cursor: pointer; }
+.choice.list .type-detail { white-space: pre-line; }
 .panel > .choice.list { margin-inline: calc(-1 * var(--space-s)); }
 .panel > .choice.list .item { padding-inline: var(--space-s); border-radius: var(--radius-control); }
 .panel > .choice.list .item:has(:checked) { background: var(--surface-sunken); }

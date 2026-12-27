@@ -206,15 +206,18 @@ state:
     showSweep: bool = false
     hasSweep: bool = true
     sweepDetail: text = "31 keys from the before pass of this visit"
-    summary: text = "Octave blend, from this piano's own strings."
+    curveName: text = "Octave blend"
     changed: bool = false
 
   plan:
     temperament: text = "equal"
     temperamentOptions: { type: options, sample: [{ id: equal, title: "Equal", detail: "" }, { id: young, title: "Young", detail: "" }] }
-    temperamentText: text = "Every fifth the same size."
+    temperamentName: text = "Equal"
+    temperamentText: text = "Every key sounds alike."
+    temperamentCents: text = "In use, Vallotti."
     raise: text = "off"
     raiseOptions: { type: options, sample: [{ id: off, title: "Off", detail: "" }, { id: reyburn, title: "Percent of the raise", detail: "" }] }
+    raiseName: text = "Off"
     raiseText: text = "The before pass is 0.8 cents flat on average, so no raise is needed."
     raiseOn: bool = false
     cap: text = "usual"
@@ -241,6 +244,7 @@ state:
     a4: number = 440
     curve: text = "blend"
     temperament: text = "equal"
+    temperamentOptions: { type: options, sample: [{ id: equal, title: "Equal (recommended)", detail: "" }] }
     theme: text = "auto"
     newDetector: bool = false
     storage: text = "2 pianos and 264 strikes, 38 MB, on this device."

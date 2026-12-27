@@ -1,6 +1,7 @@
 package main
 
 import (
+	"io"
 	"log"
 	"mime"
 	"net/http"
@@ -11,7 +12,7 @@ import (
 )
 
 // front puts everything at one address, for a server in the workshop or at home: the web app, Dex's sign-in page, POST /token
-// and the service. So people type one address into the app, and a browser sees one site. A larger setup does this in its own proxy.
+// and the service. So people type one address into the app, and a browser sees one site. A larger setup does this in its own proxy. FRONT_WEB can stay empty: then the server is there for the phone apps only.
 func (a *accounts) front(own http.Handler) {
 	address := os.Getenv("FRONT_ADDRESS")
 	if address == "" {
@@ -19,10 +20,16 @@ func (a *accounts) front(own http.Handler) {
 	}
 	_ = mime.AddExtensionType(".webmanifest", "application/manifest+json")
 	mux := http.NewServeMux()
-	mux.Handle("/dex/", pass(a.dex))
+	mux.Handle("/dex/", pass(a.near))
 	mux.Handle("/api/", pass(a.api))
 	mux.Handle("/accounts/", http.StripPrefix("/accounts", own))
-	mux.Handle("/", http.FileServer(http.Dir(os.Getenv("FRONT_WEB"))))
+	if web := os.Getenv("FRONT_WEB"); web != "" {
+		mux.Handle("/", http.FileServer(http.Dir(web)))
+	} else {
+		mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = io.WriteString(w, "This is a server for OpenTuner. To use it, type its address into the app, in Settings.\n")
+		})
+	}
 	serve := func(address string) *http.Server {
 		return &http.Server{Addr: address, Handler: mux, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: time.Minute, WriteTimeout: time.Minute}
 	}

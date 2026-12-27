@@ -6,7 +6,7 @@ use crate::store::{Aims, Kind, Pass, Settings, Strike};
 use crate::{Core, wording};
 use opentuner_dsp::KEY_COUNT;
 use std::collections::BTreeMap;
-use opentuner_tuning::{BeatPair, Check, CurveMethod, KeyboardFit, Order, PassAdvice, RaiseCap, RaiseRule, Step, StringFit, Temperament, sweep_gaps};
+use opentuner_tuning::{BeatPair, Check, CurveMethod, KeyboardFit, Order, PassAdvice, RaiseCap, RaiseOptions, RaiseRule, Step, StringFit, Temperament, sweep_gaps};
 
 /// Fewest swept keys that say which curve lies nearest.
 const ENOUGH: usize = 6;
@@ -40,6 +40,20 @@ fn known<T>(ids: Option<T>, value: &str) -> Option<String> {
 }
 fn known_curve(v: &str) -> Option<String> {
     known(CurveMethod::from_id(v), v).or(known(Table::from_id(v), v))
+}
+/// Marks the one that fits nearly everyone.
+pub(crate) fn recommend(options: &mut [Choice], id: &str) {
+    if let Some(o) = options.iter_mut().find(|o| o.id == id) {
+        o.title.push_str(" (recommended)");
+    }
+}
+/// What a rule asks for on a piano that is 40 cents flat all over, with the keys below already tuned.
+fn example(rule: RaiseRule) -> String {
+    let pull = |n: u8| {
+        let options = RaiseOptions { tuned: std::array::from_fn(|k| k + 1 < usize::from(n)), ..RaiseOptions::default() };
+        opentuner_tuning::raise(rule, &[Some(-40.0); KEY_COUNT], &options).map_or(0.0, |p| p.over[usize::from(n) - 1])
+    };
+    format!("If all is 40 cents flat: {:.0} cents past at A1, {:.0} at A4, {:.0} at A6.", pull(13), pull(49), pull(73))
 }
 fn pair(p: &BeatPair) -> String {
     format!("{} with {}", p.lower, p.upper)
@@ -271,7 +285,7 @@ impl Core {
         s.string_fit_options = choices!(StringFit, |_| none(""));
         s.string_fit_text = format!("{}{locked}", string.explanation());
 
-        s.summary = format!("Tuning curve: {}.", table.map_or(used.title(), Table::title));
+        s.curve_name = table.map_or(used.title(), Table::title).into();
         let mut plain = set.clone();
         usual_curve(&mut plain, &self.store.settings.usual);
         s.changed = plain != *set;
@@ -281,26 +295,41 @@ impl Core {
         let none = |text: &str| text.to_owned();
         let temperament = Temperament::from_id(&set.temperament).unwrap_or_default();
         s.temperament = set.temperament.clone();
-        s.temperament_options = choices!(Temperament, |_| none(""));
-        s.temperament_text = if temperament == Temperament::Equal {
-            "Every fifth the same size, so every key sounds alike.".into()
+        if s.temperament_options.is_empty() {
+            s.temperament_options = choices!(Temperament, |t: Temperament| format!("Music: {}\n{}", t.music().unwrap_or("any, with no period of its own"), t.explanation()));
+            recommend(&mut s.temperament_options, Temperament::Equal.id());
+        }
+        s.temperament_name = temperament.title().into();
+        s.temperament_text = match temperament.music() {
+            _ if temperament == Temperament::Equal => "Every key sounds alike. The usual choice.".into(),
+            Some(years) => format!("Suits music of {years}."),
+            None => "Modern, for music of any period.".into(),
+        };
+        s.temperament_cents = if temperament == Temperament::Equal {
+            "In use: Equal.".into()
         } else {
             let notes = ["A", "A♯", "B", "C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯"];
             let each: Vec<String> = notes.iter().zip(1u8..).map(|(name, n)| format!("{name} {}", wording::cents(temperament.offset(crate::curves::key(n))))).collect();
-            format!("Cents from equal, on top of the curve: {}.", each.join(", "))
+            format!("In use: {}. Cents from equal, on top of the curve: {}.", temperament.title(), each.join(", "))
         };
 
         let rule = RaiseRule::from_id(&set.raise).unwrap_or_default();
         let order = Order::from_id(order_id).unwrap_or_default();
         s.raise = set.raise.clone();
-        s.raise_options = choices!(RaiseRule, |_| none(""));
+        if s.raise_options.is_empty() {
+            s.raise_options = choices!(RaiseRule, |r: RaiseRule| match r.tune() {
+                Some(order) => format!("Tune: {order}\n{}\n{}", r.explanation(), example(r)),
+                None => r.explanation().to_owned(),
+            });
+        }
+        s.raise_name = rule.title().into();
         s.raise_on = rule != RaiseRule::Off;
         let state = match (&self.curves.raise, s.raise_on) {
-            (Some(plan), _) => format!(" The before pass is {} in the middle. {}", flat_or_sharp(plan.median), PassAdvice::for_median(plan.median).text()),
-            (None, true) => " It needs a before pass of this visit to work from.".into(),
-            (None, false) => String::new(),
+            (Some(plan), _) => format!("The before pass is {} in the middle. {}", flat_or_sharp(plan.median), PassAdvice::for_median(plan.median).text()),
+            (None, true) => "It needs a before pass of this visit to work from.".into(),
+            (None, false) => "You tune straight to the target. Turn it on for a piano more than about 10 cents from pitch.".into(),
         };
-        s.raise_text = format!("{}{state}", rule.explanation());
+        s.raise_text = state;
         s.cap = set.cap.clone();
         s.kind = if self.store.piano().kind == Kind::Upright { "upright".into() } else { "grand".into() };
         let made_for = rule.made_for().filter(|o| order != Order::Free && order != *o);

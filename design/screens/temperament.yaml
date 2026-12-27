@@ -1,0 +1,15 @@
+title: Temperament
+subtitle: $piano.name
+layout: form
+opensAs: sheet
+body:
+  - section:
+      title: What it changes
+      children:
+        - text: { text: "Twelve pure fifths don't quite fit seven octaves, so some intervals have to give. Equal spreads that evenly. The others keep the plain keys calmer, and give keys with many sharps or flats more edge.", style: detail, tone: secondary }
+        - text: { text: $plan.temperamentCents, style: detail, tone: secondary }
+  - section:
+      title: Temperament
+      footer: "Roughly from the mildest to the strongest. The years are those of the music it suits, not when it was made, and they are a guide: experts disagree about what was used when."
+      children:
+        - choice: { value: $plan.temperament, style: list, options: $plan.temperamentOptions, action: { do: plan.setTemperament } }

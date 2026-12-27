@@ -21,7 +21,6 @@ names() {
   echo localhost
   { hostname -I 2>/dev/null || ipconfig getifaddr en0 2>/dev/null || true; } | tr ' ' '\n' | grep -E '^[0-9]+(\.[0-9]+){3}$' || true
 }
-b64url() { printf %s "$1" | base64 | tr '+/' '-_' | tr -d '=\n'; }
 sql() { docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -qAt -U postgres "$@"; }
 until_ok() { # until_ok <what> <command...>
   local what=$1 i; shift
@@ -59,16 +58,8 @@ EOF
 database() {
   docker compose up -d postgres
   until_ok PostgreSQL docker compose exec -T postgres pg_isready -h 127.0.0.1 -U postgres
-  sql -c "SELECT 1 FROM pg_roles WHERE rolname='spicedb'" | grep -q 1 || sql -c "CREATE ROLE spicedb LOGIN PASSWORD '$SPICEDB_DB'"
-  local name
-  for name in spicedb opentuner; do
-    sql -c "SELECT 1 FROM pg_database WHERE datname='$name'" | grep -q 1 || sql -c "CREATE DATABASE $name"
-  done
-  sql -c "ALTER DATABASE spicedb OWNER TO spicedb"
-  sql -d opentuner <out/internal/tenancy/migrations/roles.sql
-  # The file above leaves the four roles without a login.
-  sql -c "ALTER ROLE opentuner_owner LOGIN PASSWORD '$OWNER'" -c "ALTER ROLE opentuner_runtime LOGIN PASSWORD '$RUNTIME'" \
-    -c "ALTER ROLE opentuner_worker LOGIN PASSWORD '$WORKER'" -c "ALTER ROLE opentuner_relay LOGIN PASSWORD '$RELAY'"
+  # The roles, their passwords and the databases, just as on a real server.
+  (run "$dev/service.env" "$dev/migrate.env" "$dev/prepare.env" -- "$dev/prepare" database)
 }
 
 # Dex, with two tuners who have nothing to do with each other.
@@ -120,6 +111,15 @@ CORS_ALLOWED_ORIGINS=$origins
 CORS_ALLOWED_HEADERS=Content-Type,Authorization,Idempotency-Key,Authz-Revocation-After
 EOF
   echo "STEGO_MIGRATION_DATABASE_URL=postgres://opentuner_owner:$OWNER@$at" >"$dev/migrate.env"
+  cat >"$dev/prepare.env" <<EOF
+PGHOST=127.0.0.1
+PGPORT=$postgres_port
+PGUSER=postgres
+PGPASSWORD=$POSTGRES
+PGSSLMODE=disable
+SPICEDB_DATABASE_URL=postgres://spicedb:$SPICEDB_DB@postgres:5432/spicedb
+ROLES_FILE=$PWD/out/internal/tenancy/migrations/roles.sql
+EOF
   cat >"$dev/accounts.env" <<EOF
 ACCOUNTS_ADDRESS=127.0.0.1:$accounts_port
 ACCOUNTS_KEY_FILE=$dev/accounts.pem
@@ -147,29 +147,23 @@ run() { # run <env files...> -- <program> <arguments>
   exec env -i $(cat "${files[@]}") "$@"
 }
 
-# The accounts program may open spaces. Nothing in Stego writes this first grant, so it goes straight to SpiceDB.
-operator_grant() {
-  local id; id="$(b64url "$issuer")|$(b64url accounts)"
-  curl -fsS "http://127.0.0.1:$spicedb_http_port/v1/relationships/write" -H "Authorization: Bearer $SPICEDB" -o /dev/null -d @- <<EOF
-{"updates":[{"operation":"OPERATION_TOUCH","relationship":{"resource":{"objectType":"service","objectId":"opentuner"},
-"relation":"operator","subject":{"object":{"objectType":"user","objectId":"$id"}}}}]}
-EOF
-}
 stop_service() {
   local file
   for file in "$dev"/*.pid; do [ -f "$file" ] && kill "$(cat "$file")" 2>/dev/null; rm -f "$file"; done || true
 }
 
 up() {
-  secrets; database; settings
-  docker compose up -d spicedb
-  sign_in
+  secrets; settings
   go build -o "$dev/opentuner" ./out
   go build -o "$dev/accounts" ./accounts
+  go build -o "$dev/prepare" ./prepare
+  database
+  docker compose up -d spicedb
+  sign_in
   stop_service
   until_ok SpiceDB curl -fsS "http://127.0.0.1:$spicedb_http_port/healthz"
   (run "$dev/service.env" "$dev/migrate.env" -- "$dev/opentuner" migrate) >"$dev/migrate.log" 2>&1 || { tail -5 "$dev/migrate.log" >&2; exit 1; }
-  operator_grant
+  (run "$dev/service.env" -- "$dev/prepare" operator)
   run "$dev/accounts.env" -- "$dev/accounts" >"$dev/accounts.log" 2>&1 &
   echo $! >"$dev/accounts.pid"
   until_ok "The accounts program" curl -fsS "http://127.0.0.1:$accounts_port/healthz"

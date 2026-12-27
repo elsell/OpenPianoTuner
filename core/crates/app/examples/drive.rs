@@ -165,7 +165,7 @@ fn main() {
     s.go("sweep.lockCurve");
     s.say("locked", &["sweep.message", "sweep.curveState", "piano.strings"]);
     s.act("app.open", json!({ "screen": "methods" }));
-    s.say("methods", &["methods.curveText", "plan.raiseText", "methods.summary"]);
+    s.say("methods", &["methods.curveText", "plan.raiseText", "methods.curveName"]);
 
     println!("\n-- tune on the locked curve, with the pin turned closer --");
     s.act("app.tab", json!({ "tab": "tune" }));

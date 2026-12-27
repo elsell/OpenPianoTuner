@@ -1,0 +1,12 @@
+# What an overlay adds for one place. Copy this folder, put your own names in, and make the secrets that docs/server.md lists.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: opentuner
+resources:
+  # From another repository: https://github.com/elsell/OpenPianoTuner//backend/cluster/base?ref=server-v1.0.0
+  - ../base
+configMapGenerator:
+  - name: opentuner-address
+    literals: ["issuer=https://opentuner.example.com/dex"]
+  - name: opentuner-dex
+    files: [dex.yaml]

@@ -16,22 +16,22 @@ choices! {
     RaiseRule {
         /// No pitch raise.
         Off: "off", "Off", "",
-            "Tune straight to the target.";
+            "Tune straight to the target. Fine for a piano within about 10 cents of pitch.";
         /// Percent of the mean of the six keys below.
         SixKeysBelow: "reyburn", "Six keys below", "Reyburn (CyberTuner patent)",
-            "Goes by how flat the six keys below were, with its own percentage for each key. Tune from A0 up to C8, with the unisons as you go.";
+            "Averages how flat the six keys below were, and aims past by a share of that: about 12% in the bass, up to 38% in the treble.";
         /// Percent of a fading mean.
         LastSeven: "tunelab", "Last seven keys", "TuneLab manual, classic mode",
-            "Goes by the last seven keys, the nearest counting most, with more in the treble than the bass. Tune from A0 up to C8, with the unisons as you go.";
+            "The same idea, but this key counts too and the nearest count most. It follows sooner where a piano is flat in patches.";
         /// Percent of the key's own offset.
         OwnFlatness: "verituner", "Its own flatness", "Verituner guide",
-            "Adds part of how flat the key itself was: 10% on wound strings, 30% on plain ones, 36% from F5 up. Tune from the tenor up to C8, then the bass downward.";
+            "Goes by this key alone: 10% of how flat it was on wound strings, 30% on plain ones, 36% from F5 up. One bad reading goes straight into the target.";
         /// A share of one key's offset for the next eight.
         EveryEighth: "sat", "Every eighth key", "Accu-Tuner manual",
-            "Reads one key and uses a quarter of its flatness for the next eight, or a third just above the break. Tune from A0 up to C8.";
+            "One key's flatness serves for it and the next seven: a quarter of it, or a third just above the break. Coarse, as it misses how those keys differ.";
         /// How the soundboard gives.
         BridgeModel: "matrix", "Bridge model", "Hinrichsen and Wick 2016",
-            "Works out how the bridge gives as each string is pulled up. Tune in any order. It pulls less past the target than the others do.";
+            "Works out how far the strings still to come will press the bridge down, so it aims less far past. Calculated from typical pianos, not measured on yours.";
     }
 }
 
@@ -45,6 +45,16 @@ impl RaiseRule {
             RaiseRule::OwnFlatness => Some(Order::TenorThenBass),
             RaiseRule::Off | RaiseRule::BridgeModel => None,
         }
+    }
+
+    /// How to tune with it, since each rule counts on what is already done.
+    pub fn tune(self) -> Option<&'static str> {
+        Some(match self.made_for() {
+            Some(Order::UpFromA0) => "from A0 up to C8, unisons as you go",
+            Some(_) => "from the tenor up to C8, then the bass downward",
+            None if self == RaiseRule::Off => return None,
+            None => "in any order",
+        })
     }
 
     /// Number of the rule in the proven crate.

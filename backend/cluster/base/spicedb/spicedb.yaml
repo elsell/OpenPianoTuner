@@ -1,0 +1,91 @@
+# Who may see what. Stego's service asks it before every read and write.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opentuner-spicedb
+  labels: { app.kubernetes.io/name: opentuner-spicedb, app.kubernetes.io/part-of: opentuner }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector: { matchLabels: { app.kubernetes.io/name: opentuner-spicedb } }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: opentuner-spicedb, app.kubernetes.io/part-of: opentuner }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532, fsGroup: 65532, seccompProfile: { type: RuntimeDefault } }
+      initContainers:
+        # The databases, the roles and their passwords. This step alone is PostgreSQL's administrator.
+        - name: database
+          image: stego.invalid/opentuner:set-by-overlay
+          command: [/prepare, database]
+          env:
+            - { name: PGHOST, value: opentuner-postgres-rw }
+            - { name: PGDATABASE, value: postgres }
+            - { name: PGUSER, valueFrom: { secretKeyRef: { name: opentuner-postgres-superuser, key: username } } }
+            - { name: PGPASSWORD, valueFrom: { secretKeyRef: { name: opentuner-postgres-superuser, key: password } } }
+            - { name: PGSSLMODE, value: verify-full }
+            - { name: PGSSLROOTCERT, value: /run/opentuner/database-ca/ca.crt }
+            - { name: ROLES_FILE, value: /roles.sql }
+            - { name: SPICEDB_DATABASE_URL, valueFrom: { secretKeyRef: { name: opentuner-database-spicedb, key: url } } }
+            - { name: STEGO_MIGRATION_DATABASE_URL, valueFrom: { secretKeyRef: { name: opentuner-database-owner, key: url } } }
+            - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: opentuner-database, key: url } } }
+            - { name: STEGO_WORKER_DATABASE_URL, valueFrom: { secretKeyRef: { name: opentuner-database, key: worker-url } } }
+            - { name: STEGO_RELAY_DATABASE_URL, valueFrom: { secretKeyRef: { name: opentuner-database-relay, key: url } } }
+          resources: { requests: { cpu: 10m, memory: 24Mi }, limits: { memory: 128Mi } }
+          securityContext: &closed { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: &database [{ name: database-ca, mountPath: /run/opentuner/database-ca, readOnly: true }]
+        - name: tables
+          image: authzed/spicedb:v1.57.1@sha256:9ea6df2d3cca23ed63aa7205639cf6babaaf1dc9a264ffb1f50c6455658fd6ba
+          args: [datastore, migrate, head]
+          env: &env
+            - { name: SPICEDB_DATASTORE_ENGINE, value: postgres }
+            - { name: SPICEDB_DATASTORE_CONN_URI, valueFrom: { secretKeyRef: { name: opentuner-database-spicedb, key: url } } }
+            - { name: SPICEDB_GRPC_PRESHARED_KEY, valueFrom: { secretKeyRef: { name: opentuner-spicedb, key: preshared-key } } }
+          resources: { requests: { cpu: 10m, memory: 64Mi }, limits: { memory: 256Mi } }
+          securityContext: *closed
+          volumeMounts: *database
+      containers:
+        - name: spicedb
+          image: authzed/spicedb:v1.57.1@sha256:9ea6df2d3cca23ed63aa7205639cf6babaaf1dc9a264ffb1f50c6455658fd6ba
+          args:
+            - serve
+            - --grpc-tls-cert-path=/run/opentuner/tls/tls.crt
+            - --grpc-tls-key-path=/run/opentuner/tls/tls.key
+            - --telemetry-endpoint=
+            # A tuner has a handful of devices, not thousands of them.
+            - --datastore-conn-pool-read-max-open=4
+            - --datastore-conn-pool-read-min-open=1
+            - --datastore-conn-pool-write-max-open=4
+            - --datastore-conn-pool-write-min-open=1
+          env: *env
+          ports: [{ name: grpc, containerPort: 50051 }]
+          startupProbe: &probe
+            exec: { command: [grpc_health_probe, -addr=localhost:50051, -tls, -tls-no-verify, -connect-timeout=3s, -rpc-timeout=3s] }
+            timeoutSeconds: 5
+            periodSeconds: 3
+            failureThreshold: 60
+          readinessProbe: { <<: *probe, periodSeconds: 20, failureThreshold: 3 }
+          resources: { requests: { cpu: 20m, memory: 96Mi }, limits: { memory: 384Mi } }
+          securityContext: *closed
+          volumeMounts:
+            - { name: database-ca, mountPath: /run/opentuner/database-ca, readOnly: true }
+            - { name: tls, mountPath: /run/opentuner/tls, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: database-ca
+          secret: { secretName: opentuner-postgres-ca, defaultMode: 0400, items: [{ key: ca.crt, path: ca.crt }] }
+        - name: tls
+          secret: { secretName: opentuner-spicedb-tls, defaultMode: 0400 }
+        - name: tmp
+          emptyDir: { sizeLimit: 32Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: opentuner-spicedb
+  labels: { app.kubernetes.io/name: opentuner-spicedb, app.kubernetes.io/part-of: opentuner }
+spec:
+  selector: { app.kubernetes.io/name: opentuner-spicedb }
+  ports: [{ name: grpc, port: 50051, targetPort: grpc }]

@@ -25,12 +25,13 @@ You need Docker, Go 1.26.12 or later, OpenSSL and Python 3, and Rust for the che
 At the `http` address the web app opens, signs in and keeps in step, but it can't listen, because browsers give the microphone only to
 `https` and `localhost`.
 
-These are development settings. A real server needs a real certificate and a Dex that keeps its data.
+These are development settings. [docs/server.md](../docs/server.md) is about a real server.
 
 | Part | What it does | Memory |
 |---|---|---|
 | The service | Made by [Stego](https://github.com/910-software-solutions/stego) from `service.yaml` and `authz/schema.zed`. The API, and the worker that tells SpiceDB who owns new rows. | 55 to 75 MB |
 | `accounts/` | Turns a sign-in at Dex into a token the service accepts, opens a tuner's own space the first time, keeps each device signed in, and puts everything at one address. | 11 MB |
+| `prepare/` | Makes the roles, the databases and the one grant that Stego leaves to whoever runs it, then ends. | |
 | PostgreSQL | The data, and SpiceDB's | 150 to 200 MB |
 | SpiceDB | Who may see what | 45 to 70 MB |
 | Dex | Sign-in | 10 MB |
