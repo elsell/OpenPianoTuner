@@ -2,7 +2,7 @@ name: Review web
 # Builds the web app and photographs it at several window sizes. For a person to look at; nothing is compared.
 on:
   push:
-    branches: [main, work/web]
+    branches: [work/none]
     paths: ['apps/web/**', 'core/**', 'design/**', 'tools/post-pictures.sh', '.github/workflows/review-web.yml']
   workflow_dispatch:
 concurrency:
