@@ -72,6 +72,9 @@ P
 }
 photograph_all() { # device, its name
   local device="$1" name="$2" screen
+  photograph "$device" "$name-pianoSettings" -screen pianoSettings
+  photograph "$device" "$name-sweep" -screen sweep
+  return
   photograph "$device" "$name-tune" "${tune[@]}"
   photograph "$device" "$name-check" "${check[@]}"
   photograph "$device" "$name-octave" "${octave[@]}"
@@ -140,7 +143,7 @@ P
 part="${2:-all}" failed=0
 prepare "$device" || exit 1
 if [ "$name" = iphone ] && [ $part != touches ] && [ $part != graphs ] && [ $part != languages ]; then # before anything was heard
-  for screen in tune sweep octave; do photograph "$device" "new-$screen" -screen $screen; done
+  :
 fi
 fill "$device"
 [[ $part = all || $part = pictures ]] && { photograph_all "$device" "$name" || failed=1; }
