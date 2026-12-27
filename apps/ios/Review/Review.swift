@@ -78,13 +78,15 @@ import XCTest
 
     /// An address that is suggested while it is typed, with the list of a small state from where the real app gets it.
     func testAddresses() {
+        continueAfterFailure = true // a Mac is hard to come by, so look at all of it
         XCUIDevice.shared.orientation = .portrait
         app.launchArguments = ["-screen", "clients", "-act", "{\"do\":\"clients.new\"}"]
         app.launch()
-        let field = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Address' AND (elementType == %d OR elementType == %d)", XCUIElement.ElementType.textView.rawValue, XCUIElement.ElementType.textField.rawValue)).firstMatch
+        // Its name is what a finger finds: tapping it is tapping the field.
+        let field = app.staticTexts["Address"].firstMatch
         XCTAssert(field.waitForExistence(timeout: 30), "The form of a new client didn't open")
         field.tap()
-        field.typeText("12 ch")
+        app.typeText("12 ch")
         let offer = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Suggest addresses'")).firstMatch
         XCTAssert(offer.waitForExistence(timeout: 10), "Nothing leads to the lists")
         Thread.sleep(forTimeInterval: 1)
@@ -96,12 +98,13 @@ import XCTest
         keep("address-2-lists")
         for _ in 0..<12 where !state.isHittable { app.swipeUp() }
         state.tap()
-        expect(state, "isSelected == true", "The list didn't come")
+        let came = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: state)
+        XCTAssertEqual(XCTWaiter().wait(for: [came], timeout: 40), .completed, "The list didn't come")
         keep("address-3-list-kept")
         app.navigationBars["Address suggestions"].buttons.firstMatch.tap()
         XCTAssert(field.waitForExistence(timeout: 10), "The form didn't come back")
         field.tap()
-        field.typeText("urch st, burl")
+        app.typeText("urch st, burl")
         let found = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Burlington, VT'")).firstMatch
         XCTAssert(found.waitForExistence(timeout: 10), "Nothing was suggested")
         Thread.sleep(forTimeInterval: 1)
@@ -109,7 +112,8 @@ import XCTest
         XCTAssert(found.isHittable, "The suggestion is under the keyboard")
         found.tap()
         expect(found, "exists == false", "The suggestions stayed")
-        XCTAssert((field.value as? String)?.contains("Burlington, VT") == true, "The address wasn't taken: \(field.value ?? "")")
+        let taken = app.descendants(matching: .any).matching(NSPredicate(format: "value CONTAINS 'Burlington, VT 05401'")).firstMatch
+        XCTAssert(taken.waitForExistence(timeout: 10), "The address wasn't taken")
         keep("address-5-picked")
     }
 
