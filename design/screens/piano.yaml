@@ -21,3 +21,6 @@ body:
       children:
         - textField: { title: pianos-find, placeholder: pianos-find-example, kind: search, value: $piano.search, visible: $piano.hasMany, action: { do: piano.setSearch } }
         - list: { items: $piano.list, action: { do: piano.open }, empty: pianos-empty }
+  - section:
+      children:
+        - link: { title: shared-settings, icon: settings, opens: settings }

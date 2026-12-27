@@ -133,6 +133,8 @@ extension LiveState {
 /// The sizes the tokens leave to each platform. Everything else comes from Generated/Tokens.swift.
 enum Measure {
     static let bar: CGFloat = 640
+    /// A page of rows, which a wide window doesn't make wider.
+    static let page: CGFloat = 700
     /// The controls of a phone held sideways.
     static let side: CGFloat = 88
     /// What an iPad shows beside a screen.

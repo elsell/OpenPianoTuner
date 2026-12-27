@@ -47,6 +47,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         private set
     var tab by mutableStateOf(pack.start)
         private set
+    /** Screens opened from the tab that stand in its own place, the newest last. */
+    val pages = mutableStateListOf<ScreenId>()
     /** Screens open over the tab, the newest last. */
     val sheets = mutableStateListOf<ScreenId>()
     var stayAwake by mutableStateOf(false)
@@ -79,7 +81,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         override fun picture(picture: Picture) = stage.show(picture)
         override fun open(screen: ScreenId) = this@AppModel.open(screen)
         override fun close() = sheets.clear()
-        override fun back() { sheets.removeLastOrNull() }
+        override fun back() { sheets.removeLastOrNull() ?: pages.removeLastOrNull() }
         override fun knock() { knocks++ }
         override fun stayAwake(on: Boolean) { stayAwake = on }
         override fun ask(ask: Ask) { asking.trySend(ask) }
@@ -97,7 +99,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun act(action: ActionCall) = runner.act(action)
     private fun refuseScreens() = runner.refuseScreens()
 
+    /** The part of the app that the tab is in: its tabs, and the way out of it. */
+    val area get() = pack.area(tab)
+
     fun showTab(screen: ScreenId) {
+        pages.clear()
         if (screen == tab) return
         tab = screen
         act(ActionCall(ActionName.AppTab).with("tab", screen.word))
@@ -118,16 +124,22 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         when (pack.screen(screen).opensAs) {
             ScreenOpening.Tab -> {
                 sheets.clear()
+                pages.clear()
                 tab = screen
             }
-            ScreenOpening.Sheet, ScreenOpening.HalfSheet -> {
+            ScreenOpening.Page, ScreenOpening.Sheet, ScreenOpening.HalfSheet -> {
+                // Over an area that one leaves again, the tuning, a page is a sheet too, so that what it was opened from stays.
+                if (pack.screen(screen).opensAs == ScreenOpening.Page && sheets.isEmpty() && area.leave == null) return push(pages, screen)
                 // The screen behind a half sheet can be touched, and what is opened there takes the half sheet's place.
                 if (sheets.lastOrNull()?.let { pack.screen(it).opensAs } == ScreenOpening.HalfSheet) sheets.clear()
                 // One that is open further back comes to the front, and those over it go.
-                val at = sheets.indexOf(screen)
-                if (at >= 0) sheets.removeRange(at + 1, sheets.size) else sheets.add(screen)
+                push(sheets, screen)
             }
         }
+    }
+    private fun push(open: MutableList<ScreenId>, screen: ScreenId) {
+        val at = open.indexOf(screen)
+        if (at >= 0) open.subList(at + 1, open.size).clear() else open.add(screen)
     }
 
     /** A reminder was tapped. */
