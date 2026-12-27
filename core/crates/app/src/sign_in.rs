@@ -1,10 +1,20 @@
-//! Signing in: the code flow with PKCE, which needs no password in the app and no secret in its source. The person signs in on
-//! the server's own page. What comes back is a code, worth something only together with the proof kept here.
+//! Signing in: the code flow with PKCE, which needs no password in the app and no secret in its source. The server says which sign-in
+//! provider it trusts, and the person signs in on that one's own page. What comes back is a code, worth something only together with
+//! the proof kept here. The provider gives the tokens for it, and decides how long a device stays signed in.
 
 use crate::export::base64;
 use serde::{Deserialize, Serialize};
 
-const CLIENT: &str = "opentuner";
+/// What the app is called at the provider, and what it asks to use there: the pianos on the server, and nothing about the person.
+const CLIENT: &str = "open-piano-tuner";
+const SCOPE: &str = "pianos";
+
+/// Where to sign in, as every OpenID Connect provider says it.
+#[derive(Deserialize)]
+pub struct Provider {
+    authorization_endpoint: String,
+    token_endpoint: String,
+}
 
 /// Things nobody can guess, from 32 bytes of the device's own source of chance.
 pub struct Chance {
@@ -32,20 +42,31 @@ impl Chance {
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Secret {
-    /// Gets new tokens for as long as this device is signed in.
-    pub pass: String,
+    /// Where the provider gives out tokens.
+    pub tokens: String,
+    /// Gets new tokens for as long as this device is signed in. It works once: each new token brings the next one.
+    pub refresh: String,
     /// While the sign-in page is open: what proves that the code is ours, and what has to come back with it.
     pub proof: String,
     pub state: String,
 }
 impl Secret {
-    pub fn new(chance: &mut Chance) -> Secret {
-        Secret { proof: chance.word() + &chance.word(), state: chance.word(), pass: String::new() }
+    /// None for a provider whose addresses anyone on the way could read.
+    pub fn new(chance: &mut Chance, provider: &Provider) -> Option<Secret> {
+        let safe = |url: &String| server(url).is_some_and(|s| url.starts_with(&s));
+        (safe(&provider.authorization_endpoint) && safe(&provider.token_endpoint)).then(|| Secret {
+            tokens: provider.token_endpoint.clone(),
+            refresh: String::new(),
+            proof: chance.word() + &chance.word(),
+            state: chance.word(),
+        })
     }
-    pub fn page(&self, server: &str, back: &str) -> String {
+    pub fn page(&self, provider: &Provider, back: &str) -> String {
+        let page = &provider.authorization_endpoint;
+        let and = if page.contains('?') { '&' } else { '?' };
         let challenge = base64(&sha256(self.proof.as_bytes())).replace('+', "-").replace('/', "_").replace('=', "");
         format!(
-            "{server}/dex/auth?client_id={CLIENT}&redirect_uri={}&response_type=code&scope=openid&state={}&code_challenge={challenge}&code_challenge_method=S256",
+            "{page}{and}client_id={CLIENT}&redirect_uri={}&response_type=code&scope={SCOPE}&state={}&code_challenge={challenge}&code_challenge_method=S256",
             escape(back),
             self.state
         )
@@ -57,9 +78,12 @@ impl Secret {
         // the code goes out again just as escaped as it came in
         get("code").filter(|_| !self.state.is_empty() && get("state") == Some(&self.state)).map(str::to_owned)
     }
-    /// What Dex takes in exchange for its token.
-    pub fn form(&self, code: &str, back: &str) -> String {
+    /// What the provider takes in exchange for the first token, and for each one after it.
+    pub fn first(&self, code: &str, back: &str) -> String {
         format!("grant_type=authorization_code&client_id={CLIENT}&code={code}&redirect_uri={}&code_verifier={}", escape(back), self.proof)
+    }
+    pub fn next(&self) -> String {
+        format!("grant_type=refresh_token&client_id={CLIENT}&refresh_token={}", escape(&self.refresh))
     }
 }
 
