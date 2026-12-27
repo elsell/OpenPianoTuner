@@ -340,7 +340,7 @@ impl Core {
     fn own_state(&self, connected: bool) -> (&'static str, Say, Tone) {
         let piano = self.store.piano();
         let tuned = self.last_tuning();
-        let check = piano.visits.iter().rfind(|v| v.check).filter(|v| tuned.is_none_or(|t| self.day_of(t) < self.day_of(v) || t.began < v.began));
+        let check = piano.visits.iter().rfind(|v| v.check && self.struck(&v.id).keys() > 0).filter(|v| tuned.is_none_or(|t| self.day_of(t) < self.day_of(v) || t.began < v.began));
         if let Some(((near, of, off), v)) = check.and_then(|v| Some((self.check_result(v)?, v))) {
             let (how, tone) = match off {
                 OUT.. => ("off", Tone::Off),
