@@ -285,6 +285,7 @@ const business = async () => {
   const tap = async name => { await page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true }).first().tap(); await page.waitForTimeout(350); };
   const expect = async (what, truth) => { if (!(await truth)) problems.push(`business: ${what}, at ${page.url().split('#')[1]}`); };
   const at = hash => page.evaluate(h => location.hash === h, hash);
+  const choose = (name, option) => page.locator('label.menu').filter({ has: page.getByText(name, { exact: true }), visible: true }).locator('select').selectOption(option);
   await tap('Practice piano');
   await tap(/^Clients/);
   await shot('clients');
@@ -328,7 +329,7 @@ const business = async () => {
   await shot('checklist');
   await page.goBack();
   await tap('Make an invoice');
-  await page.getByLabel('Add', { exact: true }).filter({ visible: true }).selectOption({ index: 1 });
+  await choose('Add', { index: 1 });
   await page.waitForTimeout(400);
   await shot('invoice');
   await tap(/^Piano tuning/);
@@ -337,7 +338,7 @@ const business = async () => {
   await page.goBack();
   const [file] = await Promise.all([page.waitForEvent('download'), tap('Share invoice')]);
   await expect(`the invoice is called ${file.suggestedFilename()}`, /^Invoice \d+ Ada Lindqvist\.pdf$/.test(file.suggestedFilename()));
-  await page.getByLabel('Paid by').filter({ visible: true }).selectOption('cash');
+  await choose('Paid by', 'cash');
   await page.waitForTimeout(400);
   await shot('invoice-paid');
   await page.goBack();
