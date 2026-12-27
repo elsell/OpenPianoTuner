@@ -1,0 +1,21 @@
+name: Make what is generated
+on:
+  push:
+    branches: [work/fixes-make]
+permissions:
+  contents: write
+jobs:
+  make:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: design/package-lock.json }
+      - run: npm ci
+        working-directory: design
+      - run: npm run generate && npm run check
+        working-directory: design
+      - run: |
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git rm -q --cached .github/workflows/make-generated.yml; git checkout -q -B work/fixes-made; git add -A core apps design; git commit -qm "generated"; git push -qf origin work/fixes-made
