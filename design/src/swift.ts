@@ -219,7 +219,7 @@ ${d.components.map(c => `        case .${c.name}(let n): n.base`).join('\n')}
 }
 
 enum ScreenLayout: String, Decodable { case fixed, scroll, form }
-enum ScreenOpening: String, Decodable { case tab, sheet, halfSheet }
+enum ScreenOpening: String, Decodable { case tab, page, sheet, halfSheet }
 struct Screen: Decodable, Identifiable {
     let id: ScreenId
     let title: Wording
@@ -235,7 +235,13 @@ struct Screen: Decodable, Identifiable {
     let body: [ScreenNode]
 }
 struct AppTab: Decodable, Identifiable { let screen: ScreenId; let title: Named; let icon: IconName; var id: String { screen.rawValue } }
-struct AppMap: Decodable { let start: ScreenId; let tabs: [AppTab] }
+/// A part of the app with tabs of its own, and the button that leads out of it again.
+struct AppArea: Decodable, Identifiable { let id: String; let leave: ScreenNode?; let tabs: [AppTab] }
+struct AppMap: Decodable {
+    let start: ScreenId
+    let areas: [AppArea]
+    func area(of tab: ScreenId) -> AppArea { areas.first { $0.tabs.contains { $0.screen == tab } }! }
+}
 /// Every screen, as the app came with them or with newer ones in place of some.
 struct Pack: Decodable {
     let app: AppMap

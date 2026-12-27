@@ -13,7 +13,7 @@ pub static LANGUAGES: [Language; 3] = [
 ];
 
 /// The texts that screens and apps show as they are, with what an app fills in. They get all of them at the start and when the language changes.
-pub static SHOWN: [(&str, &[&str]); 456] = [
+pub static SHOWN: [(&str, &[&str]); 463] = [
     ("app-back", &[]),
     ("app-close", &[]),
     ("app-waiting", &[]),
@@ -31,11 +31,20 @@ pub static SHOWN: [(&str, &[&str]); 456] = [
     ("app-smaller-short", &[]),
     ("app-graphs", &[]),
     ("app-page", &["screen"]),
+    ("tab-today", &[]),
     ("tab-sweep", &[]),
     ("tab-tune", &[]),
     ("tab-check", &[]),
     ("tab-octave", &[]),
     ("tab-client", &[]),
+    ("tuning-leave", &[]),
+    ("today-go-on", &[]),
+    ("today-visit", &[]),
+    ("today-start", &[]),
+    ("today-all-due", &[]),
+    ("today-unpaid", &[]),
+    ("today-lately", &[]),
+    ("today-all-activity", &[]),
     ("shared-test-piano", &[]),
     ("shared-settings", &[]),
     ("shared-tuning-plan", &[]),
@@ -170,14 +179,13 @@ pub static SHOWN: [(&str, &[&str]); 456] = [
     ("pianos-keep-visit", &[]),
     ("pianos-go-on", &[]),
     ("pianos-visit", &[]),
-    ("pianos-card", &[]),
     ("pianos-settings", &[]),
-    ("pianos-business", &[]),
     ("pianos-find", &[]),
     ("pianos-find-example", &[]),
     ("pianos-self-check", &[]),
     ("pianos-open", &[]),
     ("pianos-empty", &[]),
+    ("pianos-not-found", &[]),
     ("new-piano-title", &[]),
     ("new-piano-plain", &[]),
     ("new-piano-name", &[]),
@@ -209,7 +217,6 @@ pub static SHOWN: [(&str, &[&str]); 456] = [
     ("client-edit-delete-why", &[]),
     ("client-edit-delete-yes", &[]),
     ("client-edit-keep", &[]),
-    ("card-start", &[]),
     ("card-look", &[]),
     ("card-client", &[]),
     ("card-whose", &[]),
@@ -747,6 +754,31 @@ pub mod say {
     // No notes yet
     pub fn service_none() -> Say {
         Say::Message("service-none", vec![])
+    }
+
+    // Start tuning
+    pub fn tuning_start() -> Say {
+        Say::Message("tuning-start", vec![])
+    }
+
+    // Go on tuning
+    pub fn tuning_go_on() -> Say {
+        Say::Message("tuning-go-on", vec![])
+    }
+
+    // See this tuning
+    pub fn tuning_look() -> Say {
+        Say::Message("tuning-look", vec![])
+    }
+
+    // This visit
+    pub fn visit_open() -> Say {
+        Say::Message("visit-open", vec![])
+    }
+
+    // Start a visit without tuning
+    pub fn visit_start() -> Say {
+        Say::Message("visit-start", vec![])
     }
 
     // { $piano }, { $client }

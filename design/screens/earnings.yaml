@@ -1,7 +1,6 @@
 # What came in, what is still open, and the invoices.
 title: earnings-title
 layout: form
-opensAs: sheet
 toolbar:
   - { title: shop-title, icon: settings, action: { do: app.open, screen: shop } }
 body:

@@ -70,6 +70,7 @@ private fun Typography.of(role: TypeRole): TextStyle = when (role) {
 }
 /** Material Symbols names. */
 val IconName.symbol: String get() = when (this) {
+    IconName.Home -> "home"
     IconName.Sweep -> "piano"
     IconName.Tune -> "graphic_eq"
     IconName.Check -> "rule"
