@@ -6,9 +6,9 @@ use super::books::{Card, Client};
 use super::day::Day;
 use super::{by_name, finds};
 use crate::addresses::Whose;
-use crate::generated::{CardState, Choice, ClientsState, PianoState, Row, Screen, Tone};
+use crate::generated::{CardState, Choice, ClientsState, PianoState, PianosState, Row, Screen, Tone};
 use crate::store::Piano;
-use crate::words::{Say, say};
+use crate::words::say;
 use crate::{Contact, Core, Effect};
 
 /// From this many pianos on, one is looked for by typing.
@@ -94,7 +94,18 @@ impl Core {
     pub(crate) fn card_go(&mut self, start: bool) {
         let id = self.piano_on_desk().id.clone();
         if start { self.begin_at(&id) } else { self.open_piano(&id) }
+        self.to_tuning();
         self.effects.push(Effect::Close);
+    }
+    /// Begins a visit at the piano looked at, or goes on with it, without going to the tuning.
+    pub(crate) fn card_visit(&mut self) {
+        let id = self.piano_on_desk().id.clone();
+        self.begin_at(&id);
+        self.today_open_visit();
+    }
+    pub(crate) fn card_open_self_check(&mut self) {
+        self.desk.self_check_of = Some(self.piano_on_desk().id.clone());
+        self.effects.push(Effect::PickFile);
     }
     /// Opens a piano for work. Coming back to it another day is a new visit, without having to say so; nothing done at it, and it is
     /// dropped again.
@@ -108,7 +119,7 @@ impl Core {
         }
         let visit = self.store.visit();
         let strikes = self.struck(&visit.id);
-        let is_empty = strikes.all == 0 && self.store.books.is_untouched(&visit.id);
+        let is_empty = self.is_empty(&visit.id);
         if self.now - strikes.last.max(visit.began) > super::ANOTHER_DAY {
             if !is_empty {
                 self.start_visit();
@@ -250,6 +261,10 @@ impl Core {
             self.store.change(id, |c: &mut Card| c.client = client.clone());
         }
         self.log("pianoAdded", About { piano: id, client: &client, ..About::default() });
+        // for the business it is one more on the list; whoever is tuning wants to go on with it
+        if !self.is_tuning_open() {
+            self.card_open(id);
+        }
     }
     fn file_under(&mut self, piano: &str, client: &str) {
         if self.store.change(piano, |c: &mut Card| c.client = client.to_owned()) && !client.is_empty() {
@@ -280,17 +295,25 @@ impl Core {
 
     pub(super) fn view_pianos(&self, s: &mut PianoState) {
         let open = self.store.piano();
-        let search = &self.desk.piano_search;
-        // the ones used last first; the open one has a place of its own
+        // the open one has a place of its own
+        s.has_many = self.store.pianos.len() > MANY;
+        s.search = self.desk.piano_search.clone();
+        s.list = self.piano_rows(if s.has_many { &s.search } else { "" }, |p| p.id != open.id);
+        let visit = &self.store.visit().id;
+        s.can_go_on = self.is_empty(visit) && open.visits.iter().filter(|v| !v.check).count() > 1;
+    }
+    pub(super) fn view_all_pianos(&self, s: &mut PianosState) {
+        s.has_many = self.store.pianos.len() >= MANY;
+        s.search = self.desk.piano_search.clone();
+        s.list = self.piano_rows(if s.has_many { &s.search } else { "" }, |_| true);
+    }
+    /// Pianos, the ones used last first.
+    pub(super) fn piano_rows(&self, search: &str, which: impl Fn(&Piano) -> bool) -> Vec<Row> {
         let used = self.store.used();
-        let mut pianos: Vec<_> = self.store.pianos.iter().zip(&used).filter(|(p, _)| p.id != open.id).collect();
-        s.has_many = pianos.len() >= MANY;
-        if s.has_many {
-            pianos.retain(|(p, _)| finds(search, &[&p.name, self.owner(&p.id).map_or("", |o| &o.1.name)]));
-        }
+        let mut pianos: Vec<_> = self.store.pianos.iter().zip(&used).filter(|(p, _)| which(p)).collect();
+        pianos.retain(|(p, _)| finds(search, &[&p.name, self.owner(&p.id).map_or("", |o| &o.1.name)]));
         pianos.sort_by(|(_, a), (_, b)| b.0.total_cmp(&a.0));
-        s.search = search.clone();
-        s.list = pianos
+        pianos
             .into_iter()
             .map(|(p, &(_, strikes))| {
                 let tuned = self.last_tuned(p).map_or(say::never_tuned(), |d| say::tuned_on(self.at(d)));
@@ -303,16 +326,12 @@ impl Core {
                 };
                 Row { id: p.id.clone(), title: p.name.clone(), detail: self.word(line), ..Row::default() }
             })
-            .collect();
-        let visit = self.store.visit();
-        let is_empty = self.struck(&visit.id).all == 0 && self.store.books.is_untouched(&visit.id);
-        s.can_go_on = is_empty && open.visits.iter().filter(|v| !v.check).count() > 1;
+            .collect()
     }
     pub(super) fn view_clients(&self, s: &mut ClientsState) {
         let today = self.today();
         let all = self.by_name();
         (s.none, s.has) = (all.is_empty(), !all.is_empty());
-        s.summary = if all.is_empty() { String::new() } else { self.word(Say::Count(all.len())) };
         s.search = self.desk.search.clone();
         let mut owned: HashMap<&str, Vec<&Piano>> = HashMap::new();
         for p in &self.store.pianos {
@@ -366,6 +385,10 @@ impl Core {
         s.title = piano.name.clone();
         s.subtitle = owner.map_or_else(|| self.word(say::client_none()), |o| o.1.name.clone());
         s.due = self.word(self.when_due(piano));
+        let is_now = piano.id == self.store.piano().id && self.is_going_on();
+        s.start_title = self.word(if is_now && self.struck(&self.store.visit().id).all != 0 { say::tuning_go_on() } else { say::tuning_start() });
+        s.visit_title = self.word(if is_now { say::visit_open() } else { say::visit_start() });
+        s.can_look = !is_now && piano.visits.iter().any(|v| self.struck(&v.id).all != 0);
         s.client = owner.map_or("", |o| o.0).to_owned();
         s.has_client = owner.is_some();
         s.client_options = vec![Choice { id: String::new(), title: self.word(say::client_none()), detail: String::new() }];

@@ -4,10 +4,8 @@ titleOpens: piano
 layout: fixed # fits the window, never scrolls
 live: true # sealed into the app; never in a downloaded pack
 toolbar:
-  - { title: news-title, icon: gift, dot: $news.unread, action: { do: app.open, screen: news } }
   - { title: shared-tuning-plan, icon: plan, active: $plan.changed, action: { do: app.open, screen: plan } }
   - { title: shared-test-piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
-  - { title: shared-settings, icon: settings, action: { do: app.open, screen: settings } }
 bar:
   - button: { title: shared-key-down, iconOnly: true, icon: previous, visible: $tune.isOpen, action: { do: tune.step, by: -1 } }
   - button: { title: $tune.lockTitle, icon: $tune.lockIcon, active: $tune.locked, visible: $tune.isOpen, action: { do: tune.toggleLock }, fill: true }

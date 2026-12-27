@@ -186,17 +186,22 @@ impl Core {
         let name = export::file_name("self-check", &piano.name, &crate::words::stamp(visit.began, self.device.minutes_from_utc));
         self.hand_over(&name, &about, vec![("strikes", strikes)]);
     }
-    /// The person picked this file: a client's self-check, to be kept as a visit of the piano that is open.
+    /// The person picked this file: a client's self-check, to be kept as a visit of the piano it was opened for.
     pub fn opened(&mut self, data: &[u8]) {
         if self.now == 0.0 || self.store.pianos.is_empty() {
             return;
         }
         self.stale = true;
         self.effects.push(Effect::Close);
+        let piano = self.desk.self_check_of.take();
         let Some((visit, strikes)) = read_file(data) else {
+            self.show_tab(Screen::Client); // where the notice stands
             self.notice = Some(say::self_check_no_file());
             return;
         };
+        if let Some(piano) = piano.filter(|p| *p != self.store.piano().id) {
+            self.open_piano(&piano);
+        }
         let id = visit.id.clone();
         if let Some(piano) = self.store.pianos.iter().find(|p| p.visits.iter().any(|v| v.id == id)).map(|p| p.id.clone()) {
             if piano != self.store.piano().id {

@@ -141,6 +141,7 @@ fn main() {
     let mut p = phone(None);
     p.wait(5.0);
     check("without any connection the app's own screens are there", !p.is_new() && !p.texts["texts"].is_null());
+    p.act(json!({ "do": "app.tab", "tab": "tune" }));
     p.act(json!({ "do": "test.strike" }));
     p.wait(6.0);
     p.server = all_well();

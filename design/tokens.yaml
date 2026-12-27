@@ -45,6 +45,7 @@ type:
   chart: { size: 11, weight: 500, ios: caption2, android: labelSmall, digits: true }
 
 icons: # name: [SF Symbol, Material Symbol, web icon (lucide)]
+  home: [house, home, house]
   sweep: [pianokeys, piano, piano]
   tune: [tuningfork, graphic_eq, audio-lines]
   check: [checkmark.circle, rule, circle-check-big]
