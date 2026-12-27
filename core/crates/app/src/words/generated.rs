@@ -750,6 +750,11 @@ pub mod say {
         Say::Message("service-struck", vec![("keys", keys), ("from", Say::Time(from)), ("to", Say::Time(to))])
     }
 
+    // { $keys } struck, from { $from } to { $to }.
+    pub fn service_struck_days(keys: Say, from: f64, to: f64) -> Say {
+        Say::Message("service-struck-days", vec![("keys", keys), ("from", Say::Date(from)), ("to", Say::Date(to))])
+    }
+
     // No keys struck at this visit.
     pub fn service_not_struck() -> Say {
         Say::Message("service-not-struck", vec![])

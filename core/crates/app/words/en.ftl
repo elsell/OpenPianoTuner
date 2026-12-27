@@ -124,6 +124,7 @@ visit-tuned-badge = Tuned
 service-none = No notes yet
 piano-and-client = { $piano }, { $client }
 service-struck = { $keys } struck, from { $from } to { $to }.
+service-struck-days = { $keys } struck, from { $from } to { $to }.
 service-not-struck = No keys struck at this visit.
 part-name =
     { $part ->

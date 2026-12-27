@@ -69,6 +69,10 @@ piano-and-client = { $piano }, { $client }
 # $from (Time) - when the first key was struck
 # $to (Time) - when the last one was
 service-struck = { $keys } struck, from { $from } to { $to }.
+# $keys (Words) - 88 keys
+# $from (Date) - the day the first key was struck
+# $to (Date) - the day the last one was
+service-struck-days = { $keys } struck, from { $from } to { $to }.
 service-not-struck = No keys struck at this visit.
 
 ## Inspection

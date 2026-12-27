@@ -115,6 +115,7 @@ visit-tuned-badge = [Ţûñéð on]
 service-none = [Ñö ñöţéš ýéţ one]
 piano-and-client = [{ $piano }, { $client } one t]
 service-struck = [{ $keys } šţŕûçķ, ƒŕöḿ { $from } ţö { $to }. one two three]
+service-struck-days = [{ $keys } šţŕûçķ, ƒŕöḿ { $from } ţö { $to }. one two three]
 service-not-struck = [Ñö ķéýš šţŕûçķ åţ ţĥîš ṽîšîţ. one two th]
 part-name = [{ $part ->
         [case] Çåšé åñð ƒîñîšĥ

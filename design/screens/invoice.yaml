@@ -17,12 +17,14 @@ body:
       children:
         - row:
             align: top
+            gap: l
             wrap: true
             children:
               - stat: { label: invoice-before-tax-short, value: $invoice.beforeTax, visible: $invoice.hasTax, grow: 1 }
               - stat: { label: $invoice.taxName, value: $invoice.tax, visible: $invoice.hasTax, grow: 1 }
-              - stat: { label: invoice-total-short, value: $invoice.total, detail: $invoice.standing, tone: $invoice.tone, grow: 1 }
+              - stat: { label: invoice-total-short, value: $invoice.total, grow: 1 }
               - stat: { label: invoice-left-short, value: $invoice.left, visible: $invoice.hasPaid, grow: 1 }
+        - text: { text: $invoice.standing, style: detail, tone: $invoice.tone }
         - button: { title: invoice-share, icon: share, role: primary, fill: true, action: { do: invoice.share } }
   - section:
       title: invoice-paid-title

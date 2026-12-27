@@ -68,7 +68,13 @@ impl Core {
         let current = of(&self.store.visit().id).note;
         s.summary = if current.trim().is_empty() { self.word(say::service_none()) } else { beginning(current.trim()) };
         let struck = self.struck(&visit.id);
-        s.struck = self.word(if struck.all == 0 { say::service_not_struck() } else { say::service_struck(say::keys(struck.keys()), struck.first, struck.last) });
+        s.struck = self.word(if struck.all == 0 {
+            say::service_not_struck()
+        } else if self.day_at(struck.first) == self.day_at(struck.last) {
+            say::service_struck(say::keys(struck.keys()), struck.first, struck.last)
+        } else {
+            say::service_struck_days(say::keys(struck.keys()), struck.first, struck.last)
+        });
         s.note = service.note;
         s.tuned = self.is_tuning(visit);
         s.photos = self.photo_rows(|p| p.visit == visit.id, true);
