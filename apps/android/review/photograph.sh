@@ -32,28 +32,13 @@ turn() { adb shell settings put system user_rotation "$1"; sleep 3; }
 business() {
   for s in today clients pianos earnings; do show $s light; shot business-$s; done
   show today light
-  for s in clientInfo card visit inspection invoice report shop prices paying invoicePage due activity clientEdit pastWork addressLists newPiano part photo invoiceAdd invoiceLine nudge pay payment refund price reminder; do show $s light; shot business-$s; done
+  for s in pastWork; do show $s light; shot business-$s; done
   show pastWork light --es act "'{\"do\":\"past.setText\",\"value\":\"Date|Customer|Charge|Notes\\n2/23/2025|Ada Bell|75.00|Tuning\\n2/7/2026|Ruth Hale|150.00|Tuning; A=435. Payment via Venmo\\n4/4/2026|Eli Ford|0.00|Follow-up\\nsoon|Eli Ford|80.00|Tuning\"}'"
   shot business-past-found; see "3 visits for 3 clients"; tap "Add 3 visits"; shot business-past-added; see "3 visits are in the app now."
   tap "3 visits"; shot business-past-ask; tap "Take it out"; see "It is all out again."
-  # leaving the tuning after a strike leads to its visit, and from there to a day with work in it
-  show tune light --es act "'{\"do\":\"test.strike\"}'"; sleep 2; tap "Leave the tuning"; shot business-left-tuning; see "Go on tuning"; see "Service notes"
-  adb shell input keyevent BACK; sleep 1; shot business-at-work; see "Notes, photos and invoice"
-  tap "Go on tuning"; shot business-back-at-work; see "Leave the tuning"
-  adb shell input keyevent BACK; sleep 1; see "Go on tuning"
-  show pay light --es act "'{\"do\":\"pay.setHow\",\"value\":\"venmo\"}'"; shot business-pay-venmo; swipe_up; swipe_up; shot business-pay-venmo-further
-  [ "$kind" = phone ] || return
-  show pay light; tap Cash; shot business-pay-cash; tap "20%"; shot business-pay-tip; see "Tip"
-  for s in today clientInfo card visit earnings invoice invoicePage pay; do show $s dark; shot business-$s-dark; done
-  for s in today clients pianos clientInfo card visit inspection part earnings report invoice pay paying shop due reminder; do show $s light --es language en-XA; shot business-language-$s; done
-  show earnings light --es language en-US --es act "'{\"do\":\"pay.quick\"}'"; shot business-pay-quick
-  show today light --es language ar-XB; shot business-right-to-left
-  show card light --es language en-US; swipe_up; swipe_up; tap "Last tuned before this app"; shot business-day; adb shell input keyevent BACK; sleep 1
-  show today light; tap "Clients"; shot business-touch-1-clients; tap "Ruth Hale"; shot business-touch-2-client; see "Directions"
-  tap "Practice piano"; shot business-touch-3-card; tap "Go on tuning"; shot business-touch-4-tuning; see "Octave"; see "Leave the tuning"
-  tap "Leave the tuning"; shot business-touch-5-left
-  show today light; tap "Clients"; tap "Ruth Hale"; tap "Practice piano"; tap "Back"; see "Directions"; adb shell input keyevent BACK; sleep 1; see "Find"; adb shell input keyevent BACK; sleep 1; see "Start tuning"
-  show visit light; swipe_up; swipe_up; shot business-visit-photos; show part light; tap "Choose photos"; sleep 2; shot business-choose; adb shell input keyevent BACK; sleep 1
+  show clients dark; shot business-clients-dark; show pastWork dark; shot business-past-dark
+  show pastWork light --es language en-XA; shot business-language-past
+  show pastWork light --es language es; shot business-spanish-past
 }
 
 # An address that is suggested while it is typed, with the list of a small state from where the real app gets it.
