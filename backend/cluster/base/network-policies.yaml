@@ -1,13 +1,4 @@
-# Only the front can be reached from outside this namespace, and each part only by those that need it.
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: opentuner-parts
-spec:
-  podSelector: { matchExpressions: [{ key: app.kubernetes.io/name, operator: In, values: [opentuner-accounts] }] }
-  policyTypes: [Ingress]
-  ingress: [{ ports: [{ port: 8000 }] }]
----
+# Only the service can be reached from outside this namespace, and each part only by those that need it.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

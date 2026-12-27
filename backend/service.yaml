@@ -10,11 +10,11 @@ language: go
 base_path: /api/v1
 error_type_base: https://opentuner.example/errors/
 
-# One tenant for each tuner. The accounts program opens it when they first sign in.
+# One tenant for each tuner, named as the sign-in provider names them.
 tenancy:
   kind: pooled
   key: tenant_id
-  claim: tenant
+  claim: sub
   provisioning: { resource_type: service, provision: provision, retire: retire, admin: admin }
 authorization:
   provider: spicedb
@@ -64,6 +64,9 @@ collections:
     upsert_key: [change_id]
 
 overrides:
+  # The provider's own tokens. Which provider that is, is in the environment. Kanidm signs with ES256.
+  jwt-auth:
+    algorithms: [ES256, RS256]
   postgres-adapter:
     schema_generation: tables-v1
     writer_lease: "off"

@@ -4,7 +4,6 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../deploy/base
-  - accounts
   - spicedb
   - postgres
   - network-policies.yaml
@@ -15,7 +14,7 @@ configMapGenerator:
   - name: opentuner-config
     envs: [service.env]
 images:
-  # One image for the service, the accounts program and prepare. The Server image workflow writes the digest.
+  # One image for the service and prepare. The Server image workflow writes the digest.
   - name: stego.invalid/opentuner
     newName: ghcr.io/elsell/openpianotuner-server
     newTag: set-by-the-workflow

@@ -5,9 +5,11 @@ namespace: opentuner
 resources:
   # From another repository: https://github.com/elsell/OpenPianoTuner//backend/cluster/base?ref=deploy/server
   - ../base
+  - ingress.yaml
 configMapGenerator:
-  # Where people sign in, and what the app is called there. For Kanidm, kanidm.json makes that client.
+  # Who signs people in, what the app is called there, and the keys its tokens are signed with. For Kanidm, kanidm.json makes that client.
   - name: opentuner-sign-in
     literals:
       - issuer=https://idm.example.com/oauth2/openid/open-piano-tuner
       - client=open-piano-tuner
+      - keys=https://idm.example.com/oauth2/openid/open-piano-tuner/public_key.jwk

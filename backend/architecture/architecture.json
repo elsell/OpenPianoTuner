@@ -7,7 +7,7 @@
     "id": "system:opentuner",
     "name": "opentuner",
     "archetype": "rest-crud",
-    "archetype_version": "3.356.0",
+    "archetype_version": "3.357.0",
     "language": "go",
     "base_path": "/api/v1",
     "source": {
@@ -960,7 +960,7 @@
         "registry": {
           "part": "archetype",
           "name": "rest-crud",
-          "version": "3.356.0",
+          "version": "3.357.0",
           "field": "bindings.storage-adapter"
         }
       }
@@ -974,7 +974,7 @@
         "registry": {
           "part": "archetype",
           "name": "rest-crud",
-          "version": "3.356.0",
+          "version": "3.357.0",
           "field": "bindings.storage-adapter"
         }
       }
@@ -988,7 +988,7 @@
         "registry": {
           "part": "archetype",
           "name": "rest-crud",
-          "version": "3.356.0",
+          "version": "3.357.0",
           "field": "bindings.auth-provider"
         }
       }
@@ -1002,7 +1002,7 @@
         "registry": {
           "part": "archetype",
           "name": "rest-crud",
-          "version": "3.356.0",
+          "version": "3.357.0",
           "field": "bindings.storage-adapter"
         }
       }
@@ -1016,7 +1016,7 @@
         "registry": {
           "part": "archetype",
           "name": "rest-crud",
-          "version": "3.356.0",
+          "version": "3.357.0",
           "field": "bindings.auth-provider"
         }
       }
@@ -4942,7 +4942,7 @@
     {
       "id": "setting:tenancy.claim",
       "path": "tenancy.claim",
-      "value": "tenant",
+      "value": "sub",
       "default": false,
       "source": {
         "declaration": "tenancy.claim"
@@ -11626,7 +11626,7 @@
           "id": "fact:tenant-isolation/setting:tenancy.claim/tenancy-claim",
           "about": "setting:tenancy.claim",
           "name": "tenancy claim",
-          "value": "tenant",
+          "value": "sub",
           "state": "stated",
           "source": {
             "declaration": "tenancy.claim"

@@ -8,12 +8,12 @@ Flux or Argo CD. To try it on your own computer instead, see [backend/README.md]
 | Part | Image | Asks for |
 |---|---|---|
 | The service, and its worker | ours, on scratch | 128 MB |
-| The front: accounts | ours, on scratch | 24 MB |
 | SpiceDB | its makers' own | 96 MB |
 | PostgreSQL, 5 GB of disk | CloudNativePG's own | 192 MB |
 
-One Service is meant to be reached from outside, `opentuner-front`, port 80. It needs an https address in front of it: the phone apps take
-nothing else. The cluster needs CloudNativePG and cert-manager, and people sign in at a provider you have already, such as
+It needs one https address, because the phone apps take nothing else, with two paths: `/api` goes to the Service `opentuner`, port 8080, and
+`/.well-known/openid-configuration` to the sign-in provider's own answer at that path. `backend/cluster/example/ingress.yaml` does both with
+ingress-nginx. The cluster needs CloudNativePG and cert-manager, and people sign in at a provider you have already, such as
 [Kanidm](https://kanidm.com).
 
 **Our image** is built from `backend/server.Containerfile` by the Server image workflow: with Red Hat's hardened Go, onto an empty image.
@@ -28,8 +28,8 @@ takes a version back, as long as the tables didn't change in between.
 
 - **This repository**, `backend/cluster/base`: everything that is the same everywhere. `backend/deploy/` is Stego's part of it, generated.
   Point Flux or Argo CD at that folder on the branch `deploy/server`.
-- **Your own private repository**: the ConfigMap of `backend/cluster/example`, which says where people sign in, how the address reaches
-  the cluster, the backups, and the secrets in whatever form your cluster takes them. When the ConfigMap is applied apart from the base,
+- **Your own private repository**: the ConfigMap of `backend/cluster/example`, which says who signs people in, the address and its ingress,
+  the backups, and the secrets in whatever form your cluster takes them. When the ConfigMap is applied apart from the base,
   give it exactly the name `opentuner-sign-in`.
 
 ## Secrets
@@ -46,20 +46,20 @@ All are made up at random. In a database address, `<password>` is letters and di
 | `opentuner-database-spicedb` | `url` | the same for `spicedb`, database `spicedb` |
 | `opentuner-spicedb` | `preshared-key` | 48 letters and digits |
 | `opentuner-query-cursor` | `key` | 32 characters or more |
-| `opentuner-accounts` | `key.pem` | `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048`. A new one signs every device out. |
 
 `prepare` sets the passwords in PostgreSQL to what these addresses say, each time SpiceDB's pod starts. After changing one, restart all of
 `opentuner-spicedb`, `opentuner`, `opentuner-worker`.
 
 ## Signing in
 
-The apps know one address, this server's, and open `/dex/auth` there. The server sends them on to the provider's own sign-in page, so
-nobody has a password here. The apps have no secret either: at the provider they are one **public client**, and every sign-in carries a
-proof of its own (PKCE, S256).
+The apps know one address, this server's. It tells them the provider, and from there on they deal with the provider itself, so nobody
+has a password here. The service takes the provider's own tokens. The apps have no secret either: at the provider they are one **public
+client** named `open-piano-tuner`, and every sign-in carries a proof of its own (PKCE, S256).
 
 | At the provider | |
 |---|---|
-| Scope | `openid` |
+| Scope | `pianos`, a name of our own |
+| Access tokens | JWTs as RFC 9068 describes them, signed with ES256 or RS256, with the client's name as `aud` |
 | Return address, for the phone apps | `opentuner://signed-in` |
 | Return address, for the web app | `https://<your address>/`, if this server has it |
 | Who gets in | the people or the group you let use this client |
@@ -72,17 +72,26 @@ kanidm group create piano_tuners
 kanidm group add-members piano_tuners <person>
 kanidm system oauth2 create-public open-piano-tuner "Open Piano Tuner" https://<your address>/
 kanidm system oauth2 add-redirect-url open-piano-tuner opentuner://signed-in
-kanidm system oauth2 update-scope-map open-piano-tuner piano_tuners openid
+kanidm system oauth2 update-scope-map open-piano-tuner piano_tuners pianos
 ```
 
-The issuer is then `https://<Kanidm's address>/oauth2/openid/open-piano-tuner`. Phones and the server's pods both have to reach it, with a
-certificate that everybody knows. Another OpenID Connect provider works too when its userinfo answer holds `iss` and `aud`.
+The three lines of the ConfigMap are then the issuer, `https://<Kanidm's address>/oauth2/openid/open-piano-tuner`, the client's name, and the
+keys, which are at the issuer's address with `/public_key.jwk`. Phones and the server's pods both have to reach them, with a certificate that
+everybody knows. Don't give the client the scope `openid`: later versions of Kanidm then hand out access tokens that only Kanidm can read.
 
-Everyone in the group gets an account of their own, empty at first, and sees only their own pianos. The accounts go by the provider's id
-for a person, so after a change of provider everyone starts with an empty one.
+Everyone sees only their own pianos. They are kept under the issuer and the provider's id for a person, so after a change of provider, or of
+the client's name in Kanidm, everyone starts with an empty account. The devices send what they have again.
 
-Taking someone out of the group stops their next sign-in. A device that is signed in already stays so while it is used, and for 180 days
-after. Only a new `opentuner-accounts` key ends that, for all devices at once.
+**Someone new** needs a tenant of their own on the server. Stego will let the app open it; until it does, an operator has to.
+`/prepare operator <the person's id at the provider>` in the service's pod makes someone an operator, and `open_tenant` in
+`backend/end_to_end.py` is what an operator then sends.
+
+**How long a device stays signed in** is the provider's decision. Kanidm's default is 16 hours without use, which means signing in again on
+most days. Two weeks, for example: `kanidm system oauth2 set-refresh-token-expiry open-piano-tuner 1209600`. A device that has to sign in
+again keeps everything, and sends what waits right after.
+
+**When someone leaves**: closing their account in Kanidm ends their access within 15 minutes, once the last token has run out. Taking them
+out of the group only stops the next sign-in.
 
 ## Backups
 

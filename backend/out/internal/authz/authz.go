@@ -28,7 +28,7 @@ const Schema = `// Who may do what. Stego asks SpiceDB before every read and wri
 
 definition user {}
 
-// The service itself. The operator is the accounts program; an admin is a tuner in their own tenant.
+// The service itself. An operator opens and ends tenants; an admin is a tuner in their own tenant.
 definition service {
 	relation operator: user
 	relation admin: user

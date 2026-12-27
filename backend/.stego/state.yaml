@@ -6,42 +6,42 @@ last_applied:
             module_name: github.com/elsell/opentuner/backend
             go_version: 1.26.12
             output_dir: out
-            registry_ref: e0f6bce74377ab2c59d49b697e1d5454b046f58d
+            registry_ref: 155e7e8fa3c3666c189d6a8555995166b5fe79e1
             holds_fills: false
         files:
             .stego/config.yaml:
                 exists: true
-                sha256: 56691c87c17022a2752f846edf49f171aeb1e2201f67325c1a81b2ef379c81b9
+                sha256: ca8c8c17f7ccb4b860ac604cef0e92c633cb260238603af3fae3ea14ba49984d
                 mode: 420
             authz/schema.zed:
                 exists: true
-                sha256: 1d8d83916c98dee7ac1b67f3d57f0ded0754049987db8945edad32fddbdc4b8c
+                sha256: b41ca8f3897c5dae5b3034c699b84fd3be893714ec909c57faaf512651eef6e3
                 mode: 420
             go.mod:
                 exists: true
-                sha256: dd310e7e8a9ba6d901e5e18e1515cccba69e144d86d42d271620e4c0b32b1ea9
+                sha256: 86dfdf3a3577e4a6a086076cdf77f911054b17473a9ef3875bec9587a5503a36
                 mode: 420
             go.sum:
                 exists: true
-                sha256: 5bad8ee2de9eb8916ddb7b142ac66e1fdb865106099970e105fd4ed987361772
+                sha256: 3e4c0bec3a822096f2eaf78f3128754a445df295fbfe91849418733027000ead
                 mode: 420
             service.yaml:
                 exists: true
-                sha256: d6426b1cb453cf4e0bb3b4998ce73e192d5aa50e74ef4fc8b9b8c48b2709ad29
+                sha256: 8e8c78e7414ce141ed7a78b4ed20b08e06cc40481ccefff308f93c0e5b00887b
                 mode: 420
-        sha256: af3c2111af73d2ec91bf797dd463c94c09a1e1bdbcbd6afe03d1cda625c88690
+        sha256: 061bc0ee409da9a5ee2fdaf31252f7465e5fb834ab92de4602d9a162fe0b1ef1
     compiler_build:
         go_version: go1.27.5
         goos: linux
         goarch: amd64
-        module_version: v0.0.0-20261223063537-e0f6bce74377
+        module_version: v0.2.1
         vcs: git
-        revision: e0f6bce74377ab2c59d49b697e1d5454b046f58d
+        revision: 155e7e8fa3c3666c189d6a8555995166b5fe79e1
         source_state: clean
     service_name: opentuner
-    service_hash: d6426b1cb453cf4e0bb3b4998ce73e192d5aa50e74ef4fc8b9b8c48b2709ad29
-    registry_sha: e0f6bce74377ab2c59d49b697e1d5454b046f58d
-    registry_content_sha256: 599435b6372c84b5b5abf882f568514e6c9ef2ad2cad5f8a863d94399898578a
+    service_hash: 8e8c78e7414ce141ed7a78b4ed20b08e06cc40481ccefff308f93c0e5b00887b
+    registry_sha: 155e7e8fa3c3666c189d6a8555995166b5fe79e1
+    registry_content_sha256: 78a49cd52d5bdb951fa40bb47a83c951ebe07a6a5c8746fa8679ef81115ce2b8
     components:
         audit-log:
             version: 1.2.0
@@ -127,10 +127,10 @@ last_applied:
         internal/api/validation.go: 100ae4b7dd9084fffb15b014054fd2f69493c2e5c30037d35633d14cee777d23
         internal/api/validation.json: b56c2353849106f05b89a7f4b6c1fb359dffb315bb8d43d0710fd1bebbffe943
         internal/auditlog/audit.go: 5fe02a37866693d3783966a5492587ab491ab1daaad52f9a2b31c7b45b7a6566
-        internal/authz/authz.go: 228b027690438f5b8700413fc8e3c3ebea61cf7c5107c19005429b4b2421b08a
-        internal/authz/schema.zed: 44be2da508896fa62fa775de2ce90989683fe4294a8a883304d094a174a1160e
+        internal/authz/authz.go: a4ec0e80a5af63bb0c2fd1acd9f57a830425f53bb3257088afdbe19206fbe1ee
+        internal/authz/schema.zed: f82e1e6eac4ac81c0aa22a6a1cce831242b968123c0ea37d3413890f87470b14
         internal/outbox/outbox.go: c696cb2275982793034e13bcd8624547b4269e6405f060d46938d63af519851c
-        internal/stegoruntime/runtime.go: 90608703d557cf3b27f5a131414e3f570aff4d3bd42e75e7a6718a3bcf6b9b12
+        internal/stegoruntime/runtime.go: 804632891b64cdbddc1bc88151870f739c0932fef955215714659449980d8f48
         internal/storage/database.go: 8aba5d59ead4e131d8037ab5b6a84367ca3e565f9fb59d124f29e78d2a56f7df
         internal/storage/migrate.go: 1e34df4dde4ad4cbf797e5fee43f01438bcb89f2032a25fc4dfde445d8df524b
         internal/storage/migrations/001_initial.sql: cce1d225b943d1e9858c07c65c4f340f9fcd27ac0ebe8bb69f7fb0f5267d0e6c
@@ -148,11 +148,11 @@ last_applied:
         tracing/runtime.go: 3883bec2930aaf2df30a87487d3c463ec4e7db426af1e74a90c40f9eeda33ba4
     project_files:
         Containerfile: 1d1fcbcb2a524af76db0438dc9174adf8c7faea36cfb1af81186c403dfd7a073
-        architecture/architecture.json: 839f9fa1377cfbb93ad044bd64a77242cf3f5584338f4268fbb22c3015adfa98
-        architecture/index.html: 8ab4a0e4cc73c6c7b4ccc14d1b5ff53fc4425d7fd988e4629dc8d4d6898d6216
+        architecture/architecture.json: 7779df1e1a90031098ba311d9b64eeb8827097d969bcd4e7c588c8db4369e64a
+        architecture/index.html: d17f4ba085d51b3c9c5066c9ca48e2ce3ac769edfd66c962c31e4aed58e22a92
         deploy/base/deployment.yaml: cb4b584ee28f621dc537a7428deb97765e611dea9e694ad7f0e003919bb0570b
         deploy/base/kustomization.yaml: b3e84eea2139cecaedd205a615398f202f8e5380db7a3b29ed50ea92e084d8ed
-        deploy/base/migration-job.yaml: a9453f23bb409338875304e8b7d0dec1dd1527b5c71a9f5e21d3f196100be01a
+        deploy/base/migration-job.yaml: 2960043127fc347cfa215c8dfc3c2dfdbf244844b0b980ebbef1f016699a7c8b
         deploy/base/network-policy.yaml: 0160741bdd62f14455c1d6fef45db7934ff5e06bb043f568dcd2d5c3e7ab6d5d
         deploy/base/service-account.yaml: 2dcc0d4cf6b21f56649be3882ab50205a892a74b07528992fc04f081347a5a35
         deploy/base/service.yaml: c51bce6c2c2a7dd3e9ee04ba78f35d70f386a275faa1d7c1729b615d2d24df97
@@ -160,29 +160,29 @@ last_applied:
         deploy/base/worker-network-policy.yaml: b8533ae39d00306b18d78d8ce4e95b5b192b5ae6ee8f80b6f8b2e8fe18bff2f1
         deploy/base/worker-service-account.yaml: 93b7e2480e6b82caea0b76124a82d7ad8838e569e19889d67d8525a1606b9d68
         deploy/components/fs-group/deployment-fs-group.yaml: 84288515548f7846eb630a53ab8164f891fe991d3f4ccb7d7362bcfe9a9654f4
-        deploy/components/fs-group/job-fs-group.yaml: 216727cbebc8983b8568cfbced329810a7717876459467fcd50a5044c27d72c0
+        deploy/components/fs-group/job-fs-group.yaml: 75e7f9cb8e9a6f4690cc3e0a7a0847615b32cc55d519613e6038c7ac281ad808
         deploy/components/fs-group/kustomization.yaml: a2d4d6333b32022bd78ae60a4b33c580e49299b925218db208ce70b461690839
         deploy/components/fs-group/worker-deployment-fs-group.yaml: b5eddb50ea2ce1ad8418121b23a7b48a734111cc840296dcc1de7e4cd05cd8eb
         deploy/components/secret-files/kustomization.yaml: 17d9606eb43a3083fea20cf3ecf178c9dc1eb6369f5df7fb5af92f644c7c600d
         deploy/components/secret-files/mount-files.yaml: bb9e0729bb01d0fee9fdf3b78a78f0db4127dc63cf4cfdc4ec6c17c10cb56c8b
-        deploy/components/secret-files/mount-job-files.yaml: 8601f70c9e32ceda7db793d3bf1803ab584d0717fd57bca74d53947f5368c146
+        deploy/components/secret-files/mount-job-files.yaml: 47864b7c08b0bf7783b6295b84485df7510d4041d130c20016d380733408f404
         deploy/components/secret-files/mount-worker-files.yaml: a0def30fe1266d5d036650e8d13ba802dab7ec2eb685914509935e2824ad1f02
         deploy/components/secret-files/remove-env.yaml: 3ecf85d949fa801eb8e56bbcd1b4425d267faae6d167e9fa1c0d486a55fc1bf7
-        deploy/components/secret-files/remove-job-env.yaml: 39ec04d9b89abea4abdc95ebeace6b790e8edaf78eff95d97ca698382a5592de
+        deploy/components/secret-files/remove-job-env.yaml: 77673d956a89d56836ff679d704d3bacbc916d8c57df153237dc3e75e1c9f12c
         deploy/components/secret-files/remove-worker-env.yaml: 84bb92116c54a56a6ef378268ef27de67d640bab3fc0f535ae75261f72525ebc
         deploy/environment-variables.md: 31a320841fb813ff90628fd9346ecd4bbec1e6abc40b188c06375dbcbf9a9439
         deploy/platform-requirements.yaml: dc1e708b40a4f491af7f656a54499d7ee69090e80e72c5808e930923ec5c99df
     archetype:
         name: rest-crud
-        version: 3.356.0
+        version: 3.357.0
         runtime:
             module: github.com/910-software-solutions/stego/registry/runtime
-            version: v0.263.3
-            sum: h1:qPQMOrq8T8k0zpeni6BZYGmfNL4EBuTICHSnvSAjB7E=
+            version: v0.264.0
+            sum: h1:VxYnmHOosjLrZp6nX8DnpYVs3GBHReZ4eBeWvyJWT1U=
         imports_runtime: true
         go_sdk:
             version: go1.26.12
             sha256: 7ceeef3cea1adfd681f61c56ceaa64b854900fa941fc65c9f644c724258a73e2
             files: 15066
             bytes: 233167778
-record_sha256: 0acd9752c477ac82ce90788dd2948e275860b0423cf7c1744842b5424a2c8398
+record_sha256: 68cd197b67246b264bdd8034252ee5df93a5e54430ca9aae6425ad7bb47bc130

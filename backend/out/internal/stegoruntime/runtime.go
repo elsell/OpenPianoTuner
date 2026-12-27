@@ -43,11 +43,11 @@ const (
 	// Service is the name of the service, which its audit rows and its telemetry carry.
 	Service = "opentuner"
 	// DeclarationVersion is the SHA-256 of the declaration, which each audit row carries.
-	DeclarationVersion = "d6426b1cb453cf4e0bb3b4998ce73e192d5aa50e74ef4fc8b9b8c48b2709ad29"
+	DeclarationVersion = "8e8c78e7414ce141ed7a78b4ed20b08e06cc40481ccefff308f93c0e5b00887b"
 	// subjectType is the subject type of the schema that a verified identity maps to.
 	subjectType = "user"
 	// tenantClaim is the dotted path of the claim that names the caller's tenant.
-	tenantClaim = "tenant"
+	tenantClaim = "sub"
 	// problemType and problemCode are the problem base and the problem code prefix of a refused credential.
 	problemType = "https://opentuner.example/errors/"
 	problemCode = "OPENTUNER"
@@ -136,7 +136,7 @@ type Runtime struct {
 
 // declared are the settings of the verifier that the declaration states.
 var declared = service.Auth{Issuer: declaredIssuer, Audience: declaredAudience, Header: declaredHeader, KeyFile: declaredKeyFile,
-	RoleClaim: declaredRoleClaim, Component: declaredAuthComponent}
+	RoleClaim: declaredRoleClaim, Component: declaredAuthComponent, Algorithms: []string{"ES256", "RS256"}}
 
 // StartStage names the stage of a start that a setting, the database pool, the key source or the schema manifest
 // refused, for the failure record of the process, which holds no error text and no value (ST-SUP-RP14-LC05).

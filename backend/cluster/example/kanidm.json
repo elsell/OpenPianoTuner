@@ -16,7 +16,7 @@
       "displayname": "OpenTuner",
       "oauth2_rs_origin_landing": "https://opentuner.example.com/",
       "oauth2_rs_origin": ["opentuner://signed-in"],
-      "oauth2_rs_scope_map": [{ "group": "piano_tuners", "scopes": ["openid"] }]
+      "oauth2_rs_scope_map": [{ "group": "piano_tuners", "scopes": ["pianos"] }]
     }
   ]
 }

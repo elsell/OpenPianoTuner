@@ -32,13 +32,16 @@ jobs:
           kind load docker-image server:try
           curl -fsSL -o cert-manager.yaml https://github.com/cert-manager/cert-manager/releases/download/v1.22.0/cert-manager.yaml
           curl -fsSL -o cnpg.yaml https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v1.31.0/cnpg-1.31.0.yaml
+          curl -fsSL -o ingress-nginx.yaml https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.15.1/deploy/static/provider/cloud/deploy.yaml
           sha256sum -c <<'END'
           31988d40b809e2a07393c3fbcb954601bc262fb50e2c6bfb394f8acf57a348fd  cert-manager.yaml
           8c21ba315125dc9b32f7c7e91dd25afd417b13865d5d4b1fd924b3387a404520  cnpg.yaml
+          502fddca66b09c20dd48b6d0a792a9671cd663a3a0d2a8bda5ae990d13b6c5b2  ingress-nginx.yaml
           END
-          for one in cert-manager cnpg; do kubectl apply --server-side -f $one.yaml > /dev/null; done
+          for one in cert-manager cnpg ingress-nginx; do kubectl apply --server-side -f $one.yaml > /dev/null; done
           kubectl wait --for=condition=Available deployment --all -n cert-manager --timeout=3m
           kubectl wait --for=condition=Available deployment --all -n cnpg-system --timeout=3m
+          kubectl wait --for=condition=Available deployment --all -n ingress-nginx --timeout=3m
       - run: |
           echo 127.0.0.1 kanidm.sign-in.svc | sudo tee -a /etc/hosts > /dev/null
           backend/cluster/try.sh server:try
