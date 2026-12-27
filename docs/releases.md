@@ -41,7 +41,7 @@ release. Everything else is a release:
 2. tags the commit and publishes the changelog under [Releases](https://github.com/elsell/OpenPianoTuner/releases),
 3. waits until Apple has processed the build, and puts the same changelog under "What to Test" in TestFlight.
 
-The app shows the same notes itself, in Settings under What's new.
+The app shows the same notes itself under What's new: behind the gift on Tune, and in Settings.
 
 A build made anywhere else calls itself 0.0.0. Running Deliver by hand sends the newest version again, as a new build. If only the
 changelog in TestFlight failed, run that one job again.

@@ -4,6 +4,7 @@ titleOpens: piano
 layout: fixed
 live: true
 toolbar:
+  - { title: check-saved, icon: history, action: { do: app.open, screen: checks } }
   - { title: shared-test-piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
   - { title: shared-settings, icon: settings, action: { do: app.open, screen: settings } }
 bar:

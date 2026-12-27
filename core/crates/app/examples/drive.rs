@@ -110,6 +110,7 @@ fn main() {
     let start = 1_798_300_000_000.0;
     let mut s = Session::new(Vec::new(), start);
     s.say("start", &["piano.name", "piano.visit", "tune.word", "tune.why", "tune.banner"]);
+    s.go("tune.skipSweep");
 
     println!("\n-- tune: strings 8 cents off --");
     for (key, off) in [(49, 8.0), (28, -6.0), (64, 3.0), (16, 8.0), (76, -8.0)] {

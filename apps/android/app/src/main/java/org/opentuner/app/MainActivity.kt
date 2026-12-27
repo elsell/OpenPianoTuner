@@ -17,6 +17,7 @@ import org.opentuner.app.ui.Shell
 class MainActivity : ComponentActivity() {
     private val model: AppModel by viewModels()
     private val askForMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { model.runner.micAnswered(it) }
+    private val askForFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { model.runner.opened(it) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before anything touches the model, which starts the core.
@@ -62,6 +63,12 @@ class MainActivity : ComponentActivity() {
 
     private fun answer(ask: Ask) = when (ask) {
         Ask.Microphone -> askForMic.launch(Manifest.permission.RECORD_AUDIO)
+        // Mail and chats call a JSON file many things, so any file can be picked. The core says when it is the wrong one.
+        Ask.File -> try {
+            askForFile.launch(arrayOf("*/*"))
+        } catch (_: ActivityNotFoundException) {
+            // no file browser
+        }
         is Ask.Share -> startActivity(ask.intent)
         is Ask.SignIn -> try {
             startActivity(signInPage(ask.page))

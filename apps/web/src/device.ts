@@ -111,6 +111,17 @@ export async function share(made: { name: string; data: Uint8Array<ArrayBuffer> 
   }
 }
 
+export function pickFile() {
+  const field = document.createElement('input');
+  field.type = 'file';
+  field.accept = 'application/json,.json';
+  field.onchange = async () => {
+    const data = await field.files?.[0]?.arrayBuffer();
+    if (data) toCore({ do: 'opened', data }, [data]);
+  };
+  field.click();
+}
+
 // ---- screen ----
 let awake = false;
 let lamp: WakeLockSentinel | undefined;

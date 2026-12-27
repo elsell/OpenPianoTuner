@@ -37,12 +37,14 @@ enum IconName: String, Decodable {
     case larger = "larger"
     case smaller = "smaller"
     case whole = "whole"
+    case gift = "gift"
     case account = "account"
 }
 enum ScreenId: String, Decodable, Identifiable {
     case account = "account"
     case advanced = "advanced"
     case check = "check"
+    case checks = "checks"
     case client = "client"
     case lastTuning = "lastTuning"
     case methods = "methods"
@@ -127,6 +129,7 @@ struct Named: Decodable { let text: String }
 enum AppText: String {
     case back = "app-back"
     case close = "app-close"
+    case waiting = "app-waiting"
     case done = "app-done"
     case choose = "app-choose"
     case controls = "app-controls"
@@ -152,6 +155,8 @@ enum StateKey: String, Decodable {
     case pianoVisit = "piano.visit"
     case pianoList = "piano.list"
     case pianoNewName = "piano.newName"
+    case pianoNewPlainLow = "piano.newPlainLow"
+    case pianoNewPlainLowOptions = "piano.newPlainLowOptions"
     case pianoCanAdd = "piano.canAdd"
     case pianoRename = "piano.rename"
     case pianoA4 = "piano.a4"
@@ -212,6 +217,12 @@ enum StateKey: String, Decodable {
     case tuneBannerButton = "tune.bannerButton"
     case tuneBannerTone = "tune.bannerTone"
     case tuneHasBanner = "tune.hasBanner"
+    case tuneNeedsSweep = "tune.needsSweep"
+    case tuneIsOpen = "tune.isOpen"
+    case tuneSweepWhy = "tune.sweepWhy"
+    case tuneSweepButton = "tune.sweepButton"
+    case tuneCheckTitle = "tune.checkTitle"
+    case tuneHasCheck = "tune.hasCheck"
     case tuneStep = "tune.step"
     case tuneHasStep = "tune.hasStep"
     case tuneDecisions = "tune.decisions"
@@ -249,6 +260,7 @@ enum StateKey: String, Decodable {
     case checkVerdictTone = "check.verdictTone"
     case checkOffBy = "check.offBy"
     case checkOffByShown = "check.offByShown"
+    case checkSaved = "check.saved"
     case octaveName = "octave.name"
     case octaveWidth = "octave.width"
     case octaveWidthTone = "octave.widthTone"
@@ -292,6 +304,7 @@ enum StateKey: String, Decodable {
     case clientSelfRunning = "client.selfRunning"
     case clientSelfDone = "client.selfDone"
     case clientSelfResults = "client.selfResults"
+    case clientSelfCanSend = "client.selfCanSend"
     case methodsCurve = "methods.curve"
     case methodsCurveOptions = "methods.curveOptions"
     case methodsCurveText = "methods.curveText"
@@ -375,6 +388,7 @@ enum StateKey: String, Decodable {
     case recordingMessageTone = "recording.messageTone"
     case recordingNeedsReady = "recording.needsReady"
     case recordingNeedsDone = "recording.needsDone"
+    case newsUnread = "news.unread"
     case newsList = "news.list"
 }
 
@@ -390,6 +404,8 @@ enum StateKey: String, Decodable {
     var pianoVisit: String = ""
     var pianoList: [Row] = []
     var pianoNewName: String = ""
+    var pianoNewPlainLow: String = ""
+    var pianoNewPlainLowOptions: [Option] = []
     var pianoCanAdd: Bool = false
     var pianoRename: String = ""
     var pianoA4: Double = 0
@@ -450,6 +466,12 @@ enum StateKey: String, Decodable {
     var tuneBannerButton: String = ""
     var tuneBannerTone: Tone = .plain
     var tuneHasBanner: Bool = false
+    var tuneNeedsSweep: Bool = false
+    var tuneIsOpen: Bool = false
+    var tuneSweepWhy: String = ""
+    var tuneSweepButton: String = ""
+    var tuneCheckTitle: String = ""
+    var tuneHasCheck: Bool = false
     var tuneStep: String = ""
     var tuneHasStep: Bool = false
     var tuneDecisions: [Row] = []
@@ -487,6 +509,7 @@ enum StateKey: String, Decodable {
     var checkVerdictTone: Tone = .plain
     var checkOffBy: Double = 0
     var checkOffByShown: String = ""
+    var checkSaved: [Row] = []
     var octaveName: String = ""
     var octaveWidth: String = ""
     var octaveWidthTone: Tone = .plain
@@ -530,6 +553,7 @@ enum StateKey: String, Decodable {
     var clientSelfRunning: Bool = false
     var clientSelfDone: Bool = false
     var clientSelfResults: [Row] = []
+    var clientSelfCanSend: Bool = false
     var methodsCurve: String = ""
     var methodsCurveOptions: [Option] = []
     var methodsCurveText: String = ""
@@ -613,6 +637,7 @@ enum StateKey: String, Decodable {
     var recordingMessageTone: Tone = .plain
     var recordingNeedsReady: Bool = false
     var recordingNeedsDone: Bool = false
+    var newsUnread: Bool = false
     var newsList: [Row] = []
 
     /// The language everything is worded in, which way it runs, and the texts of screens and apps in it.
@@ -644,6 +669,8 @@ enum StateKey: String, Decodable {
         if let v = c.pianoVisit { pianoVisit = v }
         if let v = c.pianoList { pianoList = v }
         if let v = c.pianoNewName { pianoNewName = v }
+        if let v = c.pianoNewPlainLow { pianoNewPlainLow = v }
+        if let v = c.pianoNewPlainLowOptions { pianoNewPlainLowOptions = v }
         if let v = c.pianoCanAdd { pianoCanAdd = v }
         if let v = c.pianoRename { pianoRename = v }
         if let v = c.pianoA4 { pianoA4 = v }
@@ -704,6 +731,12 @@ enum StateKey: String, Decodable {
         if let v = c.tuneBannerButton { tuneBannerButton = v }
         if let v = c.tuneBannerTone { tuneBannerTone = v }
         if let v = c.tuneHasBanner { tuneHasBanner = v }
+        if let v = c.tuneNeedsSweep { tuneNeedsSweep = v }
+        if let v = c.tuneIsOpen { tuneIsOpen = v }
+        if let v = c.tuneSweepWhy { tuneSweepWhy = v }
+        if let v = c.tuneSweepButton { tuneSweepButton = v }
+        if let v = c.tuneCheckTitle { tuneCheckTitle = v }
+        if let v = c.tuneHasCheck { tuneHasCheck = v }
         if let v = c.tuneStep { tuneStep = v }
         if let v = c.tuneHasStep { tuneHasStep = v }
         if let v = c.tuneDecisions { tuneDecisions = v }
@@ -741,6 +774,7 @@ enum StateKey: String, Decodable {
         if let v = c.checkVerdictTone { checkVerdictTone = v }
         if let v = c.checkOffBy { checkOffBy = v }
         if let v = c.checkOffByShown { checkOffByShown = v }
+        if let v = c.checkSaved { checkSaved = v }
         if let v = c.octaveName { octaveName = v }
         if let v = c.octaveWidth { octaveWidth = v }
         if let v = c.octaveWidthTone { octaveWidthTone = v }
@@ -784,6 +818,7 @@ enum StateKey: String, Decodable {
         if let v = c.clientSelfRunning { clientSelfRunning = v }
         if let v = c.clientSelfDone { clientSelfDone = v }
         if let v = c.clientSelfResults { clientSelfResults = v }
+        if let v = c.clientSelfCanSend { clientSelfCanSend = v }
         if let v = c.methodsCurve { methodsCurve = v }
         if let v = c.methodsCurveOptions { methodsCurveOptions = v }
         if let v = c.methodsCurveText { methodsCurveText = v }
@@ -867,6 +902,7 @@ enum StateKey: String, Decodable {
         if let v = c.recordingMessageTone { recordingMessageTone = v }
         if let v = c.recordingNeedsReady { recordingNeedsReady = v }
         if let v = c.recordingNeedsDone { recordingNeedsDone = v }
+        if let v = c.newsUnread { newsUnread = v }
         if let v = c.newsList { newsList = v }
     }
     func text(_ key: StateKey) -> String {
@@ -876,6 +912,7 @@ enum StateKey: String, Decodable {
         case .pianoName: pianoName
         case .pianoVisit: pianoVisit
         case .pianoNewName: pianoNewName
+        case .pianoNewPlainLow: pianoNewPlainLow
         case .pianoRename: pianoRename
         case .pianoStrings: pianoStrings
         case .pianoPlainLow: pianoPlainLow
@@ -913,6 +950,9 @@ enum StateKey: String, Decodable {
         case .tuneBeatsDetail: tuneBeatsDetail
         case .tuneBanner: tuneBanner
         case .tuneBannerButton: tuneBannerButton
+        case .tuneSweepWhy: tuneSweepWhy
+        case .tuneSweepButton: tuneSweepButton
+        case .tuneCheckTitle: tuneCheckTitle
         case .tuneStep: tuneStep
         case .sweepPass: sweepPass
         case .sweepCount: sweepCount
@@ -1029,6 +1069,9 @@ enum StateKey: String, Decodable {
         case .tuneLocked: tuneLocked
         case .tuneGraphBig: tuneGraphBig
         case .tuneHasBanner: tuneHasBanner
+        case .tuneNeedsSweep: tuneNeedsSweep
+        case .tuneIsOpen: tuneIsOpen
+        case .tuneHasCheck: tuneHasCheck
         case .tuneHasStep: tuneHasStep
         case .sweepLocked: sweepLocked
         case .sweepUnlocked: sweepUnlocked
@@ -1042,6 +1085,7 @@ enum StateKey: String, Decodable {
         case .clientNone: clientNone
         case .clientSelfRunning: clientSelfRunning
         case .clientSelfDone: clientSelfDone
+        case .clientSelfCanSend: clientSelfCanSend
         case .methodsShowSweep: methodsShowSweep
         case .methodsHasSweep: methodsHasSweep
         case .methodsChanged: methodsChanged
@@ -1060,6 +1104,7 @@ enum StateKey: String, Decodable {
         case .recordingIdle: recordingIdle
         case .recordingNeedsReady: recordingNeedsReady
         case .recordingNeedsDone: recordingNeedsDone
+        case .newsUnread: newsUnread
         default: preconditionFailure("\(key.rawValue) isn't bool")
         }
     }
@@ -1108,6 +1153,7 @@ enum StateKey: String, Decodable {
         case .pianoMoveGroups: pianoMoveGroups
         case .tuneHistory: tuneHistory
         case .tuneDecisions: tuneDecisions
+        case .checkSaved: checkSaved
         case .octavePairs: octavePairs
         case .octaveGuide: octaveGuide
         case .octaveLog: octaveLog
@@ -1121,6 +1167,7 @@ enum StateKey: String, Decodable {
     }
     func options(_ key: StateKey) -> [Option] {
         switch key {
+        case .pianoNewPlainLowOptions: pianoNewPlainLowOptions
         case .pianoPlainLowOptions: pianoPlainLowOptions
         case .pianoMoveToOptions: pianoMoveToOptions
         case .checkIntervals: checkIntervals
@@ -1151,6 +1198,8 @@ private struct StateChanges: Decodable {
     let pianoVisit: String?
     let pianoList: [Row]?
     let pianoNewName: String?
+    let pianoNewPlainLow: String?
+    let pianoNewPlainLowOptions: [Option]?
     let pianoCanAdd: Bool?
     let pianoRename: String?
     let pianoA4: Double?
@@ -1211,6 +1260,12 @@ private struct StateChanges: Decodable {
     let tuneBannerButton: String?
     let tuneBannerTone: Tone?
     let tuneHasBanner: Bool?
+    let tuneNeedsSweep: Bool?
+    let tuneIsOpen: Bool?
+    let tuneSweepWhy: String?
+    let tuneSweepButton: String?
+    let tuneCheckTitle: String?
+    let tuneHasCheck: Bool?
     let tuneStep: String?
     let tuneHasStep: Bool?
     let tuneDecisions: [Row]?
@@ -1248,6 +1303,7 @@ private struct StateChanges: Decodable {
     let checkVerdictTone: Tone?
     let checkOffBy: Double?
     let checkOffByShown: String?
+    let checkSaved: [Row]?
     let octaveName: String?
     let octaveWidth: String?
     let octaveWidthTone: Tone?
@@ -1291,6 +1347,7 @@ private struct StateChanges: Decodable {
     let clientSelfRunning: Bool?
     let clientSelfDone: Bool?
     let clientSelfResults: [Row]?
+    let clientSelfCanSend: Bool?
     let methodsCurve: String?
     let methodsCurveOptions: [Option]?
     let methodsCurveText: String?
@@ -1374,6 +1431,7 @@ private struct StateChanges: Decodable {
     let recordingMessageTone: Tone?
     let recordingNeedsReady: Bool?
     let recordingNeedsDone: Bool?
+    let newsUnread: Bool?
     let newsList: [Row]?
     enum CodingKeys: String, CodingKey {
         case appMicOn = "app.micOn"
@@ -1386,6 +1444,8 @@ private struct StateChanges: Decodable {
         case pianoVisit = "piano.visit"
         case pianoList = "piano.list"
         case pianoNewName = "piano.newName"
+        case pianoNewPlainLow = "piano.newPlainLow"
+        case pianoNewPlainLowOptions = "piano.newPlainLowOptions"
         case pianoCanAdd = "piano.canAdd"
         case pianoRename = "piano.rename"
         case pianoA4 = "piano.a4"
@@ -1446,6 +1506,12 @@ private struct StateChanges: Decodable {
         case tuneBannerButton = "tune.bannerButton"
         case tuneBannerTone = "tune.bannerTone"
         case tuneHasBanner = "tune.hasBanner"
+        case tuneNeedsSweep = "tune.needsSweep"
+        case tuneIsOpen = "tune.isOpen"
+        case tuneSweepWhy = "tune.sweepWhy"
+        case tuneSweepButton = "tune.sweepButton"
+        case tuneCheckTitle = "tune.checkTitle"
+        case tuneHasCheck = "tune.hasCheck"
         case tuneStep = "tune.step"
         case tuneHasStep = "tune.hasStep"
         case tuneDecisions = "tune.decisions"
@@ -1483,6 +1549,7 @@ private struct StateChanges: Decodable {
         case checkVerdictTone = "check.verdictTone"
         case checkOffBy = "check.offBy"
         case checkOffByShown = "check.offByShown"
+        case checkSaved = "check.saved"
         case octaveName = "octave.name"
         case octaveWidth = "octave.width"
         case octaveWidthTone = "octave.widthTone"
@@ -1526,6 +1593,7 @@ private struct StateChanges: Decodable {
         case clientSelfRunning = "client.selfRunning"
         case clientSelfDone = "client.selfDone"
         case clientSelfResults = "client.selfResults"
+        case clientSelfCanSend = "client.selfCanSend"
         case methodsCurve = "methods.curve"
         case methodsCurveOptions = "methods.curveOptions"
         case methodsCurveText = "methods.curveText"
@@ -1609,6 +1677,7 @@ private struct StateChanges: Decodable {
         case recordingMessageTone = "recording.messageTone"
         case recordingNeedsReady = "recording.needsReady"
         case recordingNeedsDone = "recording.needsDone"
+        case newsUnread = "news.unread"
         case newsList = "news.list"
     }
 }
@@ -1622,6 +1691,7 @@ enum ActionName: String, Codable {
     case appClearNotice = "app.clearNotice"
     case pianoOpen = "piano.open"
     case pianoSetNewName = "piano.setNewName"
+    case pianoSetNewPlainLow = "piano.setNewPlainLow"
     case pianoAdd = "piano.add"
     case pianoSetName = "piano.setName"
     case pianoSetPlainLow = "piano.setPlainLow"
@@ -1638,6 +1708,9 @@ enum ActionName: String, Codable {
     case tuneToggleLock = "tune.toggleLock"
     case tuneStopFollowing = "tune.stopFollowing"
     case tuneSetWave = "tune.setWave"
+    case tuneSkipSweep = "tune.skipSweep"
+    case tuneSweepFirst = "tune.sweepFirst"
+    case tuneCheck = "tune.check"
     case tunePickKey = "tune.pickKey"
     case tuneSlideKey = "tune.slideKey"
     case tunePlayStrike = "tune.playStrike"
@@ -1663,6 +1736,7 @@ enum ActionName: String, Codable {
     case checkSetInterval = "check.setInterval"
     case checkSetOffBy = "check.setOffBy"
     case checkStrike = "check.strike"
+    case checkPlay = "check.play"
     case octaveSetTestKey = "octave.setTestKey"
     case octaveSetTestWidth = "octave.setTestWidth"
     case octaveStrike = "octave.strike"
@@ -1676,6 +1750,8 @@ enum ActionName: String, Codable {
     case clientStartSelfCheck = "client.startSelfCheck"
     case clientStopSelfCheck = "client.stopSelfCheck"
     case clientSkipKey = "client.skipKey"
+    case clientSendSelfCheck = "client.sendSelfCheck"
+    case clientOpenSelfCheck = "client.openSelfCheck"
     case methodsSetCurve = "methods.setCurve"
     case methodsSetShowSweep = "methods.setShowSweep"
     case methodsSetKeyboardFit = "methods.setKeyboardFit"
@@ -1920,7 +1996,7 @@ struct EmptyNode: Decodable {
         text = try c.decodeIfPresent(Wording.self, forKey: .init("text"))
     }
 }
-/// Does one thing. With `iconOnly` the title is only read aloud; toolbar buttons with an icon always are.
+/// Does one thing. With `iconOnly` the title is only read aloud; toolbar buttons with an icon always are. A `dot` on an icon says that something waits behind it.
 struct ButtonNode: Decodable {
     let base: NodeBase
     let title: Wording
@@ -1931,6 +2007,7 @@ struct ButtonNode: Decodable {
     let active: Bind<Bool>
     let fill: Bind<Bool>
     let iconOnly: Bind<Bool>
+    let dot: Bind<Bool>
     init(from decoder: Decoder) throws {
         base = try NodeBase(from: decoder)
         let c = try decoder.container(keyedBy: AnyKey.self)
@@ -1942,6 +2019,7 @@ struct ButtonNode: Decodable {
         active = try c.decodeIfPresent(Bind<Bool>.self, forKey: .init("active")) ?? .value(false)
         fill = try c.decodeIfPresent(Bind<Bool>.self, forKey: .init("fill")) ?? .value(false)
         iconOnly = try c.decodeIfPresent(Bind<Bool>.self, forKey: .init("iconOnly")) ?? .value(false)
+        dot = try c.decodeIfPresent(Bind<Bool>.self, forKey: .init("dot")) ?? .value(false)
     }
 }
 /// Pick one. `segmented` for two to five short words, `menu` for more, `list` where each option needs explaining.

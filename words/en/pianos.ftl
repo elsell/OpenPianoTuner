@@ -20,6 +20,8 @@ visits = { $count ->
    *[other] { $count } visits
 }
 piano-plain-low-auto = Find it
+# For a new piano: the person doesn't know its lowest plain string.
+piano-plain-low-unknown = Not sure
 # $n (Count) - which visit
 # $day (Day) - when it began
 # $strikes (Words) - 88 strikes

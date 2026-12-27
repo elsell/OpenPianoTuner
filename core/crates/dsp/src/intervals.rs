@@ -170,9 +170,15 @@ pub fn read_interval(
         from,
         len.min(from + samples(2.6, sample_rate)),
     )?;
-    let heard = beats.share > 0.25 && beats.depth > 1.2;
-    let rate = if heard { beats.rate } else { 0.0 };
     let tolerance = (0.07 * check.expected).max(0.3);
+    // a faint beat counts where it is just the one expected
+    let share = if (beats.rate - check.expected).abs() <= tolerance {
+        0.15
+    } else {
+        0.25
+    };
+    let heard = beats.share > share && beats.depth > 1.2;
+    let rate = if heard { beats.rate } else { 0.0 };
     let verdict = if !heard {
         if check.expected > 1.5 {
             IntervalVerdict::NotHeard

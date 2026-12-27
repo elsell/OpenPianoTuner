@@ -40,7 +40,7 @@ for t in light dark; do for s in tune sweep check octave client; do tab $s $t; s
 if [ "$kind" = phone ]; then
   tab tune light
   for s in settings account newPianos advanced methods stiffness plan pitchRaise temperament piano pianoSettings testPiano; do show $s light; shot $s-light; swipe_up; swipe_up; shot $s-light-further; done
-  for s in recording lastTuning newPiano; do show $s light; shot $s-light; done
+  for s in recording lastTuning newPiano checks; do show $s light; shot $s-light; done
   tab tune dark
   for s in settings testPiano; do show $s dark; shot $s-dark; done
 
@@ -80,7 +80,7 @@ if [ "$kind" = phone ]; then
   tap Close; shot touch-4-closed; see "Upper key"
   tap "Practice piano"; shot touch-5-pianos; see "New piano"
   adb shell input keyevent BACK; sleep 1.5; shot touch-6-back; see "Upper key"
-  show tune light; tap "Test piano"; tap Strike; tap Beats; shot touch-7-behind-test-piano; see "The strings of this key beating against each other. Tap to enlarge"; see Strike
+  show tune light; tap More; tap "Test piano"; tap Strike; tap Beats; shot touch-7-behind-test-piano; see "The strings of this key beating against each other. Tap to enlarge"; see Strike
   tap Trace; tap Close
 
   # The small keyboard: a finger lands, leaves it and slides on.
