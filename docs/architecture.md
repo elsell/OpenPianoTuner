@@ -117,6 +117,9 @@ records too, so nothing is only counted.
   three (`Paper` in `invoices.rs`). The person notes what a client answered. Nothing is made while the app is closed: an invoice that
   repeats waits on its day, and is named after it, so that two devices make the same one.
 - **Payment plans** (`plans.rs`) are parts of an invoice with a day each. Payments cover them in order. The last part is what the others leave.
+- **Work from before the app** (`past.rs`) comes from a list that a person pastes or opens. `table.rs` finds the columns, days and amounts in
+  it. Each line becomes a visit, and what was charged a paid invoice of that day. The ids follow from the list, so the same one added on two
+  devices is still one when they sync, and the activity entry names what was made, so that it can be taken out again.
 - **Reminders**: `due.rs` says who is due when, and tells the device all of the coming year's reminders with **Remind**. The phone shows
   them by itself. A web page can't once it is closed, so it shows no switch for them.
 - **Addresses**: while one is typed, `core/crates/app/src/addresses/` suggests some from public lists, one for each state, that the device

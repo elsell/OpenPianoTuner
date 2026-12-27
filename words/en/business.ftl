@@ -238,13 +238,14 @@ invoice-send-receipt = Send receipt
 # $all (Count) - 2
 invoice-page = Page { $n } of { $all }. Tap it to turn.
 # How a client paid.
-# $how (one of cash, venmo, check, card, transfer, other) - which way
+# $how (one of cash, venmo, check, card, transfer, other, none) - which way, or none when nobody wrote it down
 paid-how = { $how ->
     [cash] Cash
     [venmo] Venmo
     [check] Check
     [card] Card
     [transfer] Bank transfer
+    [none] Not noted
    *[other] Another way
 }
 # $n (Count) - 3
@@ -657,3 +658,94 @@ did-inspect = Looked over { $piano }
 did-photo = Took photos of { $piano }
 # In place of a name that is gone.
 someone-deleted = a deleted client
+
+## A list of earlier work that the person pastes or opens
+
+# $n (Count) - 9
+clients-count = { $n ->
+    [one] { $n } client
+   *[other] { $n } clients
+}
+# What a list comes to.
+# $visits (Words) - 12 visits
+# $clients (Words) - 9 clients
+# $money (Words) - $1,510.00
+past-summary = { $visits } for { $clients }, { $money } in all
+# The same for a list without money.
+# $visits (Words) - 12 visits
+# $clients (Words) - 9 clients
+past-summary-free = { $visits } for { $clients }
+# $n (Count) - how many of the clients
+past-known = { $n ->
+    [one] { $n } of these clients is in the app already, and the visits go there.
+   *[other] { $n } of these clients are in the app already, and the visits go there.
+}
+# $n (Count) - how many visits
+past-here = { $n ->
+    [one] { $n } visit is in the app already and isn't added again.
+   *[other] { $n } visits are in the app already and aren't added again.
+}
+past-all-here = All of these visits are in the app already.
+# Columns of the list that the app has no place for.
+# $columns (Words) - Phone, Piano
+past-left-out = Left out: { $columns }.
+past-here-badge = Already here
+# A visit in the list, before it is added.
+# $date (Words) - Feb 23, 2025
+# $what (Words) - the start of the notes, or the piano
+past-line = { $date }. { $what }
+# A line of the list, when it says no client.
+# $n (Count) - 14
+past-line-number = Line { $n }
+past-no-day = No date
+# $text (Text) - what stands in place of a date
+past-bad-day = “{ $text }” isn't a date
+# $date (Date) - a day that hasn't come yet
+past-future = { $date } is still to come
+past-no-client = No client's name
+# $text (Text) - what stands in place of an amount
+past-bad-amount = “{ $text }” isn't an amount
+past-nothing = No visits found. The list needs a column with the date and one with the client's name.
+past-not-text = This app can't read that file. Save it as CSV, or copy the cells and paste them here.
+# On the button.
+# $visits (Words) - 12 visits
+past-add = Add { $visits }
+# $n (Count) - 12
+past-done = { $n ->
+    [one] { $n } visit is in the app now.
+   *[other] { $n } visits are in the app now.
+}
+# $visits (Words) - 12 visits
+past-ask-undo = This takes out { $visits }, with the clients, pianos, invoices and payments that came with them. Whatever you have worked on since stays.
+past-undone = It is all out again.
+# $n (Count) - how many visits stayed
+past-undone-but = { $n ->
+    [one] It is out again, but for { $n } visit that you have worked on since.
+   *[other] It is out again, but for { $n } visits that you have worked on since.
+}
+# $visits (Words) - 12 visits
+did-bring-in = Added { $visits } from a list
+
+## Words that people use in lists of their own work. They are never shown. The app looks for them, so give every one that is common in
+## your language, with commas between them, in small letters. English ones count in every language.
+
+# Headings of columns.
+# $column (one of day, client, charge, note) - what is in the column
+past-headings = { $column ->
+    [day] date, day, visited, service date, visit date
+    [client] customer, client, name, customer name, client name, bill to
+    [charge] charge, price, amount, fee, total, cost, charged, paid, income
+   *[note] notes, note, comments, comment, description, service, work, details, memo
+}
+# What stands before the way someone paid: "payment with cash", "paid by check".
+past-paid-words = payment, paid, pay
+# $how (one of cash, venmo, check, card, transfer) - a way to pay
+past-way-words = { $how ->
+    [cash] cash
+    [venmo] venmo
+    [check] check, cheque
+    [card] card, credit, debit, visa, mastercard, amex
+   *[transfer] transfer, zelle, ach, wire
+}
+# How the words begin that tell a tuning from other work.
+past-tuning-words = tun, pitch raise

@@ -52,6 +52,11 @@ pub(super) fn known(how: &str) -> &'static str {
     WAYS.into_iter().find(|w| *w == how).unwrap_or("other")
 }
 
+/// The same for a payment that was noted, where it may be that nobody knows any more.
+pub(super) fn noted(how: &str) -> &'static str {
+    if how.is_empty() { "none" } else { known(how) }
+}
+
 // ---- Venmo ----
 
 /// The name in what was typed: `@your-piano-service`, or the address of a profile. None when no name on Venmo looks like that.
@@ -421,7 +426,7 @@ impl Core {
         let mut payments: Vec<_> = self.payments_of(id).collect();
         payments.sort_by(|a, b| a.1.on.cmp(&b.1.on).then(a.1.at.total_cmp(&b.1.at)));
         let row = |(id, p): (&String, &Payment)| {
-            let how = say::paid_how(known(&p.how));
+            let how = say::paid_how(noted(&p.how));
             let date = p.on.map_or(Say::Nothing, |d| Say::Date(self.at(d)));
             let is_back = !p.back_of.is_empty();
             Row {
@@ -445,8 +450,9 @@ impl Core {
         let shown = |amount: i64| c.plain(if s.is_back { amount.abs() } else { amount });
         (s.amount, s.tip, s.fee) = (shown(p.amount), shown(p.tip), c.plain(p.fee));
         (s.unit, s.step) = (c.code.into(), c.step());
-        s.how = known(&p.how).into();
+        s.how = noted(&p.how).into();
         s.how_options = self.how_options(c);
+        s.how_options.extend(p.how.is_empty().then(|| Choice { id: "none".into(), title: self.word(say::paid_how("none")), detail: String::new() }));
         s.on = p.on.map_or(String::new(), String::from);
         s.note = p.note.clone();
         s.can_give_back = s.is_in && self.returnable(&self.desk.payment, &p) != (0, 0);

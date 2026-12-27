@@ -288,6 +288,7 @@ paid-how =
         [check] ‏‮Check‬‏
         [card] ‏‮Card‬‏
         [transfer] ‏‮Bank‬‏ ‏‮transfer‬‏
+        [none] ‏‮Not‬‏ ‏‮noted‬‏
        *[other] ‏‮Another‬‏ ‏‮way‬‏
     }
 payments =
@@ -510,6 +511,66 @@ did-give-back = ‏‮Gave‬‏ ‏‮money‬‏ ‏‮back‬‏ ‏‮to‬�
 did-inspect = ‏‮Looked‬‏ ‏‮over‬‏ { $piano }
 did-photo = ‏‮Took‬‏ ‏‮photos‬‏ ‏‮of‬‏ { $piano }
 someone-deleted = ‏‮a‬‏ ‏‮deleted‬‏ ‏‮client‬‏
+clients-count =
+    { $n ->
+        [one] { $n } ‏‮client‬‏
+       *[other] { $n } ‏‮clients‬‏
+    }
+past-summary = { $visits } ‏‮for‬‏ { $clients }, { $money } ‏‮in‬‏ ‏‮all‬‏
+past-summary-free = { $visits } ‏‮for‬‏ { $clients }
+past-known =
+    { $n ->
+        [one] { $n } ‏‮of‬‏ ‏‮these‬‏ ‏‮clients‬‏ ‏‮is‬‏ ‏‮in‬‏ ‏‮the‬‏ ‏‮app‬‏ ‏‮already‬‏, ‏‮and‬‏ ‏‮the‬‏ ‏‮visits‬‏ ‏‮go‬‏ ‏‮there‬‏.
+       *[other] { $n } ‏‮of‬‏ ‏‮these‬‏ ‏‮clients‬‏ ‏‮are‬‏ ‏‮in‬‏ ‏‮the‬‏ ‏‮app‬‏ ‏‮already‬‏, ‏‮and‬‏ ‏‮the‬‏ ‏‮visits‬‏ ‏‮go‬‏ ‏‮there‬‏.
+    }
+past-here =
+    { $n ->
+        [one] { $n } ‏‮visit‬‏ ‏‮is‬‏ ‏‮in‬‏ ‏‮the‬‏ ‏‮app‬‏ ‏‮already‬‏ ‏‮and‬‏ ‏‮isn't‬‏ ‏‮added‬‏ ‏‮again‬‏.
+       *[other] { $n } ‏‮visits‬‏ ‏‮are‬‏ ‏‮in‬‏ ‏‮the‬‏ ‏‮app‬‏ ‏‮already‬‏ ‏‮and‬‏ ‏‮aren't‬‏ ‏‮added‬‏ ‏‮again‬‏.
+    }
+past-all-here = ‏‮All‬‏ ‏‮of‬‏ ‏‮these‬‏ ‏‮visits‬‏ ‏‮are‬‏ ‏‮in‬‏ ‏‮the‬‏ ‏‮app‬‏ ‏‮already‬‏.
+past-left-out = ‏‮Left‬‏ ‏‮out‬‏: { $columns }.
+past-here-badge = ‏‮Already‬‏ ‏‮here‬‏
+past-line = { $date }. { $what }
+past-line-number = ‏‮Line‬‏ { $n }
+past-no-day = ‏‮No‬‏ ‏‮date‬‏
+past-bad-day = “{ $text }” ‏‮isn't‬‏ ‏‮a‬‏ ‏‮date‬‏
+past-future = { $date } ‏‮is‬‏ ‏‮still‬‏ ‏‮to‬‏ ‏‮come‬‏
+past-no-client = ‏‮No‬‏ ‏‮client's‬‏ ‏‮name‬‏
+past-bad-amount = “{ $text }” ‏‮isn't‬‏ ‏‮an‬‏ ‏‮amount‬‏
+past-nothing = ‏‮No‬‏ ‏‮visits‬‏ ‏‮found‬‏. ‏‮The‬‏ ‏‮list‬‏ ‏‮needs‬‏ ‏‮a‬‏ ‏‮column‬‏ ‏‮with‬‏ ‏‮the‬‏ ‏‮date‬‏ ‏‮and‬‏ ‏‮one‬‏ ‏‮with‬‏ ‏‮the‬‏ ‏‮client's‬‏ ‏‮name‬‏.
+past-not-text = ‏‮This‬‏ ‏‮app‬‏ ‏‮can't‬‏ ‏‮read‬‏ ‏‮that‬‏ ‏‮file‬‏. ‏‮Save‬‏ ‏‮it‬‏ ‏‮as‬‏ ‏‮CSV‬‏, ‏‮or‬‏ ‏‮copy‬‏ ‏‮the‬‏ ‏‮cells‬‏ ‏‮and‬‏ ‏‮paste‬‏ ‏‮them‬‏ ‏‮here‬‏.
+past-add = ‏‮Add‬‏ { $visits }
+past-done =
+    { $n ->
+        [one] { $n } ‏‮visit‬‏ ‏‮is‬‏ ‏‮in‬‏ ‏‮the‬‏ ‏‮app‬‏ ‏‮now‬‏.
+       *[other] { $n } ‏‮visits‬‏ ‏‮are‬‏ ‏‮in‬‏ ‏‮the‬‏ ‏‮app‬‏ ‏‮now‬‏.
+    }
+past-ask-undo = ‏‮This‬‏ ‏‮takes‬‏ ‏‮out‬‏ { $visits }, ‏‮with‬‏ ‏‮the‬‏ ‏‮clients‬‏, ‏‮pianos‬‏, ‏‮invoices‬‏ ‏‮and‬‏ ‏‮payments‬‏ ‏‮that‬‏ ‏‮came‬‏ ‏‮with‬‏ ‏‮them‬‏. ‏‮Whatever‬‏ ‏‮you‬‏ ‏‮have‬‏ ‏‮worked‬‏ ‏‮on‬‏ ‏‮since‬‏ ‏‮stays‬‏.
+past-undone = ‏‮It‬‏ ‏‮is‬‏ ‏‮all‬‏ ‏‮out‬‏ ‏‮again‬‏.
+past-undone-but =
+    { $n ->
+        [one] ‏‮It‬‏ ‏‮is‬‏ ‏‮out‬‏ ‏‮again‬‏, ‏‮but‬‏ ‏‮for‬‏ { $n } ‏‮visit‬‏ ‏‮that‬‏ ‏‮you‬‏ ‏‮have‬‏ ‏‮worked‬‏ ‏‮on‬‏ ‏‮since‬‏.
+       *[other] ‏‮It‬‏ ‏‮is‬‏ ‏‮out‬‏ ‏‮again‬‏, ‏‮but‬‏ ‏‮for‬‏ { $n } ‏‮visits‬‏ ‏‮that‬‏ ‏‮you‬‏ ‏‮have‬‏ ‏‮worked‬‏ ‏‮on‬‏ ‏‮since‬‏.
+    }
+did-bring-in = ‏‮Added‬‏ { $visits } ‏‮from‬‏ ‏‮a‬‏ ‏‮list‬‏
+past-headings =
+    { $column ->
+        [day] ‏‮date‬‏, ‏‮day‬‏, ‏‮visited‬‏, ‏‮service‬‏ ‏‮date‬‏, ‏‮visit‬‏ ‏‮date‬‏
+        [client] ‏‮customer‬‏, ‏‮client‬‏, ‏‮name‬‏, ‏‮customer‬‏ ‏‮name‬‏, ‏‮client‬‏ ‏‮name‬‏, ‏‮bill‬‏ ‏‮to‬‏
+        [charge] ‏‮charge‬‏, ‏‮price‬‏, ‏‮amount‬‏, ‏‮fee‬‏, ‏‮total‬‏, ‏‮cost‬‏, ‏‮charged‬‏, ‏‮paid‬‏, ‏‮income‬‏
+       *[note] ‏‮notes‬‏, ‏‮note‬‏, ‏‮comments‬‏, ‏‮comment‬‏, ‏‮description‬‏, ‏‮service‬‏, ‏‮work‬‏, ‏‮details‬‏, ‏‮memo‬‏
+    }
+past-paid-words = ‏‮payment‬‏, ‏‮paid‬‏, ‏‮pay‬‏
+past-way-words =
+    { $how ->
+        [cash] ‏‮cash‬‏
+        [venmo] ‏‮venmo‬‏
+        [check] ‏‮check‬‏, ‏‮cheque‬‏
+        [card] ‏‮card‬‏, ‏‮credit‬‏, ‏‮debit‬‏, ‏‮visa‬‏, ‏‮mastercard‬‏, ‏‮amex‬‏
+       *[transfer] ‏‮transfer‬‏, ‏‮zelle‬‏, ‏‮ach‬‏, ‏‮wire‬‏
+    }
+past-tuning-words = ‏‮tun‬‏, ‏‮pitch‬‏ ‏‮raise‬‏
 interval =
     { $interval ->
         [third] ‏‮Major‬‏ ‏‮third‬‏
@@ -1692,6 +1753,19 @@ price-remove = ‏‮Remove‬‏ ‏‮this‬‏ ‏‮price‬‏
 address-lists-title = ‏‮Address‬‏ ‏‮suggestions‬‏
 address-lists-why = ‏‮Pick‬‏ ‏‮the‬‏ ‏‮states‬‏ ‏‮you‬‏ ‏‮work‬‏ ‏‮in‬‏. ‏‮Their‬‏ ‏‮addresses‬‏ ‏‮are‬‏ ‏‮kept‬‏ ‏‮on‬‏ ‏‮this‬‏ ‏‮device‬‏, ‏‮so‬‏ ‏‮suggestions‬‏ ‏‮work‬‏ ‏‮without‬‏ ‏‮a‬‏ ‏‮connection‬‏ ‏‮and‬‏ ‏‮nobody‬‏ ‏‮sees‬‏ ‏‮what‬‏ ‏‮you‬‏ ‏‮type‬‏. ‏‮Tap‬‏ ‏‮a‬‏ ‏‮state‬‏ ‏‮again‬‏ ‏‮to‬‏ ‏‮take‬‏ ‏‮it‬‏ ‏‮off‬‏.
 address-lists-sources = ‏‮Public‬‏ ‏‮address‬‏ ‏‮data‬‏ ‏‮from‬‏ ‏‮Overture‬‏ ‏‮Maps‬‏, ‏‮the‬‏ ‏‮National‬‏ ‏‮Address‬‏ ‏‮Database‬‏ ‏‮and‬‏ ‏‮OpenAddresses‬‏. ‏‮New‬‏ ‏‮houses‬‏ ‏‮can‬‏ ‏‮be‬‏ ‏‮missing‬‏.
+past-title = ‏‮Add‬‏ ‏‮past‬‏ ‏‮visits‬‏
+past-why = ‏‮Do‬‏ ‏‮you‬‏ ‏‮have‬‏ ‏‮a‬‏ ‏‮list‬‏ ‏‮of‬‏ ‏‮earlier‬‏ ‏‮work‬‏, ‏‮in‬‏ ‏‮a‬‏ ‏‮spreadsheet‬‏ ‏‮or‬‏ ‏‮your‬‏ ‏‮notes‬‏? ‏‮Copy‬‏ ‏‮it‬‏ ‏‮with‬‏ ‏‮its‬‏ ‏‮headings‬‏ ‏‮and‬‏ ‏‮paste‬‏ ‏‮it‬‏ ‏‮here‬‏. ‏‮You‬‏ ‏‮see‬‏ ‏‮what‬‏ ‏‮it‬‏ ‏‮becomes‬‏ ‏‮before‬‏ ‏‮anything‬‏ ‏‮is‬‏ ‏‮added‬‏.
+past-text = ‏‮Your‬‏ ‏‮list‬‏
+past-text-example = ‏‮Date‬‏, ‏‮Client‬‏, ‏‮Charge‬‏, ‏‮Notes‬‏
+past-file = ‏‮Open‬‏ ‏‮a‬‏ ‏‮CSV‬‏ ‏‮file‬‏
+past-found = ‏‮What‬‏ ‏‮will‬‏ ‏‮be‬‏ ‏‮added‬‏
+past-found-why = ‏‮Each‬‏ ‏‮charge‬‏ ‏‮counts‬‏ ‏‮as‬‏ ‏‮paid‬‏ ‏‮on‬‏ ‏‮its‬‏ ‏‮day‬‏, ‏‮with‬‏ ‏‮an‬‏ ‏‮invoice‬‏ ‏‮that‬‏ ‏‮nobody‬‏ ‏‮is‬‏ ‏‮sent‬‏. ‏‮A‬‏ ‏‮client‬‏ ‏‮without‬‏ ‏‮a‬‏ ‏‮piano‬‏ ‏‮gets‬‏ ‏‮one‬‏, ‏‮so‬‏ ‏‮that‬‏ ‏‮the‬‏ ‏‮visit‬‏ ‏‮has‬‏ ‏‮a‬‏ ‏‮place‬‏.
+past-change = ‏‮Change‬‏ ‏‮the‬‏ ‏‮list‬‏
+past-trouble = ‏‮Can't‬‏ ‏‮be‬‏ ‏‮added‬‏
+past-before = ‏‮Added‬‏ ‏‮from‬‏ ‏‮a‬‏ ‏‮list‬‏
+past-before-why = ‏‮Tap‬‏ ‏‮one‬‏ ‏‮to‬‏ ‏‮take‬‏ ‏‮it‬‏ ‏‮out‬‏ ‏‮again‬‏.
+past-undo = ‏‮Take‬‏ ‏‮it‬‏ ‏‮out‬‏
+past-keep = ‏‮Keep‬‏ ‏‮it‬‏
 sweep-first = ‏‮Strike‬‏ ‏‮each‬‏ ‏‮key‬‏ ‏‮once‬‏ ‏‮from‬‏ { KEY("A0") } ‏‮up‬‏, ‏‮firmly‬‏, ‏‮and‬‏ ‏‮let‬‏ ‏‮it‬‏ ‏‮ring‬‏ ‏‮about‬‏ 2 ‏‮seconds‬‏.
 sweep-first-after = ‏‮Strike‬‏ ‏‮each‬‏ ‏‮key‬‏ ‏‮once‬‏ ‏‮more‬‏ ‏‮from‬‏ { KEY("A0") } ‏‮up‬‏, ‏‮now‬‏ ‏‮that‬‏ ‏‮it‬‏ ‏‮is‬‏ ‏‮tuned‬‏.
 sweep-go-on = ‏‮Go‬‏ ‏‮on‬‏ ‏‮with‬‏ { $key }.

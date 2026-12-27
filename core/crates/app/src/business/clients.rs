@@ -51,7 +51,7 @@ impl Core {
         let card = self.store.books.cards.get(piano)?;
         self.store.books.clients.get_key_value(&card.client).map(|(id, c)| (id.as_str(), c))
     }
-    fn pianos_of(&self, client: &str) -> Vec<&Piano> {
+    pub(super) fn pianos_of(&self, client: &str) -> Vec<&Piano> {
         self.store.pianos.iter().filter(|p| self.store.books.cards.get(&p.id).is_some_and(|c| c.client == client)).collect()
     }
     /// The piano looked at, or the open one when that is gone.
@@ -105,6 +105,7 @@ impl Core {
     }
     pub(crate) fn card_open_self_check(&mut self) {
         self.desk.self_check_of = Some(self.piano_on_desk().id.clone());
+        self.desk.past.wants_file = false;
         self.effects.push(Effect::PickFile);
     }
     /// Opens a piano for work. Coming back to it another day is a new visit, without having to say so; nothing done at it, and it is

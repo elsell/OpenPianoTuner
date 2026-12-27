@@ -478,4 +478,34 @@ fn main() {
         }
     }
     check("What each device has is what the server has", [&phone, &tablet].iter().all(|p| p.files().iter().all(|(k, f)| there.get(k) == Some(f))));
+
+    println!("-- a list of earlier work, added on two devices before either has an account --");
+    service.replace(Service { changes: Vec::new(), files: BTreeMap::new(), keeps_files: true, room: usize::MAX, rows: 0, trouble: 0, chance: 7, uploads: 0 });
+    let list = "Date,Client,Charge,Notes\n2025-02-23,Ada Bell,75,Tuning\n2025-04-03,Ada Bell,95,Tuning\n2026-04-04,Cora Dunn,0,Tuning";
+    let mut two = [4, 5].map(|seed| Phone::new(BTreeMap::new(), start + f64::from(seed) * MINUTE, &service, seed));
+    for p in &mut two {
+        p.act("app.open", json!({ "screen": "pastWork" }));
+        p.set("past.setText", list);
+        p.go("past.add");
+    }
+    let alive = |p: &Phone| {
+        let is = |kind: &str| p.kept.iter().filter(|(k, r)| k.starts_with(kind) && k.contains("/past") && !r.text.contains("\"deleted\":true")).count();
+        ["client/", "piano/", "visit/", "service/", "invoice/", "payment/"].map(is)
+    };
+    for p in &mut two {
+        p.sign_in();
+        p.wait(60.0);
+    }
+    two.iter_mut().for_each(|p| p.sync());
+    check("Both have each client, visit and payment once", two.iter().all(|p| alive(p) == [2, 2, 3, 3, 2, 2] && p.unsent() == 0) && two[0].shared_records() == two[1].shared_records());
+    two[0].set("report.setPeriod", "all");
+    check("What came in counts once", two[0].text("report.taken") == "$170.00");
+    let listed = two[0].state["past.before"].as_array().cloned().unwrap_or_default();
+    check("It is listed once", listed.len() == 1);
+    two[0].act("past.askUndo", json!({ "id": listed[0]["id"] }));
+    two[0].go("past.undo");
+    two.iter_mut().for_each(|p| p.sync());
+    two.iter_mut().for_each(|p| p.wait(60.0));
+    println!("      {}", two[0].text("past.done"));
+    check("Taken out on one, it is gone on the other", two.iter().all(|p| alive(p) == [0; 6]));
 }

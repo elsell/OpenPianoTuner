@@ -42,7 +42,7 @@ const sizes = [[360, 640], [390, 844], [844, 390], [820, 1180], [1180, 820], [14
 const tabs = ['sweep', 'tune', 'check', 'octave', 'client'], business = ['today', 'clients', 'pianos', 'earnings'];
 const sheets = ['settings', 'account', 'newPianos', 'advanced', 'methods', 'stiffness', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'checks', 'moveStrikes', 'news', 'steps'];
 /** What opens from the business tabs: pages in their place, and sheets over them. */
-const fromToday = ['clientInfo', 'card', 'visit', 'inspection', 'invoice', 'report', 'shop', 'prices', 'paying', 'invoicePage', 'due', 'activity', 'clientEdit', 'addressLists', 'part', 'photo', 'invoiceAdd', 'invoiceLine', 'nudge', 'pay', 'payment', 'refund', 'price', 'reminder', 'estimates', 'estimate', 'repeats', 'repeat', 'payPlan', 'payPart'];
+const fromToday = ['clientInfo', 'card', 'visit', 'inspection', 'invoice', 'report', 'shop', 'prices', 'paying', 'invoicePage', 'due', 'activity', 'clientEdit', 'pastWork', 'addressLists', 'part', 'photo', 'invoiceAdd', 'invoiceLine', 'nudge', 'pay', 'payment', 'refund', 'price', 'reminder', 'estimates', 'estimate', 'repeats', 'repeat', 'payPlan', 'payPart'];
 const places = [...[...business, ...tabs].map(t => [t, `#/${t}`]), ...fromToday.map(s => [`today-${s}`, `#/today/${s}`]), ...sheets.map(s => [`sheet-${s}`, `#/tune/${s}`])];
 /** What a button on a tab turns the screen into, and the button that ends it. */
 const modes = [['present', 'client', 'Show the client', 'Done']];
@@ -525,7 +525,49 @@ const addresses = async () => {
   console.log(`while addresses were typed, the app asked for ${told.join(', ') || 'nothing'}`);
   await context.close();
 };
-for (const r of await Promise.allSettled([...looks, fingersOnGraphs(), fingersOnKeys(), aDay(), addresses()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
+// A list of earlier work: pasted, looked at, added, and taken out again. Then the same from a file, where a line can't be read.
+const pastWork = async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  page.on('pageerror', e => problems.push(`past work: ${e.message}`));
+  const shot = async name => {
+    await page.waitForTimeout(400);
+    for (const p of await page.evaluate(inspect)) problems.push(`past work ${name}: ${p}`);
+    await page.screenshot({ path: join(out, `past-${name}.png`), fullPage: false });
+  };
+  const button = name => page.getByRole('button', { name }).filter({ visible: true }).first();
+  const says = async words => { if (!(await page.getByText(words).filter({ visible: true }).first().waitFor({ timeout: 3000 }).then(() => true, () => false))) problems.push(`past work: it does not say ${words}`); };
+  await fill(page);
+  await page.goto(`${home}#/clients`);
+  await button('Add past visits').tap();
+  await shot('1-empty');
+  const list = 'Date\tCustomer\tCharge\tNotes\n2/23/2025\tAda Bell\t$75.00\tTuning\n4/3/2025\tAda Bell\t$95.00\tTuning\n2/7/2026\tRuth Hale\t$150.00\tTuning; A=435. Payment via Venmo\n4/4/2026\tEli Ford\t$0.00\tFollow-up. Ended up tuning all of it again.';
+  await page.getByLabel('Your list').filter({ visible: true }).fill(list);
+  await says('4 visits for 3 clients, $320.00 in all');
+  await says(/^1 of these clients is in the app already/);
+  await page.waitForTimeout(700);
+  if (await page.getByLabel('Your list').filter({ visible: true }).count()) problems.push('past work: a pasted list is still in the way');
+  await shot('2-found');
+  await button('Add 4 visits').tap();
+  await says('4 visits are in the app now.');
+  await shot('3-added');
+  await button(/4 visits/).tap();
+  await shot('4-ask');
+  await button('Keep it').tap();
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), button('Open a CSV file').tap()]);
+  await chooser.setFiles({ name: 'work.csv', mimeType: 'text/csv', buffer: Buffer.from(`${list.replaceAll('\t', ';')}\n;Eli Ford;80;Tuning\n5/4/2026;Eli Ford;80;Tuning`) });
+  await says('1 visit for 1 client, $80.00 in all');
+  await says('No date');
+  await shot('5-again');
+  await button(/4 visits/).tap();
+  await button('Take it out').tap();
+  await says('It is all out again.');
+  await page.goBack();
+  if (await button(/^Ada Bell/).count()) problems.push('past work: a client taken out is still there');
+  await shot('6-out');
+  await context.close();
+};
+for (const r of await Promise.allSettled([...looks, fingersOnGraphs(), fingersOnKeys(), aDay(), addresses(), pastWork()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
 
 // The two screens that look different for someone who is signed in.
 const signedInLooks = async () => {

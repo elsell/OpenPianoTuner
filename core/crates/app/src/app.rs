@@ -422,6 +422,7 @@ impl Core {
                     Screen::Activity => self.activity_of_all(),
                     Screen::Estimates => self.estimates_search(String::new()),
                     Screen::News => self.read_news(),
+                    Screen::PastWork => self.past_start(),
                     _ => {}
                 }
                 self.effects.push(Effect::Open(screen));
@@ -497,6 +498,14 @@ impl Core {
             Action::ClientsDelete => self.client_delete(),
             Action::ClientsReach { id } => self.client_reach(&id),
             Action::ClientsAddPiano => self.client_add_piano(),
+
+            Action::PastSetText { value } => self.past_text(value),
+            Action::PastPickFile => self.past_pick_file(),
+            Action::PastChange => self.past_change(),
+            Action::PastAdd => self.past_add(),
+            Action::PastAskUndo { id } => self.past_ask_undo(&id),
+            Action::PastUndo => self.past_undo(),
+            Action::PastKeep => self.past_ask_undo(""),
 
             Action::CardOpen { id } => self.card_open(&id),
             Action::CardStart => self.card_go(true),
@@ -904,6 +913,7 @@ impl Core {
         self.recording_tick();
         self.store.settle_old();
         self.gather_tick();
+        self.past_tick();
         self.save_times(false);
         // slow work waits until nobody is playing
         let quiet = self.now - self.last_strike > QUIET;

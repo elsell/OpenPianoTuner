@@ -39,7 +39,7 @@ impl Core {
         if about.money.is_none() && self.store.books.entries.values().any(|e| same(e) && part_of(e)) {
             return;
         }
-        let entry = Entry { at: self.now, what: what.into(), client: about.client.into(), piano: about.piano.into(), visit: about.visit.into(), amount: about.money.map_or(0, |m| m.0), currency: about.money.map_or(String::new(), |m| m.1.code.into()), changed: 0.0 };
+        let entry = Entry { at: self.now, what: what.into(), client: about.client.into(), piano: about.piano.into(), visit: about.visit.into(), amount: about.money.map_or(0, |m| m.0), currency: about.money.map_or(String::new(), |m| m.1.code.into()), ..Entry::default() };
         let id = self.store.new_id();
         self.store.change(&id, |e| *e = entry);
     }
@@ -67,6 +67,7 @@ impl Core {
             "wrote" => say::did_write(&client()),
             "reminded" => say::did_remind(&client()),
             "putOff" => say::did_put_off(&piano()),
+            super::past::BROUGHT_IN => say::did_bring_in(say::visits(e.visits_made())),
             _ => return None, // from a newer app
         })
     }

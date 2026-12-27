@@ -17,8 +17,8 @@ found = [(d["name"], d["udid"]) for kind in json.load(sys.stdin)["devices"].valu
 print(max(found)[1])' "$1"
 }
 case "${1:-iphone}" in
-  iphone) name=iphone model='iPhone \d+ Pro$' touches=(testGraphs testTouches testSideways testWorkingDay testAddresses) ;;
-  ipad) name=ipad model='iPad Pro 13-inch' touches=(testSideways testWorkingDay testAddresses) ;;
+  iphone) name=iphone model='iPhone \d+ Pro$' touches=(testGraphs testTouches testSideways testWorkingDay testAddresses testPastWork) ;;
+  ipad) name=ipad model='iPad Pro 13-inch' touches=(testSideways testWorkingDay testAddresses testPastWork) ;;
 esac
 device="$(find_device "$model")" || { echo "no such simulator" >&2; exit 1; }
 xcrun simctl boot "$device" &
@@ -47,6 +47,7 @@ photograph() { # device, the picture's name, then what the app is started with
 }
 tune=(-screen tune -act '{"do":"test.strike"}')
 check=(-screen check -act '{"do":"check.strike"}')
+past='{"do":"past.setText","value":"Date\tCustomer\tCharge\tNotes\n2/23/2025\tAda Bell\t$75.00\tTuning\n2/7/2026\tRuth Hale\t$150.00\tTuning; A=435. Payment via Venmo\n4/4/2026\tEli Ford\t$0.00\tFollow-up\nsoon\tEli Ford\t$80.00\tTuning"}'
 octave=(-screen octave -act '{"do":"octave.strike"}')
 prepare() { # device
   xcrun simctl bootstatus "$1" -b > /dev/null
@@ -109,11 +110,12 @@ photograph_languages() { # device, its name. The made-up languages of words/READ
 }
 photograph_business() { # device, its name. The business side, where the app opens: its tabs, their pages and what opens over them
   local screen language
-  local all="today clients pianos earnings clientInfo card visit inspection invoice report shop prices paying invoicePage due activity clientEdit addressLists newPiano part photo invoiceAdd invoiceLine nudge pay payment refund price reminder estimates estimate repeats repeat payPlan payPart"
+  local all="today clients pianos earnings clientInfo card visit inspection invoice report shop prices paying invoicePage due activity clientEdit pastWork addressLists newPiano part photo invoiceAdd invoiceLine nudge pay payment refund price reminder estimates estimate repeats repeat payPlan payPart"
   for screen in $all; do
     photograph "$1" "$2-business-$screen" -screen $screen
     [ "$2" = ipad ] || photograph "$1" "$2-business-language-$screen" -screen $screen -AppleLanguages "(en-XA)"
   done
+  photograph "$1" "$2-business-past-found" -screen pastWork -act "$past"
   # leaving the tuning after a strike leads to its visit, and from there to a day with work in it
   local wait='{"do":"tune.setWave","value":"trace"}'
   photograph "$1" "$2-business-left-tuning" -screen tune -act "$(printf '%s\n' '{"do":"tune.skipSweep"}' '{"do":"test.strike"}' "$wait" "$wait" "$wait" "$wait" "$wait" '{"do":"app.leave"}')"

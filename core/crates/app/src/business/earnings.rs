@@ -3,7 +3,7 @@
 use super::books::{Invoice, Payment};
 use super::invoices::Stands;
 use super::money::{self, Currency};
-use super::pay::{count_of, known, times};
+use super::pay::{count_of, noted, times};
 use super::{Day, finds};
 use crate::generated::{Choice, EarningsState, ReportState, Row, Screen};
 use crate::words::{Say, say};
@@ -227,7 +227,7 @@ impl Core {
 
         let mut ways: BTreeMap<&str, (usize, i64)> = BTreeMap::new();
         for (p, _) in self.payments_in(span.from, span.to) {
-            let way = ways.entry(known(&p.how)).or_default();
+            let way = ways.entry(noted(&p.how)).or_default();
             *way = (way.0 + usize::from(p.back_of.is_empty()), way.1 + p.amount + p.tip);
         }
         let mut ways: Vec<_> = ways.into_iter().collect();
@@ -268,7 +268,7 @@ impl Core {
                 let number = |amount: i64| format!("{:.*}", c.places, c.plain(amount));
                 let day = p.on.map_or(String::new(), String::from);
                 let what = i.lines.iter().map(|l| l.text.trim()).filter(|t| !t.is_empty()).collect::<Vec<_>>().join("; ");
-                (day.clone(), vec![day, i.number.clone(), self.billed(i), self.word(say::paid_how(known(&p.how))), number(p.amount), number(Self::tax_in(p, i)), c.code.into(), number(p.tip), number(p.fee), what, p.note.clone()])
+                (day.clone(), vec![day, i.number.clone(), self.billed(i), self.word(say::paid_how(noted(&p.how))), number(p.amount), number(Self::tax_in(p, i)), c.code.into(), number(p.tip), number(p.fee), what, p.note.clone()])
             })
             .collect();
         rows.sort();
