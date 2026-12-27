@@ -7,7 +7,7 @@ proposes a curve, and `best_fit` accepts it or not. What is proven is what an ac
 list by more than a hair, whatever the strings. -/
 
 open Aeneas Aeneas.Std Result
-open opentuner_math
+open openpianotuner_math
 
 set_option maxRecDepth 8000
 

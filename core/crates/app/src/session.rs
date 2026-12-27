@@ -4,7 +4,7 @@ use crate::curves::key;
 use crate::store::{ClipInfo, Pass, Strike, StringRecord, pack};
 use crate::Core;
 use crate::words::{self, Say, number, say};
-use opentuner_dsp::{Reason, Segment, Stage, StrikeReading};
+use openpianotuner_dsp::{Reason, Segment, Stage, StrikeReading};
 
 /// Keys from C6 up get a longer look at their stiffness.
 const TOP_KEYS: u8 = 64;
@@ -158,9 +158,9 @@ impl Core {
         let n = r.key.number() as u8;
         let known = self.curves.engine().inharmonicity[r.key.index()];
         let onset = segment.info.pre_roll;
-        let mut reading = opentuner_tuning::read_partials(&segment.audio, self.ear.rate, onset, r.key, Some(r.frequency), known)?;
+        let mut reading = openpianotuner_tuning::read_partials(&segment.audio, self.ear.rate, onset, r.key, Some(r.frequency), known)?;
         if n >= TOP_KEYS && segment.info.stage == Stage::Final {
-            reading.top = opentuner_tuning::read_top(&segment.audio, self.ear.rate, onset, r.key, r.frequency, known);
+            reading.top = openpianotuner_tuning::read_top(&segment.audio, self.ear.rate, onset, r.key, r.frequency, known);
         }
         Some(StringRecord::new(&reading))
     }
@@ -186,7 +186,7 @@ impl Core {
     /// Reads a segment as a strike of one given key.
     pub(crate) fn read_as(&mut self, segment: &Segment, n: u8) -> Option<StrikeReading> {
         let settings = self.ear.detector.settings().clone();
-        let options = opentuner_dsp::StrikeOptions { tuning: &settings.tuning, lock: Some(key(n)), recent: None, model: settings.model, test_piano: settings.test_piano };
+        let options = openpianotuner_dsp::StrikeOptions { tuning: &settings.tuning, lock: Some(key(n)), recent: None, model: settings.model, test_piano: settings.test_piano };
         self.ear.detector.analyzer().analyze(segment, self.ear.rate, &options).reading
     }
 }

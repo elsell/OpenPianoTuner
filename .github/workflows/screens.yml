@@ -34,4 +34,4 @@ jobs:
         run: tools/release/screens.sh screens
         env:
           VERSION: ${{ steps.plan.outputs.version }}
-          OPENTUNER_NEWS: ${{ steps.plan.outputs.screens-news }}
+          OPENPIANOTUNER_NEWS: ${{ steps.plan.outputs.screens-news }}

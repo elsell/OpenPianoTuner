@@ -23,7 +23,7 @@ esac
 device="$(find_device "$model")" || { echo "no such simulator" >&2; exit 1; }
 xcrun simctl boot "$device" &
 
-xcodebuild build-for-testing -project OpenTuner.xcodeproj -scheme OpenTuner -destination 'generic/platform=iOS Simulator' \
+xcodebuild build-for-testing -project OpenPianoTuner.xcodeproj -scheme OpenPianoTuner -destination 'generic/platform=iOS Simulator' \
   -derivedDataPath build/derived ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO -quiet || exit 1
 
 open_app() { # device, then what the app is started with. Comes back once the app has something to show
@@ -42,7 +42,7 @@ photograph() { # device, the picture's name, then what the app is started with
   kill -0 "$running" 2> /dev/null && return
   echo "$2: THE APP CLOSED BY ITSELF"
   sleep 5 # the report takes a moment
-  find ~/Library/Logs/DiagnosticReports -name 'OpenTuner*' -mmin -2 -exec cp {} "$out/" \;
+  find ~/Library/Logs/DiagnosticReports -name 'OpenPianoTuner*' -mmin -2 -exec cp {} "$out/" \;
   failed=1
 }
 tune=(-screen tune -act '{"do":"test.strike"}')
@@ -52,7 +52,7 @@ octave=(-screen octave -act '{"do":"octave.strike"}')
 prepare() { # device
   xcrun simctl bootstatus "$1" -b > /dev/null
   xcrun simctl status_bar "$1" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4
-  xcrun simctl install "$1" $products/Debug-iphonesimulator/OpenTuner.app || return 1
+  xcrun simctl install "$1" $products/Debug-iphonesimulator/OpenPianoTuner.app || return 1
   open_app "$1" -screen tune
   sleep 3 # the first start after a boot is slow
 }

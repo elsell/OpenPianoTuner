@@ -1,6 +1,6 @@
 //! The searching half of the tuning curves, in ordinary decimals. Not proven.
 //!
-//! Nothing here decides a target by itself. The best-fit curves are only proposals, which `opentuner_math::fit::best_fit` accepts or
+//! Nothing here decides a target by itself. The best-fit curves are only proposals, which `openpianotuner_math::fit::best_fit` accepts or
 //! refuses, and the moves that put thirds in order are checked by `smooth::settle`. For least roughness and lowest entropy this crate
 //! only says how loud each partial is and how its energy spreads. The searches themselves are in the proven crate.
 //!
@@ -17,8 +17,8 @@ pub use bridge::bridge;
 pub use heard::Strike;
 
 use heard::Levels;
-use opentuner_math::targets::{CURVES, Plan};
-use opentuner_math::{B_ONE, CENT, KEYS, anchors, curve, fit, mix, octaves, smooth};
+use openpianotuner_math::targets::{CURVES, Plan};
+use openpianotuner_math::{B_ONE, CENT, KEYS, anchors, curve, fit, mix, octaves, smooth};
 
 /// What a piano's curves are worked out from.
 #[derive(Clone, Debug)]

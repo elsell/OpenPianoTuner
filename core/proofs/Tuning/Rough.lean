@@ -7,7 +7,7 @@ up over all partials of two keys, for every width it tries, and takes the smooth
 about a millionth, and that no width tried is smoother. Whether the formula is what an ear hears is not something a proof can say. -/
 
 open Aeneas Aeneas.Std Result
-open opentuner_math
+open openpianotuner_math
 
 set_option maxRecDepth 8000
 

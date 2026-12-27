@@ -9,12 +9,12 @@
 //! `tests/fixture.txt` holds the prototype's answers to a fixed set of sounds, written by `tools/make_reference.mjs`. The
 //! sounds are recipes, rebuilt here with the engine's own test piano. To compare everything on the prototype's own
 //! samples instead, write a full set (see the script) and run
-//! `OPENTUNER_REFERENCE=/tmp/dir cargo test --release -- --nocapture`.
+//! `OPENPIANOTUNER_REFERENCE=/tmp/dir cargo test --release -- --nocapture`.
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 
-use opentuner_dsp::*;
+use openpianotuner_dsp::*;
 
 /// Keys less likely than this are far from any bar.
 const IMPROBABLE: f64 = 0.01;
@@ -623,7 +623,7 @@ fn check_parts(lines: &[Vec<&str>], wave_sound: Option<(f64, Vec<f32>)>, r: &mut
 
 #[test]
 fn matches_the_prototype() {
-    let folder = std::env::var_os("OPENTUNER_REFERENCE").map(PathBuf::from);
+    let folder = std::env::var_os("OPENPIANOTUNER_REFERENCE").map(PathBuf::from);
     let text = match &folder {
         Some(folder) => std::fs::read_to_string(folder.join("cases.txt")).expect("cases.txt"),
         None => include_str!("fixture.txt").to_owned(),

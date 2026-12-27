@@ -1,9 +1,9 @@
 # Proofs of the tuning maths
 
-`crates/math` holds the tuning maths of OpenTuner in whole numbers only: targets, curves, temperaments, pitch raise, tuning orders and
+`crates/math` holds the tuning maths of Open Piano Tuner in whole numbers only: targets, curves, temperaments, pitch raise, tuning orders and
 readings. Everything in this folder is about that exact Rust code, written in Lean 4 and checked by a computer.
 
-- `OpentunerMath.lean` is `crates/math` translated to Lean. Never edit it by hand.
+- `OpenpianotunerMath.lean` is `crates/math` translated to Lean. Never edit it by hand.
 - `Tuning/` holds what is claimed and why it holds.
 - `Audit.lean` lists what each main theorem rests on.
 - `setup.sh`, `extract.sh` and `verify.sh` install the tools, translate the code and check everything.

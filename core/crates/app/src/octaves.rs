@@ -5,8 +5,8 @@ use crate::ear::Playing;
 use crate::generated::{OctaveState, Row, Screen, Tone};
 use crate::Core;
 use crate::words::{self, Say, n, number, say};
-use opentuner_dsp::{Stage, cents, synthesize};
-use opentuner_tuning::octave::{self, OctaveReading, OctaveType, Verdict};
+use openpianotuner_dsp::{Stage, cents, synthesize};
+use openpianotuner_tuning::octave::{self, OctaveReading, OctaveType, Verdict};
 use std::collections::VecDeque;
 
 /// The width is never surer than this many cents on a real piano, whatever the arithmetic says.
@@ -67,7 +67,7 @@ fn partials(t: OctaveType) -> (usize, usize) {
 
 impl Core {
     /// Takes a strike as an octave if it is one.
-    pub(crate) fn octave_strike(&mut self, strike: &opentuner_dsp::Strike) -> bool {
+    pub(crate) fn octave_strike(&mut self, strike: &openpianotuner_dsp::Strike) -> bool {
         if !matches!(self.tab, Screen::Tune | Screen::Octave) {
             return false;
         }
@@ -119,13 +119,13 @@ impl Core {
         true
     }
     /// How much the upper key adds to what the lower one sounded like by itself in this visit.
-    fn octave_boost(&self, segment: &opentuner_dsp::Segment, likely: &OctaveReading, sound: &octave::Sound) -> Option<f64> {
+    fn octave_boost(&self, segment: &openpianotuner_dsp::Segment, likely: &OctaveReading, sound: &octave::Sound) -> Option<f64> {
         let lower = likely.lower;
         let keys = self.store.by_key(&self.store.visit().id);
         let alone = keys.get(&(lower.number() as u8))?.best()?.string.as_ref()?;
         let frequency = sound.frequency / if sound.heard == lower { 1.0 } else { 2.0 };
         let known = self.curves.engine().inharmonicity[lower.index()];
-        let now = opentuner_tuning::read_partials(&segment.audio, self.ear.rate, segment.info.pre_roll, lower, Some(frequency), known)?;
+        let now = openpianotuner_tuning::read_partials(&segment.audio, self.ear.rate, segment.info.pre_roll, lower, Some(frequency), known)?;
         let now: Vec<_> = now.partials.iter().map(|p| (p.number, p.level)).collect();
         let alone: Vec<_> = alone.partials.iter().map(|p| (p.0, p.2)).collect();
         octave::boost(&now, &alone)

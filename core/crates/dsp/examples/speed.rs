@@ -3,7 +3,7 @@
 use std::hint::black_box;
 use std::time::Instant;
 
-use opentuner_dsp::*;
+use openpianotuner_dsp::*;
 
 /// Median milliseconds of `n` runs.
 fn median_ms(n: usize, mut run: impl FnMut()) -> f64 {

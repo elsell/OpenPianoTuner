@@ -1,7 +1,7 @@
 //! Writes the made-up piano that the review pictures show: swept before and after tuning, with its curve locked.
-//! `cargo run --release -p opentuner-app --example sample > ../review/sample-piano.json`. No sound is kept.
+//! `cargo run --release -p openpianotuner-app --example sample > ../review/sample-piano.json`. No sound is kept.
 
-use opentuner_app::{Core, Device, Effect, Record};
+use openpianotuner_app::{Core, Device, Effect, Record};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 

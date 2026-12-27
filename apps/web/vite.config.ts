@@ -61,7 +61,7 @@ function offline(): Plugin {
       for (const f of files) hash.update(f).update(readFileSync(`${out}/${f}`));
       const source = readFileSync(here('src/sw.js'), 'utf8');
       hash.update(source);
-      writeFileSync(`${out}/sw.js`, source.replace('__CACHE__', () => JSON.stringify(`opentuner-${hash.digest('hex').slice(0, 12)}`)).replace('__FILES__', () => JSON.stringify(['./', ...files.map(f => `./${f}`)])));
+      writeFileSync(`${out}/sw.js`, source.replace('__CACHE__', () => JSON.stringify(`openpianotuner-${hash.digest('hex').slice(0, 12)}`)).replace('__FILES__', () => JSON.stringify(['./', ...files.map(f => `./${f}`)])));
     },
   };
 }

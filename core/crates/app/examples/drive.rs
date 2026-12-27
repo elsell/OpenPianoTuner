@@ -1,7 +1,7 @@
 //! Runs a session without an app: the test piano plays, the clock is made up, and what the screens would say is printed.
-//! `cargo run --release -p opentuner-app --example drive`
+//! `cargo run --release -p openpianotuner-app --example drive`
 
-use opentuner_app::{Core, Device, Drawing, Effect, Mic, Record};
+use openpianotuner_app::{Core, Device, Drawing, Effect, Mic, Record};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
@@ -362,7 +362,7 @@ fn main() {
     s.now += 3.0 * 3_600_000.0;
     s.tick();
     for key in [28u8, 31, 35, 38, 40, 43, 47, 50, 52] {
-        let typical = opentuner_dsp::typical_inharmonicity(f64::from(key));
+        let typical = openpianotuner_dsp::typical_inharmonicity(f64::from(key));
         for _ in 0..3 {
             s.hear(&other_string(f64::from(key), 4.0, 1.4 * typical));
         }
@@ -381,7 +381,7 @@ fn main() {
 
     println!("\n-- the other engine choices --");
     s.set("settings.setNewDetector", json!(false));
-    s.hear(&other_string(40.0, 6.0, opentuner_dsp::typical_inharmonicity(40.0)));
+    s.hear(&other_string(40.0, 6.0, openpianotuner_dsp::typical_inharmonicity(40.0)));
     s.say("old detector", &["tune.letter", "tune.octave", "tune.cents", "tune.why"]);
     s.set("piano.setA4", json!(442.0));
     s.set("methods.setCurve", json!("none"));

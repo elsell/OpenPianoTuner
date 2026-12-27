@@ -3,7 +3,7 @@
 //! Partial k of a stiff string sits at `k f sqrt(1 + B k^2)` (Fletcher 1964), so `(f_k / k)^2` against `k^2` is a straight
 //! line whose slope gives the inharmonicity B.
 
-use opentuner_dsp::Key;
+use openpianotuner_dsp::Key;
 
 use crate::choice::choices;
 use crate::keyboard::KeyboardModel;

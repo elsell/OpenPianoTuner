@@ -1,10 +1,10 @@
 //! Pitch raise: how far past its target to pull each string, so that it lands there once the rest of the piano is up.
 //!
-//! The proven crate works out every rule; for the bridge model, from how `opentuner-find` says the bridge gives.
+//! The proven crate works out every rule; for the bridge model, from how `openpianotuner-find` says the bridge gives.
 
-use opentuner_dsp::{KEY_COUNT, Key};
-use opentuner_find::bridge;
-use opentuner_math::raise as proven;
+use openpianotuner_dsp::{KEY_COUNT, Key};
+use openpianotuner_find::bridge;
+use openpianotuner_math::raise as proven;
 
 use crate::choice::choices;
 use crate::keyboard::USUAL_BREAK;

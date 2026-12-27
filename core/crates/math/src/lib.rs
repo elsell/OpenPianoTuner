@@ -1,4 +1,4 @@
-//! OpenTuner's tuning maths.
+//! Open Piano Tuner's tuning maths.
 //!
 //! Everything here is whole-number arithmetic: no floating point, no unsafe code, no allocation. That is what lets the
 //! proofs in `../proofs` speak about this very code: Aeneas translates it to Lean, and the theorems are about the result.

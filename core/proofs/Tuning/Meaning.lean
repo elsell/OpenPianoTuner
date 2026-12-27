@@ -4,7 +4,7 @@ import Tuning.Curve
 Facts about real numbers, with no code in them: the law of a stiff string, and why the curve's equations say what a tuner wants. -/
 
 open Aeneas Aeneas.Std Result
-open opentuner_math
+open openpianotuner_math
 
 set_option maxRecDepth 8000
 

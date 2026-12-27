@@ -21,11 +21,11 @@ mkdir -p "$out/include"
 parts=()
 for target in "${targets[@]}"; do
   rustup target add "$target"
-  cargo rustc --release --package opentuner-ffi --lib --target "$target" --crate-type staticlib
-  parts+=(-library "$library/$target/release/libopentuner.a" -headers "$out/include")
+  cargo rustc --release --package openpianotuner-ffi --lib --target "$target" --crate-type staticlib
+  parts+=(-library "$library/$target/release/libopenpianotuner.a" -headers "$out/include")
 done
-env -u IPHONEOS_DEPLOYMENT_TARGET cargo run --release --package opentuner-ffi --bin uniffi-bindgen -- \
-  generate "$library/${targets[0]}/release/libopentuner.a" --language swift --out-dir "$out"
-mv "$out/opentunerFFI.h" "$out/include/"
-mv "$out/opentunerFFI.modulemap" "$out/include/module.modulemap"
+env -u IPHONEOS_DEPLOYMENT_TARGET cargo run --release --package openpianotuner-ffi --bin uniffi-bindgen -- \
+  generate "$library/${targets[0]}/release/libopenpianotuner.a" --language swift --out-dir "$out"
+mv "$out/openpianotunerFFI.h" "$out/include/"
+mv "$out/openpianotunerFFI.modulemap" "$out/include/module.modulemap"
 xcodebuild -create-xcframework "${parts[@]}" -output "$out/Core.xcframework"

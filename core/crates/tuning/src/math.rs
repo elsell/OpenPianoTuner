@@ -2,9 +2,9 @@
 
 use std::f64::consts::{LN_2, SQRT_2, TAU};
 
-use opentuner_dsp::KEY_COUNT;
+use openpianotuner_dsp::KEY_COUNT;
 
-/// One value per key, lowest first. Index with [`Key::index`](opentuner_dsp::Key::index).
+/// One value per key, lowest first. Index with [`Key::index`](openpianotuner_dsp::Key::index).
 pub type PerKey<T> = [T; KEY_COUNT];
 
 /// Distance from `b` up to `a` in cents.
@@ -239,7 +239,7 @@ pub(crate) fn solve3(mut m: [[f64; 4]; 3]) -> [f64; 3] {
 
 /// Ordinary decimals to and from the whole-number steps of the proven crate.
 pub(crate) mod steps {
-    use opentuner_math::{B_ONE, CENT};
+    use openpianotuner_math::{B_ONE, CENT};
 
     const HERTZ: f64 = 4_294_967_296.0;
 

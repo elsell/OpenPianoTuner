@@ -2,15 +2,15 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: opentuner-web
-  labels: { app.kubernetes.io/name: opentuner-web }
+  name: open-piano-tuner-web
+  labels: { app.kubernetes.io/name: open-piano-tuner-web }
 spec:
   replicas: 1
   revisionHistoryLimit: 3
-  selector: { matchLabels: { app.kubernetes.io/name: opentuner-web } }
+  selector: { matchLabels: { app.kubernetes.io/name: open-piano-tuner-web } }
   template:
     metadata:
-      labels: { app.kubernetes.io/name: opentuner-web }
+      labels: { app.kubernetes.io/name: open-piano-tuner-web }
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
@@ -27,18 +27,18 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: opentuner-web
-  labels: { app.kubernetes.io/name: opentuner-web }
+  name: open-piano-tuner-web
+  labels: { app.kubernetes.io/name: open-piano-tuner-web }
 spec:
-  selector: { app.kubernetes.io/name: opentuner-web }
+  selector: { app.kubernetes.io/name: open-piano-tuner-web }
   ports: [{ name: http, port: 80, targetPort: http }]
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: opentuner-web
+  name: open-piano-tuner-web
 spec:
-  podSelector: { matchLabels: { app.kubernetes.io/name: opentuner-web } }
+  podSelector: { matchLabels: { app.kubernetes.io/name: open-piano-tuner-web } }
   policyTypes: [Ingress, Egress]
   ingress:
     - ports: [{ port: 8000 }]

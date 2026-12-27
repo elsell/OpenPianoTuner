@@ -23,9 +23,9 @@ for abi in ${ABIS:-arm64-v8a x86_64}; do
   export "CARGO_TARGET_${name}_LINKER=$tools/$clang-clang"
   # 16 KB pages, which newer phones use.
   export "CARGO_TARGET_${name}_RUSTFLAGS=-Clink-arg=-Wl,-z,max-page-size=16384"
-  cargo build --release -p opentuner-ffi --lib --target $target
+  cargo build --release -p openpianotuner-ffi --lib --target $target
   mkdir -p "$out/jniLibs/$abi"
-  cp "target/$target/release/libopentuner.so" "$out/jniLibs/$abi/"
-  built="target/$target/release/libopentuner.so"
+  cp "target/$target/release/libopenpianotuner.so" "$out/jniLibs/$abi/"
+  built="target/$target/release/libopenpianotuner.so"
 done
-cargo run --release -q -p opentuner-ffi --bin uniffi-bindgen -- generate --library "$built" --language kotlin --no-format --out-dir "$out/kotlin"
+cargo run --release -q -p openpianotuner-ffi --bin uniffi-bindgen -- generate --library "$built" --language kotlin --no-format --out-dir "$out/kotlin"

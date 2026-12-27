@@ -2,7 +2,7 @@
 
 use crate::curves::Table;
 use crate::words::{Say, say};
-use opentuner_tuning::{CurveMethod, KeyboardFit, Order, PassAdvice, PastTemperament, RaiseRule, StringFit, Temperament};
+use openpianotuner_tuning::{CurveMethod, KeyboardFit, Order, PassAdvice, PastTemperament, RaiseRule, StringFit, Temperament};
 
 pub struct Named {
     pub title: Say,

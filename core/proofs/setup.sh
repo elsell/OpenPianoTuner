@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sets up the proof tools outside the repository. Needs nix, git and rustup; about 10 minutes and 12 GB. usage: setup.sh [folder]
 set -euo pipefail
-W="${1:-$HOME/.cache/opentuner-proofs}"; mkdir -p "$W"; cd "$W"
+W="${1:-$HOME/.cache/openpianotuner-proofs}"; mkdir -p "$W"; cd "$W"
 NIXPKGS='import (fetchTarball { url = "https://releases.nixos.org/nixpkgs/nixpkgs-27.05pre1151133.c6886d43ba48/nixexprs.tar.xz"; sha256 = "0qg2v2l9bzd3ns9q5r56v3c4x5b9f7sa14qyd9yjyfdgx9yw979y"; }) {}'
 AENEAS=nightly-2026.12.23-6aaefc2
 CHARON=bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9 # aeneas/charon-pin of that tag

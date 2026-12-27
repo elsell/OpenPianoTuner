@@ -2,7 +2,7 @@
 //! both while offline, a deletion against an edit, a restart in the middle of sending, and an expired token.
 //! `./dev.sh up && ./dev.sh check` in backend/. The clock is made up and runs fast; the network and the server are real.
 
-use opentuner_app::{Core, Device, Effect, Mic, Record, Request};
+use openpianotuner_app::{Core, Device, Effect, Mic, Record, Request};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 use std::io::{Read, Write};
@@ -169,7 +169,7 @@ impl Phone {
         let password = std::env::var(person.to_uppercase()).expect("the password from .dev/secrets.env");
         let kind = [("Content-Type".to_owned(), "application/x-www-form-urlencoded".to_owned())];
         at = next(&at, form.as_bytes());
-        (_, body) = ask("POST", &at, &kind, format!("login={person}%40opentuner.example&password={password}").as_bytes()).expect("Dex answers");
+        (_, body) = ask("POST", &at, &kind, format!("login={person}%40openpianotuner.example&password={password}").as_bytes()).expect("Dex answers");
         while !body.starts_with(BACK.as_bytes()) {
             at = next(&at, &body);
             (status, body) = ask("GET", &at, &[], &[]).expect("Dex answers");

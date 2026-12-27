@@ -4,7 +4,7 @@ use crate::generated::{LastState, Row, Tone};
 use crate::store::{Pass, Strike};
 use crate::words::{Say, cents, n, number, say, way};
 use crate::{Core, names};
-use opentuner_tuning::{Air, CurveMethod, LastTuning, LastTuningError, PastStretch, SweptKey, Temperament, last_tuning};
+use openpianotuner_tuning::{Air, CurveMethod, LastTuning, LastTuningError, PastStretch, SweptKey, Temperament, last_tuning};
 
 /// Fewest keys the analysis needs.
 const LEAST: usize = 40;

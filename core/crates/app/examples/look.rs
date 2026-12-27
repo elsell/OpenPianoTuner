@@ -1,10 +1,10 @@
 //! Writes every drawing as SVG at three sizes, light and dark, from a made-up session, to look at them.
-//! `cargo run --release -p opentuner-app --example look -- <folder>`, or with `graphs` after the folder for Tune's graphs alone,
+//! `cargo run --release -p openpianotuner-app --example look -- <folder>`, or with `graphs` after the folder for Tune's graphs alone,
 //! as they are on a phone and on a tablet, whole and zoomed, or with `business` for the piano with its
 //! parts and the earnings.
 
-use opentuner_app::generated::{Ink, TypeRole};
-use opentuner_app::{Core, Device, Drawing, Picture, Record};
+use openpianotuner_app::generated::{Ink, TypeRole};
+use openpianotuner_app::{Core, Device, Drawing, Picture, Record};
 use serde_json::{Value, json};
 use std::fmt::Write;
 use std::path::Path;
@@ -240,7 +240,7 @@ fn business() -> Vec<Shot> {
 impl Session {
     fn key_of(&self, name: &str) -> i64 {
         let want = self.state[name].as_str().unwrap_or("A4").to_owned();
-        (1..=88).find(|n| opentuner_dsp::Key::new(*n as i32).is_some_and(|k| k.name() == want)).unwrap_or(49)
+        (1..=88).find(|n| openpianotuner_dsp::Key::new(*n as i32).is_some_and(|k| k.name() == want)).unwrap_or(49)
     }
 }
 

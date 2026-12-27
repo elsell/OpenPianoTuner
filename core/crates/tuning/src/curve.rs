@@ -1,12 +1,12 @@
 //! Tuning curves: where every string should be, from the stiffness of the strings.
 //!
-//! The curves come from `opentuner-math`, whose arithmetic is proven, with `opentuner-find` to propose the ones it only checks. This
+//! The curves come from `openpianotuner-math`, whose arithmetic is proven, with `openpianotuner-find` to propose the ones it only checks. This
 //! file is the door to them: it picks one, and changes units.
 
-use opentuner_dsp::{CentsReference, Key, Tuning};
-use opentuner_find::{Piano, Strike};
-use opentuner_math::targets::{Plan, Targets, off_target};
-use opentuner_math::{KEYS, curve as proven};
+use openpianotuner_dsp::{CentsReference, Key, Tuning};
+use openpianotuner_find::{Piano, Strike};
+use openpianotuner_math::targets::{Plan, Targets, off_target};
+use openpianotuner_math::{KEYS, curve as proven};
 
 use crate::choice::choices;
 use crate::keyboard::{KeyboardModel, USUAL_BREAK};

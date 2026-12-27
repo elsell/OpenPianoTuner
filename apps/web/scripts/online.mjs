@@ -38,7 +38,7 @@ const waits = () => page.evaluate(async () => {
   return !!kept.waiting;
 });
 const pianos = () => page.evaluate(() => new Promise((ok, no) => {
-  const r = indexedDB.open('opentuner');
+  const r = indexedDB.open('openpianotuner');
   r.onerror = () => no(r.error);
   r.onsuccess = () => {
     const all = r.result.transaction('records').objectStore('records').getAllKeys();

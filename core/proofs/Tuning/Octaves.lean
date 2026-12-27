@@ -5,7 +5,7 @@ import Tuning.Width
 happens next: the widths are steadied by medians and averages, and the curve has exactly those octaves. -/
 
 open Aeneas Aeneas.Std Result
-open opentuner_math
+open openpianotuner_math
 
 set_option maxRecDepth 8000
 

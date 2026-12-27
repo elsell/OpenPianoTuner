@@ -5,7 +5,7 @@ What the default tuning curve (the octave blend) promises, for any strings: it n
 octave is beatless at its chosen pair of partials, and the whole curve is the exact mathematical one to a few billionths of a cent. -/
 
 open Aeneas Aeneas.Std Result
-open opentuner_math
+open openpianotuner_math
 
 set_option maxRecDepth 8000
 

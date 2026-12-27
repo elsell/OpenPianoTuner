@@ -9,7 +9,7 @@ use crate::generated::{RecordingState, Row, Tone};
 use crate::store::read_record;
 use crate::words::{Say, number, say};
 use crate::{Core, Record};
-use opentuner_dsp::{Segment, Stage, StrikeReading};
+use openpianotuner_dsp::{Segment, Stage, StrikeReading};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -528,7 +528,7 @@ impl Core {
         let good = own < REACH && (!alone || (own < off(&read(i32::from(n) - 1)) && own < off(&read(i32::from(n) + 1))));
         (r, good)
     }
-    pub(crate) fn recording_strike(&mut self, strike: opentuner_dsp::Strike) {
+    pub(crate) fn recording_strike(&mut self, strike: openpianotuner_dsp::Strike) {
         let segment = &strike.segment;
         let now = self.now;
         let Some(r) = &self.recording.now else { return };

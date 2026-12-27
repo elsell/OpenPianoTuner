@@ -1,7 +1,7 @@
 //! Tuning orders: which key next, what to tune it from, and what to listen to. The orders and checks are the proven crate's.
 
-use opentuner_dsp::Key;
-use opentuner_math::{order as proven, tables};
+use openpianotuner_dsp::Key;
+use openpianotuner_math::{order as proven, tables};
 
 use crate::choice::choices;
 use crate::curve::{BeatPair, Curve};

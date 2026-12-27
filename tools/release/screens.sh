@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Adds a pack of the newest screens and words to a branch, unless the one there says the same. usage: screens.sh <branch>
-# Takes SCREENS_SIGNING_KEY, VERSION and OPENTUNER_NEWS from the environment, as design/src/pack.ts says.
+# Takes SCREENS_SIGNING_KEY, VERSION and OPENPIANOTUNER_NEWS from the environment, as design/src/pack.ts says.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 branch=$1 room=$(mktemp -d)

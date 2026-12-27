@@ -49,7 +49,7 @@ jobs:
           export JAVA_HOME=$JAVA_HOME_21_X64
           rustup target add aarch64-linux-android x86_64-linux-android
           ./gradlew assembleDebug --console=plain
-          for so in app/build/core/jniLibs/*/libopentuner.so; do echo "$so $(readelf -lW "$so" | awk '$1 == "LOAD" { print $NF }' | sort -u | tr '\n' ' ')"; done
+          for so in app/build/core/jniLibs/*/libopenpianotuner.so; do echo "$so $(readelf -lW "$so" | awk '$1 == "LOAD" { print $NF }' | sort -u | tr '\n' ' ')"; done
       # Also after a build that failed, so the next one starts warm.
       - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         if: ${{ !cancelled() }}

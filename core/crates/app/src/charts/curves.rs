@@ -9,8 +9,8 @@ use crate::methods::example_pull;
 use crate::store::Strike;
 use crate::sweep::{Quality, stiffness_cents};
 use crate::words::{Say, exactly, say};
-use opentuner_dsp::KEY_COUNT;
-use opentuner_tuning::{RaiseRule, Temperament};
+use openpianotuner_dsp::KEY_COUNT;
+use openpianotuner_tuning::{RaiseRule, Temperament};
 use std::collections::BTreeMap;
 
 /// Where a dot is, and the strike and key it stands for.

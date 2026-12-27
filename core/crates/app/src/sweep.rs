@@ -6,7 +6,7 @@ use crate::generated::{SweepState, Tone};
 use crate::store::{Kept, Pass, Strike, StringRecord};
 use crate::Core;
 use crate::words::{self, Say, number, say};
-use opentuner_dsp::{KEY_COUNT, Stage};
+use openpianotuner_dsp::{KEY_COUNT, Stage};
 use std::collections::{BTreeMap, VecDeque};
 
 /// A key is good when the logarithm of its stiffness is known this well, from strikes with at least three partials.
@@ -287,7 +287,7 @@ impl Core {
         self.test_follows_screen();
     }
 
-    pub(crate) fn sweep_strike(&mut self, strike: opentuner_dsp::Strike) {
+    pub(crate) fn sweep_strike(&mut self, strike: openpianotuner_dsp::Strike) {
         let (segment, analysis) = (&strike.segment, &strike.analysis);
         if segment.info.stage == Stage::Early {
             return;

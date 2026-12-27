@@ -4,7 +4,7 @@ import Tuning.Width
 Several curves set some keys first and lay the ones between along steps that grow by the same factor each time. -/
 
 open Aeneas Aeneas.Std Result
-open opentuner_math
+open openpianotuner_math
 
 set_option maxRecDepth 8000
 

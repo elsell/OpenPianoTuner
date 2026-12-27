@@ -1,7 +1,7 @@
 //! Thirds and sixths between F3 and A4 that speed up in order.
 
 use crate::{Strings, pitch, steps};
-use opentuner_math::{A4, CENT, KEYS, tables::WINDOWS};
+use openpianotuner_math::{A4, CENT, KEYS, tables::WINDOWS};
 use std::f64::consts::LN_2;
 
 /// Beats a second by which each interval should outrun the one before.

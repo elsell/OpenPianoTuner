@@ -21,7 +21,7 @@ const ask = (command, args) => {
 if (ask('cargo', ['--version']) === undefined) stop('The core is written in Rust, and cargo was not found.', 'Install Rust from https://rustup.rs, then run this again.');
 
 const target = 'wasm32-unknown-unknown';
-const built = run('cargo', ['build', '--release', '--target', target, '-p', 'opentuner-web'], {
+const built = run('cargo', ['build', '--release', '--target', target, '-p', 'openpianotuner-web'], {
   env: { ...process.env, RUSTFLAGS: '-C target-feature=+simd128' },
 });
 if (built.status !== 0) stop('The core did not build. If Rust says it can\'t find crate `core` or `std`, run:', `  rustup target add ${target}`);
@@ -40,6 +40,6 @@ if (!bindgen) {
 if (!bindgen) stop(`wasm-bindgen ${version} is missing and could not be installed. Run this, then try again:`, `  cargo install wasm-bindgen-cli --version ${version} --locked`);
 
 const folder = JSON.parse(ask('cargo', ['metadata', '--format-version', '1', '--no-deps']) ?? '{}').target_directory ?? join(core, 'target');
-const wasm = join(folder, target, 'release/opentuner_web.wasm');
+const wasm = join(folder, target, 'release/openpianotuner_web.wasm');
 if (!existsSync(wasm)) stop(`The built core is not where it should be: ${wasm}`);
 if (run(bindgen, ['--target', 'web', '--out-dir', join(web, 'src/wasm'), '--out-name', 'core', wasm]).status !== 0) stop('wasm-bindgen failed.');

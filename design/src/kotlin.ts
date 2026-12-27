@@ -51,7 +51,7 @@ export function kotlin(d: Design, appTexts: string[]): string {
   const zero = { text: '""', bool: 'false', int: '0', number: '0.0', tone: 'Tone.Plain', icon: 'IconName.Info', rows: 'emptyList<Row>()', options: 'emptyList<Option>()' };
   return `${HEAD}
 @file:Suppress("EnumEntryName", "unused")
-package org.opentuner.app.generated
+package org.openpianotuner.app.generated
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -257,7 +257,7 @@ export function kotlinTokens(d: Design): string {
   const names = Object.keys(d.tokens.colors);
   const compose: Record<number, string> = { 400: 'Normal', 500: 'Medium', 600: 'SemiBold', 700: 'Bold' };
   return `${HEAD}
-package org.opentuner.app.generated
+package org.openpianotuner.app.generated
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography

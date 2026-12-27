@@ -5,7 +5,7 @@ How the bridge gives as strings are pulled up comes from the piano's geometry, a
 added are exactly the model's, never past the cap, never the wrong way, and keys that are already tuned don't count. -/
 
 open Aeneas Aeneas.Std Result
-open opentuner_math
+open openpianotuner_math
 
 set_option maxRecDepth 8000
 

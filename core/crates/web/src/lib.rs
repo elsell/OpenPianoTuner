@@ -1,7 +1,7 @@
 //! The core as the web app's worker sees it. Nothing is decided here; it only passes things through.
 
 use js_sys::{Array, Float32Array, Function, Object, Reflect, Uint8Array};
-use opentuner_app as app;
+use openpianotuner_app as app;
 use wasm_bindgen::prelude::*;
 
 fn object(fields: &[(&str, JsValue)]) -> JsValue {

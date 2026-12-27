@@ -1,7 +1,7 @@
 //! Types addresses into a new client's form with real lists, and prints what is suggested and how long that took.
-//! `cargo run --release -p opentuner-app --example addresses -- <folder of tools/addresses/pack.py> NY,NJ "12 main st, roch" ...`
+//! `cargo run --release -p openpianotuner-app --example addresses -- <folder of tools/addresses/pack.py> NY,NJ "12 main st, roch" ...`
 
-use opentuner_app::{Core, Device, Effect, Record};
+use openpianotuner_app::{Core, Device, Effect, Record};
 use serde_json::{Map, Value, json};
 use std::time::Instant;
 

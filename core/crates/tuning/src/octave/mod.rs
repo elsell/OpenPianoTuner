@@ -13,7 +13,7 @@ mod stumps;
 
 use std::f64::consts::LN_2;
 
-use opentuner_dsp::Key;
+use openpianotuner_dsp::Key;
 
 use crate::curve::Curve;
 use crate::keyboard::KeyboardModel;

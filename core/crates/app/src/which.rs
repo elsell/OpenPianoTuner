@@ -4,7 +4,7 @@ use crate::generated::{Choice, PianoState, Row, Screen, Tone};
 use crate::store::{Strike, Visit};
 use crate::words::{self, Say, say};
 use crate::{Core, Effect};
-use opentuner_dsp::{LoadedPiano, StringReading, check_loaded_piano, recognise_piano, split_latest_visit};
+use openpianotuner_dsp::{LoadedPiano, StringReading, check_loaded_piano, recognise_piano, split_latest_visit};
 use std::collections::BTreeSet;
 
 /// Fewest strikes on each side that are worth comparing.

@@ -5,7 +5,7 @@ use crate::Core;
 use crate::words::{KeyNames, Say, number, say};
 use crate::curves::Table;
 use crate::names;
-use opentuner_tuning::{CurveMethod, Temperament};
+use openpianotuner_tuning::{CurveMethod, Temperament};
 
 /// Where a piano's lowest plain string can be.
 const PLAIN_LOW: std::ops::RangeInclusive<u8> = 10..=52;

@@ -28,21 +28,21 @@ const own = fits(d, words), pack = JSON.stringify({ fits: own, app: d.app, scree
 const spoken = words.languages.filter(l => !l.test).map(l => l.tag);
 /** What iPhone asks for, and the text it says then. */
 const ASKS = { NSCameraUsageDescription: 'device-camera', NSMicrophoneUsageDescription: 'device-microphone' } as const;
-const project = 'apps/ios/OpenTuner.xcodeproj/project.pbxproj';
+const project = 'apps/ios/OpenPianoTuner.xcodeproj/project.pbxproj';
 
 const files: Record<string, string> = {
   'apps/web/src/generated/contract.ts': typescript(d, appTexts(words)),
   'apps/web/src/generated/tokens.css': css(d),
   'apps/web/src/generated/screens.json': pack,
-  'apps/ios/OpenTuner/Generated/Contract.swift': swift(d, appTexts(words)),
-  'apps/ios/OpenTuner/Generated/Tokens.swift': swiftTokens(d),
-  'apps/ios/OpenTuner/Resources/screens.json': pack,
-  'apps/android/app/src/main/java/org/opentuner/app/generated/Contract.kt': kotlin(d, appTexts(words)),
-  'apps/android/app/src/main/java/org/opentuner/app/generated/Tokens.kt': kotlinTokens(d),
+  'apps/ios/OpenPianoTuner/Generated/Contract.swift': swift(d, appTexts(words)),
+  'apps/ios/OpenPianoTuner/Generated/Tokens.swift': swiftTokens(d),
+  'apps/ios/OpenPianoTuner/Resources/screens.json': pack,
+  'apps/android/app/src/main/java/org/openpianotuner/app/generated/Contract.kt': kotlin(d, appTexts(words)),
+  'apps/android/app/src/main/java/org/openpianotuner/app/generated/Tokens.kt': kotlinTokens(d),
   'apps/android/app/src/main/assets/screens.json': pack,
   'apps/web/src/generated/words.json': JSON.stringify(deviceWords(words, 'web-')),
   // What each system reads by itself: which languages there are, and what iPhone says when it asks for the microphone and the camera.
-  ...Object.fromEntries(spoken.map(tag => [`apps/ios/OpenTuner/Resources/${tag}.lproj/InfoPlist.strings`, `/* Generated from words/. */\n${Object.entries(ASKS).map(([key, id]) => `${key} = ${JSON.stringify(deviceWords(words, 'device-')[tag]![id])};\n`).join('')}`])),
+  ...Object.fromEntries(spoken.map(tag => [`apps/ios/OpenPianoTuner/Resources/${tag}.lproj/InfoPlist.strings`, `/* Generated from words/. */\n${Object.entries(ASKS).map(([key, id]) => `${key} = ${JSON.stringify(deviceWords(words, 'device-')[tag]![id])};\n`).join('')}`])),
   [project]: readFileSync(join(root, project), 'utf8')
     .replace(/knownRegions = \([^)]*\)/, `knownRegions = (\n${[...spoken, 'Base'].map(r => `\t\t\t\t${/^\w+$/.test(r) ? r : `"${r}"`},\n`).join('')}\t\t\t)`)
     .replace(/(NS(?:Microphone|Camera)UsageDescription)( = )"[^"]*"/g, (_, key: keyof typeof ASKS, is) => key + is + JSON.stringify(deviceWords(words, 'device-')['en']![ASKS[key]])),

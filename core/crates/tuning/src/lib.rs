@@ -9,7 +9,7 @@
 //! [`raise()`] plans a pitch raise, [`Order::steps`] gives a tuning order with its checks, [`octave::hear`] listens to two keys
 //! an octave apart, and [`last_tuning`] works out how the piano was probably tuned before.
 //!
-//! Curves, temperaments, pitch raises, orders, beats and offsets from target come from `opentuner-math`, whose
+//! Curves, temperaments, pitch raises, orders, beats and offsets from target come from `openpianotuner-math`, whose
 //! arithmetic is proven. The rest is ordinary floating point. Cents are from equal temperament unless said otherwise. No input or
 //! output, no clock, no threads.
 
@@ -31,8 +31,8 @@ pub use last_tuning::{
     TemperamentFamily, last_tuning,
 };
 pub use math::PerKey;
-pub use opentuner_dsp::{KEY_COUNT, Key};
-pub use opentuner_math::targets::Plan;
+pub use openpianotuner_dsp::{KEY_COUNT, Key};
+pub use openpianotuner_math::targets::Plan;
 pub use order::{Check, ExpectedBeats, Hint, Mind, Order, Step};
 pub use raise::{PassAdvice, PianoKind, RaiseCap, RaiseOptions, RaisePlan, RaiseRule, raise};
 pub use string::{

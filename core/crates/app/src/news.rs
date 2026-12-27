@@ -22,7 +22,7 @@ struct Version<'a> {
 /// none. What came with newer screens stands first, under the version they belong to.
 fn all(newer: &str) -> Vec<Version<'_>> {
     let mut versions: Vec<Version> = Vec::new();
-    for line in newer.lines().chain(option_env!("OPENTUNER_NEWS").unwrap_or_default().lines()) {
+    for line in newer.lines().chain(option_env!("OPENPIANOTUNER_NEWS").unwrap_or_default().lines()) {
         let mut parts = line.splitn(4, '\t');
         let (Some(version), Some(day), Some(kind), Some(text)) = (parts.next(), parts.next(), parts.next(), parts.next()) else { continue };
         let note = Note { version, day, kind, text };

@@ -7,7 +7,7 @@
 
 use std::f64::consts::{LN_2, PI};
 
-use opentuner_dsp::Key;
+use openpianotuner_dsp::Key;
 
 use crate::curve::{Basis, CurveMethod};
 use crate::keyboard::{KeyboardModel, USUAL_BREAK};

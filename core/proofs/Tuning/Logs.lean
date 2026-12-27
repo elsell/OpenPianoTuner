@@ -4,7 +4,7 @@ import Tuning.Basic
 The digit-by-digit log2, square root and power of the Rust core give the true value to within a stated error, and never overflow. -/
 
 open Aeneas Aeneas.Std Result
-open opentuner_math
+open openpianotuner_math
 
 set_option maxRecDepth 8000
 

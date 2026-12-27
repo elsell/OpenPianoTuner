@@ -5,7 +5,7 @@ Whatever the rule and whatever was measured: no string is ever pulled further pa
 the worst reading at or below it, a flat piano is never told to go lower, and a piano at pitch is told to stay. -/
 
 open Aeneas Aeneas.Std Result
-open opentuner_math
+open openpianotuner_math
 
 set_option maxRecDepth 8000
 

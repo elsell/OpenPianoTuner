@@ -27,7 +27,7 @@ use crate::tune::Tune;
 use crate::which::Which;
 use crate::words::{Choice, Library, Say, Words, say};
 use crate::{Device, Effect, Mic, Record, Tick, charts};
-use opentuner_dsp::{Event, Stage, StrikeModel};
+use openpianotuner_dsp::{Event, Stage, StrikeModel};
 use serde_json::Value;
 use std::sync::Arc;
 
@@ -267,7 +267,7 @@ impl Core {
             }
         }
     }
-    fn strike(&mut self, strike: opentuner_dsp::Strike) {
+    fn strike(&mut self, strike: openpianotuner_dsp::Strike) {
         let info = strike.segment.info;
         if self.recording.is_running() {
             return self.recording_strike(strike);

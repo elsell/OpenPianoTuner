@@ -1,6 +1,6 @@
 //! How the bridge gives (Hinrichsen and Wick 2016), written from the published geometry: string lengths and bridge positions.
 
-use opentuner_math::KEYS;
+use openpianotuner_math::KEYS;
 
 /// Lengths in mm.
 struct Shape {

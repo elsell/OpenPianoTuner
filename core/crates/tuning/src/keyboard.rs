@@ -5,7 +5,7 @@
 
 use std::f64::consts::LN_2;
 
-use opentuner_dsp::Key;
+use openpianotuner_dsp::Key;
 
 use crate::choice::choices;
 use crate::math::{PerKey, per_cent};
@@ -366,7 +366,7 @@ fn follow(strings: &[StringStiffness], lowest_plain: Option<Key>) -> KeyboardMod
         }
     }
 
-    let mut uncertainty = [0.0; opentuner_dsp::KEY_COUNT];
+    let mut uncertainty = [0.0; openpianotuner_dsp::KEY_COUNT];
     let stiffness = per_key(|key| {
         let near: Vec<f64> = points.iter().map(|s| kernel(key, s.key)).collect();
         let mut shift = 0.0;

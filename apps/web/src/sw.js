@@ -12,7 +12,7 @@ addEventListener('message', e => {
 });
 
 addEventListener('activate', e => e.waitUntil((async () => {
-  for (const name of await caches.keys()) if (name.startsWith('opentuner-') && name !== CACHE) await caches.delete(name);
+  for (const name of await caches.keys()) if (/^open(piano)?tuner-/.test(name) && name !== CACHE) await caches.delete(name);
   await clients.claim();
 })()));
 

@@ -349,7 +349,7 @@ pub fn spectrogram(pen: &mut Pen, core: &Core) {
 pub fn partials(pen: &mut Pen, core: &Core) {
     let Some((_, string)) = &core.tune.partials else { return nothing(pen, say::drawing_partials_empty()) };
     let list = &string.partials;
-    let above = |p: &(u32, f64, f64, bool)| opentuner_dsp::cents(p.1, f64::from(p.0) * string.fundamental);
+    let above = |p: &(u32, f64, f64, bool)| openpianotuner_dsp::cents(p.1, f64::from(p.0) * string.fundamental);
     let Some(last) = list.last() else { return nothing(pen, say::drawing_partials_none()) };
     let most = list.iter().map(above).fold(4.0, f64::max) * 1.12;
     let loudest = list.iter().map(|p| p.2).fold(f64::NEG_INFINITY, f64::max);
