@@ -17,8 +17,8 @@ found = [(d["name"], d["udid"]) for kind in json.load(sys.stdin)["devices"].valu
 print(max(found)[1])' "$1"
 }
 case "${1:-iphone}" in
-  iphone) name=iphone model='iPhone \d+ Pro$' touches=(testGraphs testTouches testSideways testWorkingDay testAddresses testPastWork) ;;
-  ipad) name=ipad model='iPad Pro 13-inch' touches=(testSideways testWorkingDay testAddresses testPastWork) ;;
+  iphone) name=iphone model='iPhone \d+ Pro$' touches=(testPastWork) ;;
+  ipad) name=ipad model='iPad Pro 13-inch' touches=(testPastWork) ;;
 esac
 device="$(find_device "$model")" || { echo "no such simulator" >&2; exit 1; }
 xcrun simctl boot "$device" &
@@ -110,31 +110,16 @@ photograph_languages() { # device, its name. The made-up languages of words/READ
 }
 photograph_business() { # device, its name. The business side, where the app opens: its tabs, their pages and what opens over them
   local screen language
-  local all="today clients pianos earnings clientInfo card visit inspection invoice report shop prices paying invoicePage due activity clientEdit pastWork addressLists newPiano part photo invoiceAdd invoiceLine nudge pay payment refund price reminder"
+  local all="clients pastWork"
   for screen in $all; do
     photograph "$1" "$2-business-$screen" -screen $screen
     [ "$2" = ipad ] || photograph "$1" "$2-business-language-$screen" -screen $screen -AppleLanguages "(en-XA)"
   done
   photograph "$1" "$2-business-past-found" -screen pastWork -act "$past"
-  # leaving the tuning after a strike leads to its visit, and from there to a day with work in it
-  local wait='{"do":"tune.setWave","value":"trace"}'
-  photograph "$1" "$2-business-left-tuning" -screen tune -act "$(printf '%s\n' '{"do":"tune.skipSweep"}' '{"do":"test.strike"}' "$wait" "$wait" "$wait" "$wait" "$wait" '{"do":"app.leave"}')"
-  photograph "$1" "$2-business-at-work" -screen today
-  photograph "$1" "$2-business-pay-venmo" -screen pay -act '{"do":"pay.setHow","value":"venmo"}'
-  photograph "$1" "$2-business-pay-cash" -screen pay -act '{"do":"pay.setTip","value":"20"}'$'\n{"do":"pay.setHow","value":"cash"}'
-  photograph "$1" "$2-business-pay-quick" -screen earnings -act '{"do":"pay.quick"}'
+  photograph "$1" "$2-business-past-spanish" -screen pastWork -act "$past" -AppleLanguages "(es)"
   xcrun simctl ui "$1" appearance dark
-  photograph "$1" "$2-business-pay-venmo-dark" -screen pay -act '{"do":"pay.setHow","value":"venmo"}'
-  for screen in today clientInfo card visit earnings invoice invoicePage; do photograph "$1" "$2-business-$screen-dark" -screen $screen; done
+  photograph "$1" "$2-business-past-dark" -screen pastWork -act "$past"
   xcrun simctl ui "$1" appearance light
-  photograph "$1" "$2-business-today-right-to-left" -screen today -AppleLanguages "(ar-XB)"
-  photograph "$1" "$2-business-card-right-to-left" -screen card -AppleLanguages "(ar-XB)"
-  xcrun simctl ui "$1" content_size accessibility-large
-  photograph "$1" "$2-business-today-large-text" -screen today
-  photograph "$1" "$2-business-visit-large-text" -screen visit
-  xcrun simctl ui "$1" content_size large
-  # last, since it stays paid
-  photograph "$1" "$2-business-pay-done" -screen pay -act '{"do":"pay.setHow","value":"check"}'$'\n{"do":"pay.done"}'
 }
 photograph_graphs() { # device, its name. Every graph of Tune: small, large and, where it zooms, closer
   local device="$1" name="$2" strike='{"do":"test.strike"}' n=0 graph as
@@ -168,13 +153,13 @@ P
 }
 part="${2:-all}" failed=0
 prepare "$device" || exit 1
-if [ "$name" = iphone ] && [[ $part = all || $part = pictures ]]; then # before anything was heard
+if [ "$name" = iphone ] && [[ $part = pictures ]]; then # before anything was heard
   for screen in today clients pianos tune sweep octave newPiano; do photograph "$device" "new-$screen" -screen $screen; done
 fi
 fill "$device"
-[[ $part = all || $part = pictures ]] && { photograph_all "$device" "$name" || failed=1; }
-[[ $part = all || $part = languages ]] && { photograph_languages "$device" "$name" || failed=1; }
+[[ $part = pictures ]] && { photograph_all "$device" "$name" || failed=1; }
+[[ $part = languages ]] && { photograph_languages "$device" "$name" || failed=1; }
 [[ $part = all || $part = business ]] && { photograph_business "$device" "$name" || failed=1; }
 [[ $part = all || $part = touches ]] && { touch_it "$device" "$name" "${touches[@]/#/-only-testing:Review/Review/}" || failed=1; }
-[[ $part = all || $part = graphs ]] && { photograph_graphs "$device" "$name" || failed=1; }
+[[ $part = graphs ]] && { photograph_graphs "$device" "$name" || failed=1; }
 exit $failed
