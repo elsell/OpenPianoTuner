@@ -341,7 +341,13 @@ impl Core {
         let order = Order::from_id(order_id).unwrap_or_default();
         s.raise = set.raise.clone();
         if s.raise_options.is_empty() {
-            s.raise_options = RaiseRule::ALL.map(|r| Choice { id: r.id().into(), title: self.word(names::raise(r).title), detail: self.word(raise_detail(r)) }).into();
+            let option = |r| {
+                let (title, detail) = (names::raise(r).title, raise_detail(r));
+                // a place to start, since no published test says which is best
+                let (title, detail) = if r == RaiseRule::SixKeysBelow { (say::raise_good_default(title), say::raise_start_here(detail)) } else { (title, detail) };
+                Choice { id: r.id().into(), title: self.word(title), detail: self.word(detail) }
+            };
+            s.raise_options = RaiseRule::ALL.map(option).into();
         }
         s.raise_name = self.word(names::raise(rule).title);
         s.raise_on = rule != RaiseRule::Off;

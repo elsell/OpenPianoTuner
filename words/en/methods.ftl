@@ -155,6 +155,15 @@ raise-every-eighth = Every eighth key
 raise-bridge = Bridge model
     .about = Works out how far the strings still to come will press the bridge down, so it aims less far past. Calculated from typical pianos, not measured on yours.
 
+# Marks the pitch raise to start with.
+# $title (Words) - its name
+raise-good-default = { $title } (good default)
+# The line before the others under that one's name.
+# $detail (Words) - those lines
+raise-start-here =
+    Not sure? Start here: it comes from a CyberTuner patent of 1998.
+    { $detail }
+
 # Under a pitch raise's name: three lines.
 # $order (one of up, tenor, any) - the order to tune in with it
 # $about (Words) - what it does

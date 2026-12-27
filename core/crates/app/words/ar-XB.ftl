@@ -379,6 +379,10 @@ raise-every-eighth = ‏‮Every‬‏ ‏‮eighth‬‏ ‏‮key‬‏
     .about = ‏‮One‬‏ ‏‮key's‬‏ ‏‮flatness‬‏ ‏‮serves‬‏ ‏‮for‬‏ ‏‮it‬‏ ‏‮and‬‏ ‏‮the‬‏ ‏‮next‬‏ ‏‮seven‬‏: ‏‮a‬‏ ‏‮quarter‬‏ ‏‮of‬‏ ‏‮it‬‏, ‏‮or‬‏ ‏‮a‬‏ ‏‮third‬‏ ‏‮just‬‏ ‏‮above‬‏ ‏‮the‬‏ ‏‮break‬‏. ‏‮Coarse‬‏, ‏‮as‬‏ ‏‮it‬‏ ‏‮misses‬‏ ‏‮how‬‏ ‏‮those‬‏ ‏‮keys‬‏ ‏‮differ‬‏.
 raise-bridge = ‏‮Bridge‬‏ ‏‮model‬‏
     .about = ‏‮Works‬‏ ‏‮out‬‏ ‏‮how‬‏ ‏‮far‬‏ ‏‮the‬‏ ‏‮strings‬‏ ‏‮still‬‏ ‏‮to‬‏ ‏‮come‬‏ ‏‮will‬‏ ‏‮press‬‏ ‏‮the‬‏ ‏‮bridge‬‏ ‏‮down‬‏, ‏‮so‬‏ ‏‮it‬‏ ‏‮aims‬‏ ‏‮less‬‏ ‏‮far‬‏ ‏‮past‬‏. ‏‮Calculated‬‏ ‏‮from‬‏ ‏‮typical‬‏ ‏‮pianos‬‏, ‏‮not‬‏ ‏‮measured‬‏ ‏‮on‬‏ ‏‮yours‬‏.
+raise-good-default = { $title } (‏‮good‬‏ ‏‮default‬‏)
+raise-start-here =
+    ‏‮Not‬‏ ‏‮sure‬‏? ‏‮Start‬‏ ‏‮here‬‏: ‏‮it‬‏ ‏‮comes‬‏ ‏‮from‬‏ ‏‮a‬‏ ‏‮CyberTuner‬‏ ‏‮patent‬‏ ‏‮of‬‏ 1998.
+    { $detail }
 raise-detail =
     { $order ->
         [up] ‏‮Tune‬‏: ‏‮from‬‏ { KEY("A0") } ‏‮up‬‏ ‏‮to‬‏ { KEY("C8") }, ‏‮unisons‬‏ ‏‮as‬‏ ‏‮you‬‏ ‏‮go‬‏
@@ -840,7 +844,7 @@ pitch-raise-drawing = ‏‮Where‬‏ ‏‮every‬‏ ‏‮pitch‬‏ ‏�
 pitch-raise-why = ‏‮Why‬‏ ‏‮pull‬‏ ‏‮past‬‏ ‏‮the‬‏ ‏‮target‬‏
 pitch-raise-why-text = ‏‮Each‬‏ ‏‮string‬‏ ‏‮you‬‏ ‏‮pull‬‏ ‏‮up‬‏ ‏‮adds‬‏ ‏‮tension‬‏ ‏‮to‬‏ ‏‮the‬‏ ‏‮whole‬‏ ‏‮piano‬‏, ‏‮so‬‏ ‏‮the‬‏ ‏‮strings‬‏ ‏‮you‬‏ ‏‮tuned‬‏ ‏‮before‬‏ ‏‮it‬‏ ‏‮sink‬‏ ‏‮again‬‏. ‏‮A‬‏ ‏‮pitch‬‏ ‏‮raise‬‏ ‏‮aims‬‏ ‏‮each‬‏ ‏‮string‬‏ ‏‮a‬‏ ‏‮little‬‏ ‏‮past‬‏ ‏‮its‬‏ ‏‮target‬‏, ‏‮so‬‏ ‏‮that‬‏ ‏‮it‬‏ ‏‮sinks‬‏ ‏‮to‬‏ ‏‮the‬‏ ‏‮right‬‏ ‏‮place‬‏.
 pitch-raise-guess = ‏‮How‬‏ ‏‮to‬‏ ‏‮guess‬‏ ‏‮how‬‏ ‏‮far‬‏
-pitch-raise-guess-why = ‏‮All‬‏ ‏‮of‬‏ ‏‮them‬‏ ‏‮guess‬‏ ‏‮the‬‏ ‏‮same‬‏ ‏‮thing‬‏ ‏‮from‬‏ ‏‮different‬‏ ‏‮readings‬‏. ‏‮We‬‏ ‏‮know‬‏ ‏‮of‬‏ ‏‮no‬‏ ‏‮published‬‏ ‏‮test‬‏ ‏‮that‬‏ ‏‮compares‬‏ ‏‮them‬‏, ‏‮so‬‏ ‏‮pick‬‏ ‏‮the‬‏ ‏‮one‬‏ ‏‮that‬‏ ‏‮fits‬‏ ‏‮how‬‏ ‏‮you‬‏ ‏‮like‬‏ ‏‮to‬‏ ‏‮tune‬‏. ‏‮In‬‏ ‏‮this‬‏ ‏‮order‬‏, ‏‮they‬‏ ‏‮come‬‏ ‏‮from‬‏ ‏‮a‬‏ ‏‮CyberTuner‬‏ ‏‮patent‬‏, ‏‮the‬‏ ‏‮manuals‬‏ ‏‮of‬‏ ‏‮TuneLab‬‏, ‏‮Verituner‬‏ ‏‮and‬‏ ‏‮Accu‬‏-‏‮Tuner‬‏, ‏‮and‬‏ ‏‮a‬‏ ‏‮model‬‏ ‏‮by‬‏ ‏‮Hinrichsen‬‏ ‏‮and‬‏ ‏‮Wick‬‏.
+pitch-raise-guess-why = ‏‮Six‬‏ ‏‮keys‬‏ ‏‮below‬‏ ‏‮is‬‏ ‏‮a‬‏ ‏‮place‬‏ ‏‮to‬‏ ‏‮start‬‏, ‏‮not‬‏ ‏‮a‬‏ ‏‮proven‬‏ ‏‮best‬‏: ‏‮we‬‏ ‏‮know‬‏ ‏‮of‬‏ ‏‮no‬‏ ‏‮published‬‏ ‏‮test‬‏ ‏‮that‬‏ ‏‮compares‬‏ ‏‮these‬‏. ‏‮Pick‬‏ ‏‮another‬‏ ‏‮if‬‏ ‏‮it‬‏ ‏‮fits‬‏ ‏‮how‬‏ ‏‮you‬‏ ‏‮like‬‏ ‏‮to‬‏ ‏‮tune‬‏. ‏‮In‬‏ ‏‮this‬‏ ‏‮order‬‏, ‏‮they‬‏ ‏‮come‬‏ ‏‮from‬‏ ‏‮a‬‏ ‏‮CyberTuner‬‏ ‏‮patent‬‏ ‏‮of‬‏ 1998, ‏‮the‬‏ ‏‮manuals‬‏ ‏‮of‬‏ ‏‮TuneLab‬‏, ‏‮Verituner‬‏ ‏‮and‬‏ ‏‮Accu‬‏-‏‮Tuner‬‏, ‏‮and‬‏ ‏‮a‬‏ ‏‮model‬‏ ‏‮by‬‏ ‏‮Hinrichsen‬‏ ‏‮and‬‏ ‏‮Wick‬‏.
 pitch-raise-limits = ‏‮Limits‬‏
 pitch-raise-limits-why = ‏‮The‬‏ ‏‮limit‬‏ ‏‮holds‬‏ ‏‮for‬‏ ‏‮every‬‏ ‏‮string‬‏, ‏‮whatever‬‏ ‏‮the‬‏ ‏‮guess‬‏ ‏‮says‬‏. ‏‮Pick‬‏ ‏‮the‬‏ ‏‮lower‬‏ ‏‮one‬‏ ‏‮for‬‏ ‏‮old‬‏ ‏‮or‬‏ ‏‮rusty‬‏ ‏‮strings‬‏, ‏‮which‬‏ ‏‮break‬‏ ‏‮more‬‏ ‏‮easily‬‏.
 pitch-raise-most = ‏‮Largest‬‏ ‏‮pull‬‏ ‏‮past‬‏ ‏‮the‬‏ ‏‮target‬‏

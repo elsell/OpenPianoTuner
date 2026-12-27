@@ -1525,6 +1525,17 @@ pub mod say {
         Say::Message("raise-bridge.about", vec![])
     }
 
+    // { $title } (good default)
+    pub fn raise_good_default(title: Say) -> Say {
+        Say::Message("raise-good-default", vec![("title", title)])
+    }
+
+    // Not sure? Start here: it comes from a CyberTuner patent of 1998.
+    //     { $detail }
+    pub fn raise_start_here(detail: Say) -> Say {
+        Say::Message("raise-start-here", vec![("detail", detail)])
+    }
+
     // { $order ->
     //         [up] Tune: from { KEY("A0") } up to { KEY("C8") }, unisons as you go
     //         [tenor] Tune: from the tenor up to { KEY("C8") }, then the bass downward
