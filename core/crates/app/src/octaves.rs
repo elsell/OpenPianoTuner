@@ -202,6 +202,7 @@ impl Core {
                     tone: if is_nearest { Tone::Good } else { Tone::Plain },
                     badge: if is_nearest { self.word(say::octave_pair_nearest()) } else { String::new() },
                     selected: is_nearest,
+                    heading: false,
                 }
             })
             .collect();

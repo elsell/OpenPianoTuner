@@ -253,7 +253,7 @@ impl Core {
         let title = if with_client && !who.is_empty() { Say::Text(who) } else { say::invoice_number(&i.number) };
         let (badge, detail) = if stands == Stands::NotSent { (word, say::invoice_number(&i.number)) } else { (Say::Nothing, word) };
         let amount = if stands == Stands::Paid { sums.total } else { sums.left() };
-        Row { id: id.into(), title: self.word(title), detail: self.word(detail), badge: self.word(badge), trailing: self.word(i.currency().say(amount)), tone, selected: false }
+        Row { id: id.into(), title: self.word(title), detail: self.word(detail), badge: self.word(badge), trailing: self.word(i.currency().say(amount)), tone, selected: false, heading: false }
     }
     fn standing(&self, id: &str, i: &Invoice, sums: &Sums, stands: Stands) -> (Say, Tone) {
         let due = i.due.map_or(self.today(), |d| d);

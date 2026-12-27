@@ -264,6 +264,7 @@ impl Core {
                 tone: if c.is_right() { Tone::Good } else { Tone::Near },
                 badge: String::new(),
                 selected: self.client.playing_strike() == Some(c.id.as_str()),
+                heading: false,
             })
             .collect();
         let all = self.checks();

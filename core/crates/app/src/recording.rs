@@ -631,6 +631,7 @@ impl Core {
                     tone: if n >= of { Tone::Good } else { Tone::Plain },
                     badge: if n >= of { self.word(say::recording_part_done()) } else { String::new() },
                     selected: false,
+                    heading: false,
                 }
             })
             .collect();

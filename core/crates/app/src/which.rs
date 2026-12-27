@@ -241,6 +241,7 @@ impl Core {
                     selected: self.which.ticked.contains(&g.id),
                     tone: Tone::Plain,
                     trailing: String::new(),
+                    heading: false,
                 }
             })
             .collect();

@@ -26,8 +26,11 @@ struct ScreenView: View {
     }
 
     private var startsWithHeading: Bool {
-        guard case .section(let first)? = screen.body.first else { return true }
-        return first.title != nil
+        switch screen.body.first {
+        case .section(let first)?: first.title != nil
+        case .groupedList?: false
+        default: true
+        }
     }
     private var subtitle: String { screen.subtitle.map { live[$0] } ?? "" }
 
