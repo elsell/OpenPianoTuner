@@ -55,6 +55,8 @@ private val IconName.drawable: Int
         IconName.Person -> R.drawable.symbol_person
         IconName.Money -> R.drawable.symbol_payments
         IconName.Invoice -> R.drawable.symbol_receipt_long
+        IconName.Estimate -> R.drawable.symbol_request_quote
+        IconName.Repeat -> R.drawable.symbol_repeat
         IconName.Camera -> R.drawable.symbol_photo_camera
         IconName.Photo -> R.drawable.symbol_image
         IconName.Calendar -> R.drawable.symbol_calendar_month

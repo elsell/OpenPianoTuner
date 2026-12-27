@@ -109,7 +109,7 @@ photograph_languages() { # device, its name. The made-up languages of words/READ
 }
 photograph_business() { # device, its name. The business side, where the app opens: its tabs, their pages and what opens over them
   local screen language
-  local all="today clients pianos earnings clientInfo card visit inspection invoice report shop prices paying invoicePage due activity clientEdit addressLists newPiano part photo invoiceAdd invoiceLine nudge pay payment refund price reminder"
+  local all="today clients pianos earnings clientInfo card visit inspection invoice report shop prices paying invoicePage due activity clientEdit addressLists newPiano part photo invoiceAdd invoiceLine nudge pay payment refund price reminder estimates estimate repeats repeat payPlan payPart"
   for screen in $all; do
     photograph "$1" "$2-business-$screen" -screen $screen
     [ "$2" = ipad ] || photograph "$1" "$2-business-language-$screen" -screen $screen -AppleLanguages "(en-XA)"

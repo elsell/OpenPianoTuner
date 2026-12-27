@@ -1,0 +1,19 @@
+# Repeating invoices: what is ready to be sent, and all of them with the day of the next.
+title: repeats-title
+layout: form
+opensAs: page
+bar:
+  - button: { title: repeat-new, icon: add, role: primary, fill: true, action: { do: repeat.new } }
+body:
+  - empty: { icon: repeat, title: repeats-empty, text: repeats-empty-why, visible: $repeats.none }
+  - section:
+      title: repeats-ready
+      footer: repeats-ready-why
+      visible: $repeats.hasReady
+      children:
+        - list: { items: $repeats.ready, action: { do: repeat.make } }
+  - section:
+      title: repeats-all
+      visible: $repeats.has
+      children:
+        - list: { items: $repeats.list, action: { do: repeat.open } }

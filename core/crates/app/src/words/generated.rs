@@ -14,7 +14,7 @@ pub static LANGUAGES: [Language; 4] = [
 ];
 
 /// The texts that screens and apps show as they are, with what an app fills in. They get all of them at the start and when the language changes.
-pub static SHOWN: [(&str, &[&str]); 532] = [
+pub static SHOWN: [(&str, &[&str]); 586] = [
     ("app-back", &[]),
     ("app-close", &[]),
     ("app-waiting", &[]),
@@ -430,6 +430,62 @@ pub static SHOWN: [(&str, &[&str]); 532] = [
     ("earnings-remind", &[]),
     ("earnings-remind-why", &[]),
     ("earnings-remind-refused", &[]),
+    ("estimates-title", &[]),
+    ("estimate-new", &[]),
+    ("estimates-empty", &[]),
+    ("estimates-empty-why", &[]),
+    ("estimates-none-open", &[]),
+    ("estimates-over", &[]),
+    ("estimate-send", &[]),
+    ("estimate-send-again", &[]),
+    ("estimate-total", &[]),
+    ("estimate-until-title", &[]),
+    ("estimate-yes", &[]),
+    ("estimate-no", &[]),
+    ("estimate-reopen", &[]),
+    ("estimate-make-invoice", &[]),
+    ("estimate-note", &[]),
+    ("estimate-note-example", &[]),
+    ("estimate-copy", &[]),
+    ("estimate-delete", &[]),
+    ("estimate-delete-yes", &[]),
+    ("visit-make-estimate", &[]),
+    ("repeats-title", &[]),
+    ("repeat-new", &[]),
+    ("repeats-empty", &[]),
+    ("repeats-empty-why", &[]),
+    ("repeats-ready", &[]),
+    ("repeats-ready-why", &[]),
+    ("repeats-all", &[]),
+    ("repeat-title", &[]),
+    ("repeat-total", &[]),
+    ("repeat-why", &[]),
+    ("repeat-make", &[]),
+    ("repeat-make-early", &[]),
+    ("repeat-skip", &[]),
+    ("repeat-go-on", &[]),
+    ("repeat-stop", &[]),
+    ("repeat-when", &[]),
+    ("repeat-how-often", &[]),
+    ("repeat-next-title", &[]),
+    ("repeat-until", &[]),
+    ("repeat-no-end", &[]),
+    ("repeat-made", &[]),
+    ("repeat-delete", &[]),
+    ("repeat-delete-why", &[]),
+    ("repeat-delete-yes", &[]),
+    ("payplan-heading", &[]),
+    ("payplan-at-once", &[]),
+    ("payplan-why", &[]),
+    ("payplan-parts", &[]),
+    ("payplan-parts-why", &[]),
+    ("payplan-estimate-why", &[]),
+    ("payplan-over", &[]),
+    ("payplan-add", &[]),
+    ("payplan-how-much", &[]),
+    ("payplan-share", &[]),
+    ("payplan-rest-why", &[]),
+    ("payplan-remove", &[]),
     ("report-title", &[]),
     ("report-period-title", &[]),
     ("report-taken", &[]),
@@ -441,7 +497,6 @@ pub static SHOWN: [(&str, &[&str]); 532] = [
     ("invoice-changed", &[]),
     ("invoice-work", &[]),
     ("invoice-no-lines", &[]),
-    ("invoice-add-title", &[]),
     ("invoice-payments", &[]),
     ("invoice-paid-why", &[]),
     ("invoice-details", &[]),
@@ -465,7 +520,6 @@ pub static SHOWN: [(&str, &[&str]); 532] = [
     ("items-search", &[]),
     ("items-own", &[]),
     ("items-off", &[]),
-    ("line-title", &[]),
     ("line-comes-to", &[]),
     ("line-text", &[]),
     ("line-text-example", &[]),
@@ -1253,6 +1307,16 @@ pub mod say {
         Say::Message("invoice-line-empty", vec![])
     }
 
+    // On the invoice
+    pub fn invoice_line() -> Say {
+        Say::Message("invoice-line", vec![])
+    }
+
+    // On the estimate
+    pub fn estimate_line() -> Say {
+        Say::Message("estimate-line", vec![])
+    }
+
     // Something else
     pub fn invoice_add_own() -> Say {
         Say::Message("invoice-add-own", vec![])
@@ -1714,6 +1778,238 @@ pub mod say {
     // Invoice { $number } { $client }
     pub fn invoice_file(number: &str, client: &str) -> Say {
         Say::Message("invoice-file", vec![("number", Say::Text(number.to_owned())), ("client", Say::Text(client.to_owned()))])
+    }
+
+    // Estimate { $number }
+    pub fn estimate_number(number: &str) -> Say {
+        Say::Message("estimate-number", vec![("number", Say::Text(number.to_owned()))])
+    }
+
+    // Add to the estimate
+    pub fn estimate_add() -> Say {
+        Say::Message("estimate-add", vec![])
+    }
+
+    // Good until { $date }
+    pub fn estimate_until(date: f64) -> Say {
+        Say::Message("estimate-until", vec![("date", Say::Date(date))])
+    }
+
+    // Waiting for an answer
+    pub fn estimate_waiting() -> Say {
+        Say::Message("estimate-waiting", vec![])
+    }
+
+    // No answer by { $date }
+    pub fn estimate_over(date: f64) -> Say {
+        Say::Message("estimate-over", vec![("date", Say::Date(date))])
+    }
+
+    // Accepted { $date }
+    pub fn estimate_accepted(date: f64) -> Say {
+        Say::Message("estimate-accepted", vec![("date", Say::Date(date))])
+    }
+
+    // Declined { $date }
+    pub fn estimate_declined(date: f64) -> Say {
+        Say::Message("estimate-declined", vec![("date", Say::Date(date))])
+    }
+
+    // { $n ->
+    //         [one] { $n } open
+    //        *[other] { $n } open
+    //     }
+    pub fn estimates_open(n: usize) -> Say {
+        Say::Message("estimates-open", vec![("n", Say::Count(n))])
+    }
+
+    // Estimate
+    pub fn estimate_word() -> Say {
+        Say::Message("estimate-word", vec![])
+    }
+
+    // Good until
+    pub fn estimate_fact_until() -> Say {
+        Say::Message("estimate-fact-until", vec![])
+    }
+
+    // Estimate { $number } { $client }
+    pub fn estimate_file(number: &str, client: &str) -> Say {
+        Say::Message("estimate-file", vec![("number", Say::Text(number.to_owned())), ("client", Say::Text(client.to_owned()))])
+    }
+
+    // Estimate { $number } from { $shop }
+    pub fn estimate_subject(number: &str, shop: &str) -> Say {
+        Say::Message("estimate-subject", vec![("number", Say::Text(number.to_owned())), ("shop", Say::Text(shop.to_owned()))])
+    }
+
+    // { $hello }, here is the estimate for { $money }, good until { $date }. Write back if you'd like me to go ahead.
+    pub fn estimate_letter(hello: Say, money: Say, date: f64) -> Say {
+        Say::Message("estimate-letter", vec![("hello", hello), ("money", money), ("date", Say::Date(date))])
+    }
+
+    // { $hello }, here is the estimate for { $money }. Write back if you'd like me to go ahead.
+    pub fn estimate_letter_no_date(hello: Say, money: Say) -> Say {
+        Say::Message("estimate-letter-no-date", vec![("hello", hello), ("money", money)])
+    }
+
+    // Sent an estimate to { $client }
+    pub fn did_estimate(client: &str) -> Say {
+        Say::Message("did-estimate", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // { $client } accepted an estimate
+    pub fn did_estimate_accepted(client: &str) -> Say {
+        Say::Message("did-estimate-accepted", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // { $client } declined an estimate
+    pub fn did_estimate_declined(client: &str) -> Say {
+        Say::Message("did-estimate-declined", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // Repeating invoice
+    pub fn repeat_name() -> Say {
+        Say::Message("repeat-name", vec![])
+    }
+
+    // Repeat this invoice
+    pub fn repeat_this() -> Say {
+        Say::Message("repeat-this", vec![])
+    }
+
+    // Open the repeating invoice
+    pub fn repeat_open() -> Say {
+        Say::Message("repeat-open", vec![])
+    }
+
+    // { $every ->
+    //         [w1] Every week
+    //         [w2] Every 2 weeks
+    //         [m1] Every month
+    //         [m2] Every 2 months
+    //         [m3] Every 3 months
+    //         [m6] Every 6 months
+    //        *[m12] Every year
+    //     }
+    pub fn repeat_every(every: &'static str) -> Say {
+        Say::Message("repeat-every", vec![("every", Say::Word(one_of(every, &["w1", "w2", "m1", "m2", "m3", "m6", "m12"])))])
+    }
+
+    // { $every }. { $standing }
+    pub fn repeat_line(every: Say, standing: Say) -> Say {
+        Say::Message("repeat-line", vec![("every", every), ("standing", standing)])
+    }
+
+    // Next on { $date }
+    pub fn repeat_next(date: f64) -> Say {
+        Say::Message("repeat-next", vec![("date", Say::Date(date))])
+    }
+
+    // Ready since { $date }
+    pub fn repeat_ready(date: f64) -> Say {
+        Say::Message("repeat-ready", vec![("date", Say::Date(date))])
+    }
+
+    // Stopped { $date }
+    pub fn repeat_stopped(date: f64) -> Say {
+        Say::Message("repeat-stopped", vec![("date", Say::Date(date))])
+    }
+
+    // Ended { $date }
+    pub fn repeat_over(date: f64) -> Say {
+        Say::Message("repeat-over", vec![("date", Say::Date(date))])
+    }
+
+    // Invoices ready to send
+    pub fn repeat_reminder() -> Say {
+        Say::Message("repeat-reminder", vec![])
+    }
+
+    // Payment plan
+    pub fn payplan_title() -> Say {
+        Say::Message("payplan-title", vec![])
+    }
+
+    // All at once
+    pub fn payplan_whole() -> Say {
+        Say::Message("payplan-whole", vec![])
+    }
+
+    // Deposit and rest
+    pub fn payplan_deposit() -> Say {
+        Say::Message("payplan-deposit", vec![])
+    }
+
+    // { $n ->
+    //         [one] { $n } part
+    //        *[other] { $n } parts
+    //     }
+    pub fn payplan_in_parts(n: usize) -> Say {
+        Say::Message("payplan-in-parts", vec![("n", Say::Count(n))])
+    }
+
+    // Deposit
+    pub fn payplan_deposit_name() -> Say {
+        Say::Message("payplan-deposit-name", vec![])
+    }
+
+    // The rest
+    pub fn payplan_rest() -> Say {
+        Say::Message("payplan-rest", vec![])
+    }
+
+    // When accepted
+    pub fn payplan_accepted() -> Say {
+        Say::Message("payplan-accepted", vec![])
+    }
+
+    // { $n ->
+    //         [one] { $n } day after accepting
+    //        *[other] { $n } days after accepting
+    //     }
+    pub fn payplan_after(n: usize) -> Say {
+        Say::Message("payplan-after", vec![("n", Say::Count(n))])
+    }
+
+    // Part { $n } of { $all }
+    pub fn payplan_part(n: usize, all: usize) -> Say {
+        Say::Message("payplan-part", vec![("n", Say::Count(n)), ("all", Say::Count(all))])
+    }
+
+    // Add to the invoice
+    pub fn invoice_add() -> Say {
+        Say::Message("invoice-add", vec![])
+    }
+
+    // Next { $money } due { $date }
+    pub fn invoice_next_part(money: Say, date: f64) -> Say {
+        Say::Message("invoice-next-part", vec![("money", money), ("date", Say::Date(date))])
+    }
+
+    // { $money } late since { $date }
+    pub fn invoice_next_part_late(money: Say, date: f64) -> Say {
+        Say::Message("invoice-next-part-late", vec![("money", money), ("date", Say::Date(date))])
+    }
+
+    // { $hello }, here is invoice { $number } for { $money }. The next payment is { $part }, due on { $date }. Thank you!
+    pub fn invoice_letter_parts(hello: Say, number: &str, money: Say, part: Say, date: f64) -> Say {
+        Say::Message("invoice-letter-parts", vec![("hello", hello), ("number", Say::Text(number.to_owned())), ("money", money), ("part", part), ("date", Say::Date(date))])
+    }
+
+    // { $hello }, here is invoice { $number } for { $money }. The first payment of { $part } is due now. Thank you!
+    pub fn invoice_letter_parts_now(hello: Say, number: &str, money: Say, part: Say) -> Say {
+        Say::Message("invoice-letter-parts-now", vec![("hello", hello), ("number", Say::Text(number.to_owned())), ("money", money), ("part", part)])
+    }
+
+    // { $hello }, a short reminder that the next payment for invoice { $number }, { $money }, is due on { $date }.
+    pub fn nudge_letter_part(hello: Say, number: &str, money: Say, date: f64) -> Say {
+        Say::Message("nudge-letter-part", vec![("hello", hello), ("number", Say::Text(number.to_owned())), ("money", money), ("date", Say::Date(date))])
+    }
+
+    // { $hello }, a short reminder that { $money } for invoice { $number } was due on { $date }.
+    pub fn nudge_letter_part_late(hello: Say, number: &str, money: Say, date: f64) -> Say {
+        Say::Message("nudge-letter-part-late", vec![("hello", hello), ("number", Say::Text(number.to_owned())), ("money", money), ("date", Say::Date(date))])
     }
 
     // Date

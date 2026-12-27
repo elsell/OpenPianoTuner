@@ -237,14 +237,36 @@ fn main() {
             s.set("payment.setOn", json!(day));
         }
     }
+    // estimates: one that waits, one that was accepted, one that wasn't; and a school that is tuned every month
+    for (client, day, what, answer) in [("Harbour club", "2026-10-02", vec![0, 1, 2, 2, 2, 2], "decline"), ("Parish of Saint Anne", "2026-12-14", vec![0, 0, 1], "accept"), ("Samuel Ortiz", "2026-12-20", vec![0, 1, 2, 2, 2], "")] {
+        let id = clients.iter().find(|c| c.0 == client).map(|c| c.1.clone());
+        s.act("clients.open", json!({ "id": id }));
+        s.go("estimate.ofClient");
+        s.set("invoice.setOn", json!(day));
+        for at in what {
+            s.act("invoice.add", json!({ "id": prices[at] }));
+        }
+        s.set("payPlan.setKind", json!("deposit"));
+        s.go("estimate.share");
+        if !answer.is_empty() {
+            s.go(&format!("estimate.{answer}"));
+        }
+    }
+    s.go("repeat.new");
+    let school = clients.iter().find(|c| c.0 == "Lakeside music school").map(|c| c.1.clone());
+    s.set("invoice.setClient", school.unwrap_or_default());
+    for at in [0, 0, 0] {
+        s.act("invoice.add", json!({ "id": prices[at] }));
+    }
+    s.set("repeat.setNext", json!("2026-12-15"));
     s.act("app.open", json!({ "screen": "visit" }));
     s.go("invoice.ofVisit");
     s.act("invoice.add", json!({ "id": prices[2] }));
     s.act("invoice.openLine", json!({ "id": "1" }));
     s.set("line.setCount", json!(1.5));
+    s.set("payPlan.setKind", json!("deposit"));
     s.go("invoice.share");
     s.go("pay.open");
-    s.set("pay.setAmount", json!(100));
     s.set("pay.setHow", json!("check"));
     s.set("pay.setNote", json!("Check 204"));
     s.go("pay.done");
@@ -255,7 +277,8 @@ fn main() {
         .values()
         .filter_map(|r| match r.key.starts_with("image/") {
             true => Some(json!({ "key": r.key, "jpeg": base64(&r.blob) })),
-            false => r.blob.is_empty().then(|| json!({ "key": r.key, "text": r.text })),
+            // nor what says that there is a sound
+            false => (r.blob.is_empty() && !r.key.starts_with("clip/")).then(|| json!({ "key": r.key, "text": r.text })),
         })
         .collect();
     println!("{}", Value::from(records));

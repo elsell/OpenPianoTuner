@@ -1,0 +1,18 @@
+# Estimates: those that wait for an answer or an invoice, and those that are done with.
+title: estimates-title
+layout: form
+opensAs: page
+bar:
+  - button: { title: estimate-new, icon: add, role: primary, fill: true, action: { do: estimate.ofNobody } }
+body:
+  - empty: { icon: estimate, title: estimates-empty, text: estimates-empty-why, visible: $estimates.none }
+  - section:
+      visible: $estimates.has
+      children:
+        - textField: { title: earnings-search, kind: search, value: $estimates.search, visible: $estimates.hasMany, action: { do: estimates.setSearch } }
+        - list: { items: $estimates.open, action: { do: estimate.open }, empty: estimates-none-open }
+  - section:
+      title: estimates-over
+      visible: $estimates.hasOver
+      children:
+        - list: { items: $estimates.over, action: { do: estimate.open } }

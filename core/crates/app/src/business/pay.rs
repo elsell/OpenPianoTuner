@@ -5,7 +5,7 @@
 
 use super::activity::About;
 use super::books::{Client, Invoice, Line, Payment, Price};
-use super::invoices::{Stands, places};
+use super::invoices::{Paper, Stands, places};
 use super::money::{self, Currency};
 use crate::generated::{Choice, PayState, PaymentState, RefundState, Row, Screen, Tone};
 use crate::words::{Number, Say, number, say};
@@ -195,7 +195,7 @@ impl Core {
     }
     /// Changes an invoice that is only saved once it is paid.
     fn change_fresh(&mut self, change: impl FnOnce(&mut Invoice)) {
-        if let Some((_, i)) = self.desk.fresh.as_mut().filter(|f| f.0 == self.desk.invoice) {
+        if let Some((_, Paper::Invoice(i))) = self.desk.fresh.as_mut().filter(|f| f.0 == self.desk.invoice) {
             change(i);
         }
         self.desk_changed();
@@ -206,7 +206,8 @@ impl Core {
         let t = &self.desk.till;
         let sums = self.sums(&self.desk.invoice, i);
         let left = sums.left().max(0);
-        let amount = t.amount.unwrap_or(left);
+        // of a plan, the part whose turn it is
+        let amount = t.amount.unwrap_or(i.next_part(sums.paid).0.min(left).max(0));
         let tip = match t.tip.as_str() {
             OWN => t.own_tip,
             // on the work, not on the tax

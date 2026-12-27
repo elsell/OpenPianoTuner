@@ -1,0 +1,19 @@
+# How an invoice or an estimate is paid: all at once, with a deposit, or in parts with a day each.
+title: payplan-heading
+subtitle: $payPlan.total
+layout: form
+opensAs: page
+body:
+  - section:
+      footer: payplan-why
+      children:
+        - choice: { value: $payPlan.kind, style: tiles, options: $payPlan.kindOptions, action: { do: payPlan.setKind } }
+  - section:
+      title: payplan-parts
+      footer: payplan-parts-why
+      visible: $payPlan.hasParts
+      children:
+        - banner: { text: payplan-over, tone: "off", visible: $payPlan.isOver }
+        - list: { items: $payPlan.parts, action: { do: payPlan.openPart } }
+        - text: { text: payplan-estimate-why, style: detail, visible: $payPlan.isEstimate }
+        - button: { title: payplan-add, icon: add, visible: $payPlan.canAdd, action: { do: payPlan.add } }

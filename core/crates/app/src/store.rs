@@ -24,8 +24,19 @@ const MOST_PER_KEY: usize = 8;
 
 /// Settings and recording sessions joined what is shared later still.
 const LATER_VERSION: u32 = 3;
+/// Estimates and repeating invoices after that.
+const PAPERS_VERSION: u32 = 4;
 /// The newest this app can read.
-const NEWEST: u32 = LATER_VERSION;
+const NEWEST: u32 = PAPERS_VERSION;
+/// The version that a kind of record came with. An app from before it leaves them on the server.
+fn version_of(kind: &str) -> u32 {
+    match kind {
+        "estimate" | "repeat" => PAPERS_VERSION,
+        "setting" | "session" => LATER_VERSION,
+        _ if Books::has(kind) => BOOKS_VERSION,
+        _ => VERSION,
+    }
+}
 
 /// What a tuner's devices share as records: pianos, their visits, strikes, checks, locked curves, how long each key took, settings and
 /// recording sessions. Sounds and pictures are shared as files (sounds.rs). Only the sign-in and LOCAL stay on this device.
@@ -439,8 +450,8 @@ fn write_as(v: u32, thing: &impl Serialize) -> String {
 fn write(thing: &impl Serialize) -> String {
     write_as(VERSION, thing)
 }
-pub fn write_book(thing: &impl Serialize) -> String {
-    write_as(BOOKS_VERSION, thing)
+pub fn write_book(kind: &str, thing: &impl Serialize) -> String {
+    write_as(version_of(kind), thing)
 }
 /// Whether only a newer version of the app can read a record.
 pub fn is_newer(text: &str) -> bool {
@@ -704,7 +715,7 @@ impl Store {
 
     fn put(&mut self, key: String, thing: &impl Serialize, blob: Vec<u8>) {
         let kind = key.split_once('/').map_or("", |k| k.0);
-        let version = if Books::has(kind) { BOOKS_VERSION } else if matches!(kind, "setting" | "session") { LATER_VERSION } else { VERSION };
+        let version = version_of(kind);
         let is_other = version == LATER_VERSION;
         let text = write_as(version, thing);
         if is_shared(&key) {

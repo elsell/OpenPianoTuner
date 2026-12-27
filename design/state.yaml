@@ -27,6 +27,8 @@ state:
     due: { type: rows, sample: [{ id: p2, title: "Town hall", detail: "Concert grand, tuned Dec 1, 2025", trailing: "Dec 1", tone: near, badge: "", selected: false }] }
     unpaid: { type: rows, sample: [{ id: i1, title: "Invoice 1001", detail: "Due Jan 25, 2027", trailing: "$162.00", tone: plain, badge: "", selected: false }] }
     hasUnpaid: bool = true
+    ready: { type: rows, sample: [{ id: r1, title: "Town hall", detail: "Ready since Dec 15, 2026", trailing: "$150.00", tone: plain, badge: "", selected: false, heading: false }] }
+    hasReady: bool = false
     lately: { type: rows, sample: [{ id: a1, title: "Tuned Hall upright", detail: "Ruth Hale, 88 keys", trailing: "Dec 26", tone: plain, badge: "", selected: false }] }
     hasLately: bool = true
 
@@ -79,6 +81,10 @@ state:
     pianos: { type: rows, sample: [{ id: p1, title: "Hall upright", detail: "Tuned Dec 26, 2026, due Dec 26, 2027", trailing: "", tone: plain, badge: "", selected: false, heading: false }] }
     visits: { type: rows, sample: [{ id: v1, title: "Dec 26, 2026", detail: "Hall upright. New hammer shank at F5.", trailing: "", tone: plain, badge: "Tuned", selected: false, heading: false }] }
     invoices: { type: rows, sample: [{ id: i1, title: "Invoice 1001", detail: "Due Jan 25, 2027", trailing: "$162.00", tone: plain, badge: "", selected: false, heading: false }] }
+    estimates: { type: rows, sample: [{ id: e1, title: "Estimate 1", detail: "Good until Jan 26, 2027", trailing: "$420.00", tone: plain, badge: "", selected: false, heading: false }] }
+    hasEstimates: bool = true
+    repeats: { type: rows, sample: [{ id: r1, title: "Town hall", detail: "Every month. Next on Jan 15, 2027.", trailing: "$150.00", tone: plain, badge: "", selected: false, heading: false }] }
+    hasRepeats: bool = true
     formTitle: text = "New client"
     isNew: bool = true
     canAdd: bool = false
@@ -128,6 +134,8 @@ state:
     photos: { type: rows, sample: [{ id: f1, title: "Hammers", detail: "", trailing: "", tone: plain, badge: "", selected: false, heading: false }] }
     invoiced: bool = true
     notInvoiced: bool = false
+    estimates: { type: rows, sample: [{ id: e1, title: "Estimate 1", detail: "Good until Jan 26, 2027", trailing: "$420.00", tone: plain, badge: "", selected: false, heading: false }] }
+    hasEstimates: bool = false
     canPay: bool = true
     invoice: { type: rows, sample: [{ id: i1, title: "Invoice 1001", detail: "Due Jan 25, 2027", trailing: "$162.00", tone: plain, badge: "", selected: false, heading: false }] }
 
@@ -145,6 +153,12 @@ state:
     lines: { type: rows, sample: [{ id: "0", title: "Piano tuning", detail: "", trailing: "$150.00", tone: plain, badge: "", selected: false, heading: false }] }
     sums: { type: rows, sample: [{ id: before, title: "Before tax", detail: "", trailing: "$150.00", tone: plain, badge: "", selected: false, heading: false }, { id: tax, title: "Sales tax, 8%", detail: "", trailing: "$12.00", tone: plain, badge: "", selected: false, heading: false }, { id: total, title: "Total", detail: "", trailing: "$162.00", tone: plain, badge: "", selected: false, heading: false }] }
     hasSums: bool = true
+    plan: { type: rows, sample: [{ id: "0", title: "Deposit", detail: "Due Dec 26, 2026", trailing: "$81.00", tone: good, badge: "Paid", selected: false, heading: false }, { id: "1", title: "The rest", detail: "Due Jan 25, 2027", trailing: "$81.00", tone: plain, badge: "", selected: false, heading: false }] }
+    hasPlan: bool = false
+    noPlan: bool = true
+    planDetail: text = "All at once"
+    canRepeat: bool = true
+    repeatTitle: text = "Repeat this invoice"
     hasPaid: bool = false
     payments: { type: rows, sample: [{ id: m1, title: "Cash", detail: "Dec 26, 2026", trailing: "$162.00", tone: plain, badge: "", selected: false, heading: false }] }
     canEdit: bool = true
@@ -164,12 +178,14 @@ state:
     isCancelled: bool = false
 
   items:
+    title: text = "Add to the invoice"
     search: text = ""
     hasMany: bool = false
     list: { type: rows, sample: [{ id: p1, title: "Piano tuning", detail: "", trailing: "$150.00", tone: plain, badge: "", selected: false, heading: false }, { id: p2, title: "Pitch raise", detail: "", trailing: "$60.00", tone: plain, badge: "", selected: false, heading: false }] }
     canTakeOff: bool = true
 
   line:
+    title: text = "On the invoice"
     isItem: bool = true
     isOff: bool = false
     text: text = "Piano tuning"
@@ -186,6 +202,85 @@ state:
     offRate: number = 10
     offAmount: number = 15
     canKeep: bool = true
+
+  payPlan:
+    total: text = "$162.00"
+    kind: text = "deposit"
+    kindOptions: { type: options, sample: [{ id: whole, title: "All at once", detail: "" }, { id: deposit, title: "Deposit and rest", detail: "" }, { id: "2", title: "2 parts", detail: "" }, { id: "3", title: "3 parts", detail: "" }] }
+    hasParts: bool = true
+    parts: { type: rows, sample: [{ id: "0", title: "Deposit", detail: "Due Dec 26, 2026", trailing: "$81.00", tone: good, badge: "Paid", selected: false, heading: false }, { id: "1", title: "The rest", detail: "Due Jan 25, 2027", trailing: "$81.00", tone: plain, badge: "", selected: false, heading: false }] }
+    canAdd: bool = true
+    isEstimate: bool = false
+    isOver: bool = false # the parts come to more than the whole
+
+  payPart:
+    title: text = "Deposit"
+    comesTo: text = "$81.00"
+    isRest: bool = false # the last one takes what the others leave
+    isOwn: bool = true
+    kind: text = "percent"
+    percent: bool = true
+    fixed: bool = false
+    rate: number = 50
+    amount: number = 81
+    unit: text = "USD"
+    step: number = 0.01
+    due: text = "2026-12-26"
+
+  estimates:
+    none: bool = false
+    has: bool = true
+    summary: text = "2 open"
+    hasMany: bool = false
+    search: text = ""
+    open: { type: rows, sample: [{ id: e1, title: "Ruth Hale", detail: "Good until Jan 26, 2027", trailing: "$420.00", tone: plain, badge: "", selected: false, heading: false }] }
+    over: { type: rows, sample: [{ id: e2, title: "Town hall", detail: "Invoice 1004", trailing: "$280.00", tone: muted, badge: "", selected: false, heading: false }] }
+    hasOver: bool = true
+
+  estimate:
+    title: text = "Estimate 1"
+    total: text = "$420.00"
+    standing: text = "Good until Jan 26, 2027"
+    tone: tone = plain
+    until: text = "2027-01-26"
+    isChanged: bool = false # since it was sent
+    canEdit: bool = true
+    canSend: bool = false # for the first time
+    canSendAgain: bool = true
+    canAccept: bool = true
+    canAcceptEarly: bool = false # nothing was sent, and the client said yes anyway
+    canDecline: bool = true
+    canReopen: bool = false
+    canInvoice: bool = false
+    isInvoiced: bool = false
+    invoice: text = "Invoice 1005"
+    canDelete: bool = true
+    askDelete: bool = false
+
+  repeats:
+    none: bool = false
+    has: bool = true
+    summary: text = "1"
+    list: { type: rows, sample: [{ id: r1, title: "Town hall", detail: "Every month. Next on Jan 15, 2027.", trailing: "$150.00", tone: plain, badge: "", selected: false, heading: false }] }
+    ready: { type: rows, sample: [{ id: r1, title: "Town hall", detail: "Ready since Dec 15, 2026", trailing: "$150.00", tone: plain, badge: "", selected: false, heading: false }] }
+    hasReady: bool = true
+
+  repeat:
+    total: text = "$150.00"
+    standing: text = "Next on Jan 15, 2027"
+    tone: tone = plain
+    every: text = "m1"
+    everyOptions: { type: options, sample: [{ id: w1, title: "Every week", detail: "" }, { id: m1, title: "Every month", detail: "" }] }
+    next: text = "2027-01-15"
+    until: text = ""
+    isReady: bool = false
+    canMakeEarly: bool = true
+    isStopped: bool = false
+    canStop: bool = true
+    made: { type: rows, sample: [{ id: i1, title: "Invoice 1001", detail: "Paid Dec 20, 2026", trailing: "$150.00", tone: good, badge: "", selected: false, heading: false }] }
+    hasMade: bool = true
+    canDelete: bool = true
+    askDelete: bool = false
 
   nudge:
     title: text = "Invoice 1001"
@@ -280,6 +375,8 @@ state:
     search: text = ""
     list: { type: rows, sample: [{ id: i1, title: "Ruth Hale", detail: "Due Jan 25, 2027", trailing: "$162.00", tone: plain, badge: "", selected: false, heading: false }] }
     empty: text = "Everything is paid"
+    ready: { type: rows, sample: [{ id: r1, title: "Town hall", detail: "Ready since Dec 15, 2026", trailing: "$150.00", tone: plain, badge: "", selected: false, heading: false }] } # repeating invoices whose day has come
+    hasReady: bool = false
     canRemind: bool = true # this device can, with the app closed
     remind: bool = false
     refused: bool = false

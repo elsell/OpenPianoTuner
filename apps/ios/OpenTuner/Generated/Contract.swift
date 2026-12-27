@@ -52,6 +52,8 @@ enum IconName: String, Decodable {
     case edit = "edit"
     case money = "money"
     case invoice = "invoice"
+    case estimate = "estimate"
+    case `repeat` = "repeat"
     case camera = "camera"
     case photo = "photo"
 }
@@ -69,6 +71,8 @@ enum ScreenId: String, Decodable, Identifiable {
     case clients = "clients"
     case due = "due"
     case earnings = "earnings"
+    case estimate = "estimate"
+    case estimates = "estimates"
     case inspection = "inspection"
     case invoice = "invoice"
     case invoiceAdd = "invoiceAdd"
@@ -84,6 +88,8 @@ enum ScreenId: String, Decodable, Identifiable {
     case octave = "octave"
     case part = "part"
     case pay = "pay"
+    case payPart = "payPart"
+    case payPlan = "payPlan"
     case paying = "paying"
     case payment = "payment"
     case photo = "photo"
@@ -97,6 +103,8 @@ enum ScreenId: String, Decodable, Identifiable {
     case recording = "recording"
     case refund = "refund"
     case reminder = "reminder"
+    case `repeat` = "repeat"
+    case repeats = "repeats"
     case report = "report"
     case selfCheck = "selfCheck"
     case settings = "settings"
@@ -212,6 +220,8 @@ enum StateKey: String, Decodable {
     case todayDue = "today.due"
     case todayUnpaid = "today.unpaid"
     case todayHasUnpaid = "today.hasUnpaid"
+    case todayReady = "today.ready"
+    case todayHasReady = "today.hasReady"
     case todayLately = "today.lately"
     case todayHasLately = "today.hasLately"
     case pianosList = "pianos.list"
@@ -250,6 +260,10 @@ enum StateKey: String, Decodable {
     case clientsPianos = "clients.pianos"
     case clientsVisits = "clients.visits"
     case clientsInvoices = "clients.invoices"
+    case clientsEstimates = "clients.estimates"
+    case clientsHasEstimates = "clients.hasEstimates"
+    case clientsRepeats = "clients.repeats"
+    case clientsHasRepeats = "clients.hasRepeats"
     case clientsFormTitle = "clients.formTitle"
     case clientsIsNew = "clients.isNew"
     case clientsCanAdd = "clients.canAdd"
@@ -295,6 +309,8 @@ enum StateKey: String, Decodable {
     case servicePhotos = "service.photos"
     case serviceInvoiced = "service.invoiced"
     case serviceNotInvoiced = "service.notInvoiced"
+    case serviceEstimates = "service.estimates"
+    case serviceHasEstimates = "service.hasEstimates"
     case serviceCanPay = "service.canPay"
     case serviceInvoice = "service.invoice"
     case invoiceTitle = "invoice.title"
@@ -310,6 +326,12 @@ enum StateKey: String, Decodable {
     case invoiceLines = "invoice.lines"
     case invoiceSums = "invoice.sums"
     case invoiceHasSums = "invoice.hasSums"
+    case invoicePlan = "invoice.plan"
+    case invoiceHasPlan = "invoice.hasPlan"
+    case invoiceNoPlan = "invoice.noPlan"
+    case invoicePlanDetail = "invoice.planDetail"
+    case invoiceCanRepeat = "invoice.canRepeat"
+    case invoiceRepeatTitle = "invoice.repeatTitle"
     case invoiceHasPaid = "invoice.hasPaid"
     case invoicePayments = "invoice.payments"
     case invoiceCanEdit = "invoice.canEdit"
@@ -327,10 +349,12 @@ enum StateKey: String, Decodable {
     case invoiceAskDelete = "invoice.askDelete"
     case invoiceAskCancel = "invoice.askCancel"
     case invoiceIsCancelled = "invoice.isCancelled"
+    case itemsTitle = "items.title"
     case itemsSearch = "items.search"
     case itemsHasMany = "items.hasMany"
     case itemsList = "items.list"
     case itemsCanTakeOff = "items.canTakeOff"
+    case lineTitle = "line.title"
     case lineIsItem = "line.isItem"
     case lineIsOff = "line.isOff"
     case lineText = "line.text"
@@ -347,6 +371,73 @@ enum StateKey: String, Decodable {
     case lineOffRate = "line.offRate"
     case lineOffAmount = "line.offAmount"
     case lineCanKeep = "line.canKeep"
+    case payPlanTotal = "payPlan.total"
+    case payPlanKind = "payPlan.kind"
+    case payPlanKindOptions = "payPlan.kindOptions"
+    case payPlanHasParts = "payPlan.hasParts"
+    case payPlanParts = "payPlan.parts"
+    case payPlanCanAdd = "payPlan.canAdd"
+    case payPlanIsEstimate = "payPlan.isEstimate"
+    case payPlanIsOver = "payPlan.isOver"
+    case payPartTitle = "payPart.title"
+    case payPartComesTo = "payPart.comesTo"
+    case payPartIsRest = "payPart.isRest"
+    case payPartIsOwn = "payPart.isOwn"
+    case payPartKind = "payPart.kind"
+    case payPartPercent = "payPart.percent"
+    case payPartFixed = "payPart.fixed"
+    case payPartRate = "payPart.rate"
+    case payPartAmount = "payPart.amount"
+    case payPartUnit = "payPart.unit"
+    case payPartStep = "payPart.step"
+    case payPartDue = "payPart.due"
+    case estimatesNone = "estimates.none"
+    case estimatesHas = "estimates.has"
+    case estimatesSummary = "estimates.summary"
+    case estimatesHasMany = "estimates.hasMany"
+    case estimatesSearch = "estimates.search"
+    case estimatesOpen = "estimates.open"
+    case estimatesOver = "estimates.over"
+    case estimatesHasOver = "estimates.hasOver"
+    case estimateTitle = "estimate.title"
+    case estimateTotal = "estimate.total"
+    case estimateStanding = "estimate.standing"
+    case estimateTone = "estimate.tone"
+    case estimateUntil = "estimate.until"
+    case estimateIsChanged = "estimate.isChanged"
+    case estimateCanEdit = "estimate.canEdit"
+    case estimateCanSend = "estimate.canSend"
+    case estimateCanSendAgain = "estimate.canSendAgain"
+    case estimateCanAccept = "estimate.canAccept"
+    case estimateCanAcceptEarly = "estimate.canAcceptEarly"
+    case estimateCanDecline = "estimate.canDecline"
+    case estimateCanReopen = "estimate.canReopen"
+    case estimateCanInvoice = "estimate.canInvoice"
+    case estimateIsInvoiced = "estimate.isInvoiced"
+    case estimateInvoice = "estimate.invoice"
+    case estimateCanDelete = "estimate.canDelete"
+    case estimateAskDelete = "estimate.askDelete"
+    case repeatsNone = "repeats.none"
+    case repeatsHas = "repeats.has"
+    case repeatsSummary = "repeats.summary"
+    case repeatsList = "repeats.list"
+    case repeatsReady = "repeats.ready"
+    case repeatsHasReady = "repeats.hasReady"
+    case repeatTotal = "repeat.total"
+    case repeatStanding = "repeat.standing"
+    case repeatTone = "repeat.tone"
+    case repeatEvery = "repeat.every"
+    case repeatEveryOptions = "repeat.everyOptions"
+    case repeatNext = "repeat.next"
+    case repeatUntil = "repeat.until"
+    case repeatIsReady = "repeat.isReady"
+    case repeatCanMakeEarly = "repeat.canMakeEarly"
+    case repeatIsStopped = "repeat.isStopped"
+    case repeatCanStop = "repeat.canStop"
+    case repeatMade = "repeat.made"
+    case repeatHasMade = "repeat.hasMade"
+    case repeatCanDelete = "repeat.canDelete"
+    case repeatAskDelete = "repeat.askDelete"
     case nudgeTitle = "nudge.title"
     case nudgeSubtitle = "nudge.subtitle"
     case nudgeText = "nudge.text"
@@ -431,6 +522,8 @@ enum StateKey: String, Decodable {
     case earningsSearch = "earnings.search"
     case earningsList = "earnings.list"
     case earningsEmpty = "earnings.empty"
+    case earningsReady = "earnings.ready"
+    case earningsHasReady = "earnings.hasReady"
     case earningsCanRemind = "earnings.canRemind"
     case earningsRemind = "earnings.remind"
     case earningsRefused = "earnings.refused"
@@ -759,6 +852,8 @@ enum StateKey: String, Decodable {
     var todayDue: [Row] = []
     var todayUnpaid: [Row] = []
     var todayHasUnpaid: Bool = false
+    var todayReady: [Row] = []
+    var todayHasReady: Bool = false
     var todayLately: [Row] = []
     var todayHasLately: Bool = false
     var pianosList: [Row] = []
@@ -797,6 +892,10 @@ enum StateKey: String, Decodable {
     var clientsPianos: [Row] = []
     var clientsVisits: [Row] = []
     var clientsInvoices: [Row] = []
+    var clientsEstimates: [Row] = []
+    var clientsHasEstimates: Bool = false
+    var clientsRepeats: [Row] = []
+    var clientsHasRepeats: Bool = false
     var clientsFormTitle: String = ""
     var clientsIsNew: Bool = false
     var clientsCanAdd: Bool = false
@@ -842,6 +941,8 @@ enum StateKey: String, Decodable {
     var servicePhotos: [Row] = []
     var serviceInvoiced: Bool = false
     var serviceNotInvoiced: Bool = false
+    var serviceEstimates: [Row] = []
+    var serviceHasEstimates: Bool = false
     var serviceCanPay: Bool = false
     var serviceInvoice: [Row] = []
     var invoiceTitle: String = ""
@@ -857,6 +958,12 @@ enum StateKey: String, Decodable {
     var invoiceLines: [Row] = []
     var invoiceSums: [Row] = []
     var invoiceHasSums: Bool = false
+    var invoicePlan: [Row] = []
+    var invoiceHasPlan: Bool = false
+    var invoiceNoPlan: Bool = false
+    var invoicePlanDetail: String = ""
+    var invoiceCanRepeat: Bool = false
+    var invoiceRepeatTitle: String = ""
     var invoiceHasPaid: Bool = false
     var invoicePayments: [Row] = []
     var invoiceCanEdit: Bool = false
@@ -874,10 +981,12 @@ enum StateKey: String, Decodable {
     var invoiceAskDelete: Bool = false
     var invoiceAskCancel: Bool = false
     var invoiceIsCancelled: Bool = false
+    var itemsTitle: String = ""
     var itemsSearch: String = ""
     var itemsHasMany: Bool = false
     var itemsList: [Row] = []
     var itemsCanTakeOff: Bool = false
+    var lineTitle: String = ""
     var lineIsItem: Bool = false
     var lineIsOff: Bool = false
     var lineText: String = ""
@@ -894,6 +1003,73 @@ enum StateKey: String, Decodable {
     var lineOffRate: Double = 0
     var lineOffAmount: Double = 0
     var lineCanKeep: Bool = false
+    var payPlanTotal: String = ""
+    var payPlanKind: String = ""
+    var payPlanKindOptions: [Option] = []
+    var payPlanHasParts: Bool = false
+    var payPlanParts: [Row] = []
+    var payPlanCanAdd: Bool = false
+    var payPlanIsEstimate: Bool = false
+    var payPlanIsOver: Bool = false
+    var payPartTitle: String = ""
+    var payPartComesTo: String = ""
+    var payPartIsRest: Bool = false
+    var payPartIsOwn: Bool = false
+    var payPartKind: String = ""
+    var payPartPercent: Bool = false
+    var payPartFixed: Bool = false
+    var payPartRate: Double = 0
+    var payPartAmount: Double = 0
+    var payPartUnit: String = ""
+    var payPartStep: Double = 0
+    var payPartDue: String = ""
+    var estimatesNone: Bool = false
+    var estimatesHas: Bool = false
+    var estimatesSummary: String = ""
+    var estimatesHasMany: Bool = false
+    var estimatesSearch: String = ""
+    var estimatesOpen: [Row] = []
+    var estimatesOver: [Row] = []
+    var estimatesHasOver: Bool = false
+    var estimateTitle: String = ""
+    var estimateTotal: String = ""
+    var estimateStanding: String = ""
+    var estimateTone: Tone = .plain
+    var estimateUntil: String = ""
+    var estimateIsChanged: Bool = false
+    var estimateCanEdit: Bool = false
+    var estimateCanSend: Bool = false
+    var estimateCanSendAgain: Bool = false
+    var estimateCanAccept: Bool = false
+    var estimateCanAcceptEarly: Bool = false
+    var estimateCanDecline: Bool = false
+    var estimateCanReopen: Bool = false
+    var estimateCanInvoice: Bool = false
+    var estimateIsInvoiced: Bool = false
+    var estimateInvoice: String = ""
+    var estimateCanDelete: Bool = false
+    var estimateAskDelete: Bool = false
+    var repeatsNone: Bool = false
+    var repeatsHas: Bool = false
+    var repeatsSummary: String = ""
+    var repeatsList: [Row] = []
+    var repeatsReady: [Row] = []
+    var repeatsHasReady: Bool = false
+    var repeatTotal: String = ""
+    var repeatStanding: String = ""
+    var repeatTone: Tone = .plain
+    var repeatEvery: String = ""
+    var repeatEveryOptions: [Option] = []
+    var repeatNext: String = ""
+    var repeatUntil: String = ""
+    var repeatIsReady: Bool = false
+    var repeatCanMakeEarly: Bool = false
+    var repeatIsStopped: Bool = false
+    var repeatCanStop: Bool = false
+    var repeatMade: [Row] = []
+    var repeatHasMade: Bool = false
+    var repeatCanDelete: Bool = false
+    var repeatAskDelete: Bool = false
     var nudgeTitle: String = ""
     var nudgeSubtitle: String = ""
     var nudgeText: String = ""
@@ -978,6 +1154,8 @@ enum StateKey: String, Decodable {
     var earningsSearch: String = ""
     var earningsList: [Row] = []
     var earningsEmpty: String = ""
+    var earningsReady: [Row] = []
+    var earningsHasReady: Bool = false
     var earningsCanRemind: Bool = false
     var earningsRemind: Bool = false
     var earningsRefused: Bool = false
@@ -1324,6 +1502,8 @@ enum StateKey: String, Decodable {
         if let v = c.todayDue { todayDue = v }
         if let v = c.todayUnpaid { todayUnpaid = v }
         if let v = c.todayHasUnpaid { todayHasUnpaid = v }
+        if let v = c.todayReady { todayReady = v }
+        if let v = c.todayHasReady { todayHasReady = v }
         if let v = c.todayLately { todayLately = v }
         if let v = c.todayHasLately { todayHasLately = v }
         if let v = c.pianosList { pianosList = v }
@@ -1362,6 +1542,10 @@ enum StateKey: String, Decodable {
         if let v = c.clientsPianos { clientsPianos = v }
         if let v = c.clientsVisits { clientsVisits = v }
         if let v = c.clientsInvoices { clientsInvoices = v }
+        if let v = c.clientsEstimates { clientsEstimates = v }
+        if let v = c.clientsHasEstimates { clientsHasEstimates = v }
+        if let v = c.clientsRepeats { clientsRepeats = v }
+        if let v = c.clientsHasRepeats { clientsHasRepeats = v }
         if let v = c.clientsFormTitle { clientsFormTitle = v }
         if let v = c.clientsIsNew { clientsIsNew = v }
         if let v = c.clientsCanAdd { clientsCanAdd = v }
@@ -1407,6 +1591,8 @@ enum StateKey: String, Decodable {
         if let v = c.servicePhotos { servicePhotos = v }
         if let v = c.serviceInvoiced { serviceInvoiced = v }
         if let v = c.serviceNotInvoiced { serviceNotInvoiced = v }
+        if let v = c.serviceEstimates { serviceEstimates = v }
+        if let v = c.serviceHasEstimates { serviceHasEstimates = v }
         if let v = c.serviceCanPay { serviceCanPay = v }
         if let v = c.serviceInvoice { serviceInvoice = v }
         if let v = c.invoiceTitle { invoiceTitle = v }
@@ -1422,6 +1608,12 @@ enum StateKey: String, Decodable {
         if let v = c.invoiceLines { invoiceLines = v }
         if let v = c.invoiceSums { invoiceSums = v }
         if let v = c.invoiceHasSums { invoiceHasSums = v }
+        if let v = c.invoicePlan { invoicePlan = v }
+        if let v = c.invoiceHasPlan { invoiceHasPlan = v }
+        if let v = c.invoiceNoPlan { invoiceNoPlan = v }
+        if let v = c.invoicePlanDetail { invoicePlanDetail = v }
+        if let v = c.invoiceCanRepeat { invoiceCanRepeat = v }
+        if let v = c.invoiceRepeatTitle { invoiceRepeatTitle = v }
         if let v = c.invoiceHasPaid { invoiceHasPaid = v }
         if let v = c.invoicePayments { invoicePayments = v }
         if let v = c.invoiceCanEdit { invoiceCanEdit = v }
@@ -1439,10 +1631,12 @@ enum StateKey: String, Decodable {
         if let v = c.invoiceAskDelete { invoiceAskDelete = v }
         if let v = c.invoiceAskCancel { invoiceAskCancel = v }
         if let v = c.invoiceIsCancelled { invoiceIsCancelled = v }
+        if let v = c.itemsTitle { itemsTitle = v }
         if let v = c.itemsSearch { itemsSearch = v }
         if let v = c.itemsHasMany { itemsHasMany = v }
         if let v = c.itemsList { itemsList = v }
         if let v = c.itemsCanTakeOff { itemsCanTakeOff = v }
+        if let v = c.lineTitle { lineTitle = v }
         if let v = c.lineIsItem { lineIsItem = v }
         if let v = c.lineIsOff { lineIsOff = v }
         if let v = c.lineText { lineText = v }
@@ -1459,6 +1653,73 @@ enum StateKey: String, Decodable {
         if let v = c.lineOffRate { lineOffRate = v }
         if let v = c.lineOffAmount { lineOffAmount = v }
         if let v = c.lineCanKeep { lineCanKeep = v }
+        if let v = c.payPlanTotal { payPlanTotal = v }
+        if let v = c.payPlanKind { payPlanKind = v }
+        if let v = c.payPlanKindOptions { payPlanKindOptions = v }
+        if let v = c.payPlanHasParts { payPlanHasParts = v }
+        if let v = c.payPlanParts { payPlanParts = v }
+        if let v = c.payPlanCanAdd { payPlanCanAdd = v }
+        if let v = c.payPlanIsEstimate { payPlanIsEstimate = v }
+        if let v = c.payPlanIsOver { payPlanIsOver = v }
+        if let v = c.payPartTitle { payPartTitle = v }
+        if let v = c.payPartComesTo { payPartComesTo = v }
+        if let v = c.payPartIsRest { payPartIsRest = v }
+        if let v = c.payPartIsOwn { payPartIsOwn = v }
+        if let v = c.payPartKind { payPartKind = v }
+        if let v = c.payPartPercent { payPartPercent = v }
+        if let v = c.payPartFixed { payPartFixed = v }
+        if let v = c.payPartRate { payPartRate = v }
+        if let v = c.payPartAmount { payPartAmount = v }
+        if let v = c.payPartUnit { payPartUnit = v }
+        if let v = c.payPartStep { payPartStep = v }
+        if let v = c.payPartDue { payPartDue = v }
+        if let v = c.estimatesNone { estimatesNone = v }
+        if let v = c.estimatesHas { estimatesHas = v }
+        if let v = c.estimatesSummary { estimatesSummary = v }
+        if let v = c.estimatesHasMany { estimatesHasMany = v }
+        if let v = c.estimatesSearch { estimatesSearch = v }
+        if let v = c.estimatesOpen { estimatesOpen = v }
+        if let v = c.estimatesOver { estimatesOver = v }
+        if let v = c.estimatesHasOver { estimatesHasOver = v }
+        if let v = c.estimateTitle { estimateTitle = v }
+        if let v = c.estimateTotal { estimateTotal = v }
+        if let v = c.estimateStanding { estimateStanding = v }
+        if let v = c.estimateTone { estimateTone = v }
+        if let v = c.estimateUntil { estimateUntil = v }
+        if let v = c.estimateIsChanged { estimateIsChanged = v }
+        if let v = c.estimateCanEdit { estimateCanEdit = v }
+        if let v = c.estimateCanSend { estimateCanSend = v }
+        if let v = c.estimateCanSendAgain { estimateCanSendAgain = v }
+        if let v = c.estimateCanAccept { estimateCanAccept = v }
+        if let v = c.estimateCanAcceptEarly { estimateCanAcceptEarly = v }
+        if let v = c.estimateCanDecline { estimateCanDecline = v }
+        if let v = c.estimateCanReopen { estimateCanReopen = v }
+        if let v = c.estimateCanInvoice { estimateCanInvoice = v }
+        if let v = c.estimateIsInvoiced { estimateIsInvoiced = v }
+        if let v = c.estimateInvoice { estimateInvoice = v }
+        if let v = c.estimateCanDelete { estimateCanDelete = v }
+        if let v = c.estimateAskDelete { estimateAskDelete = v }
+        if let v = c.repeatsNone { repeatsNone = v }
+        if let v = c.repeatsHas { repeatsHas = v }
+        if let v = c.repeatsSummary { repeatsSummary = v }
+        if let v = c.repeatsList { repeatsList = v }
+        if let v = c.repeatsReady { repeatsReady = v }
+        if let v = c.repeatsHasReady { repeatsHasReady = v }
+        if let v = c.repeatTotal { repeatTotal = v }
+        if let v = c.repeatStanding { repeatStanding = v }
+        if let v = c.repeatTone { repeatTone = v }
+        if let v = c.repeatEvery { repeatEvery = v }
+        if let v = c.repeatEveryOptions { repeatEveryOptions = v }
+        if let v = c.repeatNext { repeatNext = v }
+        if let v = c.repeatUntil { repeatUntil = v }
+        if let v = c.repeatIsReady { repeatIsReady = v }
+        if let v = c.repeatCanMakeEarly { repeatCanMakeEarly = v }
+        if let v = c.repeatIsStopped { repeatIsStopped = v }
+        if let v = c.repeatCanStop { repeatCanStop = v }
+        if let v = c.repeatMade { repeatMade = v }
+        if let v = c.repeatHasMade { repeatHasMade = v }
+        if let v = c.repeatCanDelete { repeatCanDelete = v }
+        if let v = c.repeatAskDelete { repeatAskDelete = v }
         if let v = c.nudgeTitle { nudgeTitle = v }
         if let v = c.nudgeSubtitle { nudgeSubtitle = v }
         if let v = c.nudgeText { nudgeText = v }
@@ -1543,6 +1804,8 @@ enum StateKey: String, Decodable {
         if let v = c.earningsSearch { earningsSearch = v }
         if let v = c.earningsList { earningsList = v }
         if let v = c.earningsEmpty { earningsEmpty = v }
+        if let v = c.earningsReady { earningsReady = v }
+        if let v = c.earningsHasReady { earningsHasReady = v }
         if let v = c.earningsCanRemind { earningsCanRemind = v }
         if let v = c.earningsRemind { earningsRemind = v }
         if let v = c.earningsRefused { earningsRefused = v }
@@ -1910,17 +2173,41 @@ enum StateKey: String, Decodable {
         case .invoiceBig: invoiceBig
         case .invoiceBigTitle: invoiceBigTitle
         case .invoiceStanding: invoiceStanding
+        case .invoicePlanDetail: invoicePlanDetail
+        case .invoiceRepeatTitle: invoiceRepeatTitle
         case .invoiceShareTitle: invoiceShareTitle
         case .invoicePageTitle: invoicePageTitle
         case .invoiceNumber: invoiceNumber
         case .invoiceOn: invoiceOn
         case .invoiceDue: invoiceDue
         case .invoiceNote: invoiceNote
+        case .itemsTitle: itemsTitle
         case .itemsSearch: itemsSearch
+        case .lineTitle: lineTitle
         case .lineText: lineText
         case .lineAmount: lineAmount
         case .lineUnit: lineUnit
         case .lineOffKind: lineOffKind
+        case .payPlanTotal: payPlanTotal
+        case .payPlanKind: payPlanKind
+        case .payPartTitle: payPartTitle
+        case .payPartComesTo: payPartComesTo
+        case .payPartKind: payPartKind
+        case .payPartUnit: payPartUnit
+        case .payPartDue: payPartDue
+        case .estimatesSummary: estimatesSummary
+        case .estimatesSearch: estimatesSearch
+        case .estimateTitle: estimateTitle
+        case .estimateTotal: estimateTotal
+        case .estimateStanding: estimateStanding
+        case .estimateUntil: estimateUntil
+        case .estimateInvoice: estimateInvoice
+        case .repeatsSummary: repeatsSummary
+        case .repeatTotal: repeatTotal
+        case .repeatStanding: repeatStanding
+        case .repeatEvery: repeatEvery
+        case .repeatNext: repeatNext
+        case .repeatUntil: repeatUntil
         case .nudgeTitle: nudgeTitle
         case .nudgeSubtitle: nudgeSubtitle
         case .nudgeText: nudgeText
@@ -2140,6 +2427,7 @@ enum StateKey: String, Decodable {
         case .appTestPiano: appTestPiano
         case .todayIsWorking: todayIsWorking
         case .todayHasUnpaid: todayHasUnpaid
+        case .todayHasReady: todayHasReady
         case .todayHasLately: todayHasLately
         case .pianosHasMany: pianosHasMany
         case .pianoHasMany: pianoHasMany
@@ -2149,6 +2437,8 @@ enum StateKey: String, Decodable {
         case .pianoCanMove: pianoCanMove
         case .clientsNone: clientsNone
         case .clientsHas: clientsHas
+        case .clientsHasEstimates: clientsHasEstimates
+        case .clientsHasRepeats: clientsHasRepeats
         case .clientsIsNew: clientsIsNew
         case .clientsCanAdd: clientsCanAdd
         case .clientsCanDelete: clientsCanDelete
@@ -2161,10 +2451,14 @@ enum StateKey: String, Decodable {
         case .serviceTuned: serviceTuned
         case .serviceInvoiced: serviceInvoiced
         case .serviceNotInvoiced: serviceNotInvoiced
+        case .serviceHasEstimates: serviceHasEstimates
         case .serviceCanPay: serviceCanPay
         case .invoiceNameless: invoiceNameless
         case .invoiceIsChanged: invoiceIsChanged
         case .invoiceHasSums: invoiceHasSums
+        case .invoiceHasPlan: invoiceHasPlan
+        case .invoiceNoPlan: invoiceNoPlan
+        case .invoiceCanRepeat: invoiceCanRepeat
         case .invoiceHasPaid: invoiceHasPaid
         case .invoiceCanEdit: invoiceCanEdit
         case .invoiceCanShare: invoiceCanShare
@@ -2184,6 +2478,40 @@ enum StateKey: String, Decodable {
         case .lineOffPercent: lineOffPercent
         case .lineOffFixed: lineOffFixed
         case .lineCanKeep: lineCanKeep
+        case .payPlanHasParts: payPlanHasParts
+        case .payPlanCanAdd: payPlanCanAdd
+        case .payPlanIsEstimate: payPlanIsEstimate
+        case .payPlanIsOver: payPlanIsOver
+        case .payPartIsRest: payPartIsRest
+        case .payPartIsOwn: payPartIsOwn
+        case .payPartPercent: payPartPercent
+        case .payPartFixed: payPartFixed
+        case .estimatesNone: estimatesNone
+        case .estimatesHas: estimatesHas
+        case .estimatesHasMany: estimatesHasMany
+        case .estimatesHasOver: estimatesHasOver
+        case .estimateIsChanged: estimateIsChanged
+        case .estimateCanEdit: estimateCanEdit
+        case .estimateCanSend: estimateCanSend
+        case .estimateCanSendAgain: estimateCanSendAgain
+        case .estimateCanAccept: estimateCanAccept
+        case .estimateCanAcceptEarly: estimateCanAcceptEarly
+        case .estimateCanDecline: estimateCanDecline
+        case .estimateCanReopen: estimateCanReopen
+        case .estimateCanInvoice: estimateCanInvoice
+        case .estimateIsInvoiced: estimateIsInvoiced
+        case .estimateCanDelete: estimateCanDelete
+        case .estimateAskDelete: estimateAskDelete
+        case .repeatsNone: repeatsNone
+        case .repeatsHas: repeatsHas
+        case .repeatsHasReady: repeatsHasReady
+        case .repeatIsReady: repeatIsReady
+        case .repeatCanMakeEarly: repeatCanMakeEarly
+        case .repeatIsStopped: repeatIsStopped
+        case .repeatCanStop: repeatCanStop
+        case .repeatHasMade: repeatHasMade
+        case .repeatCanDelete: repeatCanDelete
+        case .repeatAskDelete: repeatAskDelete
         case .payIsOpen: payIsOpen
         case .payIsPart: payIsPart
         case .payIsQuick: payIsQuick
@@ -2207,6 +2535,7 @@ enum StateKey: String, Decodable {
         case .earningsNone: earningsNone
         case .earningsHas: earningsHas
         case .earningsHasMany: earningsHasMany
+        case .earningsHasReady: earningsHasReady
         case .earningsCanRemind: earningsCanRemind
         case .earningsRemind: earningsRemind
         case .earningsRefused: earningsRefused
@@ -2288,6 +2617,9 @@ enum StateKey: String, Decodable {
         case .lineStep: lineStep
         case .lineOffRate: lineOffRate
         case .lineOffAmount: lineOffAmount
+        case .payPartRate: payPartRate
+        case .payPartAmount: payPartAmount
+        case .payPartStep: payPartStep
         case .payStep: payStep
         case .payPrice: payPrice
         case .payAmount: payAmount
@@ -2314,6 +2646,8 @@ enum StateKey: String, Decodable {
     func tone(_ key: StateKey) -> Tone {
         switch key {
         case .invoiceTone: invoiceTone
+        case .estimateTone: estimateTone
+        case .repeatTone: repeatTone
         case .earningsOwedTone: earningsOwedTone
         case .tuneTone: tuneTone
         case .tuneNoteTone: tuneNoteTone
@@ -2345,6 +2679,7 @@ enum StateKey: String, Decodable {
         case .todayPianos: todayPianos
         case .todayDue: todayDue
         case .todayUnpaid: todayUnpaid
+        case .todayReady: todayReady
         case .todayLately: todayLately
         case .pianosList: pianosList
         case .pianoList: pianoList
@@ -2354,18 +2689,29 @@ enum StateKey: String, Decodable {
         case .clientsPianos: clientsPianos
         case .clientsVisits: clientsVisits
         case .clientsInvoices: clientsInvoices
+        case .clientsEstimates: clientsEstimates
+        case .clientsRepeats: clientsRepeats
         case .clientsAddressRows: clientsAddressRows
         case .cardPhotos: cardPhotos
         case .cardVisits: cardVisits
         case .servicePhotos: servicePhotos
+        case .serviceEstimates: serviceEstimates
         case .serviceInvoice: serviceInvoice
         case .invoiceLines: invoiceLines
         case .invoiceSums: invoiceSums
+        case .invoicePlan: invoicePlan
         case .invoicePayments: invoicePayments
         case .itemsList: itemsList
+        case .payPlanParts: payPlanParts
+        case .estimatesOpen: estimatesOpen
+        case .estimatesOver: estimatesOver
+        case .repeatsList: repeatsList
+        case .repeatsReady: repeatsReady
+        case .repeatMade: repeatMade
         case .nudgeWays: nudgeWays
         case .payOpenInvoices: payOpenInvoices
         case .earningsList: earningsList
+        case .earningsReady: earningsReady
         case .reportSums: reportSums
         case .reportWays: reportWays
         case .reportItems: reportItems
@@ -2402,6 +2748,8 @@ enum StateKey: String, Decodable {
         case .cardClientOptions: cardClientOptions
         case .cardEveryOptions: cardEveryOptions
         case .invoiceClientOptions: invoiceClientOptions
+        case .payPlanKindOptions: payPlanKindOptions
+        case .repeatEveryOptions: repeatEveryOptions
         case .payItemOptions: payItemOptions
         case .payClientOptions: payClientOptions
         case .payTipOptions: payTipOptions
@@ -2449,6 +2797,8 @@ private struct StateChanges: Decodable {
     let todayDue: [Row]?
     let todayUnpaid: [Row]?
     let todayHasUnpaid: Bool?
+    let todayReady: [Row]?
+    let todayHasReady: Bool?
     let todayLately: [Row]?
     let todayHasLately: Bool?
     let pianosList: [Row]?
@@ -2487,6 +2837,10 @@ private struct StateChanges: Decodable {
     let clientsPianos: [Row]?
     let clientsVisits: [Row]?
     let clientsInvoices: [Row]?
+    let clientsEstimates: [Row]?
+    let clientsHasEstimates: Bool?
+    let clientsRepeats: [Row]?
+    let clientsHasRepeats: Bool?
     let clientsFormTitle: String?
     let clientsIsNew: Bool?
     let clientsCanAdd: Bool?
@@ -2532,6 +2886,8 @@ private struct StateChanges: Decodable {
     let servicePhotos: [Row]?
     let serviceInvoiced: Bool?
     let serviceNotInvoiced: Bool?
+    let serviceEstimates: [Row]?
+    let serviceHasEstimates: Bool?
     let serviceCanPay: Bool?
     let serviceInvoice: [Row]?
     let invoiceTitle: String?
@@ -2547,6 +2903,12 @@ private struct StateChanges: Decodable {
     let invoiceLines: [Row]?
     let invoiceSums: [Row]?
     let invoiceHasSums: Bool?
+    let invoicePlan: [Row]?
+    let invoiceHasPlan: Bool?
+    let invoiceNoPlan: Bool?
+    let invoicePlanDetail: String?
+    let invoiceCanRepeat: Bool?
+    let invoiceRepeatTitle: String?
     let invoiceHasPaid: Bool?
     let invoicePayments: [Row]?
     let invoiceCanEdit: Bool?
@@ -2564,10 +2926,12 @@ private struct StateChanges: Decodable {
     let invoiceAskDelete: Bool?
     let invoiceAskCancel: Bool?
     let invoiceIsCancelled: Bool?
+    let itemsTitle: String?
     let itemsSearch: String?
     let itemsHasMany: Bool?
     let itemsList: [Row]?
     let itemsCanTakeOff: Bool?
+    let lineTitle: String?
     let lineIsItem: Bool?
     let lineIsOff: Bool?
     let lineText: String?
@@ -2584,6 +2948,73 @@ private struct StateChanges: Decodable {
     let lineOffRate: Double?
     let lineOffAmount: Double?
     let lineCanKeep: Bool?
+    let payPlanTotal: String?
+    let payPlanKind: String?
+    let payPlanKindOptions: [Option]?
+    let payPlanHasParts: Bool?
+    let payPlanParts: [Row]?
+    let payPlanCanAdd: Bool?
+    let payPlanIsEstimate: Bool?
+    let payPlanIsOver: Bool?
+    let payPartTitle: String?
+    let payPartComesTo: String?
+    let payPartIsRest: Bool?
+    let payPartIsOwn: Bool?
+    let payPartKind: String?
+    let payPartPercent: Bool?
+    let payPartFixed: Bool?
+    let payPartRate: Double?
+    let payPartAmount: Double?
+    let payPartUnit: String?
+    let payPartStep: Double?
+    let payPartDue: String?
+    let estimatesNone: Bool?
+    let estimatesHas: Bool?
+    let estimatesSummary: String?
+    let estimatesHasMany: Bool?
+    let estimatesSearch: String?
+    let estimatesOpen: [Row]?
+    let estimatesOver: [Row]?
+    let estimatesHasOver: Bool?
+    let estimateTitle: String?
+    let estimateTotal: String?
+    let estimateStanding: String?
+    let estimateTone: Tone?
+    let estimateUntil: String?
+    let estimateIsChanged: Bool?
+    let estimateCanEdit: Bool?
+    let estimateCanSend: Bool?
+    let estimateCanSendAgain: Bool?
+    let estimateCanAccept: Bool?
+    let estimateCanAcceptEarly: Bool?
+    let estimateCanDecline: Bool?
+    let estimateCanReopen: Bool?
+    let estimateCanInvoice: Bool?
+    let estimateIsInvoiced: Bool?
+    let estimateInvoice: String?
+    let estimateCanDelete: Bool?
+    let estimateAskDelete: Bool?
+    let repeatsNone: Bool?
+    let repeatsHas: Bool?
+    let repeatsSummary: String?
+    let repeatsList: [Row]?
+    let repeatsReady: [Row]?
+    let repeatsHasReady: Bool?
+    let repeatTotal: String?
+    let repeatStanding: String?
+    let repeatTone: Tone?
+    let repeatEvery: String?
+    let repeatEveryOptions: [Option]?
+    let repeatNext: String?
+    let repeatUntil: String?
+    let repeatIsReady: Bool?
+    let repeatCanMakeEarly: Bool?
+    let repeatIsStopped: Bool?
+    let repeatCanStop: Bool?
+    let repeatMade: [Row]?
+    let repeatHasMade: Bool?
+    let repeatCanDelete: Bool?
+    let repeatAskDelete: Bool?
     let nudgeTitle: String?
     let nudgeSubtitle: String?
     let nudgeText: String?
@@ -2668,6 +3099,8 @@ private struct StateChanges: Decodable {
     let earningsSearch: String?
     let earningsList: [Row]?
     let earningsEmpty: String?
+    let earningsReady: [Row]?
+    let earningsHasReady: Bool?
     let earningsCanRemind: Bool?
     let earningsRemind: Bool?
     let earningsRefused: Bool?
@@ -2993,6 +3426,8 @@ private struct StateChanges: Decodable {
         case todayDue = "today.due"
         case todayUnpaid = "today.unpaid"
         case todayHasUnpaid = "today.hasUnpaid"
+        case todayReady = "today.ready"
+        case todayHasReady = "today.hasReady"
         case todayLately = "today.lately"
         case todayHasLately = "today.hasLately"
         case pianosList = "pianos.list"
@@ -3031,6 +3466,10 @@ private struct StateChanges: Decodable {
         case clientsPianos = "clients.pianos"
         case clientsVisits = "clients.visits"
         case clientsInvoices = "clients.invoices"
+        case clientsEstimates = "clients.estimates"
+        case clientsHasEstimates = "clients.hasEstimates"
+        case clientsRepeats = "clients.repeats"
+        case clientsHasRepeats = "clients.hasRepeats"
         case clientsFormTitle = "clients.formTitle"
         case clientsIsNew = "clients.isNew"
         case clientsCanAdd = "clients.canAdd"
@@ -3076,6 +3515,8 @@ private struct StateChanges: Decodable {
         case servicePhotos = "service.photos"
         case serviceInvoiced = "service.invoiced"
         case serviceNotInvoiced = "service.notInvoiced"
+        case serviceEstimates = "service.estimates"
+        case serviceHasEstimates = "service.hasEstimates"
         case serviceCanPay = "service.canPay"
         case serviceInvoice = "service.invoice"
         case invoiceTitle = "invoice.title"
@@ -3091,6 +3532,12 @@ private struct StateChanges: Decodable {
         case invoiceLines = "invoice.lines"
         case invoiceSums = "invoice.sums"
         case invoiceHasSums = "invoice.hasSums"
+        case invoicePlan = "invoice.plan"
+        case invoiceHasPlan = "invoice.hasPlan"
+        case invoiceNoPlan = "invoice.noPlan"
+        case invoicePlanDetail = "invoice.planDetail"
+        case invoiceCanRepeat = "invoice.canRepeat"
+        case invoiceRepeatTitle = "invoice.repeatTitle"
         case invoiceHasPaid = "invoice.hasPaid"
         case invoicePayments = "invoice.payments"
         case invoiceCanEdit = "invoice.canEdit"
@@ -3108,10 +3555,12 @@ private struct StateChanges: Decodable {
         case invoiceAskDelete = "invoice.askDelete"
         case invoiceAskCancel = "invoice.askCancel"
         case invoiceIsCancelled = "invoice.isCancelled"
+        case itemsTitle = "items.title"
         case itemsSearch = "items.search"
         case itemsHasMany = "items.hasMany"
         case itemsList = "items.list"
         case itemsCanTakeOff = "items.canTakeOff"
+        case lineTitle = "line.title"
         case lineIsItem = "line.isItem"
         case lineIsOff = "line.isOff"
         case lineText = "line.text"
@@ -3128,6 +3577,73 @@ private struct StateChanges: Decodable {
         case lineOffRate = "line.offRate"
         case lineOffAmount = "line.offAmount"
         case lineCanKeep = "line.canKeep"
+        case payPlanTotal = "payPlan.total"
+        case payPlanKind = "payPlan.kind"
+        case payPlanKindOptions = "payPlan.kindOptions"
+        case payPlanHasParts = "payPlan.hasParts"
+        case payPlanParts = "payPlan.parts"
+        case payPlanCanAdd = "payPlan.canAdd"
+        case payPlanIsEstimate = "payPlan.isEstimate"
+        case payPlanIsOver = "payPlan.isOver"
+        case payPartTitle = "payPart.title"
+        case payPartComesTo = "payPart.comesTo"
+        case payPartIsRest = "payPart.isRest"
+        case payPartIsOwn = "payPart.isOwn"
+        case payPartKind = "payPart.kind"
+        case payPartPercent = "payPart.percent"
+        case payPartFixed = "payPart.fixed"
+        case payPartRate = "payPart.rate"
+        case payPartAmount = "payPart.amount"
+        case payPartUnit = "payPart.unit"
+        case payPartStep = "payPart.step"
+        case payPartDue = "payPart.due"
+        case estimatesNone = "estimates.none"
+        case estimatesHas = "estimates.has"
+        case estimatesSummary = "estimates.summary"
+        case estimatesHasMany = "estimates.hasMany"
+        case estimatesSearch = "estimates.search"
+        case estimatesOpen = "estimates.open"
+        case estimatesOver = "estimates.over"
+        case estimatesHasOver = "estimates.hasOver"
+        case estimateTitle = "estimate.title"
+        case estimateTotal = "estimate.total"
+        case estimateStanding = "estimate.standing"
+        case estimateTone = "estimate.tone"
+        case estimateUntil = "estimate.until"
+        case estimateIsChanged = "estimate.isChanged"
+        case estimateCanEdit = "estimate.canEdit"
+        case estimateCanSend = "estimate.canSend"
+        case estimateCanSendAgain = "estimate.canSendAgain"
+        case estimateCanAccept = "estimate.canAccept"
+        case estimateCanAcceptEarly = "estimate.canAcceptEarly"
+        case estimateCanDecline = "estimate.canDecline"
+        case estimateCanReopen = "estimate.canReopen"
+        case estimateCanInvoice = "estimate.canInvoice"
+        case estimateIsInvoiced = "estimate.isInvoiced"
+        case estimateInvoice = "estimate.invoice"
+        case estimateCanDelete = "estimate.canDelete"
+        case estimateAskDelete = "estimate.askDelete"
+        case repeatsNone = "repeats.none"
+        case repeatsHas = "repeats.has"
+        case repeatsSummary = "repeats.summary"
+        case repeatsList = "repeats.list"
+        case repeatsReady = "repeats.ready"
+        case repeatsHasReady = "repeats.hasReady"
+        case repeatTotal = "repeat.total"
+        case repeatStanding = "repeat.standing"
+        case repeatTone = "repeat.tone"
+        case repeatEvery = "repeat.every"
+        case repeatEveryOptions = "repeat.everyOptions"
+        case repeatNext = "repeat.next"
+        case repeatUntil = "repeat.until"
+        case repeatIsReady = "repeat.isReady"
+        case repeatCanMakeEarly = "repeat.canMakeEarly"
+        case repeatIsStopped = "repeat.isStopped"
+        case repeatCanStop = "repeat.canStop"
+        case repeatMade = "repeat.made"
+        case repeatHasMade = "repeat.hasMade"
+        case repeatCanDelete = "repeat.canDelete"
+        case repeatAskDelete = "repeat.askDelete"
         case nudgeTitle = "nudge.title"
         case nudgeSubtitle = "nudge.subtitle"
         case nudgeText = "nudge.text"
@@ -3212,6 +3728,8 @@ private struct StateChanges: Decodable {
         case earningsSearch = "earnings.search"
         case earningsList = "earnings.list"
         case earningsEmpty = "earnings.empty"
+        case earningsReady = "earnings.ready"
+        case earningsHasReady = "earnings.hasReady"
         case earningsCanRemind = "earnings.canRemind"
         case earningsRemind = "earnings.remind"
         case earningsRefused = "earnings.refused"
@@ -3627,6 +4145,38 @@ enum ActionName: String, Codable {
     case invoiceDelete = "invoice.delete"
     case invoiceCancel = "invoice.cancel"
     case invoiceRestore = "invoice.restore"
+    case invoiceRepeat = "invoice.repeat"
+    case payPlanSetKind = "payPlan.setKind"
+    case payPlanOpenPart = "payPlan.openPart"
+    case payPlanAdd = "payPlan.add"
+    case payPartSetKind = "payPart.setKind"
+    case payPartSetRate = "payPart.setRate"
+    case payPartSetAmount = "payPart.setAmount"
+    case payPartSetDue = "payPart.setDue"
+    case payPartRemove = "payPart.remove"
+    case estimateOfNobody = "estimate.ofNobody"
+    case estimateOfClient = "estimate.ofClient"
+    case estimateOfVisit = "estimate.ofVisit"
+    case estimateOpen = "estimate.open"
+    case estimateShare = "estimate.share"
+    case estimateAccept = "estimate.accept"
+    case estimateDecline = "estimate.decline"
+    case estimateReopen = "estimate.reopen"
+    case estimateInvoice = "estimate.invoice"
+    case estimateSetUntil = "estimate.setUntil"
+    case estimateCopy = "estimate.copy"
+    case estimatesSetSearch = "estimates.setSearch"
+    case repeatNew = "repeat.new"
+    case repeatOpen = "repeat.open"
+    case repeatMake = "repeat.make"
+    case repeatMakeThis = "repeat.makeThis"
+    case repeatSkip = "repeat.skip"
+    case repeatStop = "repeat.stop"
+    case repeatGoOn = "repeat.goOn"
+    case repeatSetEvery = "repeat.setEvery"
+    case repeatSetNext = "repeat.setNext"
+    case repeatSetUntil = "repeat.setUntil"
+    case repeatOpenMade = "repeat.openMade"
     case itemsSetSearch = "items.setSearch"
     case lineSetText = "line.setText"
     case lineSetCount = "line.setCount"

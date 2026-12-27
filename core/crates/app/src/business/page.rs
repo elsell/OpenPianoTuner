@@ -2,6 +2,7 @@
 //! screen are the same page.
 
 use super::books::{Client, Invoice};
+use super::invoices::Paper;
 use super::day::Day;
 use super::invoices::{Stands, places, tax_line};
 use super::money;
@@ -21,12 +22,20 @@ const STEP: f32 = 14.0;
 const CODE: f32 = 92.0;
 
 impl Core {
-    pub(super) fn print(&self, id: &str, i: &Invoice) -> Vec<u8> {
-        let to = self.store.get::<Client>(&i.client).map_or(i.to.as_str(), |c| c.name.as_str());
-        self.page(id, i).finish(&self.word(say::invoice_file(&i.number, to)))
+    /// What the file is called.
+    pub(super) fn file_name(&self, paper: &Paper) -> Say {
+        let i = paper.page();
+        let to = self.billed(i);
+        if matches!(paper, Paper::Estimate(_)) { say::estimate_file(&i.number, &to) } else { say::invoice_file(&i.number, &to) }
+    }
+    pub(super) fn print(&self, id: &str, paper: &Paper) -> Vec<u8> {
+        self.page(id, paper).finish(&self.word(self.file_name(paper)))
+    }
+    fn page_on_desk(&self) -> Pdf {
+        self.page(&self.desk.invoice, &self.paper_by_id(&self.desk.invoice).unwrap_or_else(|| Paper::Invoice(Invoice::default())))
     }
     pub(super) fn pages(&self) -> usize {
-        self.page(&self.desk.invoice, &self.invoice()).pages()
+        self.page_on_desk().pages()
     }
     /// The next page of the invoice looked at, and the first after the last.
     pub(crate) fn turn_page(&mut self) {
@@ -34,12 +43,22 @@ impl Core {
         self.desk_changed();
     }
     pub(crate) fn draw_invoice(&self, pen: &mut Pen) {
-        let page = self.page(&self.desk.invoice, &self.invoice());
+        let page = self.page_on_desk();
         page.draw(self.desk.page % page.pages(), pen);
     }
 
-    fn page(&self, id: &str, i: &Invoice) -> Pdf {
+    fn page(&self, id: &str, paper: &Paper) -> Pdf {
         let shop = self.store.books.shop();
+        let mut i = paper.page().clone();
+        let mut until = None;
+        match paper {
+            Paper::Invoice(_) => {}
+            Paper::Estimate(e) => until = Some(e.until),
+            // the one that comes next
+            Paper::Repeat(r) => (i.on, i.due) = (r.next, r.next.map(|d| d.plus(i64::from(shop.terms)))),
+        }
+        let i = &i;
+        let is_estimate = until.is_some();
         let sums = self.sums(id, i);
         let stands = self.stands(i, &sums);
         let word = |s: Say| self.word(s);
@@ -58,6 +77,7 @@ impl Core {
         // who it is from, and what it is
         let mut y = 72.0;
         let title = match stands {
+            _ if is_estimate => say::estimate_word(),
             Stands::Cancelled => say::invoice_word_cancelled(),
             Stands::Paid => say::receipt_word(),
             _ => say::invoice_word(),
@@ -74,7 +94,11 @@ impl Core {
         ours = block(&mut p, left, ours, middle - left, TEXT, &contact);
         let date = |d: Option<Day>| d.map(|d| word(Say::Date(self.at(d))));
         let last = self.payments_of(id).filter(|p| p.1.back_of.is_empty()).filter_map(|p| p.1.on).max();
-        let when = if stands == Stands::Paid { (word(say::invoice_paid()), date(last)) } else { (word(say::invoice_fact_due()), date(i.due)) };
+        let when = match until {
+            Some(until) => (word(say::estimate_fact_until()), date(until)),
+            None if stands == Stands::Paid => (word(say::invoice_paid()), date(last)),
+            None => (word(say::invoice_fact_due()), date(i.next_part(sums.paid).1)),
+        };
         let facts = [(word(say::invoice_fact_number()), Some(i.number.clone())), (word(say::invoice_fact_date()), date(i.on)), when];
         let mut theirs = y + 24.0;
         for (name, value) in facts.into_iter().filter_map(|(n, v)| Some((n, v.filter(|v| !v.is_empty())?))) {
@@ -167,9 +191,28 @@ impl Core {
         }
         y += 18.0;
 
+        // the parts it is paid in
+        if !i.plan.is_empty() && stands != Stands::Cancelled {
+            if y + 40.0 + 16.0 * i.plan.len() as f32 > bottom {
+                p.new_page();
+                y = 72.0;
+            }
+            p.words(left, y, From::Left, SMALL, &word(say::payplan_title()));
+            p.rule(left, y + 7.0, right, 0.8, 0.3);
+            y += 22.0;
+            for part in self.plan_rows(i, sums.paid, is_estimate) {
+                p.words(left, y, From::Left, TEXT, &part.title);
+                p.words(middle, y, From::Left, TEXT, if part.badge.is_empty() { &part.detail } else { &part.badge });
+                p.words(right, y, From::Right, TEXT, &part.trailing);
+                y += 16.0;
+            }
+            y += 14.0;
+        }
+
         // how to pay it, with a square for a phone's camera where that can be done
-        let is_owed = sums.left() > 0 && stands != Stands::Cancelled;
-        if let Some(link) = self.venmo_link(i, sums.left()).filter(|_| is_owed) {
+        let is_owed = sums.left() > 0 && stands != Stands::Cancelled && !is_estimate;
+        let now = i.next_part(sums.paid).0;
+        if let Some(link) = self.venmo_link(i, now).filter(|_| is_owed) {
             if y + CODE + 24.0 > bottom {
                 p.new_page();
                 y = 72.0;
@@ -177,7 +220,7 @@ impl Core {
             p.code(left, y, CODE, &link);
             let (x, width) = (left + CODE + 18.0, right - left - CODE - 18.0);
             let name = self.venmo(i.currency()).unwrap_or_default();
-            let mut foot = block(&mut p, x, y + 14.0, width, STRONG, &word(say::venmo_to(&name, i.currency().say(sums.left()))));
+            let mut foot = block(&mut p, x, y + 14.0, width, STRONG, &word(say::venmo_to(&name, i.currency().say(now))));
             foot = block(&mut p, x, foot, width, TEXT, &word(say::venmo_scan()));
             if !shop.venmo_business {
                 block(&mut p, x, foot, width, TEXT, &word(say::venmo_mark()));

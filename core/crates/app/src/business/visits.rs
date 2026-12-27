@@ -104,6 +104,8 @@ impl Core {
         let invoice = self.invoices(|i| i.visit == visit.id && i.cancelled == 0.0).into_iter().next();
         (s.invoiced, s.not_invoiced) = (invoice.is_some(), invoice.is_none());
         s.can_pay = invoice.as_ref().is_none_or(|(id, i, _)| self.sums(id, i).left() > 0);
+        s.estimates = self.estimates(|e| e.page.visit == visit.id).into_iter().map(|(id, e, _)| self.estimate_row(id, e, false)).collect();
+        s.has_estimates = !s.estimates.is_empty();
         s.invoice = invoice.map_or(Vec::new(), |(id, i, _)| vec![self.invoice_row(id, i, false)]);
     }
     /// `31 keys struck, from 2:10 PM to 2:42 PM.`

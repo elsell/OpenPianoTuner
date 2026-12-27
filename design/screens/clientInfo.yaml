@@ -24,3 +24,13 @@ body:
       children:
         - list: { items: $clients.invoices, action: { do: invoice.open }, empty: client-info-no-invoices }
         - button: { title: client-info-new-invoice, icon: add, action: { do: invoice.ofClient } }
+  - section:
+      title: estimates-title
+      children:
+        - list: { items: $clients.estimates, visible: $clients.hasEstimates, action: { do: estimate.open } }
+        - button: { title: estimate-new, icon: add, action: { do: estimate.ofClient } }
+  - section:
+      title: repeats-title
+      visible: $clients.hasRepeats
+      children:
+        - list: { items: $clients.repeats, action: { do: repeat.open } }

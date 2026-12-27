@@ -5,6 +5,12 @@ bar:
   - button: { title: client-info-new-invoice, icon: invoice, fill: true, action: { do: invoice.ofNobody } }
   - button: { title: pay-title, icon: money, role: primary, fill: true, action: { do: pay.quick } }
 body:
+  - section:
+      title: repeats-ready
+      footer: repeats-ready-why
+      visible: $earnings.hasReady
+      children:
+        - list: { items: $earnings.ready, action: { do: repeat.make } }
   - empty: { icon: money, title: earnings-empty, text: earnings-empty-why, visible: $earnings.none }
   - section:
       footer: earnings-chart-why
@@ -25,6 +31,10 @@ body:
         - choice: { value: $earnings.show, style: segmented, options: [{ id: open, title: earnings-open }, { id: draft, title: earnings-drafts }, { id: paid, title: earnings-paid }, { id: all, title: earnings-all }], action: { do: earnings.show } }
         - textField: { title: earnings-search, kind: search, value: $earnings.search, visible: $earnings.hasMany, action: { do: earnings.setSearch } }
         - list: { items: $earnings.list, action: { do: invoice.open }, empty: $earnings.empty }
+  - section:
+      children:
+        - link: { title: estimates-title, detail: $estimates.summary, icon: estimate, opens: estimates }
+        - link: { title: repeats-title, detail: $repeats.summary, icon: repeat, opens: repeats }
   - section:
       children:
         - link: { title: prices-title, detail: $shop.pricesDetail, icon: plan, opens: prices }

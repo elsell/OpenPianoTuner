@@ -17,11 +17,16 @@ body:
       title: invoice-work
       children:
         - list: { items: $invoice.lines, action: { do: invoice.openLine }, empty: invoice-no-lines }
-        - link: { title: invoice-add-title, icon: add, opens: invoiceAdd, visible: $invoice.canEdit }
+        - link: { title: $items.title, icon: add, opens: invoiceAdd, visible: $invoice.canEdit }
   - section:
       visible: $invoice.hasSums
       children:
         - list: { items: $invoice.sums }
+  - section:
+      title: payplan-heading
+      visible: $invoice.hasPlan
+      children:
+        - list: { items: $invoice.plan, action: { do: payPlan.openPart } }
   - section:
       title: invoice-payments
       footer: invoice-paid-why
@@ -33,13 +38,15 @@ body:
       children:
         - link: { title: invoice-page-title, icon: invoice, opens: invoicePage, visible: $invoice.canShare }
         - choice: { title: invoice-client, value: $invoice.client, options: $invoice.clientOptions, action: { do: invoice.setClient } }
-        - dateField: { title: invoice-due-title, value: $invoice.due, empty: invoice-no-day, action: { do: invoice.setDue } }
+        - dateField: { title: invoice-due-title, value: $invoice.due, empty: invoice-no-day, visible: $invoice.noPlan, action: { do: invoice.setDue } }
+        - link: { title: payplan-heading, detail: $invoice.planDetail, icon: calendar, opens: payPlan, visible: $invoice.canEdit }
         - dateField: { title: invoice-on, value: $invoice.on, empty: invoice-no-day, action: { do: invoice.setOn } }
         - textField: { title: invoice-number-title, kind: code, value: $invoice.number, action: { do: invoice.setNumber } }
         - textField: { title: invoice-note-title, placeholder: invoice-note-example, long: true, value: $invoice.note, action: { do: invoice.setNote } }
   - section:
       children:
         - button: { title: invoice-copy, icon: add, action: { do: invoice.copy } }
+        - button: { title: $invoice.repeatTitle, icon: repeat, visible: $invoice.canRepeat, action: { do: invoice.repeat } }
         - button: { title: invoice-restore, icon: restart, visible: $invoice.isCancelled, action: { do: invoice.restore } }
         - button: { title: invoice-cancel, role: destructive, visible: $invoice.canCancel, action: { do: invoice.askCancel } }
         - text: { text: invoice-cancel-why, style: detail, visible: $invoice.askCancel }

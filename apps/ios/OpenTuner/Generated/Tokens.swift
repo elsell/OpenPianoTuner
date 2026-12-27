@@ -146,6 +146,8 @@ extension IconName {
         case .edit: "pencil"
         case .money: "banknote"
         case .invoice: "doc.text"
+        case .estimate: "doc.text.magnifyingglass"
+        case .repeat: "repeat"
         case .camera: "camera"
         case .photo: "photo.on.rectangle"
         }

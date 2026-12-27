@@ -32,7 +32,7 @@ turn() { adb shell settings put system user_rotation "$1"; sleep 3; }
 business() {
   for s in today clients pianos earnings; do show $s light; shot business-$s; done
   show today light
-  for s in clientInfo card visit inspection invoice report shop prices paying invoicePage due activity clientEdit addressLists newPiano part photo invoiceAdd invoiceLine nudge pay payment refund price reminder; do show $s light; shot business-$s; done
+  for s in clientInfo card visit inspection invoice report shop prices paying invoicePage due activity clientEdit addressLists newPiano part photo invoiceAdd invoiceLine nudge pay payment refund price reminder estimates estimate repeats repeat payPlan payPart; do show $s light; shot business-$s; done
   # leaving the tuning after a strike leads to its visit, and from there to a day with work in it
   show tune light --es act "'{\"do\":\"test.strike\"}'"; sleep 2; tap "Leave the tuning"; shot business-left-tuning; see "Go on tuning"; see "Service notes"
   adb shell input keyevent BACK; sleep 1; shot business-at-work; see "Notes, photos and invoice"

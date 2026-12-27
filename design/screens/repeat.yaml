@@ -1,0 +1,48 @@
+# One repeating invoice: what is on it, how often it comes, and what was made of it so far.
+title: repeat-title
+subtitle: $invoice.subtitle
+layout: form
+opensAs: page
+bar:
+  - button: { title: repeat-make, icon: invoice, role: primary, fill: true, visible: $repeat.isReady, action: { do: repeat.makeThis } }
+body:
+  - section:
+      footer: repeat-why
+      children:
+        - stat: { label: repeat-total, value: $repeat.total, detail: $repeat.standing, tone: $repeat.tone, large: true }
+        - button: { title: repeat-skip, icon: next, visible: $repeat.isReady, action: { do: repeat.skip } }
+        - button: { title: repeat-go-on, icon: restart, visible: $repeat.isStopped, action: { do: repeat.goOn } }
+  - section:
+      title: repeat-when
+      children:
+        - choice: { title: repeat-how-often, value: $repeat.every, options: $repeat.everyOptions, action: { do: repeat.setEvery } }
+        - dateField: { title: repeat-next-title, value: $repeat.next, empty: invoice-no-day, action: { do: repeat.setNext } }
+        - dateField: { title: repeat-until, value: $repeat.until, empty: repeat-no-end, action: { do: repeat.setUntil } }
+  - section:
+      title: invoice-work
+      children:
+        - list: { items: $invoice.lines, action: { do: invoice.openLine }, empty: invoice-no-lines }
+        - link: { title: $items.title, icon: add, opens: invoiceAdd }
+  - section:
+      visible: $invoice.hasSums
+      children:
+        - list: { items: $invoice.sums }
+  - section:
+      title: invoice-details
+      children:
+        - link: { title: invoice-page-title, icon: invoice, opens: invoicePage, visible: $invoice.canShare }
+        - choice: { title: invoice-client, value: $invoice.client, options: $invoice.clientOptions, action: { do: invoice.setClient } }
+        - textField: { title: invoice-note-title, placeholder: invoice-note-example, long: true, value: $invoice.note, action: { do: invoice.setNote } }
+  - section:
+      title: repeat-made
+      visible: $repeat.hasMade
+      children:
+        - list: { items: $repeat.made, action: { do: repeat.openMade } }
+  - section:
+      children:
+        - button: { title: repeat-make-early, icon: invoice, visible: $repeat.canMakeEarly, action: { do: repeat.makeThis } }
+        - button: { title: repeat-stop, icon: stop, visible: $repeat.canStop, action: { do: repeat.stop } }
+        - button: { title: repeat-delete, role: destructive, visible: $repeat.canDelete, action: { do: invoice.askDelete } }
+        - text: { text: repeat-delete-why, style: detail, visible: $repeat.askDelete }
+        - button: { title: repeat-delete-yes, role: destructive, visible: $repeat.askDelete, action: { do: invoice.delete } }
+        - button: { title: invoice-keep, visible: $repeat.askDelete, action: { do: invoice.keep } }

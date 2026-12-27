@@ -1,8 +1,9 @@
 //! Invoices: made from a visit with a tap or two, handed over as a PDF with a message, asked for again, or cancelled. What was paid
-//! for them is in pay.rs, and how they look on paper in page.rs.
+//! for them is in pay.rs, and how they look on paper in page.rs. Estimates (estimates.rs) and repeating invoices (repeats.rs) are pages
+//! of the same kind, so the same screens put work on all three.
 
 use super::activity::About;
-use super::books::{Client, Invoice, Line, Payment, Price};
+use super::books::{Client, Estimate, Invoice, Line, Payment, Price, Repeat};
 use super::clients::Way;
 use super::day::Day;
 use super::money::{self, Currency};
@@ -30,6 +31,29 @@ pub struct Sums {
 impl Sums {
     pub fn left(&self) -> i64 {
         self.total - self.paid
+    }
+}
+/// What the screens for one page of work look at.
+#[derive(Clone, Debug)]
+pub enum Paper {
+    Invoice(Invoice),
+    Estimate(Estimate),
+    Repeat(Repeat),
+}
+impl Paper {
+    pub fn page(&self) -> &Invoice {
+        match self {
+            Paper::Invoice(i) => i,
+            Paper::Estimate(e) => &e.page,
+            Paper::Repeat(r) => &r.page,
+        }
+    }
+    fn page_mut(&mut self) -> &mut Invoice {
+        match self {
+            Paper::Invoice(i) => i,
+            Paper::Estimate(e) => &mut e.page,
+            Paper::Repeat(r) => &mut r.page,
+        }
     }
 }
 /// Where an invoice stands.
@@ -72,6 +96,7 @@ impl Invoice {
                 l.amount = -money::share(all, l.rate);
             }
         }
+        self.settle_plan();
     }
 }
 /// A line for one thing at this price.
@@ -80,10 +105,18 @@ fn line_of(p: &Price) -> Line {
 }
 
 impl Core {
-    /// The invoice looked at. One that nothing was put on yet isn't saved.
+    /// The page of work with this id. One that nothing was put on yet isn't saved.
+    pub(super) fn paper_by_id(&self, id: &str) -> Option<Paper> {
+        let fresh = || self.desk.fresh.as_ref().filter(|f| f.0 == id).map(|f| f.1.clone());
+        let invoice = self.store.get(id).cloned().map(Paper::Invoice);
+        invoice.or_else(|| self.store.get(id).cloned().map(Paper::Estimate)).or_else(|| self.store.get(id).cloned().map(Paper::Repeat)).or_else(fresh)
+    }
+    /// The invoice looked at, or the page of the estimate or repeating invoice.
     pub(super) fn invoice(&self) -> Invoice {
-        let fresh = self.desk.fresh.as_ref().filter(|f| f.0 == self.desk.invoice).map(|f| &f.1);
-        self.store.get(&self.desk.invoice).or(fresh).cloned().unwrap_or_default()
+        self.paper_by_id(&self.desk.invoice).map_or_else(Invoice::default, |p| p.page().clone())
+    }
+    pub(super) fn is_estimate(&self) -> bool {
+        matches!(self.paper_by_id(&self.desk.invoice), Some(Paper::Estimate(_)))
     }
     pub(super) fn payments_of<'a>(&'a self, invoice: &'a str) -> impl Iterator<Item = (&'a String, &'a Payment)> {
         self.store.books.payments.iter().filter(move |p| p.1.invoice == invoice)
@@ -98,20 +131,39 @@ impl Core {
             () if i.cancelled > 0.0 => Stands::Cancelled,
             () if sums.left() <= 0 && (sums.paid > 0 || i.sent > 0.0) => Stands::Paid,
             () if i.sent == 0.0 && sums.paid == 0 => Stands::NotSent,
-            () if i.due.is_some_and(|d| d < self.today()) => Stands::Late,
+            () if i.late(sums.paid, self.today()) > 0 => Stands::Late,
             () => Stands::Open,
         }
     }
     pub(super) fn change_invoice(&mut self, change: impl FnOnce(&mut Invoice)) {
+        self.change_paper(|p| change(p.page_mut()));
+    }
+    /// Changes what is looked at and saves it, also when it is the first thing put on it.
+    pub(super) fn change_paper(&mut self, change: impl FnOnce(&mut Paper)) {
         let id = self.desk.invoice.clone();
-        if self.store.get::<Invoice>(&id).is_none() {
-            let Some((_, fresh)) = self.desk.fresh.take_if(|f| f.0 == id) else { return };
-            self.store.change(&id, |i| *i = fresh);
+        let Some(mut paper) = self.paper_by_id(&id) else { return };
+        change(&mut paper);
+        paper.page_mut().settle();
+        self.desk.fresh.take_if(|f| f.0 == id);
+        match paper {
+            Paper::Invoice(new) => self.store.change(&id, |i| *i = new),
+            Paper::Estimate(new) => self.store.change(&id, |e| *e = new),
+            Paper::Repeat(new) => self.store.change(&id, |r| *r = new),
+        };
+    }
+    /// Looks at something new. An empty one is saved once there is something on it, so that looking at it leaves nothing behind.
+    pub(super) fn paper_new(&mut self, paper: Paper) {
+        let id = self.store.new_id();
+        let is_empty = paper.page().lines.is_empty();
+        self.desk.fresh = Some((id.clone(), paper));
+        self.look_at_invoice(&id);
+        if !is_empty {
+            self.change_invoice(|_| {});
         }
-        self.store.change(&id, |i: &mut Invoice| {
-            change(i);
-            i.settle();
-        });
+    }
+    /// Goes on to another page of work in place of the one that shows, since the screens look at one at a time.
+    pub(super) fn turn_to(&mut self, screen: Screen) {
+        self.effects.extend([Effect::Back, Effect::Open(screen)]);
     }
 
     // ---- making one ----
@@ -150,9 +202,17 @@ impl Core {
         self.effects.push(Effect::Open(Screen::Invoice));
     }
     pub(super) fn invoice_new(&mut self, about: Invoice, tuned: bool) {
+        let invoice = self.invoice_from(about, tuned);
+        self.paper_new(Paper::Invoice(invoice));
+    }
+    /// The number after the highest there is.
+    pub(super) fn next_number<'a>(all: impl Iterator<Item = &'a Invoice>, first: u64) -> String {
+        all.filter_map(|i| i.number.trim().parse::<u64>().ok()).max().map_or(first, |l| l.saturating_add(1)).to_string()
+    }
+    /// An invoice of today, with what is usual.
+    pub(super) fn invoice_from(&self, about: Invoice, tuned: bool) -> Invoice {
         let shop = self.store.books.shop();
         let today = self.today();
-        let last = self.store.books.invoices.values().filter_map(|i| i.number.trim().parse::<u64>().ok()).max();
         // what was charged for this piano last time, or what a tuning usually costs
         let before = self.store.books.invoices.values().filter(|i| tuned && i.piano == about.piano && i.cancelled == 0.0 && !i.lines.is_empty()).max_by_key(|i| i.on);
         let lines = match (before, self.usual_price()) {
@@ -161,8 +221,8 @@ impl Core {
             (None, _) if tuned => vec![Line { text: self.word(say::invoice_tuning()), taxed: true, count: 100, ..Line::default() }],
             _ => about.lines.clone(),
         };
-        let invoice = Invoice {
-            number: last.map_or(FIRST, |l| l.saturating_add(1)).to_string(),
+        Invoice {
+            number: Self::next_number(self.store.books.invoices.values(), FIRST),
             on: Some(today),
             due: Some(today.plus(i64::from(shop.terms))),
             lines,
@@ -170,21 +230,13 @@ impl Core {
             tax_rate: shop.tax_rate,
             currency: self.currency().code.into(),
             ..about
-        };
-        let id = self.store.new_id();
-        let is_empty = invoice.lines.is_empty();
-        self.desk.fresh = Some((id.clone(), invoice));
-        self.look_at_invoice(&id);
-        // an empty one is saved once there is something on it, so that looking at it leaves nothing behind
-        if !is_empty {
-            self.change_invoice(|_| {});
         }
     }
     /// The same again as a new invoice of today.
     pub(crate) fn invoice_copy(&mut self) {
         let i = self.invoice();
         self.invoice_new(Invoice { client: i.client, piano: i.piano, lines: i.lines, note: i.note, ..Invoice::default() }, false);
-        self.effects.push(Effect::Open(Screen::Invoice));
+        self.turn_to(Screen::Invoice);
     }
     pub(crate) fn invoice_set(&mut self, change: impl FnOnce(&mut Invoice)) {
         self.change_invoice(change);
@@ -215,6 +267,8 @@ impl Core {
         if self.payments_of(&id).next().is_none() {
             self.store.remove::<Invoice>(&id);
         }
+        self.store.remove::<Estimate>(&id);
+        self.store.remove::<Repeat>(&id);
         self.invoice_ask(Asked::Nothing);
         self.effects.push(Effect::Back);
     }
@@ -325,7 +379,10 @@ impl Core {
             say::receipt_letter(self.greeting(&i), &i.number, i.currency().say(sums.paid - sums.back))
         } else {
             let left = i.currency().say(sums.left());
-            match i.due.filter(|d| *d > self.today()) {
+            let (part, due) = i.next_part(sums.paid);
+            match due.filter(|d| *d > self.today()) {
+                Some(d) if part < sums.left() => say::invoice_letter_parts(self.greeting(&i), &i.number, left, i.currency().say(part), self.at(d)),
+                None if part < sums.left() => say::invoice_letter_parts_now(self.greeting(&i), &i.number, left, i.currency().say(part)),
                 Some(d) => say::invoice_letter(self.greeting(&i), &i.number, left, self.at(d)),
                 None => say::invoice_letter_no_date(self.greeting(&i), &i.number, left),
             }
@@ -333,18 +390,29 @@ impl Core {
         let text = self.with_link(text, &id, &self.invoice());
         self.send_page(text);
     }
-    fn greeting(&self, i: &Invoice) -> Say {
+    pub(super) fn greeting(&self, i: &Invoice) -> Say {
         let name = self.billed(i);
         if name.is_empty() { say::letter_hello() } else { say::letter_hello_name(&name) }
     }
-    /// Shares the PDF of the invoice looked at, with this message beside it.
-    fn send_page(&mut self, text: String) {
+    /// `Invoice 1001`, or what else is looked at.
+    pub(super) fn paper_name(&self, paper: &Paper) -> Say {
+        match paper {
+            Paper::Invoice(i) => say::invoice_number(&i.number),
+            Paper::Estimate(e) => say::estimate_number(&e.page.number),
+            Paper::Repeat(_) => say::repeat_name(),
+        }
+    }
+    /// Shares the PDF of what is looked at, with this message beside it.
+    pub(super) fn send_page(&mut self, text: String) {
         let id = self.desk.invoice.clone();
-        let i = self.invoice();
-        let title = self.word(say::invoice_file(&i.number, &self.billed(&i)));
-        let data = self.print(&id, &i);
+        let Some(paper) = self.paper_by_id(&id) else { return };
+        let i = paper.page().clone();
+        let is_estimate = matches!(paper, Paper::Estimate(_));
+        let title = self.word(self.file_name(&paper));
+        let data = self.print(&id, &paper);
         let subject = self.word(match self.store.books.shop().name.trim() {
-            "" => say::invoice_number(&i.number),
+            "" => self.paper_name(&paper),
+            shop if is_estimate => say::estimate_subject(&i.number, shop),
             shop => say::invoice_subject(&i.number, shop),
         });
         let to = self.store.get::<Client>(&i.client).map_or(String::new(), |c| c.email.trim().to_owned());
@@ -354,7 +422,7 @@ impl Core {
     /// The message with a line under it that opens Venmo with what is left filled in, where the tuner takes it.
     fn with_link(&self, text: String, id: &str, i: &Invoice) -> String {
         let sums = self.sums(id, i);
-        match self.venmo_link(i, sums.left()).filter(|_| self.stands(i, &sums) != Stands::Cancelled) {
+        match self.venmo_link(i, i.next_part(sums.paid).0).filter(|_| self.stands(i, &sums) != Stands::Cancelled) {
             Some(link) => format!("{text}\n\n{}\n{link}", self.word(self.venmo_line())),
             None => text,
         }
@@ -377,8 +445,13 @@ impl Core {
         }
         let (id, i) = (&self.desk.invoice, self.invoice());
         let sums = self.sums(id, &i);
-        let left = i.currency().say(sums.left());
-        let text = self.word(match i.due {
+        let (part, due) = i.next_part(sums.paid);
+        // every part that is late by now, or else the next one
+        let left = i.currency().say(part.max(i.late(sums.paid, self.today())));
+        let is_part = !i.plan.is_empty();
+        let text = self.word(match due {
+            Some(d) if d < self.today() && is_part => say::nudge_letter_part_late(self.greeting(&i), &i.number, left, self.at(d)),
+            Some(d) if is_part => say::nudge_letter_part(self.greeting(&i), &i.number, left, self.at(d)),
             Some(d) if d < self.today() => say::nudge_letter_late(self.greeting(&i), &i.number, left, self.at(d)),
             Some(d) => say::nudge_letter(self.greeting(&i), &i.number, left, self.at(d)),
             None => say::nudge_letter_no_date(self.greeting(&i), &i.number, left),
@@ -426,9 +499,13 @@ impl Core {
         Row { id: id.into(), title: self.word(title), detail: self.word(detail), badge: self.word(badge), trailing: self.word(i.currency().say(amount)), tone, selected: false, heading: false }
     }
     pub(super) fn standing(&self, id: &str, i: &Invoice, sums: &Sums, stands: Stands) -> (Say, Tone) {
-        let due = i.due.map(|d| self.at(d));
+        let (part, day) = i.next_part(sums.paid);
+        let due = day.map(|d| self.at(d));
         let paid = || i.currency().say(sums.paid);
+        let next = || i.currency().say(part);
         match (stands, due) {
+            (Stands::Open, Some(d)) if !i.plan.is_empty() => (say::invoice_next_part(next(), d), Tone::Plain),
+            (Stands::Late, Some(d)) if !i.plan.is_empty() => (say::invoice_next_part_late(i.currency().say(i.late(sums.paid, self.today())), d), Tone::Off),
             (Stands::Cancelled, _) => (say::invoice_cancelled(self.at(self.day_at(i.cancelled))), Tone::Muted),
             (Stands::NotSent, _) => (say::invoice_not_sent(), Tone::Plain),
             (Stands::Open, Some(d)) if sums.paid > 0 => (say::invoice_part_paid(paid(), d), Tone::Plain),
@@ -461,12 +538,13 @@ impl Core {
     }
     pub(super) fn view_invoice(&self, s: &mut InvoiceState) {
         let id = &self.desk.invoice;
-        let i = self.invoice();
+        let paper = self.paper_by_id(id).unwrap_or_else(|| Paper::Invoice(Invoice::default()));
+        let i = paper.page().clone();
         let currency = i.currency();
         let sums = self.sums(id, &i);
         let stands = self.stands(&i, &sums);
         let money = |amount: i64| self.word(currency.say(amount));
-        s.title = self.word(say::invoice_number(&i.number));
+        s.title = self.word(self.paper_name(&paper));
         s.subtitle = self.billed(&i);
         s.client = if self.store.books.clients.contains_key(&i.client) { i.client.clone() } else { String::new() };
         s.client_options = self.client_options();
@@ -495,6 +573,11 @@ impl Core {
             }
         }
         s.has_sums = !s.sums.is_empty();
+        s.plan = self.plan_rows(&i, sums.paid, self.is_estimate());
+        (s.has_plan, s.no_plan) = (!s.plan.is_empty(), s.plan.is_empty());
+        s.plan_detail = self.word(self.plan_word(&i));
+        s.repeat_title = self.word(if i.repeat.is_empty() || !self.store.books.repeats.contains_key(&i.repeat) { say::repeat_this() } else { say::repeat_open() });
+        s.can_repeat = !i.lines.is_empty();
         s.has_paid = self.payments_of(id).next().is_some();
         s.payments = self.payment_rows(id, &i);
 
@@ -528,6 +611,7 @@ impl Core {
         });
     }
     pub(super) fn view_items(&self, s: &mut ItemsState) {
+        s.title = self.word(if self.is_estimate() { say::estimate_add() } else { say::invoice_add() });
         let i = self.invoice();
         let all = self.prices();
         s.has_many = all.len() >= MANY;
@@ -540,6 +624,7 @@ impl Core {
         let i = self.invoice();
         let c = i.currency();
         let line = i.lines.get(self.desk.line).cloned().unwrap_or_default();
+        s.title = self.word(if line.off { say::invoice_discount() } else if self.is_estimate() { say::estimate_line() } else { say::invoice_line() });
         (s.is_off, s.is_item) = (line.off, !line.off);
         s.count = if line.count == 0 { 1.0 } else { f64::from(line.count) / 100.0 };
         s.each = c.plain(line.one());

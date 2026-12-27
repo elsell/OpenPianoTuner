@@ -1,0 +1,18 @@
+# One part of a payment plan.
+title: $payPart.title
+layout: form
+opensAs: sheet
+body:
+  - section:
+      children:
+        - stat: { label: line-comes-to, value: $payPart.comesTo, large: true }
+        - text: { text: payplan-rest-why, style: detail, visible: $payPart.isRest }
+  - section:
+      children:
+        - choice: { title: payplan-how-much, value: $payPart.kind, style: segmented, options: [{ id: percent, title: shop-percent }, { id: amount, title: line-amount }], visible: $payPart.isOwn, action: { do: payPart.setKind } }
+        - numberField: { title: payplan-share, value: $payPart.rate, unit: shop-percent, min: 0.001, max: 100, step: 0.001, visible: $payPart.percent, action: { do: payPart.setRate } }
+        - numberField: { title: line-amount, value: $payPart.amount, unit: $payPart.unit, min: 0, max: 10000000, step: $payPart.step, visible: $payPart.fixed, action: { do: payPart.setAmount } }
+        - dateField: { title: invoice-due-title, value: $payPart.due, empty: payplan-at-once, action: { do: payPart.setDue } }
+  - section:
+      children:
+        - button: { title: payplan-remove, role: destructive, action: { do: payPart.remove } }

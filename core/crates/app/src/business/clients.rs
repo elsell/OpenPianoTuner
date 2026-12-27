@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 use super::activity::About;
-use super::books::{Card, Client};
+use super::books::{Card, Client, Estimate, Invoice, Repeat};
 use super::day::Day;
 use super::{by_name, finds};
 use crate::addresses::Whose;
@@ -196,6 +196,15 @@ impl Core {
         for entry in about {
             self.store.remove::<super::books::Entry>(&entry);
         }
+        let of = |page: &Invoice| page.client == id;
+        let estimates: Vec<String> = self.store.books.estimates.iter().filter(|e| of(&e.1.page)).map(|e| e.0.clone()).collect();
+        let repeats: Vec<String> = self.store.books.repeats.iter().filter(|r| of(&r.1.page)).map(|r| r.0.clone()).collect();
+        estimates.iter().for_each(|e| {
+            self.store.remove::<Estimate>(e);
+        });
+        repeats.iter().for_each(|r| {
+            self.store.remove::<Repeat>(r);
+        });
         self.log("clientDeleted", About { client: &id, ..About::default() });
         // the form, and the client's page under it
         self.effects.extend([Effect::Back, Effect::Back]);
@@ -367,6 +376,10 @@ impl Core {
         s.visits = self.visit_rows(&pianos, pianos.len() > 1);
         let invoices = self.invoices(|i| i.client == self.desk.client);
         s.invoices = invoices.into_iter().map(|(id, i, _)| self.invoice_row(id, i, false)).collect();
+        s.estimates = self.estimates(|e| e.page.client == self.desk.client).into_iter().map(|(id, e, _)| self.estimate_row(id, e, false)).collect();
+        s.has_estimates = !s.estimates.is_empty();
+        s.repeats = self.repeat_rows(|r| r.page.client == self.desk.client);
+        s.has_repeats = !s.repeats.is_empty();
         s.pianos = pianos.iter().map(|p| Row { id: p.id.clone(), title: p.name.clone(), detail: self.word(self.when_due(p)), ..Row::default() }).collect();
 
         let form = self.desk.draft.as_ref().unwrap_or(&client);

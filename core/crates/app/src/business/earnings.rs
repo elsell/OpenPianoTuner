@@ -93,7 +93,7 @@ impl Core {
     fn owed(&self) -> (i64, i64) {
         let currency = self.currency().code;
         let open = self.invoices(|i| i.currency().code == currency).into_iter().filter(|i| i.2.is_open());
-        open.map(|(id, i, stands)| (self.sums(id, i).left(), stands)).fold((0, 0), |(all, late), (left, stands)| (all + left, if stands == Stands::Late { late + left } else { late }))
+        open.map(|(id, i, _)| (self.sums(id, i), i)).fold((0, 0), |(all, late), (sums, i)| (all + sums.left(), late + i.late(sums.paid, self.today())))
     }
 
     pub(crate) fn earnings_show(&mut self, which: String) {
@@ -147,7 +147,11 @@ impl Core {
             fits && (!s.has_many || finds(&s.search, &[&self.billed(i), &i.number]))
         });
         if s.show == "open" {
-            all.sort_by_key(|i| (i.1.due.is_none(), i.1.due)); // what has waited longest first
+            // what has waited longest first
+            all.sort_by_cached_key(|(id, i, _)| {
+                let due = i.next_part(self.sums(id, i).paid).1;
+                (due.is_none(), due)
+            });
         }
         s.list = all.into_iter().map(|(id, i, _)| self.invoice_row(id, i, true)).collect();
         s.empty = self.word(match s.show.as_str() {
@@ -155,6 +159,8 @@ impl Core {
             "open" => say::earnings_none_open(),
             _ => say::earnings_none_here(),
         });
+        s.ready = self.ready_rows();
+        s.has_ready = !s.ready.is_empty();
         s.can_remind = self.device.reminds;
         s.remind = self.store.settings.remind_money;
         s.refused = self.desk.reminders_refused;

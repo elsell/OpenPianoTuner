@@ -22,8 +22,8 @@ import kotlinx.serialization.json.jsonPrimitive
 interface Word { val word: String }
 enum class Tone(override val word: String) : Word { Plain("plain"), Secondary("secondary"), Muted("muted"), Accent("accent"), Good("good"), Near("near"), Off("off") }
 enum class Space(override val word: String) : Word { None("none"), Xs("xs"), S("s"), M("m"), L("l"), Xl("xl") }
-enum class IconName(override val word: String) : Word { Home("home"), Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Skip("skip"), Mic("mic"), Recording("recording"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), Close("close"), Down("down"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), Plan("plan"), Move("move"), History("history"), Test("test"), SelfCheck("selfCheck"), Present("present"), Larger("larger"), Smaller("smaller"), Whole("whole"), Gift("gift"), Account("account"), People("people"), Person("person"), Calendar("calendar"), Activity("activity"), Note("note"), Edit("edit"), Money("money"), Invoice("invoice"), Camera("camera"), Photo("photo") }
-enum class ScreenId(override val word: String) : Word { Account("account"), Activity("activity"), AddressLists("addressLists"), Advanced("advanced"), Card("card"), Check("check"), Checks("checks"), Client("client"), ClientEdit("clientEdit"), ClientInfo("clientInfo"), Clients("clients"), Due("due"), Earnings("earnings"), Inspection("inspection"), Invoice("invoice"), InvoiceAdd("invoiceAdd"), InvoiceLine("invoiceLine"), InvoicePage("invoicePage"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), NewPianos("newPianos"), News("news"), Nudge("nudge"), Octave("octave"), Part("part"), Pay("pay"), Paying("paying"), Payment("payment"), Photo("photo"), Piano("piano"), PianoSettings("pianoSettings"), Pianos("pianos"), PitchRaise("pitchRaise"), Plan("plan"), Price("price"), Prices("prices"), Recording("recording"), Refund("refund"), Reminder("reminder"), Report("report"), SelfCheck("selfCheck"), Settings("settings"), Shop("shop"), Steps("steps"), Stiffness("stiffness"), Sweep("sweep"), Temperament("temperament"), TestPiano("testPiano"), Today("today"), Tune("tune"), Visit("visit") }
+enum class IconName(override val word: String) : Word { Home("home"), Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Skip("skip"), Mic("mic"), Recording("recording"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), Close("close"), Down("down"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), Plan("plan"), Move("move"), History("history"), Test("test"), SelfCheck("selfCheck"), Present("present"), Larger("larger"), Smaller("smaller"), Whole("whole"), Gift("gift"), Account("account"), People("people"), Person("person"), Calendar("calendar"), Activity("activity"), Note("note"), Edit("edit"), Money("money"), Invoice("invoice"), Estimate("estimate"), Repeat("repeat"), Camera("camera"), Photo("photo") }
+enum class ScreenId(override val word: String) : Word { Account("account"), Activity("activity"), AddressLists("addressLists"), Advanced("advanced"), Card("card"), Check("check"), Checks("checks"), Client("client"), ClientEdit("clientEdit"), ClientInfo("clientInfo"), Clients("clients"), Due("due"), Earnings("earnings"), Estimate("estimate"), Estimates("estimates"), Inspection("inspection"), Invoice("invoice"), InvoiceAdd("invoiceAdd"), InvoiceLine("invoiceLine"), InvoicePage("invoicePage"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), NewPianos("newPianos"), News("news"), Nudge("nudge"), Octave("octave"), Part("part"), Pay("pay"), PayPart("payPart"), PayPlan("payPlan"), Paying("paying"), Payment("payment"), Photo("photo"), Piano("piano"), PianoSettings("pianoSettings"), Pianos("pianos"), PitchRaise("pitchRaise"), Plan("plan"), Price("price"), Prices("prices"), Recording("recording"), Refund("refund"), Reminder("reminder"), Repeat("repeat"), Repeats("repeats"), Report("report"), SelfCheck("selfCheck"), Settings("settings"), Shop("shop"), Steps("steps"), Stiffness("stiffness"), Sweep("sweep"), Temperament("temperament"), TestPiano("testPiano"), Today("today"), Tune("tune"), Visit("visit") }
 enum class DrawingName(override val word: String) : Word { Meter("meter"), Trace("trace"), BeatWave("beatWave"), TraceBig("traceBig"), BeatWaveBig("beatWaveBig"), Stiffness("stiffness"), Keyboard("keyboard"), TuneCurve("tuneCurve"), TimeChart("timeChart"), SweepKeyboard("sweepKeyboard"), Inharmonicity("inharmonicity"), SweepCurve("sweepCurve"), CheckWave("checkWave"), CheckGauge("checkGauge"), CheckChart("checkChart"), OctaveScale("octaveScale"), OctaveWave("octaveWave"), OctaveKeys("octaveKeys"), ClientPlot("clientPlot"), ClientKeyboard("clientKeyboard"), MethodCurves("methodCurves"), TemperamentCurves("temperamentCurves"), RaiseCurves("raiseCurves"), LastTuning("lastTuning"), Level("level"), Waveform("waveform"), Filtered("filtered"), Spectrum("spectrum"), Spectrogram("spectrogram"), Partials("partials"), Onsets("onsets"), SelfCheckKeyboard("selfCheckKeyboard"), PianoParts("pianoParts"), Earnings("earnings"), InvoicePage("invoicePage"), PayCode("payCode") }
 enum class RowAlign(override val word: String) : Word { Center("center"), Top("top"), Baseline("baseline") }
 enum class TextStyle(override val word: String) : Word { Title("title"), Headline("headline"), Body("body"), Detail("detail"), Label("label") }
@@ -57,6 +57,8 @@ enum class StateKey(override val word: String) : Word {
     TodayDue("today.due"),
     TodayUnpaid("today.unpaid"),
     TodayHasUnpaid("today.hasUnpaid"),
+    TodayReady("today.ready"),
+    TodayHasReady("today.hasReady"),
     TodayLately("today.lately"),
     TodayHasLately("today.hasLately"),
     PianosList("pianos.list"),
@@ -95,6 +97,10 @@ enum class StateKey(override val word: String) : Word {
     ClientsPianos("clients.pianos"),
     ClientsVisits("clients.visits"),
     ClientsInvoices("clients.invoices"),
+    ClientsEstimates("clients.estimates"),
+    ClientsHasEstimates("clients.hasEstimates"),
+    ClientsRepeats("clients.repeats"),
+    ClientsHasRepeats("clients.hasRepeats"),
     ClientsFormTitle("clients.formTitle"),
     ClientsIsNew("clients.isNew"),
     ClientsCanAdd("clients.canAdd"),
@@ -140,6 +146,8 @@ enum class StateKey(override val word: String) : Word {
     ServicePhotos("service.photos"),
     ServiceInvoiced("service.invoiced"),
     ServiceNotInvoiced("service.notInvoiced"),
+    ServiceEstimates("service.estimates"),
+    ServiceHasEstimates("service.hasEstimates"),
     ServiceCanPay("service.canPay"),
     ServiceInvoice("service.invoice"),
     InvoiceTitle("invoice.title"),
@@ -155,6 +163,12 @@ enum class StateKey(override val word: String) : Word {
     InvoiceLines("invoice.lines"),
     InvoiceSums("invoice.sums"),
     InvoiceHasSums("invoice.hasSums"),
+    InvoicePlan("invoice.plan"),
+    InvoiceHasPlan("invoice.hasPlan"),
+    InvoiceNoPlan("invoice.noPlan"),
+    InvoicePlanDetail("invoice.planDetail"),
+    InvoiceCanRepeat("invoice.canRepeat"),
+    InvoiceRepeatTitle("invoice.repeatTitle"),
     InvoiceHasPaid("invoice.hasPaid"),
     InvoicePayments("invoice.payments"),
     InvoiceCanEdit("invoice.canEdit"),
@@ -172,10 +186,12 @@ enum class StateKey(override val word: String) : Word {
     InvoiceAskDelete("invoice.askDelete"),
     InvoiceAskCancel("invoice.askCancel"),
     InvoiceIsCancelled("invoice.isCancelled"),
+    ItemsTitle("items.title"),
     ItemsSearch("items.search"),
     ItemsHasMany("items.hasMany"),
     ItemsList("items.list"),
     ItemsCanTakeOff("items.canTakeOff"),
+    LineTitle("line.title"),
     LineIsItem("line.isItem"),
     LineIsOff("line.isOff"),
     LineText("line.text"),
@@ -192,6 +208,73 @@ enum class StateKey(override val word: String) : Word {
     LineOffRate("line.offRate"),
     LineOffAmount("line.offAmount"),
     LineCanKeep("line.canKeep"),
+    PayPlanTotal("payPlan.total"),
+    PayPlanKind("payPlan.kind"),
+    PayPlanKindOptions("payPlan.kindOptions"),
+    PayPlanHasParts("payPlan.hasParts"),
+    PayPlanParts("payPlan.parts"),
+    PayPlanCanAdd("payPlan.canAdd"),
+    PayPlanIsEstimate("payPlan.isEstimate"),
+    PayPlanIsOver("payPlan.isOver"),
+    PayPartTitle("payPart.title"),
+    PayPartComesTo("payPart.comesTo"),
+    PayPartIsRest("payPart.isRest"),
+    PayPartIsOwn("payPart.isOwn"),
+    PayPartKind("payPart.kind"),
+    PayPartPercent("payPart.percent"),
+    PayPartFixed("payPart.fixed"),
+    PayPartRate("payPart.rate"),
+    PayPartAmount("payPart.amount"),
+    PayPartUnit("payPart.unit"),
+    PayPartStep("payPart.step"),
+    PayPartDue("payPart.due"),
+    EstimatesNone("estimates.none"),
+    EstimatesHas("estimates.has"),
+    EstimatesSummary("estimates.summary"),
+    EstimatesHasMany("estimates.hasMany"),
+    EstimatesSearch("estimates.search"),
+    EstimatesOpen("estimates.open"),
+    EstimatesOver("estimates.over"),
+    EstimatesHasOver("estimates.hasOver"),
+    EstimateTitle("estimate.title"),
+    EstimateTotal("estimate.total"),
+    EstimateStanding("estimate.standing"),
+    EstimateTone("estimate.tone"),
+    EstimateUntil("estimate.until"),
+    EstimateIsChanged("estimate.isChanged"),
+    EstimateCanEdit("estimate.canEdit"),
+    EstimateCanSend("estimate.canSend"),
+    EstimateCanSendAgain("estimate.canSendAgain"),
+    EstimateCanAccept("estimate.canAccept"),
+    EstimateCanAcceptEarly("estimate.canAcceptEarly"),
+    EstimateCanDecline("estimate.canDecline"),
+    EstimateCanReopen("estimate.canReopen"),
+    EstimateCanInvoice("estimate.canInvoice"),
+    EstimateIsInvoiced("estimate.isInvoiced"),
+    EstimateInvoice("estimate.invoice"),
+    EstimateCanDelete("estimate.canDelete"),
+    EstimateAskDelete("estimate.askDelete"),
+    RepeatsNone("repeats.none"),
+    RepeatsHas("repeats.has"),
+    RepeatsSummary("repeats.summary"),
+    RepeatsList("repeats.list"),
+    RepeatsReady("repeats.ready"),
+    RepeatsHasReady("repeats.hasReady"),
+    RepeatTotal("repeat.total"),
+    RepeatStanding("repeat.standing"),
+    RepeatTone("repeat.tone"),
+    RepeatEvery("repeat.every"),
+    RepeatEveryOptions("repeat.everyOptions"),
+    RepeatNext("repeat.next"),
+    RepeatUntil("repeat.until"),
+    RepeatIsReady("repeat.isReady"),
+    RepeatCanMakeEarly("repeat.canMakeEarly"),
+    RepeatIsStopped("repeat.isStopped"),
+    RepeatCanStop("repeat.canStop"),
+    RepeatMade("repeat.made"),
+    RepeatHasMade("repeat.hasMade"),
+    RepeatCanDelete("repeat.canDelete"),
+    RepeatAskDelete("repeat.askDelete"),
     NudgeTitle("nudge.title"),
     NudgeSubtitle("nudge.subtitle"),
     NudgeText("nudge.text"),
@@ -276,6 +359,8 @@ enum class StateKey(override val word: String) : Word {
     EarningsSearch("earnings.search"),
     EarningsList("earnings.list"),
     EarningsEmpty("earnings.empty"),
+    EarningsReady("earnings.ready"),
+    EarningsHasReady("earnings.hasReady"),
     EarningsCanRemind("earnings.canRemind"),
     EarningsRemind("earnings.remind"),
     EarningsRefused("earnings.refused"),
@@ -605,6 +690,8 @@ class LiveState {
     var todayDue: List<Row> by mutableStateOf(emptyList<Row>())
     var todayUnpaid: List<Row> by mutableStateOf(emptyList<Row>())
     var todayHasUnpaid: Boolean by mutableStateOf(false)
+    var todayReady: List<Row> by mutableStateOf(emptyList<Row>())
+    var todayHasReady: Boolean by mutableStateOf(false)
     var todayLately: List<Row> by mutableStateOf(emptyList<Row>())
     var todayHasLately: Boolean by mutableStateOf(false)
     var pianosList: List<Row> by mutableStateOf(emptyList<Row>())
@@ -643,6 +730,10 @@ class LiveState {
     var clientsPianos: List<Row> by mutableStateOf(emptyList<Row>())
     var clientsVisits: List<Row> by mutableStateOf(emptyList<Row>())
     var clientsInvoices: List<Row> by mutableStateOf(emptyList<Row>())
+    var clientsEstimates: List<Row> by mutableStateOf(emptyList<Row>())
+    var clientsHasEstimates: Boolean by mutableStateOf(false)
+    var clientsRepeats: List<Row> by mutableStateOf(emptyList<Row>())
+    var clientsHasRepeats: Boolean by mutableStateOf(false)
     var clientsFormTitle: String by mutableStateOf("")
     var clientsIsNew: Boolean by mutableStateOf(false)
     var clientsCanAdd: Boolean by mutableStateOf(false)
@@ -688,6 +779,8 @@ class LiveState {
     var servicePhotos: List<Row> by mutableStateOf(emptyList<Row>())
     var serviceInvoiced: Boolean by mutableStateOf(false)
     var serviceNotInvoiced: Boolean by mutableStateOf(false)
+    var serviceEstimates: List<Row> by mutableStateOf(emptyList<Row>())
+    var serviceHasEstimates: Boolean by mutableStateOf(false)
     var serviceCanPay: Boolean by mutableStateOf(false)
     var serviceInvoice: List<Row> by mutableStateOf(emptyList<Row>())
     var invoiceTitle: String by mutableStateOf("")
@@ -703,6 +796,12 @@ class LiveState {
     var invoiceLines: List<Row> by mutableStateOf(emptyList<Row>())
     var invoiceSums: List<Row> by mutableStateOf(emptyList<Row>())
     var invoiceHasSums: Boolean by mutableStateOf(false)
+    var invoicePlan: List<Row> by mutableStateOf(emptyList<Row>())
+    var invoiceHasPlan: Boolean by mutableStateOf(false)
+    var invoiceNoPlan: Boolean by mutableStateOf(false)
+    var invoicePlanDetail: String by mutableStateOf("")
+    var invoiceCanRepeat: Boolean by mutableStateOf(false)
+    var invoiceRepeatTitle: String by mutableStateOf("")
     var invoiceHasPaid: Boolean by mutableStateOf(false)
     var invoicePayments: List<Row> by mutableStateOf(emptyList<Row>())
     var invoiceCanEdit: Boolean by mutableStateOf(false)
@@ -720,10 +819,12 @@ class LiveState {
     var invoiceAskDelete: Boolean by mutableStateOf(false)
     var invoiceAskCancel: Boolean by mutableStateOf(false)
     var invoiceIsCancelled: Boolean by mutableStateOf(false)
+    var itemsTitle: String by mutableStateOf("")
     var itemsSearch: String by mutableStateOf("")
     var itemsHasMany: Boolean by mutableStateOf(false)
     var itemsList: List<Row> by mutableStateOf(emptyList<Row>())
     var itemsCanTakeOff: Boolean by mutableStateOf(false)
+    var lineTitle: String by mutableStateOf("")
     var lineIsItem: Boolean by mutableStateOf(false)
     var lineIsOff: Boolean by mutableStateOf(false)
     var lineText: String by mutableStateOf("")
@@ -740,6 +841,73 @@ class LiveState {
     var lineOffRate: Double by mutableStateOf(0.0)
     var lineOffAmount: Double by mutableStateOf(0.0)
     var lineCanKeep: Boolean by mutableStateOf(false)
+    var payPlanTotal: String by mutableStateOf("")
+    var payPlanKind: String by mutableStateOf("")
+    var payPlanKindOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var payPlanHasParts: Boolean by mutableStateOf(false)
+    var payPlanParts: List<Row> by mutableStateOf(emptyList<Row>())
+    var payPlanCanAdd: Boolean by mutableStateOf(false)
+    var payPlanIsEstimate: Boolean by mutableStateOf(false)
+    var payPlanIsOver: Boolean by mutableStateOf(false)
+    var payPartTitle: String by mutableStateOf("")
+    var payPartComesTo: String by mutableStateOf("")
+    var payPartIsRest: Boolean by mutableStateOf(false)
+    var payPartIsOwn: Boolean by mutableStateOf(false)
+    var payPartKind: String by mutableStateOf("")
+    var payPartPercent: Boolean by mutableStateOf(false)
+    var payPartFixed: Boolean by mutableStateOf(false)
+    var payPartRate: Double by mutableStateOf(0.0)
+    var payPartAmount: Double by mutableStateOf(0.0)
+    var payPartUnit: String by mutableStateOf("")
+    var payPartStep: Double by mutableStateOf(0.0)
+    var payPartDue: String by mutableStateOf("")
+    var estimatesNone: Boolean by mutableStateOf(false)
+    var estimatesHas: Boolean by mutableStateOf(false)
+    var estimatesSummary: String by mutableStateOf("")
+    var estimatesHasMany: Boolean by mutableStateOf(false)
+    var estimatesSearch: String by mutableStateOf("")
+    var estimatesOpen: List<Row> by mutableStateOf(emptyList<Row>())
+    var estimatesOver: List<Row> by mutableStateOf(emptyList<Row>())
+    var estimatesHasOver: Boolean by mutableStateOf(false)
+    var estimateTitle: String by mutableStateOf("")
+    var estimateTotal: String by mutableStateOf("")
+    var estimateStanding: String by mutableStateOf("")
+    var estimateTone: Tone by mutableStateOf(Tone.Plain)
+    var estimateUntil: String by mutableStateOf("")
+    var estimateIsChanged: Boolean by mutableStateOf(false)
+    var estimateCanEdit: Boolean by mutableStateOf(false)
+    var estimateCanSend: Boolean by mutableStateOf(false)
+    var estimateCanSendAgain: Boolean by mutableStateOf(false)
+    var estimateCanAccept: Boolean by mutableStateOf(false)
+    var estimateCanAcceptEarly: Boolean by mutableStateOf(false)
+    var estimateCanDecline: Boolean by mutableStateOf(false)
+    var estimateCanReopen: Boolean by mutableStateOf(false)
+    var estimateCanInvoice: Boolean by mutableStateOf(false)
+    var estimateIsInvoiced: Boolean by mutableStateOf(false)
+    var estimateInvoice: String by mutableStateOf("")
+    var estimateCanDelete: Boolean by mutableStateOf(false)
+    var estimateAskDelete: Boolean by mutableStateOf(false)
+    var repeatsNone: Boolean by mutableStateOf(false)
+    var repeatsHas: Boolean by mutableStateOf(false)
+    var repeatsSummary: String by mutableStateOf("")
+    var repeatsList: List<Row> by mutableStateOf(emptyList<Row>())
+    var repeatsReady: List<Row> by mutableStateOf(emptyList<Row>())
+    var repeatsHasReady: Boolean by mutableStateOf(false)
+    var repeatTotal: String by mutableStateOf("")
+    var repeatStanding: String by mutableStateOf("")
+    var repeatTone: Tone by mutableStateOf(Tone.Plain)
+    var repeatEvery: String by mutableStateOf("")
+    var repeatEveryOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var repeatNext: String by mutableStateOf("")
+    var repeatUntil: String by mutableStateOf("")
+    var repeatIsReady: Boolean by mutableStateOf(false)
+    var repeatCanMakeEarly: Boolean by mutableStateOf(false)
+    var repeatIsStopped: Boolean by mutableStateOf(false)
+    var repeatCanStop: Boolean by mutableStateOf(false)
+    var repeatMade: List<Row> by mutableStateOf(emptyList<Row>())
+    var repeatHasMade: Boolean by mutableStateOf(false)
+    var repeatCanDelete: Boolean by mutableStateOf(false)
+    var repeatAskDelete: Boolean by mutableStateOf(false)
     var nudgeTitle: String by mutableStateOf("")
     var nudgeSubtitle: String by mutableStateOf("")
     var nudgeText: String by mutableStateOf("")
@@ -824,6 +992,8 @@ class LiveState {
     var earningsSearch: String by mutableStateOf("")
     var earningsList: List<Row> by mutableStateOf(emptyList<Row>())
     var earningsEmpty: String by mutableStateOf("")
+    var earningsReady: List<Row> by mutableStateOf(emptyList<Row>())
+    var earningsHasReady: Boolean by mutableStateOf(false)
     var earningsCanRemind: Boolean by mutableStateOf(false)
     var earningsRemind: Boolean by mutableStateOf(false)
     var earningsRefused: Boolean by mutableStateOf(false)
@@ -1176,6 +1346,8 @@ class LiveState {
             "today.due" -> todayDue = v.jsonArray.map { it.row() }
             "today.unpaid" -> todayUnpaid = v.jsonArray.map { it.row() }
             "today.hasUnpaid" -> todayHasUnpaid = v.bool()
+            "today.ready" -> todayReady = v.jsonArray.map { it.row() }
+            "today.hasReady" -> todayHasReady = v.bool()
             "today.lately" -> todayLately = v.jsonArray.map { it.row() }
             "today.hasLately" -> todayHasLately = v.bool()
             "pianos.list" -> pianosList = v.jsonArray.map { it.row() }
@@ -1214,6 +1386,10 @@ class LiveState {
             "clients.pianos" -> clientsPianos = v.jsonArray.map { it.row() }
             "clients.visits" -> clientsVisits = v.jsonArray.map { it.row() }
             "clients.invoices" -> clientsInvoices = v.jsonArray.map { it.row() }
+            "clients.estimates" -> clientsEstimates = v.jsonArray.map { it.row() }
+            "clients.hasEstimates" -> clientsHasEstimates = v.bool()
+            "clients.repeats" -> clientsRepeats = v.jsonArray.map { it.row() }
+            "clients.hasRepeats" -> clientsHasRepeats = v.bool()
             "clients.formTitle" -> clientsFormTitle = v.text()
             "clients.isNew" -> clientsIsNew = v.bool()
             "clients.canAdd" -> clientsCanAdd = v.bool()
@@ -1259,6 +1435,8 @@ class LiveState {
             "service.photos" -> servicePhotos = v.jsonArray.map { it.row() }
             "service.invoiced" -> serviceInvoiced = v.bool()
             "service.notInvoiced" -> serviceNotInvoiced = v.bool()
+            "service.estimates" -> serviceEstimates = v.jsonArray.map { it.row() }
+            "service.hasEstimates" -> serviceHasEstimates = v.bool()
             "service.canPay" -> serviceCanPay = v.bool()
             "service.invoice" -> serviceInvoice = v.jsonArray.map { it.row() }
             "invoice.title" -> invoiceTitle = v.text()
@@ -1274,6 +1452,12 @@ class LiveState {
             "invoice.lines" -> invoiceLines = v.jsonArray.map { it.row() }
             "invoice.sums" -> invoiceSums = v.jsonArray.map { it.row() }
             "invoice.hasSums" -> invoiceHasSums = v.bool()
+            "invoice.plan" -> invoicePlan = v.jsonArray.map { it.row() }
+            "invoice.hasPlan" -> invoiceHasPlan = v.bool()
+            "invoice.noPlan" -> invoiceNoPlan = v.bool()
+            "invoice.planDetail" -> invoicePlanDetail = v.text()
+            "invoice.canRepeat" -> invoiceCanRepeat = v.bool()
+            "invoice.repeatTitle" -> invoiceRepeatTitle = v.text()
             "invoice.hasPaid" -> invoiceHasPaid = v.bool()
             "invoice.payments" -> invoicePayments = v.jsonArray.map { it.row() }
             "invoice.canEdit" -> invoiceCanEdit = v.bool()
@@ -1291,10 +1475,12 @@ class LiveState {
             "invoice.askDelete" -> invoiceAskDelete = v.bool()
             "invoice.askCancel" -> invoiceAskCancel = v.bool()
             "invoice.isCancelled" -> invoiceIsCancelled = v.bool()
+            "items.title" -> itemsTitle = v.text()
             "items.search" -> itemsSearch = v.text()
             "items.hasMany" -> itemsHasMany = v.bool()
             "items.list" -> itemsList = v.jsonArray.map { it.row() }
             "items.canTakeOff" -> itemsCanTakeOff = v.bool()
+            "line.title" -> lineTitle = v.text()
             "line.isItem" -> lineIsItem = v.bool()
             "line.isOff" -> lineIsOff = v.bool()
             "line.text" -> lineText = v.text()
@@ -1311,6 +1497,73 @@ class LiveState {
             "line.offRate" -> lineOffRate = v.number()
             "line.offAmount" -> lineOffAmount = v.number()
             "line.canKeep" -> lineCanKeep = v.bool()
+            "payPlan.total" -> payPlanTotal = v.text()
+            "payPlan.kind" -> payPlanKind = v.text()
+            "payPlan.kindOptions" -> payPlanKindOptions = v.jsonArray.map { it.option() }
+            "payPlan.hasParts" -> payPlanHasParts = v.bool()
+            "payPlan.parts" -> payPlanParts = v.jsonArray.map { it.row() }
+            "payPlan.canAdd" -> payPlanCanAdd = v.bool()
+            "payPlan.isEstimate" -> payPlanIsEstimate = v.bool()
+            "payPlan.isOver" -> payPlanIsOver = v.bool()
+            "payPart.title" -> payPartTitle = v.text()
+            "payPart.comesTo" -> payPartComesTo = v.text()
+            "payPart.isRest" -> payPartIsRest = v.bool()
+            "payPart.isOwn" -> payPartIsOwn = v.bool()
+            "payPart.kind" -> payPartKind = v.text()
+            "payPart.percent" -> payPartPercent = v.bool()
+            "payPart.fixed" -> payPartFixed = v.bool()
+            "payPart.rate" -> payPartRate = v.number()
+            "payPart.amount" -> payPartAmount = v.number()
+            "payPart.unit" -> payPartUnit = v.text()
+            "payPart.step" -> payPartStep = v.number()
+            "payPart.due" -> payPartDue = v.text()
+            "estimates.none" -> estimatesNone = v.bool()
+            "estimates.has" -> estimatesHas = v.bool()
+            "estimates.summary" -> estimatesSummary = v.text()
+            "estimates.hasMany" -> estimatesHasMany = v.bool()
+            "estimates.search" -> estimatesSearch = v.text()
+            "estimates.open" -> estimatesOpen = v.jsonArray.map { it.row() }
+            "estimates.over" -> estimatesOver = v.jsonArray.map { it.row() }
+            "estimates.hasOver" -> estimatesHasOver = v.bool()
+            "estimate.title" -> estimateTitle = v.text()
+            "estimate.total" -> estimateTotal = v.text()
+            "estimate.standing" -> estimateStanding = v.text()
+            "estimate.tone" -> estimateTone = v.word(Tone.entries)
+            "estimate.until" -> estimateUntil = v.text()
+            "estimate.isChanged" -> estimateIsChanged = v.bool()
+            "estimate.canEdit" -> estimateCanEdit = v.bool()
+            "estimate.canSend" -> estimateCanSend = v.bool()
+            "estimate.canSendAgain" -> estimateCanSendAgain = v.bool()
+            "estimate.canAccept" -> estimateCanAccept = v.bool()
+            "estimate.canAcceptEarly" -> estimateCanAcceptEarly = v.bool()
+            "estimate.canDecline" -> estimateCanDecline = v.bool()
+            "estimate.canReopen" -> estimateCanReopen = v.bool()
+            "estimate.canInvoice" -> estimateCanInvoice = v.bool()
+            "estimate.isInvoiced" -> estimateIsInvoiced = v.bool()
+            "estimate.invoice" -> estimateInvoice = v.text()
+            "estimate.canDelete" -> estimateCanDelete = v.bool()
+            "estimate.askDelete" -> estimateAskDelete = v.bool()
+            "repeats.none" -> repeatsNone = v.bool()
+            "repeats.has" -> repeatsHas = v.bool()
+            "repeats.summary" -> repeatsSummary = v.text()
+            "repeats.list" -> repeatsList = v.jsonArray.map { it.row() }
+            "repeats.ready" -> repeatsReady = v.jsonArray.map { it.row() }
+            "repeats.hasReady" -> repeatsHasReady = v.bool()
+            "repeat.total" -> repeatTotal = v.text()
+            "repeat.standing" -> repeatStanding = v.text()
+            "repeat.tone" -> repeatTone = v.word(Tone.entries)
+            "repeat.every" -> repeatEvery = v.text()
+            "repeat.everyOptions" -> repeatEveryOptions = v.jsonArray.map { it.option() }
+            "repeat.next" -> repeatNext = v.text()
+            "repeat.until" -> repeatUntil = v.text()
+            "repeat.isReady" -> repeatIsReady = v.bool()
+            "repeat.canMakeEarly" -> repeatCanMakeEarly = v.bool()
+            "repeat.isStopped" -> repeatIsStopped = v.bool()
+            "repeat.canStop" -> repeatCanStop = v.bool()
+            "repeat.made" -> repeatMade = v.jsonArray.map { it.row() }
+            "repeat.hasMade" -> repeatHasMade = v.bool()
+            "repeat.canDelete" -> repeatCanDelete = v.bool()
+            "repeat.askDelete" -> repeatAskDelete = v.bool()
             "nudge.title" -> nudgeTitle = v.text()
             "nudge.subtitle" -> nudgeSubtitle = v.text()
             "nudge.text" -> nudgeText = v.text()
@@ -1395,6 +1648,8 @@ class LiveState {
             "earnings.search" -> earningsSearch = v.text()
             "earnings.list" -> earningsList = v.jsonArray.map { it.row() }
             "earnings.empty" -> earningsEmpty = v.text()
+            "earnings.ready" -> earningsReady = v.jsonArray.map { it.row() }
+            "earnings.hasReady" -> earningsHasReady = v.bool()
             "earnings.canRemind" -> earningsCanRemind = v.bool()
             "earnings.remind" -> earningsRemind = v.bool()
             "earnings.refused" -> earningsRefused = v.bool()
@@ -1763,17 +2018,41 @@ class LiveState {
         StateKey.InvoiceBig -> invoiceBig
         StateKey.InvoiceBigTitle -> invoiceBigTitle
         StateKey.InvoiceStanding -> invoiceStanding
+        StateKey.InvoicePlanDetail -> invoicePlanDetail
+        StateKey.InvoiceRepeatTitle -> invoiceRepeatTitle
         StateKey.InvoiceShareTitle -> invoiceShareTitle
         StateKey.InvoicePageTitle -> invoicePageTitle
         StateKey.InvoiceNumber -> invoiceNumber
         StateKey.InvoiceOn -> invoiceOn
         StateKey.InvoiceDue -> invoiceDue
         StateKey.InvoiceNote -> invoiceNote
+        StateKey.ItemsTitle -> itemsTitle
         StateKey.ItemsSearch -> itemsSearch
+        StateKey.LineTitle -> lineTitle
         StateKey.LineText -> lineText
         StateKey.LineAmount -> lineAmount
         StateKey.LineUnit -> lineUnit
         StateKey.LineOffKind -> lineOffKind
+        StateKey.PayPlanTotal -> payPlanTotal
+        StateKey.PayPlanKind -> payPlanKind
+        StateKey.PayPartTitle -> payPartTitle
+        StateKey.PayPartComesTo -> payPartComesTo
+        StateKey.PayPartKind -> payPartKind
+        StateKey.PayPartUnit -> payPartUnit
+        StateKey.PayPartDue -> payPartDue
+        StateKey.EstimatesSummary -> estimatesSummary
+        StateKey.EstimatesSearch -> estimatesSearch
+        StateKey.EstimateTitle -> estimateTitle
+        StateKey.EstimateTotal -> estimateTotal
+        StateKey.EstimateStanding -> estimateStanding
+        StateKey.EstimateUntil -> estimateUntil
+        StateKey.EstimateInvoice -> estimateInvoice
+        StateKey.RepeatsSummary -> repeatsSummary
+        StateKey.RepeatTotal -> repeatTotal
+        StateKey.RepeatStanding -> repeatStanding
+        StateKey.RepeatEvery -> repeatEvery
+        StateKey.RepeatNext -> repeatNext
+        StateKey.RepeatUntil -> repeatUntil
         StateKey.NudgeTitle -> nudgeTitle
         StateKey.NudgeSubtitle -> nudgeSubtitle
         StateKey.NudgeText -> nudgeText
@@ -1991,6 +2270,7 @@ class LiveState {
         StateKey.AppTestPiano -> appTestPiano
         StateKey.TodayIsWorking -> todayIsWorking
         StateKey.TodayHasUnpaid -> todayHasUnpaid
+        StateKey.TodayHasReady -> todayHasReady
         StateKey.TodayHasLately -> todayHasLately
         StateKey.PianosHasMany -> pianosHasMany
         StateKey.PianoHasMany -> pianoHasMany
@@ -2000,6 +2280,8 @@ class LiveState {
         StateKey.PianoCanMove -> pianoCanMove
         StateKey.ClientsNone -> clientsNone
         StateKey.ClientsHas -> clientsHas
+        StateKey.ClientsHasEstimates -> clientsHasEstimates
+        StateKey.ClientsHasRepeats -> clientsHasRepeats
         StateKey.ClientsIsNew -> clientsIsNew
         StateKey.ClientsCanAdd -> clientsCanAdd
         StateKey.ClientsCanDelete -> clientsCanDelete
@@ -2012,10 +2294,14 @@ class LiveState {
         StateKey.ServiceTuned -> serviceTuned
         StateKey.ServiceInvoiced -> serviceInvoiced
         StateKey.ServiceNotInvoiced -> serviceNotInvoiced
+        StateKey.ServiceHasEstimates -> serviceHasEstimates
         StateKey.ServiceCanPay -> serviceCanPay
         StateKey.InvoiceNameless -> invoiceNameless
         StateKey.InvoiceIsChanged -> invoiceIsChanged
         StateKey.InvoiceHasSums -> invoiceHasSums
+        StateKey.InvoiceHasPlan -> invoiceHasPlan
+        StateKey.InvoiceNoPlan -> invoiceNoPlan
+        StateKey.InvoiceCanRepeat -> invoiceCanRepeat
         StateKey.InvoiceHasPaid -> invoiceHasPaid
         StateKey.InvoiceCanEdit -> invoiceCanEdit
         StateKey.InvoiceCanShare -> invoiceCanShare
@@ -2035,6 +2321,40 @@ class LiveState {
         StateKey.LineOffPercent -> lineOffPercent
         StateKey.LineOffFixed -> lineOffFixed
         StateKey.LineCanKeep -> lineCanKeep
+        StateKey.PayPlanHasParts -> payPlanHasParts
+        StateKey.PayPlanCanAdd -> payPlanCanAdd
+        StateKey.PayPlanIsEstimate -> payPlanIsEstimate
+        StateKey.PayPlanIsOver -> payPlanIsOver
+        StateKey.PayPartIsRest -> payPartIsRest
+        StateKey.PayPartIsOwn -> payPartIsOwn
+        StateKey.PayPartPercent -> payPartPercent
+        StateKey.PayPartFixed -> payPartFixed
+        StateKey.EstimatesNone -> estimatesNone
+        StateKey.EstimatesHas -> estimatesHas
+        StateKey.EstimatesHasMany -> estimatesHasMany
+        StateKey.EstimatesHasOver -> estimatesHasOver
+        StateKey.EstimateIsChanged -> estimateIsChanged
+        StateKey.EstimateCanEdit -> estimateCanEdit
+        StateKey.EstimateCanSend -> estimateCanSend
+        StateKey.EstimateCanSendAgain -> estimateCanSendAgain
+        StateKey.EstimateCanAccept -> estimateCanAccept
+        StateKey.EstimateCanAcceptEarly -> estimateCanAcceptEarly
+        StateKey.EstimateCanDecline -> estimateCanDecline
+        StateKey.EstimateCanReopen -> estimateCanReopen
+        StateKey.EstimateCanInvoice -> estimateCanInvoice
+        StateKey.EstimateIsInvoiced -> estimateIsInvoiced
+        StateKey.EstimateCanDelete -> estimateCanDelete
+        StateKey.EstimateAskDelete -> estimateAskDelete
+        StateKey.RepeatsNone -> repeatsNone
+        StateKey.RepeatsHas -> repeatsHas
+        StateKey.RepeatsHasReady -> repeatsHasReady
+        StateKey.RepeatIsReady -> repeatIsReady
+        StateKey.RepeatCanMakeEarly -> repeatCanMakeEarly
+        StateKey.RepeatIsStopped -> repeatIsStopped
+        StateKey.RepeatCanStop -> repeatCanStop
+        StateKey.RepeatHasMade -> repeatHasMade
+        StateKey.RepeatCanDelete -> repeatCanDelete
+        StateKey.RepeatAskDelete -> repeatAskDelete
         StateKey.PayIsOpen -> payIsOpen
         StateKey.PayIsPart -> payIsPart
         StateKey.PayIsQuick -> payIsQuick
@@ -2058,6 +2378,7 @@ class LiveState {
         StateKey.EarningsNone -> earningsNone
         StateKey.EarningsHas -> earningsHas
         StateKey.EarningsHasMany -> earningsHasMany
+        StateKey.EarningsHasReady -> earningsHasReady
         StateKey.EarningsCanRemind -> earningsCanRemind
         StateKey.EarningsRemind -> earningsRemind
         StateKey.EarningsRefused -> earningsRefused
@@ -2137,6 +2458,9 @@ class LiveState {
         StateKey.LineStep -> lineStep
         StateKey.LineOffRate -> lineOffRate
         StateKey.LineOffAmount -> lineOffAmount
+        StateKey.PayPartRate -> payPartRate
+        StateKey.PayPartAmount -> payPartAmount
+        StateKey.PayPartStep -> payPartStep
         StateKey.PayStep -> payStep
         StateKey.PayPrice -> payPrice
         StateKey.PayAmount -> payAmount
@@ -2161,6 +2485,8 @@ class LiveState {
     }
     fun tone(key: StateKey): Tone = when (key) {
         StateKey.InvoiceTone -> invoiceTone
+        StateKey.EstimateTone -> estimateTone
+        StateKey.RepeatTone -> repeatTone
         StateKey.EarningsOwedTone -> earningsOwedTone
         StateKey.TuneTone -> tuneTone
         StateKey.TuneNoteTone -> tuneNoteTone
@@ -2188,6 +2514,7 @@ class LiveState {
         StateKey.TodayPianos -> todayPianos
         StateKey.TodayDue -> todayDue
         StateKey.TodayUnpaid -> todayUnpaid
+        StateKey.TodayReady -> todayReady
         StateKey.TodayLately -> todayLately
         StateKey.PianosList -> pianosList
         StateKey.PianoList -> pianoList
@@ -2197,18 +2524,29 @@ class LiveState {
         StateKey.ClientsPianos -> clientsPianos
         StateKey.ClientsVisits -> clientsVisits
         StateKey.ClientsInvoices -> clientsInvoices
+        StateKey.ClientsEstimates -> clientsEstimates
+        StateKey.ClientsRepeats -> clientsRepeats
         StateKey.ClientsAddressRows -> clientsAddressRows
         StateKey.CardPhotos -> cardPhotos
         StateKey.CardVisits -> cardVisits
         StateKey.ServicePhotos -> servicePhotos
+        StateKey.ServiceEstimates -> serviceEstimates
         StateKey.ServiceInvoice -> serviceInvoice
         StateKey.InvoiceLines -> invoiceLines
         StateKey.InvoiceSums -> invoiceSums
+        StateKey.InvoicePlan -> invoicePlan
         StateKey.InvoicePayments -> invoicePayments
         StateKey.ItemsList -> itemsList
+        StateKey.PayPlanParts -> payPlanParts
+        StateKey.EstimatesOpen -> estimatesOpen
+        StateKey.EstimatesOver -> estimatesOver
+        StateKey.RepeatsList -> repeatsList
+        StateKey.RepeatsReady -> repeatsReady
+        StateKey.RepeatMade -> repeatMade
         StateKey.NudgeWays -> nudgeWays
         StateKey.PayOpenInvoices -> payOpenInvoices
         StateKey.EarningsList -> earningsList
+        StateKey.EarningsReady -> earningsReady
         StateKey.ReportSums -> reportSums
         StateKey.ReportWays -> reportWays
         StateKey.ReportItems -> reportItems
@@ -2243,6 +2581,8 @@ class LiveState {
         StateKey.CardClientOptions -> cardClientOptions
         StateKey.CardEveryOptions -> cardEveryOptions
         StateKey.InvoiceClientOptions -> invoiceClientOptions
+        StateKey.PayPlanKindOptions -> payPlanKindOptions
+        StateKey.RepeatEveryOptions -> repeatEveryOptions
         StateKey.PayItemOptions -> payItemOptions
         StateKey.PayClientOptions -> payClientOptions
         StateKey.PayTipOptions -> payTipOptions
@@ -2376,6 +2716,38 @@ enum class ActionName(override val word: String) : Word {
     InvoiceDelete("invoice.delete"),
     InvoiceCancel("invoice.cancel"),
     InvoiceRestore("invoice.restore"),
+    InvoiceRepeat("invoice.repeat"),
+    PayPlanSetKind("payPlan.setKind"),
+    PayPlanOpenPart("payPlan.openPart"),
+    PayPlanAdd("payPlan.add"),
+    PayPartSetKind("payPart.setKind"),
+    PayPartSetRate("payPart.setRate"),
+    PayPartSetAmount("payPart.setAmount"),
+    PayPartSetDue("payPart.setDue"),
+    PayPartRemove("payPart.remove"),
+    EstimateOfNobody("estimate.ofNobody"),
+    EstimateOfClient("estimate.ofClient"),
+    EstimateOfVisit("estimate.ofVisit"),
+    EstimateOpen("estimate.open"),
+    EstimateShare("estimate.share"),
+    EstimateAccept("estimate.accept"),
+    EstimateDecline("estimate.decline"),
+    EstimateReopen("estimate.reopen"),
+    EstimateInvoice("estimate.invoice"),
+    EstimateSetUntil("estimate.setUntil"),
+    EstimateCopy("estimate.copy"),
+    EstimatesSetSearch("estimates.setSearch"),
+    RepeatNew("repeat.new"),
+    RepeatOpen("repeat.open"),
+    RepeatMake("repeat.make"),
+    RepeatMakeThis("repeat.makeThis"),
+    RepeatSkip("repeat.skip"),
+    RepeatStop("repeat.stop"),
+    RepeatGoOn("repeat.goOn"),
+    RepeatSetEvery("repeat.setEvery"),
+    RepeatSetNext("repeat.setNext"),
+    RepeatSetUntil("repeat.setUntil"),
+    RepeatOpenMade("repeat.openMade"),
     ItemsSetSearch("items.setSearch"),
     LineSetText("line.setText"),
     LineSetCount("line.setCount"),

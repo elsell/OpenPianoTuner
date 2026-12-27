@@ -272,6 +272,8 @@ invoice-some-back = ‏‮Paid‬‏, ‏‮and‬‏ { $money } ‏‮given‬�
 invoice-all-back = ‏‮Paid‬‏, ‏‮and‬‏ ‏‮all‬‏ ‏‮of‬‏ ‏‮it‬‏ ‏‮given‬‏ ‏‮back‬‏
 invoice-cancelled = ‏‮Cancelled‬‏ { $date }
 invoice-line-empty = ‏‮Something‬‏ ‏‮without‬‏ ‏‮a‬‏ ‏‮name‬‏
+invoice-line = ‏‮On‬‏ ‏‮the‬‏ ‏‮invoice‬‏
+estimate-line = ‏‮On‬‏ ‏‮the‬‏ ‏‮estimate‬‏
 invoice-add-own = ‏‮Something‬‏ ‏‮else‬‏
 invoice-discount = ‏‮Discount‬‏
 line-times = { $n } × { $money }
@@ -393,6 +395,70 @@ tip-received = ‏‮Tip‬‏, ‏‮thank‬‏ ‏‮you‬‏
 invoice-how-to-pay = ‏‮How‬‏ ‏‮to‬‏ ‏‮pay‬‏
 invoice-note = ‏‮Note‬‏
 invoice-file = ‏‮Invoice‬‏ { $number } { $client }
+estimate-number = ‏‮Estimate‬‏ { $number }
+estimate-add = ‏‮Add‬‏ ‏‮to‬‏ ‏‮the‬‏ ‏‮estimate‬‏
+estimate-until = ‏‮Good‬‏ ‏‮until‬‏ { $date }
+estimate-waiting = ‏‮Waiting‬‏ ‏‮for‬‏ ‏‮an‬‏ ‏‮answer‬‏
+estimate-over = ‏‮No‬‏ ‏‮answer‬‏ ‏‮by‬‏ { $date }
+estimate-accepted = ‏‮Accepted‬‏ { $date }
+estimate-declined = ‏‮Declined‬‏ { $date }
+estimates-open =
+    { $n ->
+        [one] { $n } ‏‮open‬‏
+       *[other] { $n } ‏‮open‬‏
+    }
+estimate-word = ‏‮Estimate‬‏
+estimate-fact-until = ‏‮Good‬‏ ‏‮until‬‏
+estimate-file = ‏‮Estimate‬‏ { $number } { $client }
+estimate-subject = ‏‮Estimate‬‏ { $number } ‏‮from‬‏ { $shop }
+estimate-letter = { $hello }, ‏‮here‬‏ ‏‮is‬‏ ‏‮the‬‏ ‏‮estimate‬‏ ‏‮for‬‏ { $money }, ‏‮good‬‏ ‏‮until‬‏ { $date }. ‏‮Write‬‏ ‏‮back‬‏ ‏‮if‬‏ ‏‮you'd‬‏ ‏‮like‬‏ ‏‮me‬‏ ‏‮to‬‏ ‏‮go‬‏ ‏‮ahead‬‏.
+estimate-letter-no-date = { $hello }, ‏‮here‬‏ ‏‮is‬‏ ‏‮the‬‏ ‏‮estimate‬‏ ‏‮for‬‏ { $money }. ‏‮Write‬‏ ‏‮back‬‏ ‏‮if‬‏ ‏‮you'd‬‏ ‏‮like‬‏ ‏‮me‬‏ ‏‮to‬‏ ‏‮go‬‏ ‏‮ahead‬‏.
+did-estimate = ‏‮Sent‬‏ ‏‮an‬‏ ‏‮estimate‬‏ ‏‮to‬‏ { $client }
+did-estimate-accepted = { $client } ‏‮accepted‬‏ ‏‮an‬‏ ‏‮estimate‬‏
+did-estimate-declined = { $client } ‏‮declined‬‏ ‏‮an‬‏ ‏‮estimate‬‏
+repeat-name = ‏‮Repeating‬‏ ‏‮invoice‬‏
+repeat-this = ‏‮Repeat‬‏ ‏‮this‬‏ ‏‮invoice‬‏
+repeat-open = ‏‮Open‬‏ ‏‮the‬‏ ‏‮repeating‬‏ ‏‮invoice‬‏
+repeat-every =
+    { $every ->
+        [w1] ‏‮Every‬‏ ‏‮week‬‏
+        [w2] ‏‮Every‬‏ 2 ‏‮weeks‬‏
+        [m1] ‏‮Every‬‏ ‏‮month‬‏
+        [m2] ‏‮Every‬‏ 2 ‏‮months‬‏
+        [m3] ‏‮Every‬‏ 3 ‏‮months‬‏
+        [m6] ‏‮Every‬‏ 6 ‏‮months‬‏
+       *[m12] ‏‮Every‬‏ ‏‮year‬‏
+    }
+repeat-line = { $every }. { $standing }
+repeat-next = ‏‮Next‬‏ ‏‮on‬‏ { $date }
+repeat-ready = ‏‮Ready‬‏ ‏‮since‬‏ { $date }
+repeat-stopped = ‏‮Stopped‬‏ { $date }
+repeat-over = ‏‮Ended‬‏ { $date }
+repeat-reminder = ‏‮Invoices‬‏ ‏‮ready‬‏ ‏‮to‬‏ ‏‮send‬‏
+payplan-title = ‏‮Payment‬‏ ‏‮plan‬‏
+payplan-whole = ‏‮All‬‏ ‏‮at‬‏ ‏‮once‬‏
+payplan-deposit = ‏‮Deposit‬‏ ‏‮and‬‏ ‏‮rest‬‏
+payplan-in-parts =
+    { $n ->
+        [one] { $n } ‏‮part‬‏
+       *[other] { $n } ‏‮parts‬‏
+    }
+payplan-deposit-name = ‏‮Deposit‬‏
+payplan-rest = ‏‮The‬‏ ‏‮rest‬‏
+payplan-accepted = ‏‮When‬‏ ‏‮accepted‬‏
+payplan-after =
+    { $n ->
+        [one] { $n } ‏‮day‬‏ ‏‮after‬‏ ‏‮accepting‬‏
+       *[other] { $n } ‏‮days‬‏ ‏‮after‬‏ ‏‮accepting‬‏
+    }
+payplan-part = ‏‮Part‬‏ { $n } ‏‮of‬‏ { $all }
+invoice-add = ‏‮Add‬‏ ‏‮to‬‏ ‏‮the‬‏ ‏‮invoice‬‏
+invoice-next-part = ‏‮Next‬‏ { $money } ‏‮due‬‏ { $date }
+invoice-next-part-late = { $money } ‏‮late‬‏ ‏‮since‬‏ { $date }
+invoice-letter-parts = { $hello }, ‏‮here‬‏ ‏‮is‬‏ ‏‮invoice‬‏ { $number } ‏‮for‬‏ { $money }. ‏‮The‬‏ ‏‮next‬‏ ‏‮payment‬‏ ‏‮is‬‏ { $part }, ‏‮due‬‏ ‏‮on‬‏ { $date }. ‏‮Thank‬‏ ‏‮you‬‏!
+invoice-letter-parts-now = { $hello }, ‏‮here‬‏ ‏‮is‬‏ ‏‮invoice‬‏ { $number } ‏‮for‬‏ { $money }. ‏‮The‬‏ ‏‮first‬‏ ‏‮payment‬‏ ‏‮of‬‏ { $part } ‏‮is‬‏ ‏‮due‬‏ ‏‮now‬‏. ‏‮Thank‬‏ ‏‮you‬‏!
+nudge-letter-part = { $hello }, ‏‮a‬‏ ‏‮short‬‏ ‏‮reminder‬‏ ‏‮that‬‏ ‏‮the‬‏ ‏‮next‬‏ ‏‮payment‬‏ ‏‮for‬‏ ‏‮invoice‬‏ { $number }, { $money }, ‏‮is‬‏ ‏‮due‬‏ ‏‮on‬‏ { $date }.
+nudge-letter-part-late = { $hello }, ‏‮a‬‏ ‏‮short‬‏ ‏‮reminder‬‏ ‏‮that‬‏ { $money } ‏‮for‬‏ ‏‮invoice‬‏ { $number } ‏‮was‬‏ ‏‮due‬‏ ‏‮on‬‏ { $date }.
 csv-day = ‏‮Date‬‏
 csv-invoice = ‏‮Invoice‬‏
 csv-client = ‏‮Client‬‏
@@ -1452,9 +1518,65 @@ earnings-all = ‏‮All‬‏
 earnings-search = ‏‮Client‬‏ ‏‮or‬‏ ‏‮number‬‏
 earnings-export = ‏‮Export‬‏ ‏‮payments‬‏
 earnings-export-why = ‏‮A‬‏ ‏‮table‬‏ ‏‮of‬‏ ‏‮every‬‏ ‏‮payment‬‏ ‏‮in‬‏ ‏‮this‬‏ ‏‮time‬‏, ‏‮for‬‏ ‏‮a‬‏ ‏‮spreadsheet‬‏ ‏‮or‬‏ ‏‮whoever‬‏ ‏‮does‬‏ ‏‮your‬‏ ‏‮taxes‬‏.
-earnings-remind = ‏‮Remind‬‏ ‏‮me‬‏ ‏‮of‬‏ ‏‮unpaid‬‏ ‏‮invoices‬‏
-earnings-remind-why = ‏‮On‬‏ ‏‮this‬‏ ‏‮device‬‏, ‏‮on‬‏ ‏‮the‬‏ ‏‮morning‬‏ ‏‮after‬‏ ‏‮the‬‏ ‏‮last‬‏ ‏‮day‬‏ ‏‮to‬‏ ‏‮pay‬‏.
+earnings-remind = ‏‮Remind‬‏ ‏‮me‬‏ ‏‮of‬‏ ‏‮invoices‬‏
+earnings-remind-why = ‏‮On‬‏ ‏‮this‬‏ ‏‮device‬‏, ‏‮on‬‏ ‏‮the‬‏ ‏‮morning‬‏ ‏‮after‬‏ ‏‮the‬‏ ‏‮last‬‏ ‏‮day‬‏ ‏‮to‬‏ ‏‮pay‬‏, ‏‮and‬‏ ‏‮when‬‏ ‏‮a‬‏ ‏‮repeating‬‏ ‏‮one‬‏ ‏‮is‬‏ ‏‮ready‬‏.
 earnings-remind-refused = ‏‮This‬‏ ‏‮app‬‏ ‏‮isn't‬‏ ‏‮allowed‬‏ ‏‮to‬‏ ‏‮remind‬‏ ‏‮you‬‏. ‏‮Turn‬‏ ‏‮on‬‏ ‏‮notifications‬‏ ‏‮for‬‏ ‏‮it‬‏ ‏‮in‬‏ ‏‮the‬‏ ‏‮device's‬‏ ‏‮settings‬‏.
+estimates-title = ‏‮Estimates‬‏
+estimate-new = ‏‮New‬‏ ‏‮estimate‬‏
+estimates-empty = ‏‮No‬‏ ‏‮estimates‬‏ ‏‮yet‬‏
+estimates-empty-why = ‏‮Say‬‏ ‏‮what‬‏ ‏‮some‬‏ ‏‮work‬‏ ‏‮would‬‏ ‏‮cost‬‏ ‏‮before‬‏ ‏‮you‬‏ ‏‮do‬‏ ‏‮it‬‏. ‏‮When‬‏ ‏‮your‬‏ ‏‮client‬‏ ‏‮says‬‏ ‏‮yes‬‏, ‏‮one‬‏ ‏‮tap‬‏ ‏‮makes‬‏ ‏‮the‬‏ ‏‮invoice‬‏.
+estimates-none-open = ‏‮No‬‏ ‏‮open‬‏ ‏‮estimates‬‏
+estimates-over = ‏‮Done‬‏ ‏‮with‬‏
+estimate-send = ‏‮Send‬‏
+estimate-send-again = ‏‮Send‬‏ ‏‮again‬‏
+estimate-total = ‏‮Total‬‏
+estimate-until-title = ‏‮Good‬‏ ‏‮until‬‏
+estimate-yes = ‏‮Client‬‏ ‏‮said‬‏ ‏‮yes‬‏
+estimate-no = ‏‮Client‬‏ ‏‮said‬‏ ‏‮no‬‏
+estimate-reopen = ‏‮No‬‏ ‏‮answer‬‏ ‏‮yet‬‏
+estimate-make-invoice = ‏‮Make‬‏ ‏‮the‬‏ ‏‮invoice‬‏
+estimate-note = ‏‮Note‬‏ ‏‮on‬‏ ‏‮the‬‏ ‏‮estimate‬‏
+estimate-note-example = ‏‮What‬‏ ‏‮is‬‏ ‏‮part‬‏ ‏‮of‬‏ ‏‮it‬‏, ‏‮and‬‏ ‏‮what‬‏ ‏‮could‬‏ ‏‮come‬‏ ‏‮on‬‏ ‏‮top‬‏
+estimate-copy = ‏‮New‬‏ ‏‮estimate‬‏ ‏‮like‬‏ ‏‮this‬‏ ‏‮one‬‏
+estimate-delete = ‏‮Delete‬‏ ‏‮estimate‬‏
+estimate-delete-yes = ‏‮Delete‬‏ ‏‮estimate‬‏
+visit-make-estimate = ‏‮Make‬‏ ‏‮an‬‏ ‏‮estimate‬‏
+repeats-title = ‏‮Repeating‬‏ ‏‮invoices‬‏
+repeat-new = ‏‮New‬‏ ‏‮repeating‬‏ ‏‮invoice‬‏
+repeats-empty = ‏‮No‬‏ ‏‮repeating‬‏ ‏‮invoices‬‏ ‏‮yet‬‏
+repeats-empty-why = ‏‮For‬‏ ‏‮work‬‏ ‏‮that‬‏ ‏‮comes‬‏ ‏‮again‬‏ ‏‮and‬‏ ‏‮again‬‏, ‏‮like‬‏ ‏‮a‬‏ ‏‮school's‬‏ ‏‮pianos‬‏ ‏‮every‬‏ ‏‮month‬‏. ‏‮Each‬‏ ‏‮invoice‬‏ ‏‮waits‬‏ ‏‮for‬‏ ‏‮you‬‏ ‏‮here‬‏ ‏‮on‬‏ ‏‮its‬‏ ‏‮day‬‏.
+repeats-ready = ‏‮Ready‬‏ ‏‮to‬‏ ‏‮send‬‏
+repeats-ready-why = ‏‮Tap‬‏ ‏‮one‬‏ ‏‮to‬‏ ‏‮make‬‏ ‏‮its‬‏ ‏‮invoice‬‏, ‏‮then‬‏ ‏‮send‬‏ ‏‮it‬‏.
+repeats-all = ‏‮All‬‏ ‏‮of‬‏ ‏‮them‬‏
+repeat-title = ‏‮Repeating‬‏ ‏‮invoice‬‏
+repeat-total = ‏‮Each‬‏ ‏‮time‬‏
+repeat-why = ‏‮Nothing‬‏ ‏‮goes‬‏ ‏‮out‬‏ ‏‮by‬‏ ‏‮itself‬‏. ‏‮On‬‏ ‏‮its‬‏ ‏‮day‬‏ ‏‮the‬‏ ‏‮invoice‬‏ ‏‮waits‬‏ ‏‮for‬‏ ‏‮you‬‏ ‏‮under‬‏ ‏‮Earnings‬‏.
+repeat-make = ‏‮Make‬‏ ‏‮the‬‏ ‏‮invoice‬‏
+repeat-make-early = ‏‮Make‬‏ ‏‮the‬‏ ‏‮next‬‏ ‏‮one‬‏ ‏‮now‬‏
+repeat-skip = ‏‮Skip‬‏ ‏‮this‬‏ ‏‮one‬‏
+repeat-go-on = ‏‮Start‬‏ ‏‮it‬‏ ‏‮again‬‏
+repeat-stop = ‏‮Stop‬‏ ‏‮it‬‏
+repeat-when = ‏‮When‬‏
+repeat-how-often = ‏‮How‬‏ ‏‮often‬‏
+repeat-next-title = ‏‮Next‬‏ ‏‮one‬‏
+repeat-until = ‏‮Last‬‏ ‏‮day‬‏
+repeat-no-end = ‏‮No‬‏ ‏‮end‬‏
+repeat-made = ‏‮Made‬‏ ‏‮so‬‏ ‏‮far‬‏
+repeat-delete = ‏‮Delete‬‏ ‏‮repeating‬‏ ‏‮invoice‬‏
+repeat-delete-why = ‏‮The‬‏ ‏‮invoices‬‏ ‏‮made‬‏ ‏‮from‬‏ ‏‮it‬‏ ‏‮stay‬‏.
+repeat-delete-yes = ‏‮Delete‬‏ ‏‮repeating‬‏ ‏‮invoice‬‏
+payplan-heading = ‏‮Payment‬‏ ‏‮plan‬‏
+payplan-at-once = ‏‮At‬‏ ‏‮once‬‏
+payplan-why = ‏‮Each‬‏ ‏‮part‬‏ ‏‮has‬‏ ‏‮a‬‏ ‏‮day‬‏ ‏‮of‬‏ ‏‮its‬‏ ‏‮own‬‏, ‏‮and‬‏ ‏‮you‬‏ ‏‮are‬‏ ‏‮told‬‏ ‏‮when‬‏ ‏‮one‬‏ ‏‮is‬‏ ‏‮late‬‏.
+payplan-parts = ‏‮Parts‬‏
+payplan-parts-why = ‏‮Tap‬‏ ‏‮one‬‏ ‏‮to‬‏ ‏‮change‬‏ ‏‮it‬‏. ‏‮The‬‏ ‏‮last‬‏ ‏‮one‬‏ ‏‮is‬‏ ‏‮always‬‏ ‏‮what‬‏ ‏‮is‬‏ ‏‮left‬‏.
+payplan-estimate-why = ‏‮On‬‏ ‏‮an‬‏ ‏‮estimate‬‏ ‏‮the‬‏ ‏‮days‬‏ ‏‮are‬‏ ‏‮counted‬‏ ‏‮from‬‏ ‏‮your‬‏ ‏‮client's‬‏ ‏‮yes‬‏. ‏‮They‬‏ ‏‮move‬‏ ‏‮to‬‏ ‏‮the‬‏ ‏‮day‬‏ ‏‮you‬‏ ‏‮make‬‏ ‏‮the‬‏ ‏‮invoice‬‏.
+payplan-over = ‏‮The‬‏ ‏‮parts‬‏ ‏‮come‬‏ ‏‮to‬‏ ‏‮more‬‏ ‏‮than‬‏ ‏‮the‬‏ ‏‮total‬‏.
+payplan-add = ‏‮Add‬‏ ‏‮a‬‏ ‏‮part‬‏
+payplan-how-much = ‏‮How‬‏ ‏‮much‬‏
+payplan-share = ‏‮Share‬‏ ‏‮of‬‏ ‏‮the‬‏ ‏‮total‬‏
+payplan-rest-why = ‏‮The‬‏ ‏‮last‬‏ ‏‮part‬‏ ‏‮is‬‏ ‏‮whatever‬‏ ‏‮the‬‏ ‏‮others‬‏ ‏‮leave‬‏.
+payplan-remove = ‏‮Remove‬‏ ‏‮this‬‏ ‏‮part‬‏
 report-title = ‏‮Report‬‏
 report-period-title = ‏‮Time‬‏
 report-taken = ‏‮Came‬‏ ‏‮in‬‏
@@ -1466,7 +1588,6 @@ invoice-nameless-button = ‏‮Add‬‏ ‏‮them‬‏
 invoice-changed = ‏‮It‬‏ ‏‮has‬‏ ‏‮changed‬‏ ‏‮since‬‏ ‏‮you‬‏ ‏‮sent‬‏ ‏‮it‬‏. ‏‮Send‬‏ ‏‮it‬‏ ‏‮again‬‏.
 invoice-work = ‏‮Work‬‏
 invoice-no-lines = ‏‮Nothing‬‏ ‏‮on‬‏ ‏‮it‬‏ ‏‮yet‬‏
-invoice-add-title = ‏‮Add‬‏ ‏‮to‬‏ ‏‮the‬‏ ‏‮invoice‬‏
 invoice-payments = ‏‮Payments‬‏
 invoice-paid-why = ‏‮Tap‬‏ ‏‮a‬‏ ‏‮payment‬‏ ‏‮to‬‏ ‏‮correct‬‏ ‏‮it‬‏ ‏‮or‬‏ ‏‮to‬‏ ‏‮give‬‏ ‏‮money‬‏ ‏‮back‬‏.
 invoice-details = ‏‮Details‬‏
@@ -1490,7 +1611,6 @@ invoice-keep = ‏‮Keep‬‏ ‏‮it‬‏
 items-search = ‏‮Find‬‏
 items-own = ‏‮Something‬‏ ‏‮else‬‏
 items-off = ‏‮Discount‬‏
-line-title = ‏‮On‬‏ ‏‮the‬‏ ‏‮invoice‬‏
 line-comes-to = ‏‮Comes‬‏ ‏‮to‬‏
 line-text = ‏‮What‬‏ ‏‮it‬‏ ‏‮is‬‏ ‏‮for‬‏
 line-text-example = ‏‮Piano‬‏ ‏‮tuning‬‏

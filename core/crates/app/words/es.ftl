@@ -280,6 +280,8 @@ invoice-some-back = Pagada, con { $money } devueltos
 invoice-all-back = Pagada y devuelta por completo
 invoice-cancelled = Anulada el { $date }
 invoice-line-empty = Algo sin nombre
+invoice-line = En la factura
+estimate-line = En el presupuesto
 invoice-add-own = Otra cosa
 invoice-discount = Descuento
 line-times = { $n } × { $money }
@@ -401,6 +403,70 @@ tip-received = Propina, gracias
 invoice-how-to-pay = Cómo pagar
 invoice-note = Nota
 invoice-file = Factura { $number } { $client }
+estimate-number = Presupuesto { $number }
+estimate-add = Añadir al presupuesto
+estimate-until = Válido hasta el { $date }
+estimate-waiting = Esperando respuesta
+estimate-over = Sin respuesta al { $date }
+estimate-accepted = Aceptado el { $date }
+estimate-declined = Rechazado el { $date }
+estimates-open =
+    { $n ->
+        [one] { $n } abierto
+       *[other] { $n } abiertos
+    }
+estimate-word = Presupuesto
+estimate-fact-until = Válido hasta
+estimate-file = Presupuesto { $number } { $client }
+estimate-subject = Presupuesto { $number } de { $shop }
+estimate-letter = { $hello }: aquí tiene el presupuesto de { $money }, válido hasta el { $date }. Escríbame si quiere que siga adelante.
+estimate-letter-no-date = { $hello }: aquí tiene el presupuesto de { $money }. Escríbame si quiere que siga adelante.
+did-estimate = Enviaste un presupuesto a { $client }
+did-estimate-accepted = { $client } aceptó un presupuesto
+did-estimate-declined = { $client } rechazó un presupuesto
+repeat-name = Factura periódica
+repeat-this = Repetir esta factura
+repeat-open = Abrir la factura periódica
+repeat-every =
+    { $every ->
+        [w1] Cada semana
+        [w2] Cada 2 semanas
+        [m1] Cada mes
+        [m2] Cada 2 meses
+        [m3] Cada 3 meses
+        [m6] Cada 6 meses
+       *[m12] Cada año
+    }
+repeat-line = { $every }. { $standing }
+repeat-next = La próxima, el { $date }
+repeat-ready = Lista desde el { $date }
+repeat-stopped = Detenida el { $date }
+repeat-over = Terminó el { $date }
+repeat-reminder = Facturas listas para enviar
+payplan-title = Plan de pagos
+payplan-whole = Todo de una vez
+payplan-deposit = Anticipo y resto
+payplan-in-parts =
+    { $n ->
+        [one] { $n } pago
+       *[other] { $n } pagos
+    }
+payplan-deposit-name = Anticipo
+payplan-rest = El resto
+payplan-accepted = Al aceptar
+payplan-after =
+    { $n ->
+        [one] { $n } día después de aceptar
+       *[other] { $n } días después de aceptar
+    }
+payplan-part = Pago { $n } de { $all }
+invoice-add = Añadir a la factura
+invoice-next-part = Próximo pago de { $money }, el { $date }
+invoice-next-part-late = { $money } vencidos desde el { $date }
+invoice-letter-parts = { $hello }: aquí tiene la factura { $number } de { $money }. El próximo pago es de { $part } y vence el { $date }. ¡Gracias!
+invoice-letter-parts-now = { $hello }: aquí tiene la factura { $number } de { $money }. El primer pago, de { $part }, vence ya. ¡Gracias!
+nudge-letter-part = { $hello }: le recuerdo que el próximo pago de la factura { $number }, de { $money }, vence el { $date }.
+nudge-letter-part-late = { $hello }: le recuerdo que { $money } de la factura { $number } vencieron el { $date }.
 csv-day = Fecha
 csv-invoice = Factura
 csv-client = Cliente
@@ -1456,9 +1522,65 @@ earnings-all = Todas
 earnings-search = Cliente o número
 earnings-export = Exportar pagos
 earnings-export-why = Una tabla con todos los pagos de este periodo, para una hoja de cálculo o para quien lleve tus impuestos.
-earnings-remind = Avisarme de las facturas sin pagar
-earnings-remind-why = En este dispositivo, la mañana después del último día de pago.
+earnings-remind = Avisarme de las facturas
+earnings-remind-why = En este dispositivo, la mañana después del último día de pago y cuando una periódica esté lista.
 earnings-remind-refused = Esta app no tiene permiso para avisarte. Activa sus notificaciones en los ajustes del dispositivo.
+estimates-title = Presupuestos
+estimate-new = Nuevo presupuesto
+estimates-empty = Aún no hay presupuestos
+estimates-empty-why = Di cuánto costaría un trabajo antes de hacerlo. Cuando tu cliente diga que sí, la factura sale con un toque.
+estimates-none-open = Ningún presupuesto abierto
+estimates-over = Terminados
+estimate-send = Enviar
+estimate-send-again = Enviar de nuevo
+estimate-total = Total
+estimate-until-title = Válido hasta
+estimate-yes = El cliente dijo que sí
+estimate-no = El cliente dijo que no
+estimate-reopen = Aún sin respuesta
+estimate-make-invoice = Crear la factura
+estimate-note = Nota en el presupuesto
+estimate-note-example = Qué incluye y qué podría añadirse
+estimate-copy = Nuevo presupuesto como este
+estimate-delete = Eliminar presupuesto
+estimate-delete-yes = Eliminar presupuesto
+visit-make-estimate = Crear un presupuesto
+repeats-title = Facturas periódicas
+repeat-new = Nueva factura periódica
+repeats-empty = Aún no hay facturas periódicas
+repeats-empty-why = Para trabajos que se repiten, como los pianos de una escuela cada mes. Cada factura te espera aquí en su día.
+repeats-ready = Listas para enviar
+repeats-ready-why = Pulsa una para crear su factura y envíala.
+repeats-all = Todas
+repeat-title = Factura periódica
+repeat-total = Cada vez
+repeat-why = Nada se envía solo. En su día, la factura te espera en Ingresos.
+repeat-make = Crear la factura
+repeat-make-early = Crear ya la próxima
+repeat-skip = Saltar esta
+repeat-go-on = Reanudarla
+repeat-stop = Detenerla
+repeat-when = Cuándo
+repeat-how-often = Con qué frecuencia
+repeat-next-title = La próxima
+repeat-until = Último día
+repeat-no-end = Sin final
+repeat-made = Creadas hasta ahora
+repeat-delete = Eliminar factura periódica
+repeat-delete-why = Las facturas creadas a partir de ella se quedan.
+repeat-delete-yes = Eliminar factura periódica
+payplan-heading = Plan de pagos
+payplan-at-once = De inmediato
+payplan-why = Cada pago tiene su día, y te avisamos cuando uno se retrasa.
+payplan-parts = Pagos
+payplan-parts-why = Pulsa uno para cambiarlo. El último es siempre lo que queda.
+payplan-estimate-why = En un presupuesto los días se cuentan desde que tu cliente dice que sí. Se ajustan al día en que creas la factura.
+payplan-over = Los pagos suman más que el total.
+payplan-add = Añadir un pago
+payplan-how-much = Cuánto
+payplan-share = Parte del total
+payplan-rest-why = El último pago es lo que dejan los demás.
+payplan-remove = Quitar este pago
 report-title = Informe
 report-period-title = Periodo
 report-taken = Cobrado
@@ -1470,7 +1592,6 @@ invoice-nameless-button = Añadirlos
 invoice-changed = Ha cambiado desde que la enviaste. Envíala de nuevo.
 invoice-work = Trabajo
 invoice-no-lines = Aún no hay nada en ella
-invoice-add-title = Añadir a la factura
 invoice-payments = Pagos
 invoice-paid-why = Pulsa un pago para corregirlo o para devolver dinero.
 invoice-details = Detalles
@@ -1494,7 +1615,6 @@ invoice-keep = Conservarla
 items-search = Buscar
 items-own = Otra cosa
 items-off = Descuento
-line-title = En la factura
 line-comes-to = Son
 line-text = Concepto
 line-text-example = Afinación de piano

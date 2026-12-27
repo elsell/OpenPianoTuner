@@ -407,8 +407,9 @@ impl Core {
                         self.pianos_search(String::new());
                         self.desk_to_open_piano();
                     }
-                    Screen::Visit | Screen::Inspection | Screen::Part | Screen::Photo | Screen::Invoice | Screen::InvoiceAdd | Screen::InvoiceLine | Screen::InvoicePage | Screen::Payment | Screen::Pay | Screen::Refund | Screen::Nudge | Screen::Price | Screen::Card | Screen::ClientInfo | Screen::ClientEdit | Screen::Reminder => {
+                    Screen::Visit | Screen::Inspection | Screen::Part | Screen::Photo | Screen::Invoice | Screen::InvoiceAdd | Screen::InvoiceLine | Screen::InvoicePage | Screen::Payment | Screen::Pay | Screen::Refund | Screen::Nudge | Screen::Price | Screen::Card | Screen::ClientInfo | Screen::ClientEdit | Screen::Reminder | Screen::Estimate | Screen::Repeat | Screen::PayPlan | Screen::PayPart => {
                         self.desk_to_something();
+                        self.desk_to_paper(screen);
                         if !self.desk_has(screen) {
                             return self.effects.push(Effect::Back);
                         }
@@ -419,6 +420,7 @@ impl Core {
                         }
                     }
                     Screen::Activity => self.activity_of_all(),
+                    Screen::Estimates => self.estimates_search(String::new()),
                     Screen::News => self.read_news(),
                     _ => {}
                 }
@@ -543,6 +545,38 @@ impl Core {
             Action::InvoiceAskCancel => self.invoice_ask(Asked::Cancel),
             Action::InvoiceCancel => self.invoice_cancel(),
             Action::InvoiceRestore => self.invoice_restore(),
+            Action::InvoiceRepeat => self.repeat_of_invoice(),
+            Action::PayPlanSetKind { value } => self.plan_kind(&value),
+            Action::PayPlanOpenPart { id } => self.plan_open_part(id.parse().unwrap_or(0)),
+            Action::PayPlanAdd => self.plan_add(),
+            Action::PayPartSetKind { value } => self.plan_part_kind(&value),
+            Action::PayPartSetRate { value } => self.plan_part_rate(value),
+            Action::PayPartSetAmount { value } => self.plan_part_amount(value),
+            Action::PayPartSetDue { value } => self.plan_part_set(|p| p.due = Day::read(&value)),
+            Action::PayPartRemove => self.plan_part_remove(),
+            Action::EstimateOfNobody => self.estimate_of_nobody(),
+            Action::EstimateOfClient => self.estimate_of_client(),
+            Action::EstimateOfVisit => self.estimate_of_visit(),
+            Action::EstimateOpen { id } => self.estimate_open(&id),
+            Action::EstimateShare => self.estimate_share(),
+            Action::EstimateAccept => self.estimate_accept(),
+            Action::EstimateDecline => self.estimate_decline(),
+            Action::EstimateReopen => self.estimate_reopen(),
+            Action::EstimateInvoice => self.estimate_invoice(),
+            Action::EstimateSetUntil { value } => self.estimate_until(&value),
+            Action::EstimateCopy => self.estimate_copy(),
+            Action::EstimatesSetSearch { value } => self.estimates_search(value),
+            Action::RepeatNew => self.repeat_new(),
+            Action::RepeatOpen { id } => self.repeat_open(&id),
+            Action::RepeatMake { id } => self.repeat_make(&id),
+            Action::RepeatMakeThis => self.repeat_make_this(),
+            Action::RepeatSkip => self.repeat_skip(),
+            Action::RepeatStop => self.repeat_stop(),
+            Action::RepeatGoOn => self.repeat_go_on(),
+            Action::RepeatSetEvery { value } => self.repeat_every(&value),
+            Action::RepeatSetNext { value } => self.repeat_next(&value),
+            Action::RepeatSetUntil { value } => self.repeat_until(&value),
+            Action::RepeatOpenMade { id } => self.repeat_open_made(&id),
             Action::ItemsSetSearch { value } => self.items_search(value),
             Action::NudgeOpen => self.nudge_open(),
             Action::NudgeSetLetter { value } => self.nudge_letter(value),

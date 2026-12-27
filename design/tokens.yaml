@@ -97,5 +97,7 @@ icons:
   edit: [pencil, edit, pencil]
   money: [banknote, payments, banknote]
   invoice: [doc.text, receipt_long, receipt-text]
+  estimate: [doc.text.magnifyingglass, request_quote, file-pen-line]
+  repeat: [repeat, repeat, repeat]
   camera: [camera, photo_camera, camera]
   photo: [photo.on.rectangle, image, images]

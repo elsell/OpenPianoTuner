@@ -42,7 +42,7 @@ const sizes = [[360, 640], [390, 844], [844, 390], [820, 1180], [1180, 820], [14
 const tabs = ['sweep', 'tune', 'check', 'octave', 'client'], business = ['today', 'clients', 'pianos', 'earnings'];
 const sheets = ['settings', 'account', 'newPianos', 'advanced', 'methods', 'stiffness', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'checks', 'moveStrikes', 'news', 'steps'];
 /** What opens from the business tabs: pages in their place, and sheets over them. */
-const fromToday = ['clientInfo', 'card', 'visit', 'inspection', 'invoice', 'report', 'shop', 'prices', 'paying', 'invoicePage', 'due', 'activity', 'clientEdit', 'addressLists', 'part', 'photo', 'invoiceAdd', 'invoiceLine', 'nudge', 'pay', 'payment', 'refund', 'price', 'reminder'];
+const fromToday = ['clientInfo', 'card', 'visit', 'inspection', 'invoice', 'report', 'shop', 'prices', 'paying', 'invoicePage', 'due', 'activity', 'clientEdit', 'addressLists', 'part', 'photo', 'invoiceAdd', 'invoiceLine', 'nudge', 'pay', 'payment', 'refund', 'price', 'reminder', 'estimates', 'estimate', 'repeats', 'repeat', 'payPlan', 'payPart'];
 const places = [...[...business, ...tabs].map(t => [t, `#/${t}`]), ...fromToday.map(s => [`today-${s}`, `#/today/${s}`]), ...sheets.map(s => [`sheet-${s}`, `#/tune/${s}`])];
 /** What a button on a tab turns the screen into, and the button that ends it. */
 const modes = [['present', 'client', 'Show the client', 'Done']];
@@ -434,6 +434,43 @@ const aDay = async () => {
   await expect('its own tab did not lead back to the list', at('/pianos'));
   await goTo('Earnings');
   await shot('earnings');
+  // the invoice that repeats and whose day has come, and the page it came from
+  await tap(/^Lakeside music school/);
+  await expect('a repeating invoice did not make its invoice', at('/earnings/invoice'));
+  await expect('it is not ready to be sent', says('Not sent'));
+  await tap('Open the repeating invoice');
+  await expect('the repeating invoice did not take the place of the one made from it', at('/earnings/repeat'));
+  await expect('the next one is not a month later', says('Next on Jan 15, 2027'));
+  await shot('repeat');
+  await back();
+  await expect('back did not go to Earnings', at('/earnings'));
+  // an estimate with a deposit, which the client accepts
+  await tap(/^Estimates/);
+  await shot('estimates');
+  await tap('New estimate');
+  await tap('Add to the estimate');
+  await tap(/^Piano tuning/);
+  await tap('Add to the estimate');
+  await tap(/^Pitch raise/);
+  await tap(/^Payment plan/);
+  await tile('Deposit and rest');
+  await shot('pay-plan');
+  await tap(/^Deposit/);
+  await type('Share of the total', '40');
+  await expect('40% of 225 is not $90.00', says('$90.00'));
+  await shot('pay-part');
+  await page.goBack();
+  await back();
+  await shot('estimate');
+  const [paper] = await Promise.all([page.waitForEvent('download'), tap('Send')]);
+  await expect(`the estimate is called ${paper.suggestedFilename()}`, /^Estimate \d+ ?\.pdf$/.test(paper.suggestedFilename()));
+  await tap('Client said yes');
+  await shot('estimate-accepted');
+  await tap('Make the invoice');
+  await expect('the invoice did not take the place of its estimate', at('/earnings/estimates/invoice'));
+  await shot('invoice-with-plan');
+  await tap('Take payment');
+  await expect('not the deposit is asked for first', says('$90.00'));
   await context.close();
 };
 // An address that is suggested while it is typed, with the list of a small state from where the real app gets it, and then offline.

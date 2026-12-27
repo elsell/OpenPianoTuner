@@ -113,6 +113,10 @@ records too, so nothing is only counted.
   from the same marks (`page.rs`).
 - **Payments** are noted by the person (`pay.rs`), money given back too, as one of its own below nothing. For Venmo the app only writes a
   link with the amount in it, as a code and in messages. It never hears whether money came, so it never says so.
+- **Estimates** and **repeating invoices** (`estimates.rs`, `repeats.rs`) hold a page like an invoice's, so one set of screens puts work on all
+  three (`Paper` in `invoices.rs`). The person notes what a client answered. Nothing is made while the app is closed: an invoice that
+  repeats waits on its day, and is named after it, so that two devices make the same one.
+- **Payment plans** (`plans.rs`) are parts of an invoice with a day each. Payments cover them in order. The last part is what the others leave.
 - **Reminders**: `due.rs` says who is due when, and tells the device all of the coming year's reminders with **Remind**. The phone shows
   them by itself. A web page can't once it is closed, so it shows no switch for them.
 - **Addresses**: while one is typed, `core/crates/app/src/addresses/` suggests some from public lists, one for each state, that the device

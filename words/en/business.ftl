@@ -221,6 +221,8 @@ invoice-all-back = Paid, and all of it given back
 # $date (Date) - when it was cancelled
 invoice-cancelled = Cancelled { $date }
 invoice-line-empty = Something without a name
+invoice-line = On the invoice
+estimate-line = On the estimate
 invoice-add-own = Something else
 invoice-discount = Discount
 # So many of one thing at a price each.
@@ -429,6 +431,136 @@ invoice-note = Note
 # $number (Text) - 1001
 # $client (Text) - Ruth Hale
 invoice-file = Invoice { $number } { $client }
+
+## Estimates: what some work would cost
+
+# $number (Text) - 12
+estimate-number = Estimate { $number }
+estimate-add = Add to the estimate
+# $date (Date) - the last day it holds
+estimate-until = Good until { $date }
+estimate-waiting = Waiting for an answer
+# $date (Date) - the last day it held
+estimate-over = No answer by { $date }
+# $date (Date) - when the client said yes
+estimate-accepted = Accepted { $date }
+# $date (Date) - when the client said no
+estimate-declined = Declined { $date }
+# $n (Count) - 2
+estimates-open = { $n ->
+    [one] { $n } open
+   *[other] { $n } open
+}
+# The title of the page that the client gets.
+estimate-word = Estimate
+estimate-fact-until = Good until
+# The name of the file.
+# $number (Text) - 12
+# $client (Text) - Ruth Hale
+estimate-file = Estimate { $number } { $client }
+# The first line of an email.
+# $number (Text) - 12
+# $shop (Text) - Anna Berg Piano Service
+estimate-subject = Estimate { $number } from { $shop }
+# A message to the client.
+# $hello (Words) - Hello Ruth Hale
+# $money (Words) - $420.00
+# $date (Date) - the last day it holds
+estimate-letter = { $hello }, here is the estimate for { $money }, good until { $date }. Write back if you'd like me to go ahead.
+# A message to the client.
+# $hello (Words) - Hello Ruth Hale
+# $money (Words) - $420.00
+estimate-letter-no-date = { $hello }, here is the estimate for { $money }. Write back if you'd like me to go ahead.
+# $client (Text) - Ruth Hale
+did-estimate = Sent an estimate to { $client }
+# $client (Text) - Ruth Hale
+did-estimate-accepted = { $client } accepted an estimate
+# $client (Text) - Ruth Hale
+did-estimate-declined = { $client } declined an estimate
+
+## Repeating invoices
+
+repeat-name = Repeating invoice
+repeat-this = Repeat this invoice
+repeat-open = Open the repeating invoice
+# How often an invoice is made: after so many weeks or months.
+# $every (one of w1, w2, m1, m2, m3, m6, m12) - how often
+repeat-every = { $every ->
+    [w1] Every week
+    [w2] Every 2 weeks
+    [m1] Every month
+    [m2] Every 2 months
+    [m3] Every 3 months
+    [m6] Every 6 months
+   *[m12] Every year
+}
+# How often, and when the next one is.
+# $every (Words) - Every month
+# $standing (Words) - Next on Jan 15, 2027
+repeat-line = { $every }. { $standing }
+# $date (Date) - the day of the next invoice
+repeat-next = Next on { $date }
+# $date (Date) - the day it was to be made
+repeat-ready = Ready since { $date }
+# $date (Date) - when the tuner stopped it
+repeat-stopped = Stopped { $date }
+# $date (Date) - the last day
+repeat-over = Ended { $date }
+# The title of a reminder on the phone. The clients stand under it.
+repeat-reminder = Invoices ready to send
+
+## Payment plans: an invoice that is paid in parts
+
+payplan-title = Payment plan
+payplan-whole = All at once
+payplan-deposit = Deposit and rest
+# $n (Count) - 3
+payplan-in-parts = { $n ->
+    [one] { $n } part
+   *[other] { $n } parts
+}
+payplan-deposit-name = Deposit
+payplan-rest = The rest
+# On an estimate, in place of a day.
+payplan-accepted = When accepted
+# On an estimate, in place of a day.
+# $n (Count) - 30
+payplan-after = { $n ->
+    [one] { $n } day after accepting
+   *[other] { $n } days after accepting
+}
+# $n (Count) - 1
+# $all (Count) - 3
+payplan-part = Part { $n } of { $all }
+invoice-add = Add to the invoice
+# What is to be paid next of an invoice that is paid in parts.
+# $money (Words) - $81.00
+# $date (Date) - the last day to pay it
+invoice-next-part = Next { $money } due { $date }
+# $money (Words) - $81.00
+# $date (Date) - the last day to pay it
+invoice-next-part-late = { $money } late since { $date }
+# $hello (Words) - Hello Ruth Hale
+# $number (Text) - 1001
+# $money (Words) - $162.00
+# $part (Words) - $81.00
+# $date (Date) - the last day to pay that part
+invoice-letter-parts = { $hello }, here is invoice { $number } for { $money }. The next payment is { $part }, due on { $date }. Thank you!
+# $hello (Words) - Hello Ruth Hale
+# $number (Text) - 1001
+# $money (Words) - $162.00
+# $part (Words) - $81.00
+invoice-letter-parts-now = { $hello }, here is invoice { $number } for { $money }. The first payment of { $part } is due now. Thank you!
+# $hello (Words) - Hello Ruth Hale
+# $number (Text) - 1001
+# $money (Words) - $81.00
+# $date (Date) - the last day to pay that part
+nudge-letter-part = { $hello }, a short reminder that the next payment for invoice { $number }, { $money }, is due on { $date }.
+# $hello (Words) - Hello Ruth Hale
+# $number (Text) - 1001
+# $money (Words) - $81.00
+# $date (Date) - the last day to pay that part
+nudge-letter-part-late = { $hello }, a short reminder that { $money } for invoice { $number } was due on { $date }.
 
 ## The table of payments, for a spreadsheet
 

@@ -177,6 +177,53 @@ pub struct Invoice {
     pub reminded: f64,
     /// When it was cancelled, or 0. It keeps its number, and nobody owes anything for it.
     pub cancelled: f64,
+    /// The parts it is paid in, one after the other (plans.rs). `due` is the day of the last one then. All at once while it is empty.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub plan: Vec<Part>,
+    /// The repeating invoice it was made from.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub repeat: String,
+    pub changed: f64,
+}
+/// One part of a payment plan. The last one is whatever the others leave.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Part {
+    pub amount: i64,
+    /// So much of the whole in thousandths of a percent, or `amount` as it stands when it is 0.
+    #[serde(skip_serializing_if = "is_none")]
+    pub rate: u32,
+    pub due: Option<Day>,
+}
+
+/// What some work would cost. It looks like an invoice, and becomes one.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Estimate {
+    pub page: Invoice,
+    /// The last day it holds.
+    pub until: Option<Day>,
+    /// When the client said yes or no, as the tuner noted it.
+    pub accepted: f64,
+    pub declined: f64,
+    /// The invoice it became.
+    pub invoice: String,
+    pub changed: f64,
+}
+
+/// An invoice that is made again and again. Nothing is made by itself: it waits on its day until someone taps it (repeats.rs).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Repeat {
+    /// Its day is the one that all others are counted from, so that the 31st stays the end of a month.
+    pub page: Invoice,
+    /// One of `EVERY` (repeats.rs). A newer app may know others.
+    pub every: String,
+    pub next: Option<Day>,
+    /// None is made after this day.
+    pub until: Option<Day>,
+    /// When it was stopped, or 0.
+    pub stopped: f64,
     pub changed: f64,
 }
 /// One thing on an invoice. `amount` is what it comes to, so that an app that knows nothing of the rest adds up the same.
@@ -298,7 +345,7 @@ macro_rules! books {
             /// A record as it is saved.
             pub fn text(&self, kind: &str, id: &str) -> Option<String> {
                 match kind {
-                    $($kind => self.$field.get(id).map(crate::store::write_book),)+
+                    $($kind => self.$field.get(id).map(|t| crate::store::write_book(kind, t)),)+
                     _ => None,
                 }
             }
@@ -314,6 +361,8 @@ books! {
     shops: Shop = "shop",
     prices: Price = "price",
     invoices: Invoice = "invoice",
+    estimates: Estimate = "estimate",
+    repeats: Repeat = "repeat",
     payments: Payment = "payment",
     entries: Entry = "entry",
 }
@@ -323,7 +372,7 @@ impl Books {
         self.services.get(visit).is_none_or(|s| Service { changed: 0.0, ..s.clone() } == Service::default())
             && self.inspections.get(visit).is_none_or(|i| i.parts.is_empty())
             && !self.photos.values().any(|p| p.visit == visit)
-            && !self.invoices.values().any(|i| i.visit == visit)
+            && !self.invoices.values().chain(self.estimates.values().map(|e| &e.page)).any(|i| i.visit == visit)
     }
     pub fn shop(&self) -> Shop {
         self.shops.get(MAIN).cloned().unwrap_or_default()

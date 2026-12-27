@@ -96,6 +96,9 @@ impl Core {
         });
         s.unpaid = unpaid.into_iter().take(MOST).map(|(id, i, _)| self.invoice_row(id, i, true)).collect();
         s.has_unpaid = !s.unpaid.is_empty();
+        s.ready = self.ready_rows();
+        s.has_ready = !s.ready.is_empty();
+        s.ready.truncate(MOST);
         s.lately = self.activity_rows(None, MOST);
         s.has_lately = !s.lately.is_empty();
     }

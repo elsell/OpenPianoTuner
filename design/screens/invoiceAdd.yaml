@@ -1,4 +1,4 @@
-title: invoice-add-title
+title: $items.title
 layout: form
 opensAs: sheet
 body:

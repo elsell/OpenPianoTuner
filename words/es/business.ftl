@@ -239,6 +239,8 @@ invoice-all-back = Pagada y devuelta por completo
 # $date (Date) - when it was cancelled
 invoice-cancelled = Anulada el { $date }
 invoice-line-empty = Algo sin nombre
+invoice-line = En la factura
+estimate-line = En el presupuesto
 invoice-add-own = Otra cosa
 invoice-discount = Descuento
 # So many of one thing at a price each.
@@ -453,6 +455,136 @@ invoice-note = Nota
 # $number (Text) - 1001
 # $client (Text) - Ruth Hale
 invoice-file = Factura { $number } { $client }
+
+## Estimates: what some work would cost
+
+# $number (Text) - 12
+estimate-number = Presupuesto { $number }
+estimate-add = Añadir al presupuesto
+# $date (Date) - the last day it holds
+estimate-until = Válido hasta el { $date }
+estimate-waiting = Esperando respuesta
+# $date (Date) - the last day it held
+estimate-over = Sin respuesta al { $date }
+# $date (Date) - when the client said yes
+estimate-accepted = Aceptado el { $date }
+# $date (Date) - when the client said no
+estimate-declined = Rechazado el { $date }
+# $n (Count) - 2
+estimates-open = { $n ->
+    [one] { $n } abierto
+   *[other] { $n } abiertos
+}
+# The title of the page that the client gets.
+estimate-word = Presupuesto
+estimate-fact-until = Válido hasta
+# The name of the file.
+# $number (Text) - 12
+# $client (Text) - Ruth Hale
+estimate-file = Presupuesto { $number } { $client }
+# The first line of an email.
+# $number (Text) - 12
+# $shop (Text) - Anna Berg Piano Service
+estimate-subject = Presupuesto { $number } de { $shop }
+# A message to the client.
+# $hello (Words) - Hello Ruth Hale
+# $money (Words) - $420.00
+# $date (Date) - the last day it holds
+estimate-letter = { $hello }: aquí tiene el presupuesto de { $money }, válido hasta el { $date }. Escríbame si quiere que siga adelante.
+# A message to the client.
+# $hello (Words) - Hello Ruth Hale
+# $money (Words) - $420.00
+estimate-letter-no-date = { $hello }: aquí tiene el presupuesto de { $money }. Escríbame si quiere que siga adelante.
+# $client (Text) - Ruth Hale
+did-estimate = Enviaste un presupuesto a { $client }
+# $client (Text) - Ruth Hale
+did-estimate-accepted = { $client } aceptó un presupuesto
+# $client (Text) - Ruth Hale
+did-estimate-declined = { $client } rechazó un presupuesto
+
+## Repeating invoices
+
+repeat-name = Factura periódica
+repeat-this = Repetir esta factura
+repeat-open = Abrir la factura periódica
+# How often an invoice is made: after so many weeks or months.
+# $every (one of w1, w2, m1, m2, m3, m6, m12) - how often
+repeat-every = { $every ->
+    [w1] Cada semana
+    [w2] Cada 2 semanas
+    [m1] Cada mes
+    [m2] Cada 2 meses
+    [m3] Cada 3 meses
+    [m6] Cada 6 meses
+   *[m12] Cada año
+}
+# How often, and when the next one is.
+# $every (Words) - Every month
+# $standing (Words) - Next on Jan 15, 2027
+repeat-line = { $every }. { $standing }
+# $date (Date) - the day of the next invoice
+repeat-next = La próxima, el { $date }
+# $date (Date) - the day it was to be made
+repeat-ready = Lista desde el { $date }
+# $date (Date) - when the tuner stopped it
+repeat-stopped = Detenida el { $date }
+# $date (Date) - the last day
+repeat-over = Terminó el { $date }
+# The title of a reminder on the phone. The clients stand under it.
+repeat-reminder = Facturas listas para enviar
+
+## Payment plans: an invoice that is paid in parts
+
+payplan-title = Plan de pagos
+payplan-whole = Todo de una vez
+payplan-deposit = Anticipo y resto
+# $n (Count) - 3
+payplan-in-parts = { $n ->
+    [one] { $n } pago
+   *[other] { $n } pagos
+}
+payplan-deposit-name = Anticipo
+payplan-rest = El resto
+# On an estimate, in place of a day.
+payplan-accepted = Al aceptar
+# On an estimate, in place of a day.
+# $n (Count) - 30
+payplan-after = { $n ->
+    [one] { $n } día después de aceptar
+   *[other] { $n } días después de aceptar
+}
+# $n (Count) - 1
+# $all (Count) - 3
+payplan-part = Pago { $n } de { $all }
+invoice-add = Añadir a la factura
+# What is to be paid next of an invoice that is paid in parts.
+# $money (Words) - $81.00
+# $date (Date) - the last day to pay it
+invoice-next-part = Próximo pago de { $money }, el { $date }
+# $money (Words) - $81.00
+# $date (Date) - the last day to pay it
+invoice-next-part-late = { $money } vencidos desde el { $date }
+# $hello (Words) - Hello Ruth Hale
+# $number (Text) - 1001
+# $money (Words) - $162.00
+# $part (Words) - $81.00
+# $date (Date) - the last day to pay that part
+invoice-letter-parts = { $hello }: aquí tiene la factura { $number } de { $money }. El próximo pago es de { $part } y vence el { $date }. ¡Gracias!
+# $hello (Words) - Hello Ruth Hale
+# $number (Text) - 1001
+# $money (Words) - $162.00
+# $part (Words) - $81.00
+invoice-letter-parts-now = { $hello }: aquí tiene la factura { $number } de { $money }. El primer pago, de { $part }, vence ya. ¡Gracias!
+# $hello (Words) - Hello Ruth Hale
+# $number (Text) - 1001
+# $money (Words) - $81.00
+# $date (Date) - the last day to pay that part
+nudge-letter-part = { $hello }: le recuerdo que el próximo pago de la factura { $number }, de { $money }, vence el { $date }.
+# $hello (Words) - Hello Ruth Hale
+# $number (Text) - 1001
+# $money (Words) - $81.00
+# $date (Date) - the last day to pay that part
+nudge-letter-part-late = { $hello }: le recuerdo que { $money } de la factura { $number } vencieron el { $date }.
 
 ## The table of payments, for a spreadsheet
 

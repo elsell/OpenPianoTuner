@@ -25,6 +25,12 @@ body:
         - list: { items: $today.due, action: { do: due.open }, empty: due-none-now }
         - link: { title: today-all-due, detail: $due.summary, icon: calendar, opens: due }
   - section:
+      title: repeats-ready
+      footer: repeats-ready-why
+      visible: $today.hasReady
+      children:
+        - list: { items: $today.ready, action: { do: repeat.make } }
+  - section:
       title: today-unpaid
       visible: $today.hasUnpaid
       children:

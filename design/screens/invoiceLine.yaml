@@ -1,4 +1,4 @@
-title: line-title
+title: $line.title
 layout: form
 opensAs: sheet
 body:

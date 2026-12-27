@@ -112,6 +112,45 @@ invoice.keep: {}
 invoice.delete: {}
 invoice.cancel: {} # nobody owes anything for it any more
 invoice.restore: {}
+invoice.repeat: {} # makes it the first of many, or opens the repeating one it came from
+
+# How an invoice or an estimate is paid in parts.
+payPlan.setKind: { value: text } # whole, deposit, or so many parts
+payPlan.openPart: { id: text }
+payPlan.add: {}
+payPart.setKind: { value: text } # percent or amount
+payPart.setRate: { value: number }
+payPart.setAmount: { value: number }
+payPart.setDue: { value: text }
+payPart.remove: {}
+
+# Estimates. What is on one is changed with the actions of invoices.
+estimate.ofNobody: {} # a new one, for whoever is picked there
+estimate.ofClient: {}
+estimate.ofVisit: {}
+estimate.open: { id: text }
+estimate.share: {}
+estimate.accept: {} # the client said yes
+estimate.decline: {}
+estimate.reopen: {} # there was no answer after all
+estimate.invoice: {} # makes the invoice of it, or opens the one there is
+estimate.setUntil: { value: text }
+estimate.copy: {}
+estimates.setSearch: { value: text }
+
+# Repeating invoices. Nothing is made by itself.
+repeat.new: {}
+repeat.open: { id: text }
+repeat.make: { id: text } # the invoice whose turn it is
+repeat.makeThis: {}
+repeat.skip: {}
+repeat.stop: {}
+repeat.goOn: {}
+repeat.setEvery: { value: text }
+repeat.setNext: { value: text }
+repeat.setUntil: { value: text }
+repeat.openMade: { id: text }
+
 items.setSearch: { value: text }
 line.setText: { value: text }
 line.setCount: { value: number }

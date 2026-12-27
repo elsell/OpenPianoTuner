@@ -19,6 +19,8 @@ body:
         - button: { title: pay-title, icon: money, visible: $service.canPay, action: { do: pay.ofVisit } }
         - button: { title: visit-make-invoice, icon: invoice, visible: $service.notInvoiced, action: { do: invoice.ofVisit } }
         - list: { items: $service.invoice, visible: $service.invoiced, action: { do: invoice.open } }
+        - button: { title: visit-make-estimate, icon: estimate, action: { do: estimate.ofVisit } }
+        - list: { items: $service.estimates, visible: $service.hasEstimates, action: { do: estimate.open } }
   - section:
       title: inspection-title
       footer: visit-parts-why
