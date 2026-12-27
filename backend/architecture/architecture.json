@@ -170,7 +170,7 @@
       "id": "relation:caller/opentuner",
       "from": "actor:caller",
       "to": "container:opentuner",
-      "text": "calls 6 operations",
+      "text": "calls 7 operations",
       "through": "component:rest-api",
       "mode": "sync",
       "source": {
@@ -1150,7 +1150,8 @@
       "operations": [
         "operation:changes.upsert",
         "operation:changes.read",
-        "operation:changes.list"
+        "operation:changes.list",
+        "operation:changes.delete"
       ],
       "source": {
         "declaration": "collections.changes"
@@ -1171,6 +1172,17 @@
     }
   ],
   "operations": [
+    {
+      "id": "operation:changes.delete",
+      "collection": "collection:changes",
+      "verb": "delete",
+      "method": "DELETE",
+      "path": "/api/v1/libraries/{library_id}/changes/{id}",
+      "flow": "flow:changes.delete",
+      "source": {
+        "declaration": "collections.changes.operations[3]"
+      }
+    },
     {
       "id": "operation:changes.list",
       "collection": "collection:changes",
@@ -1259,6 +1271,175 @@
     }
   ],
   "flows": [
+    {
+      "id": "flow:changes.delete",
+      "operation": "operation:changes.delete",
+      "steps": [
+        {
+          "n": 1,
+          "kind": "operation",
+          "element": "operation:changes.delete",
+          "text": "DELETE /api/v1/libraries/{library_id}/changes/{id}",
+          "mode": "sync",
+          "layer": "edge",
+          "source": {
+            "declaration": "collections.changes.operations[3]"
+          }
+        },
+        {
+          "n": 2,
+          "kind": "authenticate",
+          "element": "component:jwt-auth",
+          "via_port": "port:auth-provider",
+          "text": "Checks the token of the request and puts the caller's identity on it.",
+          "mode": "sync",
+          "layer": "authentication",
+          "source": {
+            "registry": {
+              "part": "component",
+              "name": "jwt-auth",
+              "version": "3.0.0",
+              "field": "architecture"
+            }
+          }
+        },
+        {
+          "n": 3,
+          "kind": "authenticate",
+          "element": "component:tenancy",
+          "text": "Checks that the caller's tenant is active and scopes the request to it.",
+          "mode": "sync",
+          "layer": "authentication",
+          "source": {
+            "registry": {
+              "part": "component",
+              "name": "tenancy",
+              "version": "2.0.0",
+              "field": "architecture"
+            }
+          }
+        },
+        {
+          "n": 4,
+          "kind": "authenticate",
+          "element": "component:spicedb-authz",
+          "text": "Asks SpiceDB whether the caller holds the permission of the operation.",
+          "mode": "sync",
+          "layer": "authentication",
+          "source": {
+            "registry": {
+              "part": "component",
+              "name": "spicedb-authz",
+              "version": "1.7.0",
+              "field": "architecture"
+            }
+          }
+        },
+        {
+          "n": 5,
+          "kind": "authorize",
+          "element": "check:operation:changes.delete",
+          "text": "Decides the permission add on the change for the caller.",
+          "mode": "sync",
+          "layer": "authentication",
+          "source": {
+            "declaration": "entities[1].permissions.delete"
+          }
+        },
+        {
+          "n": 6,
+          "kind": "handle",
+          "element": "component:rest-api",
+          "text": "Decodes the request of a collection operation and calls its command or query.",
+          "mode": "sync",
+          "layer": "handler",
+          "source": {
+            "registry": {
+              "part": "component",
+              "name": "rest-api",
+              "version": "4.54.0",
+              "field": "architecture"
+            }
+          }
+        },
+        {
+          "n": 7,
+          "kind": "repository",
+          "element": "component:postgres-adapter",
+          "via_port": "port:storage-adapter",
+          "text": "Reads and writes the rows of each entity in PostgreSQL in one transaction.",
+          "mode": "sync",
+          "layer": "repository",
+          "source": {
+            "registry": {
+              "part": "component",
+              "name": "postgres-adapter",
+              "version": "7.0.0",
+              "field": "architecture"
+            }
+          }
+        },
+        {
+          "n": 8,
+          "kind": "store",
+          "element": "component:postgres-adapter",
+          "text": "PostgreSQL keeps the rows.",
+          "mode": "sync",
+          "layer": "store",
+          "source": {
+            "registry": {
+              "part": "component",
+              "name": "postgres-adapter",
+              "version": "7.0.0",
+              "field": "architecture.store"
+            }
+          }
+        },
+        {
+          "n": 9,
+          "kind": "outbox",
+          "element": "component:outbox",
+          "via_port": "port:durable-outbox",
+          "text": "Writes each change message to the outbox in the transaction of the write.",
+          "mode": "sync",
+          "layer": "repository",
+          "source": {
+            "registry": {
+              "part": "component",
+              "name": "outbox",
+              "version": "2.2.0",
+              "field": "architecture"
+            }
+          }
+        }
+      ],
+      "exits": [
+        {
+          "after_step": 2,
+          "when": "the request has no valid token",
+          "result": "401 Unauthorized",
+          "source": {
+            "registry": {
+              "part": "component",
+              "name": "jwt-auth",
+              "version": "3.0.0",
+              "field": "architecture"
+            }
+          }
+        },
+        {
+          "after_step": 5,
+          "when": "the caller does not hold the permission add",
+          "result": "403 Forbidden",
+          "source": {
+            "declaration": "entities[1].permissions.delete"
+          }
+        }
+      ],
+      "source": {
+        "declaration": "collections.changes.operations[3]"
+      }
+    },
     {
       "id": "flow:changes.list",
       "operation": "operation:changes.list",
@@ -4725,6 +4906,7 @@
         "operation:changes.upsert",
         "operation:changes.read",
         "operation:changes.list",
+        "operation:changes.delete",
         "need:ingress.http"
       ],
       "source": {
@@ -5000,6 +5182,14 @@
       }
     },
     {
+      "id": "authz:operation:changes.delete",
+      "element": "operation:changes.delete",
+      "text": "Decides the permission add on the change for the verified caller. It checks that each ancestor in the path exists in the tenant and is of the ancestor above it, and decides no permission on an ancestor above the deepest resource that the request names (ST-SUP-RC20-OC24).",
+      "source": {
+        "declaration": "entities[1].permissions.delete"
+      }
+    },
+    {
       "id": "authz:operation:changes.list",
       "element": "operation:changes.list",
       "text": "Decides the permission view on the change for the verified caller. First it decides the read permission library#view on the parent Library. It checks that each ancestor in the path exists in the tenant and is of the ancestor above it, and decides no permission on an ancestor above the deepest resource that the request names (ST-SUP-RC20-OC24).",
@@ -5071,6 +5261,33 @@
         "grants": "permission:service#retire",
         "source": {
           "declaration": "tenancy.provisioning.retire"
+        }
+      },
+      {
+        "id": "check:operation:changes.delete",
+        "subject": "operation:changes.delete",
+        "resource_type": "change",
+        "permission": "add",
+        "public": false,
+        "grants": "permission:change#add",
+        "ancestors": [
+          {
+            "id": "ancestor:changes.delete/Library",
+            "entity": "entity:Library",
+            "param": "library_id",
+            "public": false,
+            "decided": false,
+            "reason": "The handler checks that the row exists in the tenant and is of the ancestor above it, and decides no permission on it: it is above the deepest resource that the request names.",
+            "source": {
+              "rule": "ST-SUP-RC20-OC24"
+            },
+            "scope_source": {
+              "declaration": "collections.changes.scope"
+            }
+          }
+        ],
+        "source": {
+          "declaration": "entities[1].permissions.delete"
         }
       },
       {
@@ -5423,6 +5640,26 @@
               "version": "3.0.0",
               "field": "architecture"
             }
+          }
+        },
+        {
+          "id": "fact:access/operation:changes.delete/checks",
+          "about": "operation:changes.delete",
+          "name": "checks",
+          "value": "change#add",
+          "state": "stated",
+          "source": {
+            "declaration": "entities[1].permissions.delete"
+          }
+        },
+        {
+          "id": "fact:access/operation:changes.delete/checks-ancestor-1-Library",
+          "about": "operation:changes.delete",
+          "name": "checks ancestor 1 Library",
+          "value": "exists-and-linked",
+          "state": "stated",
+          "source": {
+            "rule": "ST-SUP-RC20-OC24"
           }
         },
         {

@@ -18,7 +18,7 @@ const SchemaGeneration = "tables-v1"
 // release made holds; schemaDefinitionBefore is the digest of the entities and the collections of the same baseline,
 // which a release before ST-SUP-RC01-OC42 wrote, and the marker check accepts it too.
 const SchemaDefinition = "7018e016646d57ae2ffdf5962b2406bde6fddccf71d3f0089e09acd2bfb2a092"
-const schemaDefinitionBefore = "f8ac1b66cf9ae7985a305f61c8570dd1631181769c30c2163c2de06b8fbb46d9"
+const schemaDefinitionBefore = "a191aab4967e6c89b5839c90b172da8b36862940c15b77b91e4545ad7b163fbd"
 
 var ErrSchemaGeneration = errors.New("database schema generation is not supported")
 

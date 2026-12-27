@@ -101,6 +101,7 @@ func run() (stegoErr error) {
 	mux.HandleFunc("PUT /api/v1/libraries/{library_id}/changes", changesHandler.Upsert)
 	mux.HandleFunc("GET /api/v1/libraries/{library_id}/changes/{id}", changesHandler.Read)
 	mux.HandleFunc("GET /api/v1/libraries/{library_id}/changes", changesHandler.List)
+	mux.HandleFunc("DELETE /api/v1/libraries/{library_id}/changes/{id}", changesHandler.Delete)
 	mux.Handle("POST /api/v1/stego/tenants", service.Routes())
 	mux.Handle("POST /api/v1/stego/tenants/{tenantId}/retire", service.Routes())
 	mux.Handle("GET /api/v1/stego/tenants", service.Routes())

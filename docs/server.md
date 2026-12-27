@@ -96,5 +96,6 @@ out of the group only stops the next sign-in.
 ## Backups
 
 A device keeps all of its pianos itself, so losing the server loses nothing that is still on a device. What only the server has is what a
-lost or replaced device sent. The base sets up no backup: add one to the `opentuner-postgres` cluster in your overlay. PostgreSQL holds
+lost or replaced device sent. The base sets up no backup: add one to the `opentuner-postgres` cluster in your overlay. What was deleted in
+the app stays in the backups made before, until they expire, so don't keep those for longer than you need. PostgreSQL holds
 both databases, and the secrets above aren't in it.

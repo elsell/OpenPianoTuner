@@ -5,7 +5,8 @@ on December 26, 2026, with Go 1.27.5 on Linux, PostgreSQL 18.6, SpiceDB 1.57.1 a
 and seen, then checked again against the docs and the code, unless it says "only read". Most important first within each kind.
 
 **Since then**: runtime v0.264.0 takes tokens without a `typ` (B1), so OpenTuner uses the provider's own tokens and its accounts program is
-gone. A way to open one's own tenant (M3) is on its way. What we met on the way there, on December 27 with `jwt-auth` 3.0.0 and Kanidm 1.12.4,
+gone. Release 0.3.0 mends B2, B5, B6 and B7 by its notes; we checked B2, and that 300 new rows were all readable 1.5 seconds after the last
+one was sent (M2). A way to open one's own tenant (M3) is on its way. What we met on the way there, on December 27 with `jwt-auth` 3.0.0 and Kanidm 1.12.4,
 is under [The provider's own tokens](#the-providers-own-tokens).
 
 To reproduce the running cases, `./dev.sh up` starts a complete stack around any `service.yaml` named `opentuner`. "Todo" below is

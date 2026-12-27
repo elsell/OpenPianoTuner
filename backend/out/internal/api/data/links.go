@@ -7,6 +7,60 @@ import (
 	"github.com/910-software-solutions/stego/registry/runtime/query"
 )
 
+// ChangeLink is the key of one stored Change and its field library_id, which names its parent in the path.
+// The parent chain check reads it with no permission decision, and reads no other field of the row
+// (ST-SUP-RC20-OC24).
+type ChangeLink struct {
+	ID   string
+	Link string
+}
+
+// changeLinkView is the declaration of the link of Change for the query runtime. It has no resource type, so a read
+// through it decides no permission.
+var changeLinkView = must(query.NewEntity(query.Spec{Name: "ChangeLink", Schema: "public", Table: "changes", Key: "id",
+	Columns: []string{"id", "library_id"},
+}, func(r query.Row) (ChangeLink, error) {
+	var v ChangeLink
+	var err error
+	if v.ID, err = r.Text("id"); err != nil {
+		return ChangeLink{}, err
+	}
+	if v.Link, err = r.Text("library_id"); err != nil {
+		return ChangeLink{}, err
+	}
+	return v, nil
+}))
+
+// EntityChangeLinkView is the declaration of the link of Change that the parent chain check of a query reads through.
+func EntityChangeLinkView() *query.Entity[ChangeLink] { return changeLinkView }
+
+// ChangeLinkEntity is the declaration of the link of Change for the command runtime. It has no resource type, so a read
+// through it decides no permission. Its write statements match no row, so no write goes through it.
+var ChangeLinkEntity = command.Must(command.NewEntity(command.EntitySpec[ChangeLink]{
+	Name:            "ChangeLink",
+	Select:          "SELECT \"id\"::text, \"library_id\"::text FROM public.\"changes\" WHERE \"tenant_id\" = $1 AND \"id\" = $2::uuid",
+	SelectForUpdate: "SELECT \"id\"::text, \"library_id\"::text FROM public.\"changes\" WHERE \"tenant_id\" = $1 AND \"id\" = $2::uuid FOR NO KEY UPDATE",
+	SelectForDelete: "SELECT \"id\"::text, \"library_id\"::text FROM public.\"changes\" WHERE \"tenant_id\" = $1 AND \"id\" = $2::uuid FOR UPDATE",
+	Insert:          "SELECT \"id\"::text, \"library_id\"::text FROM public.\"changes\" WHERE \"tenant_id\" = $1 AND false",
+	Update:          "SELECT \"id\"::text, \"library_id\"::text FROM public.\"changes\" WHERE \"tenant_id\" = $1 AND \"id\" = $2::uuid AND $3::bigint IS NULL AND false",
+	Delete:          "DELETE FROM public.\"changes\" WHERE \"tenant_id\" = $1 AND \"id\" = $2::uuid AND \"version\" = $3 AND false",
+	Scan: func(row command.Scanner) (ChangeLink, command.Meta, error) {
+		var v ChangeLink
+		err := row.Scan(&v.ID, &v.Link)
+		return v, command.Meta{ID: v.ID}, err
+	},
+	Values:     func(ChangeLink) []any { return nil },
+	State:      func(v ChangeLink) map[string]any { return map[string]any{"id": v.ID} },
+	KeyChanged: func(before, after ChangeLink) bool { return false },
+	Clone:      func(v ChangeLink) ChangeLink { return v },
+	ValidID:    command.ValidUUID,
+}))
+
+// ChangeLinkRepository gives the repository of the link of Change of a command handle.
+func ChangeLinkRepository[P any](h *command.Handle[P]) (*command.Repository[ChangeLink], error) {
+	return command.Repo(h, ChangeLinkEntity)
+}
+
 // LibraryLink is the key of one stored Library.
 // The parent chain check reads it with no permission decision, and reads no other field of the row
 // (ST-SUP-RC20-OC24).

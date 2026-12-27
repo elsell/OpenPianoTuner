@@ -217,13 +217,19 @@ def main():
     took_to_send = time.time() - started
     got, took = pull_until(laptop, 300, 60)
     check("300 changes at once all arrive", set(answers) == {201} and got == 300, f"sent in {took_to_send:.1f} s, the last one readable {took} later")
-    check("A change sent twice in a row is one change", [phone.send(phone.save("times/twice", {"n": 1}))[0], phone.send(phone.outbox.pop())[0]] == [201, 200])
+    twice = "times/" + secrets.token_hex(8)
+    check("A change sent twice in a row is one change", [phone.send(phone.save(twice, {"n": 1}))[0], phone.send(phone.outbox.pop())[0]] == [201, 200])
+
+    old = laptop.api("GET", laptop.path + "?" + urlencode({"search": f"record = '{twice}'"}))[2]["items"]
+    check("A change that nobody needs any more can go", len(old) == 1 and laptop.api("DELETE", f"{laptop.path}/{old[0]['id']}")[0] == 204
+          and phone.api("GET", f"{phone.path}/{old[0]['id']}")[0] == 404)
 
     status, _, item = phone.api("GET", phone.path + "?pageSize=1")
     one = item["items"][0]["id"]
     check("Ben has nothing of Anna's", not set(phone.changes) & set(stranger.changes))
     check("Ben can't list Anna's changes", stranger.api("GET", phone.path)[0] == 404)
     check("Ben can't read one by its id", stranger.api("GET", f"{phone.path}/{one}")[0] == stranger.api("GET", f"{stranger.path}/{one}")[0] == 404)
+    check("Ben can't have one go", stranger.api("DELETE", f"{phone.path}/{one}")[0] == 404)
     check("Ben can't add one", stranger.api("PUT", phone.path, sent[0])[0] == 404)
     check("Ben's list of libraries holds only his own", [f"/libraries/{x['id']}/changes" for x in stranger.libraries()] == [stranger.path])
     check("Nobody gets in without signing in", ask("GET", SERVER + "/api/v1" + phone.path)[0] == 401)

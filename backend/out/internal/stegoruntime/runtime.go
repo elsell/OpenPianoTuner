@@ -43,7 +43,7 @@ const (
 	// Service is the name of the service, which its audit rows and its telemetry carry.
 	Service = "opentuner"
 	// DeclarationVersion is the SHA-256 of the declaration, which each audit row carries.
-	DeclarationVersion = "8e8c78e7414ce141ed7a78b4ed20b08e06cc40481ccefff308f93c0e5b00887b"
+	DeclarationVersion = "54c7b72ab507a8df5a27f5003b2637f1c92ef96abbd5f1087e89313ebeb7be12"
 	// subjectType is the subject type of the schema that a verified identity maps to.
 	subjectType = "user"
 	// tenantClaim is the dotted path of the claim that names the caller's tenant.

@@ -766,6 +766,95 @@
       }
     },
     "/api/v1/libraries/{library_id}/changes/{id}": {
+      "delete": {
+        "summary": "Delete Change via changes",
+        "operationId": "deleteChanges",
+        "tags": [
+          "changes"
+        ],
+        "parameters": [
+          {
+            "name": "library_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Authz-Revocation-After",
+            "in": "header",
+            "required": false,
+            "description": "The identity of the caller's own revocation, or its Authz-Revocation-Location path, such as of the create of the parent: the write waits until the revocation is no longer pending, within Prefer: wait=N and the wait cap, and then decides on its tuples",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Prefer",
+            "in": "header",
+            "required": false,
+            "description": "wait=N: wait at most N seconds for the revocation (RFC 7240)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted",
+            "headers": {
+              "Authz-Revocation": {
+                "description": "pending when the write enqueued a relationship tuple; absent when it enqueued none",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "pending"
+                  ]
+                }
+              },
+              "Authz-Revocation-Location": {
+                "description": "The path of the status of the write's revocation under /authz/revocations/{id}; absent when the write enqueued no tuple",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: the Authz-Revocation-After header is not the identity of a revocation, or the request is not valid"
+          },
+          "503": {
+            "description": "Service unavailable. With the problem code revocation_pending: the revocation that Authz-Revocation-After names was still pending, and the request did not wait for it because the service already waits for as many revocations as its waiter limits let it (by default 100 waits in all, 10 of one tenant and 4 of one caller; the requests of one caller for one revocation share one wait, at most 16 of them). The request did not run, so the answer is not final: send it again after Retry-After (1 second). Authz-Revocation is pending, or unknown for a revocation that the caller did not make. Without this code, the database or the authorization provider could not serve the request now; send it again after Retry-After.",
+            "headers": {
+              "Authz-Revocation": {
+                "description": "pending for revocation_pending, or unknown for a revocation that the caller did not make",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "unknown"
+                  ]
+                }
+              },
+              "Retry-After": {
+                "description": "The seconds after which to send the request again: 1 for revocation_pending",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
       "get": {
         "summary": "Read Change via changes",
         "operationId": "readChanges",

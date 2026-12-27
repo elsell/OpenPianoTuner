@@ -49,6 +49,9 @@ training stay on their device.
 - **What's new**: the device reads the log from its bookmark, in the order the changes arrived, only ids first.
 - **Conflicts**: a deletion always wins, then the newest edit. This rule is in the app's core, once, for all three apps.
   So an old device's late edit is stored but never brings a deleted piano back. It counts for each strike in a change by itself.
+- **Deleted is deleted**: once a newer change holds the same record, a device has the older ones go from the server, by the same rule, so
+  every device picks the same ones. It looks for them right after it sent a deletion, and among all changes once a day. What stays of a
+  deleted client is a mark with no words in it. Changes with strikes stay: each is a record of its own, and nothing in it is about a person.
 - **Edits that wait**: they are sent before anything that came in is taken over, so none is overwritten unsent.
 - **While someone tunes**: nothing about the open piano changes until the microphone is off or they leave Tune and Sweep.
 - **Strikes**: a change holds many of them. One request for each of thousands of strikes would be slow. A change can be 900,000
@@ -59,7 +62,7 @@ are easy to miss:
 
 - A new row can only be read once SpiceDB knows it: usually within a second, but after many at once it takes minutes, and not
   strictly in order. So the bookmark stays ten minutes behind, and once a day a device should look at all ids from the start.
-- A `409` on a change means "sent a moment ago". Send it again and it answers `200`.
+- A `409` on a change means "sent a moment ago". Send it again and it answers `200`. Since Stego 0.3.0 that is rare.
 
 **Signing in**: the app reads `/.well-known/openid-configuration` at the server's address, which is the provider's own answer, and then
 deals with the provider itself: the code flow with PKCE, as the client `open-piano-tuner`, for the scope `pianos`. The service takes the

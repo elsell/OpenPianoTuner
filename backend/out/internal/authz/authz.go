@@ -122,6 +122,7 @@ var Operations = []Operation{
 	{Collection: "changes", Operation: "upsert", ResourceType: "change", Permission: "add"},
 	{Collection: "changes", Operation: "read", ResourceType: "change", Permission: "view"},
 	{Collection: "changes", Operation: "list", ResourceType: "change", Permission: "view"},
+	{Collection: "changes", Operation: "delete", ResourceType: "change", Permission: "add"},
 	{Operation: "provision-tenant", ResourceType: "service", Permission: "provision", Route: "POST /api/v1/stego/tenants", Tenant: "provision"},
 	{Operation: "retire-tenant", ResourceType: "service", Permission: "retire", Route: "POST /api/v1/stego/tenants/{tenantId}/retire", Tenant: "retire"},
 	{Operation: "list-tenants", ResourceType: "service", Permission: "list_tenants", Route: "GET /api/v1/stego/tenants", Tenant: "list"},

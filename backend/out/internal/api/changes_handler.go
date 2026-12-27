@@ -35,6 +35,15 @@ var changesReadQuery = mustQuery(query.NewQuery("read", data.EntityChangeView(),
 // changesListQuery is the query of a list of changes, on the list permission of Change (ST-SUP-RP11-LC07).
 var changesListQuery = mustQuery(query.NewListQuery("list", data.EntityChangeView(), "view", data.EntityLibraryView()))
 
+// changesDeleteCommand is the generated command of a delete of changes (ST-SUP-RC20-OC37).
+var changesDeleteCommand = mustCommand(command.NewCommand(command.CommandSpec[struct{}]{
+	Name:       "delete",
+	Writes:     []command.Declared{data.ChangeEntity, data.LibraryLinkEntity, data.ChangeLinkEntity},
+	Probe:      noProbe,
+	Permission: "add",
+	Resource:   &command.Resource{Type: "change", Token: "SELECT authz_token FROM public.changes WHERE tenant_id = $1 AND id = $2::uuid FOR SHARE", ValidID: command.ValidUUID},
+}))
+
 // changesUpsertKey finds the row of an upsert by library_id, change_id: its natural key, with its scope and implicit fields
 // (ST-SUP-RC20-OC13). It is a list of the upsert command over the entity of this release, whose parameters the
 // handler binds (ST-SUP-RP10-LC38).
@@ -612,4 +621,92 @@ func (h *ChangesHandler) List(w http.ResponseWriter, r *http.Request) {
 		result["next"] = next
 	}
 	_ = json.NewEncoder(w).Encode(result)
+}
+
+// Delete runs the generated command delete of changes through Run, and answers 204 with no body (ST-SUP-RC20-OC32).
+func (h *ChangesHandler) Delete(w http.ResponseWriter, r *http.Request) {
+	id := canonicalID(r.PathValue("id"))
+	b, err := command.BindIdentity(r.Context(), subjectType)
+	if err != nil {
+		handleError(w, r, Unauthorized("the request is not authenticated"))
+		return
+	}
+	scope := canonicalID(r.PathValue("library_id"))
+	if !command.ValidUUID(scope) {
+		handleError(w, r, NotFound("Library", scope))
+		return
+	}
+	chain := [1]string{scope}
+	requestID := command.NewID()
+	fingerprint, err := idempotency.Fingerprint(r.Method, r.URL.Path, nil)
+	if err != nil {
+		handleError(w, r, InternalError("internal error"))
+		return
+	}
+	req := h.rt.commandRequest(r, b, requestKey(requestID), fingerprint, requestID, nil, id)
+	if err := h.rt.Commands.AwaitRevocationOn(w, r, b.Tenant, b.Principal); err != nil {
+		if errors.Is(err, command.ErrBadRequest) {
+			handleError(w, r, BadRequest("the Authz-Revocation-After header is not the identity of a revocation"))
+			return
+		}
+		if r.Context().Err() != nil {
+			return
+		}
+		answerWaitFailure(w, r, err)
+		return
+	}
+	result, err := command.Run(r.Context(), h.rt.Commands, changesDeleteCommand, req, func([]byte) (struct{}, error) { return struct{}{}, nil }, func(ctx context.Context, _ struct{}, ch *command.Handle[struct{}]) (idempotency.Response, error) {
+		// Each other ancestor of the path, from the top ancestor down: it exists in the tenant and is of the ancestor
+		// above it. Its link holds only its key and that field, and decides no permission (ST-SUP-RC20-OC24).
+		{
+			links, err := data.LibraryLinkRepository(ch)
+			if err != nil {
+				return idempotency.Response{}, err
+			}
+			link, err := links.Get(ctx, chain[0])
+			if err != nil {
+				return idempotency.Response{}, err
+			}
+			_ = link
+		}
+		{
+			links, err := data.ChangeLinkRepository(ch)
+			if err != nil {
+				return idempotency.Response{}, err
+			}
+			link, err := links.Get(ctx, id)
+			if err != nil {
+				return idempotency.Response{}, err
+			}
+			if link.Value().Link != scope {
+				return idempotency.Response{}, command.ErrNotFound
+			}
+		}
+		repo, err := data.ChangeRepository(ch)
+		if err != nil {
+			return idempotency.Response{}, err
+		}
+		from, err := repo.GetForDelete(ctx, id)
+		if err != nil {
+			return idempotency.Response{}, err
+		}
+		stored := Change(from.Value())
+		_ = stored
+		if stored.LibraryID != scope {
+			return idempotency.Response{}, command.ErrNotFound
+		}
+		if err := repo.Delete(ctx, from); err != nil {
+			return idempotency.Response{}, err
+		}
+		return idempotency.Response{Status: http.StatusNoContent}, nil
+	})
+	if err != nil {
+		h.rt.answerWrite(w, r, req, "delete", "change", "Change", true, err)
+		return
+	}
+	if result.Problem != "" {
+		answerKey(w, r, result)
+		return
+	}
+	writeResult(w, result)
 }

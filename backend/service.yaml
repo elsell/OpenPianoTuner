@@ -35,7 +35,7 @@ entities:
 
   - name: Change
     resource_type: change
-    permissions: { read: view, list: view, upsert: add }
+    permissions: { read: view, list: view, upsert: add, delete: add }
     references:
       library_id: { relation: library, permission: edit }
     fields:
@@ -60,7 +60,8 @@ collections:
   changes:
     entity: Change
     scope: { library_id: Library }
-    operations: [upsert, read, list]
+    # A device has a change go once a newer one holds the same record, so that nothing deleted or written over stays here.
+    operations: [upsert, read, list, delete]
     upsert_key: [change_id]
 
 overrides:
