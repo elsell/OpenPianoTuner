@@ -11,8 +11,12 @@ mod inspection;
 mod invoices;
 mod letters;
 mod money;
+mod own;
+mod pages;
 mod pdf;
 mod photos;
+mod portal;
+mod sharing;
 mod visits;
 
 use crate::{Core, Reminder};
@@ -22,6 +26,8 @@ use crate::words::Say;
 pub use photos::known as known_part;
 use books::{Client, Photo};
 pub use day::Day;
+pub use own::Own;
+pub use portal::Portal;
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
@@ -60,6 +66,9 @@ pub struct Desk {
     search: String,
     piano_search: String,
     ask_delete: bool,
+    ask_end: bool,
+    /// Something a client sent.
+    sent: String,
     /// The part of the piano looked at, and the photo.
     part: String,
     photo: String,
@@ -91,6 +100,10 @@ pub struct Desk {
 impl Desk {
     pub(crate) fn revision(&self) -> u64 {
         self.revision
+    }
+    /// The client looked at.
+    pub(crate) fn client(&self) -> &str {
+        &self.client
     }
 }
 
@@ -161,6 +174,7 @@ impl Core {
         self.desk.payment = payment.unwrap_or_default();
         self.desk.price = self.prices().first().map_or(String::new(), |p| p.0.into());
         self.desk.line = 0;
+        self.desk.sent = self.store.books.letters.iter().filter(|l| l.1.what != sharing::CHECK).max_by(|a, b| a.1.at.total_cmp(&b.1.at)).map_or(String::new(), |l| l.0.clone());
         let photos = self.store.books.photos.iter().filter(|p| p.1.piano == self.desk.piano);
         self.desk.photo = photos.max_by(|a, b| a.1.at.total_cmp(&b.1.at)).map_or(String::new(), |p| p.0.clone());
         (self.desk.draft, self.desk.letter, self.desk.photo_trouble) = (None, None, None);
@@ -172,7 +186,9 @@ impl Core {
     pub(crate) fn view_business(&mut self, s: &mut State) {
         self.count_strikes();
         let mut h = DefaultHasher::new();
-        (self.store.books.revision, self.desk.revision, self.today(), &self.store.settings.piano, &self.store.visit().id).hash(&mut h);
+        (self.store.books.revision, self.desk.revision, self.portal.revision, self.sync.is_signed_in(), self.sync.is_signing_in(), self.sync.sign_in_trouble(), self.today()).hash(&mut h);
+        (&self.store.settings.piano, &self.store.visit().id).hash(&mut h);
+        (self.side, self.is_owner().then_some(self.store.revision)).hash(&mut h); // an owner's first page speaks of every strike
         // the strikes of the visit looked at speak in its inspection
         (self.store.strikes.iter().rfind(|s| s.visit == self.desk.visit).map(|s| (&s.id, s.settled)), self.curves.revision).hash(&mut h);
         for p in &self.store.pianos {
@@ -201,6 +217,14 @@ impl Core {
         self.view_due(&mut s.due);
         self.remind();
         self.view_activity(&mut s.activity);
+        s.role.can_change = self.can_change_role();
+        self.view_sharing(&mut s.sharing);
+        self.view_inbox(&mut s.inbox);
+        if self.is_owner() {
+            self.view_mine(&mut s.mine);
+            self.view_wish(&mut s.wish);
+            self.view_join(&mut s.join);
+        }
     }
 }
 

@@ -235,11 +235,13 @@ struct Screen: Decodable, Identifiable {
     let body: [ScreenNode]
 }
 struct AppTab: Decodable, Identifiable { let screen: ScreenId; let title: Named; let icon: IconName; var id: String { screen.rawValue } }
-struct AppMap: Decodable { let start: ScreenId; let tabs: [AppTab] }
+/// A part of the app with tabs of its own. The one that shows is the one that has the tab in front.
+struct AppArea: Decodable { let start: ScreenId; let tabs: [AppTab] }
 /// Every screen, as the app came with them or with newer ones in place of some.
 struct Pack: Decodable {
-    let app: AppMap
+    let areas: [AppArea]
     private(set) var screens: [Screen]
+    func area(of tab: ScreenId) -> AppArea { areas.first { $0.tabs.contains { $0.screen == tab } }! }
     func screen(_ id: ScreenId) -> Screen { screens.first { $0.id == id }! }
     /// Takes the screens the core sends, a JSON list, in place of its own. Strict: anything this app doesn't know is an error.
     func with(_ newer: String) throws -> Pack {

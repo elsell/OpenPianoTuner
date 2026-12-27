@@ -1,0 +1,26 @@
+# The tuner lets one client see their pianos in an app of their own.
+title: sharing-title
+subtitle: $clients.title
+layout: form
+opensAs: sheet
+body:
+  - section:
+      footer: sharing-what
+      children:
+        - text: { text: $sharing.status, tone: $sharing.tone }
+        - link: { title: account-title, icon: account, visible: $sharing.needsAccount, opens: account }
+        - list: { items: $sharing.ways, visible: $sharing.canInvite, action: { do: sharing.invite } }
+        - button: { title: sharing-details, icon: edit, visible: $sharing.noWays, action: { do: clients.edit } }
+  - section:
+      title: sharing-link
+      footer: sharing-link-why
+      visible: $sharing.hasLink
+      children:
+        - text: { text: $sharing.link, style: detail }
+  - section:
+      visible: $sharing.isShared
+      children:
+        - button: { title: sharing-end, role: destructive, visible: "!$sharing.askEnd", action: { do: sharing.askEnd } }
+        - text: { text: sharing-end-why, style: detail, visible: $sharing.askEnd }
+        - button: { title: sharing-end-yes, role: destructive, visible: $sharing.askEnd, action: { do: sharing.end } }
+        - button: { title: sharing-keep, visible: $sharing.askEnd, action: { do: sharing.keep } }

@@ -113,4 +113,6 @@ val IconName.symbol: String get() = when (this) {
     IconName.Invoice -> "receipt_long"
     IconName.Camera -> "photo_camera"
     IconName.Photo -> "image"
+    IconName.Home -> "home"
+    IconName.Call -> "call"
 }

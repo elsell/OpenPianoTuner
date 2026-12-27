@@ -9,6 +9,11 @@ body:
         - choice: { title: photo-of, value: $photo.part, options: $photo.partOptions, action: { do: photo.setPart } }
         - textField: { title: photo-note, long: true, value: $photo.note, action: { do: photo.setNote } }
   - section:
+      footer: photo-shared-why
+      visible: $photo.canShare
+      children:
+        - toggle: { title: photo-shared, value: $photo.shared, action: { do: photo.setShared } }
+  - section:
       children:
         - button: { title: photo-delete, role: destructive, visible: "!$photo.askDelete", action: { do: photo.askDelete } }
         - text: { text: photo-delete-why, visible: $photo.askDelete }

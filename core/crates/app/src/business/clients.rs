@@ -23,7 +23,7 @@ pub enum Way {
 }
 impl Way {
     const ALL: [Way; 4] = [Way::Call, Way::Text, Way::Email, Way::Map];
-    fn id(self) -> &'static str {
+    pub(super) fn id(self) -> &'static str {
         match self {
             Way::Call => "call",
             Way::Text => "text",
@@ -33,6 +33,16 @@ impl Way {
     }
     pub fn from_id(id: &str) -> Option<Way> {
         Way::ALL.into_iter().find(|w| w.id() == id)
+    }
+    /// A message or a number for the device's own app. None when the client has given none for it.
+    pub(super) fn contact(self, client: &Client, subject: String, text: String) -> Option<Contact> {
+        let to = Some(self.to(client).to_owned()).filter(|t| !t.is_empty())?;
+        Some(match self {
+            Way::Call => Contact::Call { to },
+            Way::Text => Contact::Text { to, text },
+            Way::Email => Contact::Email { to, subject, text },
+            Way::Map => Contact::Map { to: one_line(&to) },
+        })
     }
     /// The client's own number or address for it.
     fn to(self, client: &Client) -> &str {
@@ -50,7 +60,7 @@ impl Core {
         let card = self.store.books.cards.get(piano)?;
         self.store.books.clients.get_key_value(&card.client).map(|(id, c)| (id.as_str(), c))
     }
-    fn pianos_of(&self, client: &str) -> Vec<&Piano> {
+    pub(super) fn pianos_of(&self, client: &str) -> Vec<&Piano> {
         self.store.pianos.iter().filter(|p| self.store.books.cards.get(&p.id).is_some_and(|c| c.client == client)).collect()
     }
     /// The piano looked at, or the open one when that is gone.
@@ -174,6 +184,7 @@ impl Core {
         for piano in self.pianos_of(&id).into_iter().map(|p| p.id.clone()).collect::<Vec<_>>() {
             self.store.change(&piano, |c: &mut Card| c.client.clear());
         }
+        self.sharing_end_with(&id);
         self.store.remove::<Client>(&id);
         // nothing of them stays behind but what was done for their pianos, and their invoices, which the tuner has to keep
         let about: Vec<String> = self.store.books.entries.iter().filter(|(_, e)| e.client == id && e.piano.is_empty() && e.amount == 0).map(|(id, _)| id.clone()).collect();
@@ -189,13 +200,8 @@ impl Core {
 
     /// Hands a message or a number to the device's own app for it. Nothing is sent by this app.
     pub(super) fn reach(&mut self, client: &str, way: Way, subject: String, text: String) -> bool {
-        let Some(to) = self.store.get::<Client>(client).map(|c| way.to(c).to_owned()).filter(|t| !t.is_empty()) else { return false };
-        self.effects.push(Effect::Reach(match way {
-            Way::Call => Contact::Call { to },
-            Way::Text => Contact::Text { to, text },
-            Way::Email => Contact::Email { to, subject, text },
-            Way::Map => Contact::Map { to: one_line(&to) },
-        }));
+        let Some(contact) = self.store.get::<Client>(client).and_then(|c| way.contact(c, subject, text)) else { return false };
+        self.effects.push(Effect::Reach(contact));
         true
     }
     pub(crate) fn client_reach(&mut self, way: &str) {

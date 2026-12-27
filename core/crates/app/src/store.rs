@@ -406,7 +406,7 @@ struct Gone<'a> {
     deleted: bool,
     changed: f64,
 }
-fn write(thing: &impl Serialize) -> String {
+pub fn write(thing: &impl Serialize) -> String {
     serde_json::to_string(&Envelope { v: VERSION, thing }).expect("plain data")
 }
 pub fn write_book(thing: &impl Serialize) -> String {
@@ -418,6 +418,11 @@ pub fn is_newer(text: &str) -> bool {
 }
 pub fn gone(id: &str, changed: f64) -> String {
     write(&Gone { id, deleted: true, changed })
+}
+
+/// In place of a record that isn't here any more, for `take_in`.
+fn gone_text(id: &str) -> String {
+    gone(id, 0.0)
 }
 
 /// Which of two versions of a record counts, on every device alike: a deletion always wins, then the newest edit. Should two edits
@@ -441,6 +446,15 @@ impl Version {
 struct Image {
     jpeg: String,
     changed: f64,
+}
+/// What is known of the sound of a strike. The sound itself lies beside it, or goes along as text to a piano's owner.
+#[derive(Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Sound {
+    pub rate: f64,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub sound: String,
+    pub changed: f64,
 }
 fn unbase64(text: &str) -> Option<Vec<u8>> {
     let value = |b: u8| match b {
@@ -769,6 +783,97 @@ impl Store {
         id
     }
 
+    /// Nobody did anything here yet.
+    pub fn is_blank(&self) -> bool {
+        self.pianos.len() == 1 && self.pianos[0].changed == 0.0 && self.strikes.is_empty() && self.books.is_empty()
+    }
+    /// Names the piano this device starts with. That is no edit: it still gives way to the first one of the person's own.
+    pub fn name_first(&mut self, name: String) {
+        self.first_piano.clone_from(&name);
+        self.pianos[0].name = name;
+        let p = self.pianos[0].clone();
+        self.put(format!("piano/{}", p.id), &p, Vec::new());
+    }
+    pub fn has_visit(&self, id: &str) -> bool {
+        self.pianos.iter().any(|p| p.visit_by_id(id).is_some())
+    }
+
+    // ---- an owner's copy of what their tuner shares ----
+
+    /// Puts records in place of those with the same keys, whatever their versions, and lets go of others. The tuner's app decides what
+    /// an owner has of them, so nothing here is weighed against it.
+    pub fn mirror(&mut self, records: Vec<(String, String)>, gone: Vec<String>) {
+        self.scatter();
+        for key in gone {
+            let id = key.split_once('/').map_or("", |k| k.1).to_owned();
+            if key.starts_with("clip/") {
+                self.forget_clip(&id);
+                continue;
+            }
+            self.take_in(&key, &gone_text(&id));
+            self.versions.remove(&key);
+            self.outbox.push(Effect::Delete { key });
+        }
+        for (key, text) in records {
+            let (kind, id) = key.split_once('/').map_or(("", String::new()), |k| (k.0, k.1.to_owned()));
+            match kind {
+                "image" => {
+                    if let Some(jpeg) = read::<Image>(&text).and_then(|i| unbase64(&i.jpeg)) {
+                        self.outbox.push(Effect::Save(Record { key, text: String::new(), blob: jpeg }));
+                    }
+                }
+                "clip" => {
+                    if let Some(sound) = read::<Sound>(&text).and_then(|s| Some((s.rate, unbase64(&s.sound)?))).filter(|s| !s.1.is_empty()) {
+                        self.forget_clip(&id);
+                        self.bytes += sound.1.len();
+                        self.clips.insert(id, sound.1.clone());
+                        self.put(key, &Sound { rate: sound.0, ..Sound::default() }, sound.1);
+                    }
+                }
+                _ if is_shared(&key) => {
+                    // the owner's own check comes back without its sound, which never left
+                    let own = self.strike(&id).filter(|_| kind == "strike" && self.clips.contains_key(&id)).and_then(|s| s.clip.clone());
+                    let text = match (own, read::<Strike>(&text).filter(|_| kind == "strike")) {
+                        (Some(clip), Some(s)) => write(&Strike { clip: Some(clip), ..s }),
+                        _ => text,
+                    };
+                    self.take_in(&key, &text);
+                    self.outbox.push(Effect::Save(Record { key, text, blob: Vec::new() }));
+                }
+                _ => {}
+            }
+        }
+        self.gather();
+        if self.pianos.is_empty() {
+            self.make_piano(&self.first_piano.clone(), None);
+        }
+        self.books.revision += 1;
+        let open = self.settings.piano.clone();
+        self.find_open();
+        if self.settings.piano != open {
+            self.save_settings();
+        }
+    }
+    /// The piano a device started with gives way to another, which gets the checks made on it.
+    pub fn give_way(&mut self, from: &str, to: &str) {
+        let Some(at) = self.pianos.iter().position(|p| p.id == from) else { return };
+        let old = self.pianos.remove(at);
+        let mut keys = vec![format!("piano/{from}")];
+        let (checks, rest): (Vec<Visit>, Vec<Visit>) = old.visits.into_iter().partition(|v| v.check);
+        keys.extend(rest.iter().map(|v| format!("visit/{}", v.id)));
+        for key in keys {
+            self.versions.remove(&key);
+            self.outbox.push(Effect::Delete { key });
+        }
+        self.change_piano(to, |p| {
+            p.visits.extend(checks);
+            p.visits.sort_by(|a, b| a.began.total_cmp(&b.began));
+        });
+        self.find_open();
+        self.save_settings();
+        self.revision += 1;
+    }
+
     // ---- the business ----
 
     pub fn get<T: Thing>(&self, id: &str) -> Option<&T> {
@@ -835,7 +940,7 @@ impl Store {
         }
     }
     /// A picture on its way to other devices. None while the device is still asked for it.
-    fn image_text(&mut self, key: &str, changed: f64) -> Option<String> {
+    pub fn image_text(&mut self, key: &str, changed: f64) -> Option<String> {
         if let Some((_, jpeg)) = self.image.take_if(|i| i.0 == key) {
             return Some(write_book(&Image { jpeg: base64(&jpeg), changed }));
         }
@@ -1050,13 +1155,8 @@ impl Store {
         self.thin_out(s.key, &s.visit);
     }
     fn save_clip(&mut self, id: &str, info: Option<&ClipInfo>) {
-        #[derive(Serialize)]
-        struct Sound {
-            rate: f64,
-            changed: f64,
-        }
         if let Some(clip) = self.clips.get(id).cloned() {
-            self.put(format!("clip/{id}"), &Sound { rate: info.map_or(0.0, |c| c.rate), changed: self.now }, clip);
+            self.put(format!("clip/{id}"), &Sound { rate: info.map_or(0.0, |c| c.rate), changed: self.now, ..Sound::default() }, clip);
         }
     }
     /// Keeps a check with its sound. Of the same two keys in one visit only the newest sound stays.

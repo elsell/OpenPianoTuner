@@ -300,6 +300,8 @@ did-invoice = ‏‮Sent‬‏ ‏‮an‬‏ ‏‮invoice‬‏ ‏‮to‬‏
 did-pay = { $client } ‏‮paid‬‏
 did-inspect = ‏‮Looked‬‏ ‏‮over‬‏ { $piano }
 did-photo = ‏‮Took‬‏ ‏‮photos‬‏ ‏‮of‬‏ { $piano }
+did-share = ‏‮Invited‬‏ { $client } ‏‮to‬‏ ‏‮see‬‏ ‏‮their‬‏ ‏‮pianos‬‏
+did-take-up = { $client } ‏‮connected‬‏
 someone-deleted = ‏‮a‬‏ ‏‮deleted‬‏ ‏‮client‬‏
 interval =
     { $interval ->
@@ -773,6 +775,102 @@ flat-or-sharp =
     }
 megabytes = { $size } ‏‮MB‬‏
 megabytes-few = ‏‮under‬‏ 1 ‏‮MB‬‏
+own-piano = ‏‮My‬‏ ‏‮piano‬‏
+own-looked-after = ‏‮Looked‬‏ ‏‮after‬‏ ‏‮by‬‏ { $tuner }
+own-tuner = ‏‮Your‬‏ ‏‮technician‬‏
+own-state =
+    { $how ->
+        [good] ‏‮Your‬‏ ‏‮piano‬‏ ‏‮is‬‏ ‏‮in‬‏ ‏‮tune‬‏
+        [drifted] ‏‮Your‬‏ ‏‮piano‬‏ ‏‮has‬‏ ‏‮drifted‬‏ ‏‮a‬‏ ‏‮little‬‏
+        [off] ‏‮Your‬‏ ‏‮piano‬‏ ‏‮is‬‏ ‏‮out‬‏ ‏‮of‬‏ ‏‮tune‬‏
+        [due] ‏‮Your‬‏ ‏‮piano‬‏ ‏‮is‬‏ ‏‮due‬‏ ‏‮for‬‏ ‏‮a‬‏ ‏‮tuning‬‏
+       *[unknown] ‏‮How‬‏ ‏‮is‬‏ ‏‮your‬‏ ‏‮piano‬‏ ‏‮doing‬‏?
+    }
+own-state-unknown = ‏‮Check‬‏ ‏‮nine‬‏ ‏‮keys‬‏ ‏‮to‬‏ ‏‮find‬‏ ‏‮out‬‏.
+own-state-apart = ‏‮Check‬‏ ‏‮nine‬‏ ‏‮keys‬‏ ‏‮to‬‏ ‏‮find‬‏ ‏‮out‬‏, ‏‮or‬‏ ‏‮connect‬‏ ‏‮to‬‏ ‏‮your‬‏ ‏‮technician‬‏ ‏‮to‬‏ ‏‮see‬‏ ‏‮its‬‏ ‏‮history‬‏.
+own-state-tuned = ‏‮Tuned‬‏ { $date }
+own-state-checked = ‏‮On‬‏ { $day }, { $near } ‏‮of‬‏ { $of } ‏‮keys‬‏ ‏‮were‬‏ ‏‮in‬‏ ‏‮tune‬‏.
+own-ago =
+    { $unit ->
+        [today] ‏‮today‬‏
+        [yesterday] ‏‮yesterday‬‏
+        [days]
+            { $n ->
+                [one] { $n } ‏‮day‬‏ ‏‮ago‬‏
+               *[other] { $n } ‏‮days‬‏ ‏‮ago‬‏
+            }
+        [months]
+            { $n ->
+                [one] { $n } ‏‮month‬‏ ‏‮ago‬‏
+               *[other] { $n } ‏‮months‬‏ ‏‮ago‬‏
+            }
+       *[years]
+            { $n ->
+                [one] { $n } ‏‮year‬‏ ‏‮ago‬‏
+               *[other] { $n } ‏‮years‬‏ ‏‮ago‬‏
+            }
+    }
+own-next-agreed = ‏‮the‬‏ ‏‮day‬‏ ‏‮you‬‏ ‏‮agreed‬‏ ‏‮on‬‏
+own-next-none = ‏‮Not‬‏ ‏‮planned‬‏
+own-check-detail = ‏‮Nine‬‏ ‏‮keys‬‏, ‏‮two‬‏ ‏‮minutes‬‏
+own-check-last = ‏‮Last‬‏ ‏‮on‬‏ { $day }
+own-ask-detail = ‏‮Tuning‬‏, ‏‮repair‬‏ ‏‮or‬‏ ‏‮a‬‏ ‏‮question‬‏
+own-hear-detail = ‏‮Before‬‏ ‏‮and‬‏ ‏‮after‬‏ ‏‮tuning‬‏
+own-visit-tuned = ‏‮Tuned‬‏ { $date }
+own-visit-checked = ‏‮Your‬‏ ‏‮check‬‏, { $date }
+own-check-badge = ‏‮Check‬‏
+own-check-line = { $near } ‏‮of‬‏ { $of } ‏‮keys‬‏ ‏‮in‬‏ ‏‮tune‬‏
+own-check-sent = { $tuner } ‏‮has‬‏ ‏‮this‬‏ ‏‮check‬‏.
+own-check-waiting = ‏‮This‬‏ ‏‮check‬‏ ‏‮goes‬‏ ‏‮to‬‏ { $tuner } ‏‮by‬‏ ‏‮itself‬‏.
+own-check-kept = ‏‮This‬‏ ‏‮check‬‏ ‏‮stays‬‏ ‏‮on‬‏ ‏‮this‬‏ ‏‮device‬‏. ‏‮Connect‬‏ ‏‮to‬‏ ‏‮your‬‏ ‏‮technician‬‏ ‏‮to‬‏ ‏‮share‬‏ ‏‮it‬‏.
+own-sending = ‏‮Sending‬‏ ‏‮to‬‏ { $tuner }.
+own-waiting = ‏‮No‬‏ ‏‮connection‬‏. ‏‮What‬‏ ‏‮you‬‏ ‏‮sent‬‏ ‏‮goes‬‏ ‏‮to‬‏ { $tuner } ‏‮as‬‏ ‏‮soon‬‏ ‏‮as‬‏ ‏‮there‬‏ ‏‮is‬‏ ‏‮one‬‏.
+own-sign-in = ‏‮Sign‬‏ ‏‮in‬‏ ‏‮again‬‏ ‏‮to‬‏ ‏‮stay‬‏ ‏‮in‬‏ ‏‮touch‬‏ ‏‮with‬‏ { $tuner }. ‏‮Everything‬‏ ‏‮on‬‏ ‏‮this‬‏ ‏‮device‬‏ ‏‮is‬‏ ‏‮safe‬‏.
+wish-kind =
+    { $kind ->
+        [tuning] ‏‮A‬‏ ‏‮tuning‬‏
+        [repair] ‏‮A‬‏ ‏‮repair‬‏
+       *[question] ‏‮A‬‏ ‏‮question‬‏
+    }
+wish-asked = ‏‮Asked‬‏ { $day }
+wish-waiting = ‏‮Waiting‬‏
+wish-sent = ‏‮Sent‬‏
+wish-seen = ‏‮Seen‬‏
+wish-planned = { $day }
+join-none = ‏‮Not‬‏ ‏‮connected‬‏
+join-paste = ‏‮Paste‬‏ ‏‮the‬‏ ‏‮invitation‬‏ ‏‮your‬‏ ‏‮technician‬‏ ‏‮sent‬‏ ‏‮you‬‏.
+join-no-invitation = ‏‮That‬‏ ‏‮isn't‬‏ ‏‮an‬‏ ‏‮invitation‬‏. ‏‮Copy‬‏ ‏‮the‬‏ ‏‮whole‬‏ ‏‮link‬‏ ‏‮and‬‏ ‏‮paste‬‏ ‏‮it‬‏ ‏‮here‬‏.
+join-from = ‏‮From‬‏ { $tuner }, ‏‮at‬‏ { $server }.
+join-connecting = ‏‮Connecting‬‏.
+join-refused = ‏‮This‬‏ ‏‮invitation‬‏ ‏‮doesn't‬‏ ‏‮work‬‏. ‏‮Ask‬‏ ‏‮your‬‏ ‏‮technician‬‏ ‏‮for‬‏ ‏‮a‬‏ ‏‮new‬‏ ‏‮one‬‏.
+join-waiting-for-pages = ‏‮Connected‬‏. { $tuner }'‏‮s‬‏ ‏‮app‬‏ ‏‮sends‬‏ ‏‮your‬‏ ‏‮piano's‬‏ ‏‮history‬‏ ‏‮the‬‏ ‏‮next‬‏ ‏‮time‬‏ ‏‮it‬‏ ‏‮is‬‏ ‏‮open‬‏.
+join-connected = ‏‮You‬‏ ‏‮see‬‏ ‏‮what‬‏ { $tuner } ‏‮shares‬‏ ‏‮with‬‏ ‏‮you‬‏.
+join-ended = { $tuner } ‏‮stopped‬‏ ‏‮sharing‬‏. ‏‮What‬‏ ‏‮was‬‏ ‏‮here‬‏ ‏‮stays‬‏ ‏‮on‬‏ ‏‮this‬‏ ‏‮device‬‏.
+share-none = ‏‮Not‬‏ ‏‮shared‬‏
+share-invited = ‏‮Invited‬‏
+share-connected = ‏‮Connected‬‏
+share-status-none = ‏‮Invite‬‏ { $client } ‏‮to‬‏ ‏‮see‬‏ ‏‮their‬‏ ‏‮pianos‬‏ ‏‮in‬‏ ‏‮OpenTuner‬‏. ‏‮Their‬‏ ‏‮checks‬‏ ‏‮then‬‏ ‏‮reach‬‏ ‏‮you‬‏ ‏‮by‬‏ ‏‮themselves‬‏.
+share-status-no-account = { $client } ‏‮can‬‏ ‏‮see‬‏ ‏‮their‬‏ ‏‮pianos‬‏ ‏‮in‬‏ ‏‮OpenTuner‬‏ ‏‮once‬‏ ‏‮you're‬‏ ‏‮signed‬‏ ‏‮in‬‏ ‏‮to‬‏ ‏‮a‬‏ ‏‮server‬‏.
+share-status-no-portal = ‏‮Your‬‏ ‏‮server‬‏ ‏‮can't‬‏ ‏‮share‬‏ ‏‮pianos‬‏ ‏‮yet‬‏.
+share-status-connecting = ‏‮This‬‏ ‏‮needs‬‏ ‏‮a‬‏ ‏‮connection‬‏ ‏‮to‬‏ ‏‮your‬‏ ‏‮server‬‏.
+share-status-invited = ‏‮You‬‏ ‏‮invited‬‏ { $client } ‏‮on‬‏ { $day }. ‏‮They‬‏ ‏‮haven't‬‏ ‏‮connected‬‏ ‏‮yet‬‏.
+share-status-connected = { $client } ‏‮has‬‏ ‏‮been‬‏ ‏‮connected‬‏ ‏‮since‬‏ { $day }.
+share-status-left = { $client } ‏‮disconnected‬‏. ‏‮You‬‏ ‏‮can‬‏ ‏‮invite‬‏ ‏‮them‬‏ ‏‮again‬‏.
+share-status-ending = ‏‮The‬‏ ‏‮server‬‏ ‏‮hears‬‏ ‏‮of‬‏ ‏‮it‬‏ ‏‮with‬‏ ‏‮the‬‏ ‏‮next‬‏ ‏‮connection‬‏.
+share-text = ‏‮Text‬‏ ‏‮the‬‏ ‏‮invitation‬‏
+share-email = ‏‮Email‬‏ ‏‮the‬‏ ‏‮invitation‬‏
+share-subject = ‏‮Your‬‏ ‏‮piano‬‏ ‏‮in‬‏ ‏‮OpenTuner‬‏
+share-letter = ‏‮Hello‬‏ { $client }, ‏‮you‬‏ ‏‮can‬‏ ‏‮now‬‏ ‏‮see‬‏ ‏‮your‬‏ ‏‮piano's‬‏ ‏‮tunings‬‏, ‏‮photos‬‏ ‏‮and‬‏ ‏‮invoices‬‏ ‏‮in‬‏ ‏‮the‬‏ ‏‮OpenTuner‬‏ ‏‮app‬‏, ‏‮and‬‏ ‏‮check‬‏ ‏‮how‬‏ ‏‮it‬‏ ‏‮is‬‏ ‏‮doing‬‏ ‏‮between‬‏ ‏‮visits‬‏. ‏‮Open‬‏ ‏‮the‬‏ ‏‮app‬‏, ‏‮say‬‏ ‏‮that‬‏ ‏‮the‬‏ ‏‮piano‬‏ ‏‮is‬‏ ‏‮your‬‏ ‏‮own‬‏, ‏‮tap‬‏ ‏‮Connect‬‏ ‏‮and‬‏ ‏‮paste‬‏ ‏‮this‬‏ ‏‮link‬‏: { $link }
+share-took-up = { $client } ‏‮is‬‏ ‏‮connected‬‏ ‏‮and‬‏ ‏‮sees‬‏ ‏‮their‬‏ ‏‮pianos‬‏ ‏‮now‬‏.
+letter-check = { $client } ‏‮sent‬‏ ‏‮a‬‏ ‏‮check‬‏ ‏‮of‬‏ { $piano }.
+letter-wish = { $client } ‏‮asks‬‏ ‏‮for‬‏ ‏‮a‬‏ ‏‮visit‬‏.
+letter-check-title = ‏‮Sent‬‏ ‏‮a‬‏ ‏‮check‬‏
+letter-asked = { $piano }, { $day }
+letter-day-wanted = ‏‮They‬‏ ‏‮would‬‏ ‏‮like‬‏ { $day }.
+letter-day-any = ‏‮Any‬‏ ‏‮day‬‏ ‏‮suits‬‏ ‏‮them‬‏.
+letter-new = ‏‮New‬‏
+letter-reply = ‏‮Hello‬‏ { $client }, ‏‮thank‬‏ ‏‮you‬‏ ‏‮for‬‏ ‏‮your‬‏ ‏‮message‬‏ ‏‮about‬‏ ‏‮your‬‏ ‏‮piano‬‏.
+letter-reply-day = ‏‮Hello‬‏ { $client }, ‏‮thank‬‏ ‏‮you‬‏ ‏‮for‬‏ ‏‮your‬‏ ‏‮message‬‏ ‏‮about‬‏ ‏‮your‬‏ ‏‮piano‬‏. ‏‮I'll‬‏ ‏‮come‬‏ ‏‮on‬‏ { $day }.
 piano-practice = ‏‮Practice‬‏ ‏‮piano‬‏
 piano-numbered = ‏‮Piano‬‏ { $n }
 piano-visit = ‏‮Visit‬‏ { $n }, { $day }
@@ -912,6 +1010,10 @@ tab-tune = ‏‮Tune‬‏
 tab-check = ‏‮Check‬‏
 tab-octave = ‏‮Octave‬‏
 tab-client = ‏‮Client‬‏
+tab-home = ‏‮Home‬‏
+tab-visits = ‏‮Visits‬‏
+tab-invoices = ‏‮Invoices‬‏
+tab-welcome = ‏‮Welcome‬‏
 shared-test-piano = ‏‮Test‬‏ ‏‮piano‬‏
 shared-settings = ‏‮Settings‬‏
 shared-tuning-plan = ‏‮Tuning‬‏ ‏‮plan‬‏
@@ -1068,6 +1170,7 @@ clients-find = ‏‮Find‬‏
 clients-find-example = ‏‮Name‬‏, ‏‮address‬‏ ‏‮or‬‏ ‏‮piano‬‏
 clients-not-found = ‏‮Nobody‬‏ ‏‮by‬‏ ‏‮that‬‏ ‏‮name‬‏
 client-info-edit = ‏‮Edit‬‏
+client-info-sent = ‏‮From‬‏ ‏‮the‬‏ ‏‮owner‬‏
 client-info-no-ways = ‏‮No‬‏ ‏‮phone‬‏ ‏‮number‬‏, ‏‮email‬‏ ‏‮or‬‏ ‏‮address‬‏ ‏‮yet‬‏
 client-info-pianos = ‏‮Pianos‬‏
 client-info-no-pianos = ‏‮No‬‏ ‏‮pianos‬‏ ‏‮yet‬‏
@@ -1114,6 +1217,8 @@ visit-tuned-why = ‏‮Decided‬‏ ‏‮by‬‏ ‏‮how‬‏ ‏‮many�
 visit-parts-label = ‏‮The‬‏ ‏‮parts‬‏ ‏‮of‬‏ ‏‮the‬‏ ‏‮piano‬‏. ‏‮Tap‬‏ ‏‮one‬‏ ‏‮to‬‏ ‏‮say‬‏ ‏‮how‬‏ ‏‮you‬‏ ‏‮found‬‏ ‏‮it‬‏.
 visit-parts-why = ‏‮Tap‬‏ ‏‮a‬‏ ‏‮part‬‏ ‏‮to‬‏ ‏‮say‬‏ ‏‮how‬‏ ‏‮you‬‏ ‏‮found‬‏ ‏‮it‬‏, ‏‮or‬‏ ‏‮to‬‏ ‏‮add‬‏ ‏‮a‬‏ ‏‮photo‬‏.
 visit-checklist = ‏‮Checklist‬‏
+visit-told = ‏‮Note‬‏ ‏‮for‬‏ ‏‮the‬‏ ‏‮owner‬‏
+visit-told-example = ‏‮What‬‏ ‏‮they‬‏ ‏‮should‬‏ ‏‮know‬‏
 visit-photos = ‏‮Photos‬‏
 visit-photos-none = ‏‮No‬‏ ‏‮photos‬‏ ‏‮from‬‏ ‏‮this‬‏ ‏‮visit‬‏ ‏‮yet‬‏
 inspection-title = ‏‮Inspection‬‏
@@ -1133,6 +1238,7 @@ photo-delete-why = ‏‮It‬‏ ‏‮goes‬‏ ‏‮from‬‏ ‏‮all‬
 photo-delete-yes = ‏‮Delete‬‏ ‏‮photo‬‏
 photo-keep = ‏‮Keep‬‏ ‏‮it‬‏
 due-title = ‏‮Due‬‏ ‏‮for‬‏ ‏‮a‬‏ ‏‮tuning‬‏
+due-wishes = ‏‮Asked‬‏ ‏‮for‬‏ ‏‮a‬‏ ‏‮visit‬‏
 due-empty = ‏‮Nobody‬‏ ‏‮is‬‏ ‏‮due‬‏ ‏‮yet‬‏
 due-empty-why = ‏‮Clients‬‏ ‏‮show‬‏ ‏‮up‬‏ ‏‮here‬‏ ‏‮when‬‏ ‏‮it‬‏ ‏‮is‬‏ ‏‮time‬‏ ‏‮to‬‏ ‏‮tune‬‏ ‏‮their‬‏ ‏‮pianos‬‏ ‏‮again‬‏.
 due-now = ‏‮Due‬‏ ‏‮now‬‏
@@ -1346,6 +1452,68 @@ shop-tax-name-example = ‏‮Sales‬‏ ‏‮tax‬‏
 shop-tax-number = ‏‮Your‬‏ ‏‮tax‬‏ ‏‮number‬‏
 price-title = ‏‮Price‬‏
 price-remove = ‏‮Remove‬‏ ‏‮this‬‏ ‏‮price‬‏
+welcome-question = ‏‮Whose‬‏ ‏‮piano‬‏ ‏‮is‬‏ ‏‮it‬‏?
+welcome-why = ‏‮OpenTuner‬‏ ‏‮looks‬‏ ‏‮different‬‏ ‏‮for‬‏ ‏‮piano‬‏ ‏‮owners‬‏ ‏‮and‬‏ ‏‮for‬‏ ‏‮the‬‏ ‏‮technicians‬‏ ‏‮who‬‏ ‏‮tune‬‏ ‏‮for‬‏ ‏‮them‬‏.
+welcome-owner = ‏‮My‬‏ ‏‮own‬‏
+welcome-owner-why = ‏‮See‬‏ ‏‮how‬‏ ‏‮your‬‏ ‏‮piano‬‏ ‏‮is‬‏ ‏‮doing‬‏, ‏‮check‬‏ ‏‮it‬‏ ‏‮yourself‬‏ ‏‮and‬‏ ‏‮reach‬‏ ‏‮your‬‏ ‏‮technician‬‏.
+welcome-tuner = ‏‮My‬‏ ‏‮clients'‬‏
+welcome-tuner-why = ‏‮Tune‬‏ ‏‮pianos‬‏, ‏‮keep‬‏ ‏‮their‬‏ ‏‮history‬‏ ‏‮and‬‏ ‏‮run‬‏ ‏‮your‬‏ ‏‮business‬‏.
+role-owner = ‏‮I‬‏ ‏‮own‬‏ ‏‮a‬‏ ‏‮piano‬‏
+role-owner-why = ‏‮For‬‏ ‏‮someone‬‏ ‏‮whose‬‏ ‏‮piano‬‏ ‏‮is‬‏ ‏‮tuned‬‏ ‏‮by‬‏ ‏‮a‬‏ ‏‮technician‬‏. ‏‮You‬‏ ‏‮can‬‏ ‏‮change‬‏ ‏‮it‬‏ ‏‮while‬‏ ‏‮nothing‬‏ ‏‮is‬‏ ‏‮saved‬‏ ‏‮here‬‏.
+role-tuner = ‏‮I‬‏ ‏‮tune‬‏ ‏‮pianos‬‏
+role-tuner-why = ‏‮For‬‏ ‏‮technicians‬‏. ‏‮You‬‏ ‏‮can‬‏ ‏‮change‬‏ ‏‮it‬‏ ‏‮while‬‏ ‏‮nothing‬‏ ‏‮is‬‏ ‏‮saved‬‏ ‏‮here‬‏.
+home-piano = ‏‮Piano‬‏
+home-join = ‏‮Connect‬‏
+home-join-why = ‏‮To‬‏ ‏‮the‬‏ ‏‮technician‬‏ ‏‮who‬‏ ‏‮tunes‬‏ ‏‮your‬‏ ‏‮piano‬‏
+home-check = ‏‮Check‬‏ ‏‮my‬‏ ‏‮piano‬‏
+home-ask = ‏‮Ask‬‏ ‏‮for‬‏ ‏‮a‬‏ ‏‮visit‬‏
+home-hear = ‏‮Hear‬‏ ‏‮the‬‏ ‏‮difference‬‏
+home-call = ‏‮Call‬‏
+home-to-pay = ‏‮To‬‏ ‏‮pay‬‏
+home-last = ‏‮Last‬‏ ‏‮tuned‬‏
+home-next = ‏‮Next‬‏ ‏‮tuning‬‏
+home-news = ‏‮From‬‏ ‏‮your‬‏ ‏‮technician‬‏
+home-no-ways = ‏‮They‬‏ ‏‮haven't‬‏ ‏‮shared‬‏ ‏‮a‬‏ ‏‮number‬‏ ‏‮or‬‏ ‏‮an‬‏ ‏‮address‬‏
+own-visits-empty = ‏‮Your‬‏ ‏‮tunings‬‏ ‏‮and‬‏ ‏‮checks‬‏ ‏‮will‬‏ ‏‮be‬‏ ‏‮here‬‏
+own-invoices-empty = ‏‮No‬‏ ‏‮invoices‬‏
+own-visit-told = ‏‮From‬‏ ‏‮your‬‏ ‏‮technician‬‏
+own-visit-tuning = ‏‮The‬‏ ‏‮tuning‬‏
+own-invoice-pdf = ‏‮Save‬‏ ‏‮as‬‏ ‏‮PDF‬‏
+own-invoice-how = ‏‮How‬‏ ‏‮to‬‏ ‏‮pay‬‏
+hear-curve = ‏‮Every‬‏ ‏‮key‬‏, ‏‮before‬‏ ‏‮and‬‏ ‏‮after‬‏
+photo-shared = ‏‮Show‬‏ ‏‮it‬‏ ‏‮to‬‏ ‏‮the‬‏ ‏‮owner‬‏
+photo-shared-why = ‏‮The‬‏ ‏‮owner‬‏ ‏‮sees‬‏ ‏‮this‬‏ ‏‮photo‬‏ ‏‮in‬‏ ‏‮their‬‏ ‏‮own‬‏ ‏‮app‬‏.
+ask-why = ‏‮Your‬‏ ‏‮technician‬‏ ‏‮sees‬‏ ‏‮this‬‏ ‏‮in‬‏ ‏‮their‬‏ ‏‮app‬‏. ‏‮They'll‬‏ ‏‮call‬‏ ‏‮or‬‏ ‏‮write‬‏ ‏‮to‬‏ ‏‮agree‬‏ ‏‮on‬‏ ‏‮a‬‏ ‏‮time‬‏.
+ask-tuning = ‏‮Tuning‬‏
+ask-repair = ‏‮Repair‬‏
+ask-question = ‏‮Question‬‏
+ask-day = ‏‮A‬‏ ‏‮day‬‏ ‏‮that‬‏ ‏‮suits‬‏ ‏‮you‬‏
+ask-any-day = ‏‮Any‬‏ ‏‮day‬‏
+ask-text = ‏‮What‬‏ ‏‮should‬‏ ‏‮they‬‏ ‏‮know‬‏?
+ask-text-example = ‏‮A‬‏ ‏‮sticking‬‏ ‏‮key‬‏, ‏‮a‬‏ ‏‮move‬‏, ‏‮new‬‏ ‏‮humidity‬‏
+ask-send = ‏‮Send‬‏
+ask-before = ‏‮Asked‬‏ ‏‮before‬‏
+join-link = ‏‮Invitation‬‏
+join-link-example = ‏‮https‬‏://…/#‏‮join‬‏=…
+join-why = ‏‮Your‬‏ ‏‮technician‬‏ ‏‮sends‬‏ ‏‮it‬‏ ‏‮by‬‏ ‏‮text‬‏ ‏‮or‬‏ ‏‮email‬‏. ‏‮Copy‬‏ ‏‮the‬‏ ‏‮whole‬‏ ‏‮link‬‏ ‏‮and‬‏ ‏‮paste‬‏ ‏‮it‬‏ ‏‮here‬‏. ‏‮You'll‬‏ ‏‮sign‬‏ ‏‮in‬‏ ‏‮once‬‏, ‏‮so‬‏ ‏‮that‬‏ ‏‮only‬‏ ‏‮you‬‏ ‏‮can‬‏ ‏‮see‬‏ ‏‮your‬‏ ‏‮piano‬‏.
+join-go = ‏‮Connect‬‏
+join-leave = ‏‮Disconnect‬‏
+join-leave-why = ‏‮Your‬‏ ‏‮technician‬‏ ‏‮can't‬‏ ‏‮share‬‏ ‏‮anything‬‏ ‏‮new‬‏ ‏‮with‬‏ ‏‮you‬‏ ‏‮then‬‏, ‏‮and‬‏ ‏‮gets‬‏ ‏‮no‬‏ ‏‮more‬‏ ‏‮checks‬‏. ‏‮What‬‏ ‏‮is‬‏ ‏‮on‬‏ ‏‮this‬‏ ‏‮device‬‏ ‏‮stays‬‏.
+join-leave-yes = ‏‮Yes‬‏, ‏‮disconnect‬‏
+join-stay = ‏‮Stay‬‏ ‏‮connected‬‏
+sharing-title = ‏‮Share‬‏ ‏‮with‬‏ ‏‮the‬‏ ‏‮owner‬‏
+sharing-what = ‏‮They‬‏ ‏‮see‬‏ ‏‮their‬‏ ‏‮pianos‬‏, ‏‮the‬‏ ‏‮tunings‬‏, ‏‮photos‬‏ ‏‮and‬‏ ‏‮notes‬‏ ‏‮you‬‏ ‏‮share‬‏, ‏‮and‬‏ ‏‮invoices‬‏ ‏‮you‬‏ ‏‮handed‬‏ ‏‮over‬‏. ‏‮They‬‏ ‏‮never‬‏ ‏‮see‬‏ ‏‮your‬‏ ‏‮own‬‏ ‏‮notes‬‏, ‏‮your‬‏ ‏‮inspections‬‏, ‏‮other‬‏ ‏‮clients‬‏ ‏‮or‬‏ ‏‮your‬‏ ‏‮earnings‬‏.
+sharing-details = ‏‮Add‬‏ ‏‮a‬‏ ‏‮phone‬‏ ‏‮number‬‏ ‏‮or‬‏ ‏‮email‬‏
+sharing-link = ‏‮The‬‏ ‏‮invitation‬‏
+sharing-link-why = ‏‮It‬‏ ‏‮works‬‏ ‏‮once‬‏, ‏‮for‬‏ ‏‮one‬‏ ‏‮person‬‏. ‏‮Send‬‏ ‏‮it‬‏ ‏‮only‬‏ ‏‮to‬‏ ‏‮them‬‏.
+sharing-end = ‏‮Stop‬‏ ‏‮sharing‬‏
+sharing-end-why = ‏‮They‬‏ ‏‮won't‬‏ ‏‮see‬‏ ‏‮anything‬‏ ‏‮new‬‏, ‏‮and‬‏ ‏‮their‬‏ ‏‮checks‬‏ ‏‮don't‬‏ ‏‮reach‬‏ ‏‮you‬‏ ‏‮any‬‏ ‏‮more‬‏. ‏‮What‬‏ ‏‮is‬‏ ‏‮on‬‏ ‏‮their‬‏ ‏‮device‬‏ ‏‮stays‬‏ ‏‮there‬‏.
+sharing-end-yes = ‏‮Yes‬‏, ‏‮stop‬‏ ‏‮sharing‬‏
+sharing-keep = ‏‮Keep‬‏ ‏‮sharing‬‏
+letter-day = ‏‮Day‬‏ ‏‮of‬‏ ‏‮the‬‏ ‏‮visit‬‏
+letter-done = ‏‮Done‬‏ ‏‮with‬‏ ‏‮it‬‏
+letter-answer = ‏‮Answer‬‏ ‏‮them‬‏
+letter-answer-why = ‏‮Once‬‏ ‏‮you‬‏ ‏‮set‬‏ ‏‮a‬‏ ‏‮day‬‏, ‏‮they‬‏ ‏‮see‬‏ ‏‮it‬‏ ‏‮in‬‏ ‏‮their‬‏ ‏‮app‬‏.
 sweep-first = ‏‮Strike‬‏ ‏‮each‬‏ ‏‮key‬‏ ‏‮once‬‏ ‏‮from‬‏ { KEY("A0") } ‏‮up‬‏, ‏‮firmly‬‏, ‏‮and‬‏ ‏‮let‬‏ ‏‮it‬‏ ‏‮ring‬‏ ‏‮about‬‏ 2 ‏‮seconds‬‏.
 sweep-first-after = ‏‮Strike‬‏ ‏‮each‬‏ ‏‮key‬‏ ‏‮once‬‏ ‏‮more‬‏ ‏‮from‬‏ { KEY("A0") } ‏‮up‬‏, ‏‮now‬‏ ‏‮that‬‏ ‏‮it‬‏ ‏‮is‬‏ ‏‮tuned‬‏.
 sweep-go-on = ‏‮Go‬‏ ‏‮on‬‏ ‏‮with‬‏ { $key }.

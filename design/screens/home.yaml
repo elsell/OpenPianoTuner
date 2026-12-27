@@ -1,0 +1,43 @@
+# An owner's first screen: how their piano is, and what they can do. Nothing they do often is more than two taps away.
+title: $mine.title
+subtitle: $mine.subtitle
+layout: scroll
+toolbar:
+  - { title: shared-settings, icon: settings, action: { do: app.open, screen: ownSettings } }
+body:
+  - banner: { text: $app.notice, tone: near, button: shared-ok, action: { do: app.clearNotice }, visible: $app.hasNotice }
+  - choice: { title: home-piano, value: $mine.piano, options: $mine.pianos, visible: $mine.many, action: { do: mine.setPiano } }
+  - hero: { icon: $mine.icon, title: $mine.headline, text: $mine.line, tone: $mine.tone }
+  - tiles:
+      children:
+        - tile: { title: home-join, detail: home-join-why, icon: person, leads: true, visible: $mine.apart, action: { do: app.open, screen: join } }
+        - tile: { title: home-check, detail: $mine.checkDetail, icon: mic, leads: $mine.connected, action: { do: client.startSelfCheck } }
+        - tile: { title: home-ask, detail: $mine.askDetail, icon: calendar, visible: $mine.connected, action: { do: app.open, screen: ask } }
+        - tile: { title: home-hear, detail: $mine.hearDetail, icon: play, visible: $mine.canHear, action: { do: app.open, screen: hear } }
+        - tile: { title: home-call, detail: $mine.callDetail, icon: call, visible: $mine.canCall, action: { do: mine.reach, id: call } }
+  - banner: { text: $mine.waiting, visible: $mine.hasWaiting }
+  - banner: { text: $join.status, tone: near, button: account-sign-in, action: { do: join.go }, visible: $mine.signedOut }
+  - panel:
+      visible: $mine.hasToPay
+      title: home-to-pay
+      children:
+        - list: { items: $mine.toPay, action: { do: mine.openInvoice } }
+  - panel:
+      visible: $mine.connected
+      children:
+        - row:
+            align: top
+            gap: l
+            children:
+              - stat: { label: home-last, value: $mine.lastTuned, detail: $mine.lastDetail, grow: 1 }
+              - stat: { label: home-next, value: $mine.next, detail: $mine.nextDetail, grow: 1 }
+  - panel:
+      visible: $mine.hasNews
+      title: home-news
+      children:
+        - list: { items: $mine.news, action: { do: mine.openVisit } }
+  - panel:
+      visible: $mine.connected
+      title: $mine.tuner
+      children:
+        - list: { items: $mine.ways, action: { do: mine.reach }, empty: home-no-ways }

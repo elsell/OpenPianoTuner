@@ -1,0 +1,18 @@
+# An owner asks their tuner for something. It goes out by itself, now or when there is a connection.
+title: home-ask
+subtitle: $mine.tuner
+layout: form
+opensAs: sheet
+body:
+  - section:
+      footer: ask-why
+      children:
+        - choice: { value: $wish.kind, style: segmented, options: [{ id: tuning, title: ask-tuning }, { id: repair, title: ask-repair }, { id: question, title: ask-question }], action: { do: wish.setKind } }
+        - dateField: { title: ask-day, value: $wish.day, empty: ask-any-day, action: { do: wish.setDay } }
+        - textField: { title: ask-text, placeholder: ask-text-example, long: true, value: $wish.text, action: { do: wish.setText } }
+        - button: { title: ask-send, role: primary, fill: true, action: { do: wish.send } }
+  - section:
+      title: ask-before
+      visible: $wish.hasSent
+      children:
+        - list: { items: $wish.sent }

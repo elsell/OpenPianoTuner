@@ -1,0 +1,11 @@
+# Where an owner takes up their tuner's invitation.
+title: home-join
+layout: form
+opensAs: sheet
+body:
+  - section:
+      footer: join-why
+      children:
+        - textField: { title: join-link, placeholder: join-link-example, kind: code, value: $join.link, action: { do: join.setLink } }
+        - text: { text: $join.status, tone: $join.tone }
+        - button: { title: join-go, role: primary, fill: true, enabled: $join.canJoin, action: { do: join.go } }

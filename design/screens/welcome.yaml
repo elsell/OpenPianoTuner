@@ -1,0 +1,9 @@
+# The first question the app asks: whose app this is.
+title: tab-welcome
+layout: scroll
+body:
+  - hero: { icon: piano, title: welcome-question, text: welcome-why }
+  - tiles:
+      children:
+        - tile: { title: welcome-owner, detail: welcome-owner-why, icon: home, action: { do: role.choose, value: owner } }
+        - tile: { title: welcome-tuner, detail: welcome-tuner-why, icon: tune, action: { do: role.choose, value: tuner } }

@@ -21,6 +21,7 @@ impl Session {
     fn new(records: Vec<Record>, now: f64) -> Session {
         let mut core = Core::new(Device { app: "OpenTuner 0.1.0".into(), minutes_from_utc: -300, clock_24_hours: false, languages: Vec::new(), camera: true, reminds: true, back: "opentuner://signed-in".into(), seed: [7; 32] });
         core.restore(records.clone());
+        core.act(r#"{"do":"role.choose","value":"tuner"}"#); // a new app asks first
         let kept = records.into_iter().map(|r| (r.key.clone(), r)).collect();
         let mut s = Session { core, now, state: Map::new(), kept, effects: Vec::new(), slowest: Duration::ZERO, ticks: 0, busy: Duration::ZERO };
         for d in Drawing::ALL {

@@ -1,0 +1,8 @@
+title: $photo.title
+layout: form
+opensAs: sheet
+body:
+  - section:
+      footer: $photo.note
+      children:
+        - photos: { items: $photo.one, large: true }

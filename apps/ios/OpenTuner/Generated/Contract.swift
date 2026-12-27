@@ -49,11 +49,14 @@ enum IconName: String, Decodable {
     case invoice = "invoice"
     case camera = "camera"
     case photo = "photo"
+    case home = "home"
+    case call = "call"
 }
 enum ScreenId: String, Decodable, Identifiable {
     case account = "account"
     case activity = "activity"
     case advanced = "advanced"
+    case ask = "ask"
     case card = "card"
     case check = "check"
     case checks = "checks"
@@ -63,16 +66,26 @@ enum ScreenId: String, Decodable, Identifiable {
     case clients = "clients"
     case due = "due"
     case earnings = "earnings"
+    case hear = "hear"
+    case home = "home"
     case inspection = "inspection"
     case invoice = "invoice"
     case invoiceLine = "invoiceLine"
+    case join = "join"
     case lastTuning = "lastTuning"
+    case letter = "letter"
     case methods = "methods"
     case moveStrikes = "moveStrikes"
     case newPiano = "newPiano"
     case newPianos = "newPianos"
     case news = "news"
     case octave = "octave"
+    case ownInvoice = "ownInvoice"
+    case ownInvoices = "ownInvoices"
+    case ownPhoto = "ownPhoto"
+    case ownSettings = "ownSettings"
+    case ownVisit = "ownVisit"
+    case ownVisits = "ownVisits"
     case part = "part"
     case payment = "payment"
     case photo = "photo"
@@ -85,6 +98,7 @@ enum ScreenId: String, Decodable, Identifiable {
     case reminder = "reminder"
     case selfCheck = "selfCheck"
     case settings = "settings"
+    case sharing = "sharing"
     case shop = "shop"
     case steps = "steps"
     case stiffness = "stiffness"
@@ -93,6 +107,7 @@ enum ScreenId: String, Decodable, Identifiable {
     case testPiano = "testPiano"
     case tune = "tune"
     case visit = "visit"
+    case welcome = "welcome"
     var id: String { rawValue }
 }
 enum DrawingName: String, Decodable, CaseIterable {
@@ -251,6 +266,8 @@ enum StateKey: String, Decodable {
     case serviceStruck = "service.struck"
     case serviceNote = "service.note"
     case serviceTuned = "service.tuned"
+    case serviceShared = "service.shared"
+    case serviceTold = "service.told"
     case servicePhotos = "service.photos"
     case serviceInvoiced = "service.invoiced"
     case serviceNotInvoiced = "service.notInvoiced"
@@ -346,6 +363,8 @@ enum StateKey: String, Decodable {
     case photoSubtitle = "photo.subtitle"
     case photoOne = "photo.one"
     case photoNote = "photo.note"
+    case photoCanShare = "photo.canShare"
+    case photoShared = "photo.shared"
     case photoPart = "photo.part"
     case photoPartOptions = "photo.partOptions"
     case photoAskDelete = "photo.askDelete"
@@ -501,6 +520,8 @@ enum StateKey: String, Decodable {
     case clientSelfDone = "client.selfDone"
     case clientSelfResults = "client.selfResults"
     case clientSelfCanSend = "client.selfCanSend"
+    case clientSelfUploads = "client.selfUploads"
+    case clientSelfGoes = "client.selfGoes"
     case methodsCurve = "methods.curve"
     case methodsCurveOptions = "methods.curveOptions"
     case methodsCurveText = "methods.curveText"
@@ -586,6 +607,87 @@ enum StateKey: String, Decodable {
     case recordingNeedsDone = "recording.needsDone"
     case newsUnread = "news.unread"
     case newsList = "news.list"
+    case roleCanChange = "role.canChange"
+    case sharingSummary = "sharing.summary"
+    case sharingStatus = "sharing.status"
+    case sharingTone = "sharing.tone"
+    case sharingNeedsAccount = "sharing.needsAccount"
+    case sharingCanInvite = "sharing.canInvite"
+    case sharingWays = "sharing.ways"
+    case sharingNoWays = "sharing.noWays"
+    case sharingLink = "sharing.link"
+    case sharingHasLink = "sharing.hasLink"
+    case sharingIsShared = "sharing.isShared"
+    case sharingAskEnd = "sharing.askEnd"
+    case inboxOfClient = "inbox.ofClient"
+    case inboxHasOfClient = "inbox.hasOfClient"
+    case inboxWishes = "inbox.wishes"
+    case inboxHasWishes = "inbox.hasWishes"
+    case inboxTitle = "inbox.title"
+    case inboxSubtitle = "inbox.subtitle"
+    case inboxKind = "inbox.kind"
+    case inboxText = "inbox.text"
+    case inboxHasText = "inbox.hasText"
+    case inboxDay = "inbox.day"
+    case inboxDayText = "inbox.dayText"
+    case inboxWays = "inbox.ways"
+    case inboxIsOpen = "inbox.isOpen"
+    case mineTitle = "mine.title"
+    case mineSubtitle = "mine.subtitle"
+    case mineMany = "mine.many"
+    case minePiano = "mine.piano"
+    case minePianos = "mine.pianos"
+    case mineConnected = "mine.connected"
+    case mineApart = "mine.apart"
+    case mineIcon = "mine.icon"
+    case mineHeadline = "mine.headline"
+    case mineLine = "mine.line"
+    case mineTone = "mine.tone"
+    case mineCheckDetail = "mine.checkDetail"
+    case mineAskDetail = "mine.askDetail"
+    case mineHearDetail = "mine.hearDetail"
+    case mineCanHear = "mine.canHear"
+    case mineCanCall = "mine.canCall"
+    case mineCallDetail = "mine.callDetail"
+    case mineWaiting = "mine.waiting"
+    case mineHasWaiting = "mine.hasWaiting"
+    case mineSignedOut = "mine.signedOut"
+    case mineLastTuned = "mine.lastTuned"
+    case mineLastDetail = "mine.lastDetail"
+    case mineNext = "mine.next"
+    case mineNextDetail = "mine.nextDetail"
+    case mineNews = "mine.news"
+    case mineHasNews = "mine.hasNews"
+    case mineToPay = "mine.toPay"
+    case mineHasToPay = "mine.hasToPay"
+    case mineTuner = "mine.tuner"
+    case mineWays = "mine.ways"
+    case mineVisits = "mine.visits"
+    case mineInvoices = "mine.invoices"
+    case mineVisitTitle = "mine.visitTitle"
+    case mineTold = "mine.told"
+    case mineHasTold = "mine.hasTold"
+    case mineVisitHeard = "mine.visitHeard"
+    case minePhotos = "mine.photos"
+    case mineHasPhotos = "mine.hasPhotos"
+    case mineInvoice = "mine.invoice"
+    case mineHasInvoice = "mine.hasInvoice"
+    case mineResults = "mine.results"
+    case mineIsCheck = "mine.isCheck"
+    case mineSentLine = "mine.sentLine"
+    case mineHowToPay = "mine.howToPay"
+    case mineHasHowToPay = "mine.hasHowToPay"
+    case wishKind = "wish.kind"
+    case wishDay = "wish.day"
+    case wishText = "wish.text"
+    case wishSent = "wish.sent"
+    case wishHasSent = "wish.hasSent"
+    case joinLink = "join.link"
+    case joinCanJoin = "join.canJoin"
+    case joinStatus = "join.status"
+    case joinTone = "join.tone"
+    case joinTitle = "join.title"
+    case joinAskLeave = "join.askLeave"
 }
 
 /// Everything the core can show. One property for each value, so a view redraws only for what it reads.
@@ -664,6 +766,8 @@ enum StateKey: String, Decodable {
     var serviceStruck: String = ""
     var serviceNote: String = ""
     var serviceTuned: Bool = false
+    var serviceShared: Bool = false
+    var serviceTold: String = ""
     var servicePhotos: [Row] = []
     var serviceInvoiced: Bool = false
     var serviceNotInvoiced: Bool = false
@@ -759,6 +863,8 @@ enum StateKey: String, Decodable {
     var photoSubtitle: String = ""
     var photoOne: [Row] = []
     var photoNote: String = ""
+    var photoCanShare: Bool = false
+    var photoShared: Bool = false
     var photoPart: String = ""
     var photoPartOptions: [Option] = []
     var photoAskDelete: Bool = false
@@ -914,6 +1020,8 @@ enum StateKey: String, Decodable {
     var clientSelfDone: Bool = false
     var clientSelfResults: [Row] = []
     var clientSelfCanSend: Bool = false
+    var clientSelfUploads: Bool = false
+    var clientSelfGoes: String = ""
     var methodsCurve: String = ""
     var methodsCurveOptions: [Option] = []
     var methodsCurveText: String = ""
@@ -999,6 +1107,87 @@ enum StateKey: String, Decodable {
     var recordingNeedsDone: Bool = false
     var newsUnread: Bool = false
     var newsList: [Row] = []
+    var roleCanChange: Bool = false
+    var sharingSummary: String = ""
+    var sharingStatus: String = ""
+    var sharingTone: Tone = .plain
+    var sharingNeedsAccount: Bool = false
+    var sharingCanInvite: Bool = false
+    var sharingWays: [Row] = []
+    var sharingNoWays: Bool = false
+    var sharingLink: String = ""
+    var sharingHasLink: Bool = false
+    var sharingIsShared: Bool = false
+    var sharingAskEnd: Bool = false
+    var inboxOfClient: [Row] = []
+    var inboxHasOfClient: Bool = false
+    var inboxWishes: [Row] = []
+    var inboxHasWishes: Bool = false
+    var inboxTitle: String = ""
+    var inboxSubtitle: String = ""
+    var inboxKind: String = ""
+    var inboxText: String = ""
+    var inboxHasText: Bool = false
+    var inboxDay: String = ""
+    var inboxDayText: String = ""
+    var inboxWays: [Row] = []
+    var inboxIsOpen: Bool = false
+    var mineTitle: String = ""
+    var mineSubtitle: String = ""
+    var mineMany: Bool = false
+    var minePiano: String = ""
+    var minePianos: [Option] = []
+    var mineConnected: Bool = false
+    var mineApart: Bool = false
+    var mineIcon: IconName = .info
+    var mineHeadline: String = ""
+    var mineLine: String = ""
+    var mineTone: Tone = .plain
+    var mineCheckDetail: String = ""
+    var mineAskDetail: String = ""
+    var mineHearDetail: String = ""
+    var mineCanHear: Bool = false
+    var mineCanCall: Bool = false
+    var mineCallDetail: String = ""
+    var mineWaiting: String = ""
+    var mineHasWaiting: Bool = false
+    var mineSignedOut: Bool = false
+    var mineLastTuned: String = ""
+    var mineLastDetail: String = ""
+    var mineNext: String = ""
+    var mineNextDetail: String = ""
+    var mineNews: [Row] = []
+    var mineHasNews: Bool = false
+    var mineToPay: [Row] = []
+    var mineHasToPay: Bool = false
+    var mineTuner: String = ""
+    var mineWays: [Row] = []
+    var mineVisits: [Row] = []
+    var mineInvoices: [Row] = []
+    var mineVisitTitle: String = ""
+    var mineTold: String = ""
+    var mineHasTold: Bool = false
+    var mineVisitHeard: Bool = false
+    var minePhotos: [Row] = []
+    var mineHasPhotos: Bool = false
+    var mineInvoice: [Row] = []
+    var mineHasInvoice: Bool = false
+    var mineResults: [Row] = []
+    var mineIsCheck: Bool = false
+    var mineSentLine: String = ""
+    var mineHowToPay: String = ""
+    var mineHasHowToPay: Bool = false
+    var wishKind: String = ""
+    var wishDay: String = ""
+    var wishText: String = ""
+    var wishSent: [Row] = []
+    var wishHasSent: Bool = false
+    var joinLink: String = ""
+    var joinCanJoin: Bool = false
+    var joinStatus: String = ""
+    var joinTone: Tone = .plain
+    var joinTitle: String = ""
+    var joinAskLeave: Bool = false
 
     /// The language everything is worded in, which way it runs, and the texts of screens and apps in it.
     private(set) var language = "en"
@@ -1093,6 +1282,8 @@ enum StateKey: String, Decodable {
         if let v = c.serviceStruck { serviceStruck = v }
         if let v = c.serviceNote { serviceNote = v }
         if let v = c.serviceTuned { serviceTuned = v }
+        if let v = c.serviceShared { serviceShared = v }
+        if let v = c.serviceTold { serviceTold = v }
         if let v = c.servicePhotos { servicePhotos = v }
         if let v = c.serviceInvoiced { serviceInvoiced = v }
         if let v = c.serviceNotInvoiced { serviceNotInvoiced = v }
@@ -1188,6 +1379,8 @@ enum StateKey: String, Decodable {
         if let v = c.photoSubtitle { photoSubtitle = v }
         if let v = c.photoOne { photoOne = v }
         if let v = c.photoNote { photoNote = v }
+        if let v = c.photoCanShare { photoCanShare = v }
+        if let v = c.photoShared { photoShared = v }
         if let v = c.photoPart { photoPart = v }
         if let v = c.photoPartOptions { photoPartOptions = v }
         if let v = c.photoAskDelete { photoAskDelete = v }
@@ -1343,6 +1536,8 @@ enum StateKey: String, Decodable {
         if let v = c.clientSelfDone { clientSelfDone = v }
         if let v = c.clientSelfResults { clientSelfResults = v }
         if let v = c.clientSelfCanSend { clientSelfCanSend = v }
+        if let v = c.clientSelfUploads { clientSelfUploads = v }
+        if let v = c.clientSelfGoes { clientSelfGoes = v }
         if let v = c.methodsCurve { methodsCurve = v }
         if let v = c.methodsCurveOptions { methodsCurveOptions = v }
         if let v = c.methodsCurveText { methodsCurveText = v }
@@ -1428,6 +1623,87 @@ enum StateKey: String, Decodable {
         if let v = c.recordingNeedsDone { recordingNeedsDone = v }
         if let v = c.newsUnread { newsUnread = v }
         if let v = c.newsList { newsList = v }
+        if let v = c.roleCanChange { roleCanChange = v }
+        if let v = c.sharingSummary { sharingSummary = v }
+        if let v = c.sharingStatus { sharingStatus = v }
+        if let v = c.sharingTone { sharingTone = v }
+        if let v = c.sharingNeedsAccount { sharingNeedsAccount = v }
+        if let v = c.sharingCanInvite { sharingCanInvite = v }
+        if let v = c.sharingWays { sharingWays = v }
+        if let v = c.sharingNoWays { sharingNoWays = v }
+        if let v = c.sharingLink { sharingLink = v }
+        if let v = c.sharingHasLink { sharingHasLink = v }
+        if let v = c.sharingIsShared { sharingIsShared = v }
+        if let v = c.sharingAskEnd { sharingAskEnd = v }
+        if let v = c.inboxOfClient { inboxOfClient = v }
+        if let v = c.inboxHasOfClient { inboxHasOfClient = v }
+        if let v = c.inboxWishes { inboxWishes = v }
+        if let v = c.inboxHasWishes { inboxHasWishes = v }
+        if let v = c.inboxTitle { inboxTitle = v }
+        if let v = c.inboxSubtitle { inboxSubtitle = v }
+        if let v = c.inboxKind { inboxKind = v }
+        if let v = c.inboxText { inboxText = v }
+        if let v = c.inboxHasText { inboxHasText = v }
+        if let v = c.inboxDay { inboxDay = v }
+        if let v = c.inboxDayText { inboxDayText = v }
+        if let v = c.inboxWays { inboxWays = v }
+        if let v = c.inboxIsOpen { inboxIsOpen = v }
+        if let v = c.mineTitle { mineTitle = v }
+        if let v = c.mineSubtitle { mineSubtitle = v }
+        if let v = c.mineMany { mineMany = v }
+        if let v = c.minePiano { minePiano = v }
+        if let v = c.minePianos { minePianos = v }
+        if let v = c.mineConnected { mineConnected = v }
+        if let v = c.mineApart { mineApart = v }
+        if let v = c.mineIcon { mineIcon = v }
+        if let v = c.mineHeadline { mineHeadline = v }
+        if let v = c.mineLine { mineLine = v }
+        if let v = c.mineTone { mineTone = v }
+        if let v = c.mineCheckDetail { mineCheckDetail = v }
+        if let v = c.mineAskDetail { mineAskDetail = v }
+        if let v = c.mineHearDetail { mineHearDetail = v }
+        if let v = c.mineCanHear { mineCanHear = v }
+        if let v = c.mineCanCall { mineCanCall = v }
+        if let v = c.mineCallDetail { mineCallDetail = v }
+        if let v = c.mineWaiting { mineWaiting = v }
+        if let v = c.mineHasWaiting { mineHasWaiting = v }
+        if let v = c.mineSignedOut { mineSignedOut = v }
+        if let v = c.mineLastTuned { mineLastTuned = v }
+        if let v = c.mineLastDetail { mineLastDetail = v }
+        if let v = c.mineNext { mineNext = v }
+        if let v = c.mineNextDetail { mineNextDetail = v }
+        if let v = c.mineNews { mineNews = v }
+        if let v = c.mineHasNews { mineHasNews = v }
+        if let v = c.mineToPay { mineToPay = v }
+        if let v = c.mineHasToPay { mineHasToPay = v }
+        if let v = c.mineTuner { mineTuner = v }
+        if let v = c.mineWays { mineWays = v }
+        if let v = c.mineVisits { mineVisits = v }
+        if let v = c.mineInvoices { mineInvoices = v }
+        if let v = c.mineVisitTitle { mineVisitTitle = v }
+        if let v = c.mineTold { mineTold = v }
+        if let v = c.mineHasTold { mineHasTold = v }
+        if let v = c.mineVisitHeard { mineVisitHeard = v }
+        if let v = c.minePhotos { minePhotos = v }
+        if let v = c.mineHasPhotos { mineHasPhotos = v }
+        if let v = c.mineInvoice { mineInvoice = v }
+        if let v = c.mineHasInvoice { mineHasInvoice = v }
+        if let v = c.mineResults { mineResults = v }
+        if let v = c.mineIsCheck { mineIsCheck = v }
+        if let v = c.mineSentLine { mineSentLine = v }
+        if let v = c.mineHowToPay { mineHowToPay = v }
+        if let v = c.mineHasHowToPay { mineHasHowToPay = v }
+        if let v = c.wishKind { wishKind = v }
+        if let v = c.wishDay { wishDay = v }
+        if let v = c.wishText { wishText = v }
+        if let v = c.wishSent { wishSent = v }
+        if let v = c.wishHasSent { wishHasSent = v }
+        if let v = c.joinLink { joinLink = v }
+        if let v = c.joinCanJoin { joinCanJoin = v }
+        if let v = c.joinStatus { joinStatus = v }
+        if let v = c.joinTone { joinTone = v }
+        if let v = c.joinTitle { joinTitle = v }
+        if let v = c.joinAskLeave { joinAskLeave = v }
     }
     func text(_ key: StateKey) -> String {
         switch key {
@@ -1472,6 +1748,7 @@ enum StateKey: String, Decodable {
         case .serviceSummary: serviceSummary
         case .serviceStruck: serviceStruck
         case .serviceNote: serviceNote
+        case .serviceTold: serviceTold
         case .invoiceTitle: invoiceTitle
         case .invoiceSubtitle: invoiceSubtitle
         case .invoiceAdd: invoiceAdd
@@ -1611,6 +1888,7 @@ enum StateKey: String, Decodable {
         case .clientSelfKey: clientSelfKey
         case .clientSelfWhere: clientSelfWhere
         case .clientSelfMessage: clientSelfMessage
+        case .clientSelfGoes: clientSelfGoes
         case .methodsCurve: methodsCurve
         case .methodsCurveText: methodsCurveText
         case .methodsKeyboardFit: methodsKeyboardFit
@@ -1659,6 +1937,40 @@ enum StateKey: String, Decodable {
         case .recordingHow: recordingHow
         case .recordingProgress: recordingProgress
         case .recordingMessage: recordingMessage
+        case .sharingSummary: sharingSummary
+        case .sharingStatus: sharingStatus
+        case .sharingLink: sharingLink
+        case .inboxTitle: inboxTitle
+        case .inboxSubtitle: inboxSubtitle
+        case .inboxKind: inboxKind
+        case .inboxText: inboxText
+        case .inboxDay: inboxDay
+        case .inboxDayText: inboxDayText
+        case .mineTitle: mineTitle
+        case .mineSubtitle: mineSubtitle
+        case .minePiano: minePiano
+        case .mineHeadline: mineHeadline
+        case .mineLine: mineLine
+        case .mineCheckDetail: mineCheckDetail
+        case .mineAskDetail: mineAskDetail
+        case .mineHearDetail: mineHearDetail
+        case .mineCallDetail: mineCallDetail
+        case .mineWaiting: mineWaiting
+        case .mineLastTuned: mineLastTuned
+        case .mineLastDetail: mineLastDetail
+        case .mineNext: mineNext
+        case .mineNextDetail: mineNextDetail
+        case .mineTuner: mineTuner
+        case .mineVisitTitle: mineVisitTitle
+        case .mineTold: mineTold
+        case .mineSentLine: mineSentLine
+        case .mineHowToPay: mineHowToPay
+        case .wishKind: wishKind
+        case .wishDay: wishDay
+        case .wishText: wishText
+        case .joinLink: joinLink
+        case .joinStatus: joinStatus
+        case .joinTitle: joinTitle
         default: preconditionFailure("\(key.rawValue) isn't text")
         }
     }
@@ -1681,6 +1993,7 @@ enum StateKey: String, Decodable {
         case .cardHasClient: cardHasClient
         case .cardHasPhotos: cardHasPhotos
         case .serviceTuned: serviceTuned
+        case .serviceShared: serviceShared
         case .serviceInvoiced: serviceInvoiced
         case .serviceNotInvoiced: serviceNotInvoiced
         case .invoiceNoClient: invoiceNoClient
@@ -1704,6 +2017,8 @@ enum StateKey: String, Decodable {
         case .partHasAgainst: partHasAgainst
         case .photoCamera: photoCamera
         case .photoHasTrouble: photoHasTrouble
+        case .photoCanShare: photoCanShare
+        case .photoShared: photoShared
         case .photoAskDelete: photoAskDelete
         case .dueNone: dueNone
         case .dueHas: dueHas
@@ -1734,6 +2049,7 @@ enum StateKey: String, Decodable {
         case .clientSelfRunning: clientSelfRunning
         case .clientSelfDone: clientSelfDone
         case .clientSelfCanSend: clientSelfCanSend
+        case .clientSelfUploads: clientSelfUploads
         case .methodsShowSweep: methodsShowSweep
         case .methodsHasSweep: methodsHasSweep
         case .methodsChanged: methodsChanged
@@ -1753,6 +2069,35 @@ enum StateKey: String, Decodable {
         case .recordingNeedsReady: recordingNeedsReady
         case .recordingNeedsDone: recordingNeedsDone
         case .newsUnread: newsUnread
+        case .roleCanChange: roleCanChange
+        case .sharingNeedsAccount: sharingNeedsAccount
+        case .sharingCanInvite: sharingCanInvite
+        case .sharingNoWays: sharingNoWays
+        case .sharingHasLink: sharingHasLink
+        case .sharingIsShared: sharingIsShared
+        case .sharingAskEnd: sharingAskEnd
+        case .inboxHasOfClient: inboxHasOfClient
+        case .inboxHasWishes: inboxHasWishes
+        case .inboxHasText: inboxHasText
+        case .inboxIsOpen: inboxIsOpen
+        case .mineMany: mineMany
+        case .mineConnected: mineConnected
+        case .mineApart: mineApart
+        case .mineCanHear: mineCanHear
+        case .mineCanCall: mineCanCall
+        case .mineHasWaiting: mineHasWaiting
+        case .mineSignedOut: mineSignedOut
+        case .mineHasNews: mineHasNews
+        case .mineHasToPay: mineHasToPay
+        case .mineHasTold: mineHasTold
+        case .mineVisitHeard: mineVisitHeard
+        case .mineHasPhotos: mineHasPhotos
+        case .mineHasInvoice: mineHasInvoice
+        case .mineIsCheck: mineIsCheck
+        case .mineHasHowToPay: mineHasHowToPay
+        case .wishHasSent: wishHasSent
+        case .joinCanJoin: joinCanJoin
+        case .joinAskLeave: joinAskLeave
         default: preconditionFailure("\(key.rawValue) isn't bool")
         }
     }
@@ -1792,6 +2137,9 @@ enum StateKey: String, Decodable {
         case .octaveStageTone: octaveStageTone
         case .clientSelfTone: clientSelfTone
         case .recordingMessageTone: recordingMessageTone
+        case .sharingTone: sharingTone
+        case .mineTone: mineTone
+        case .joinTone: joinTone
         default: preconditionFailure("\(key.rawValue) isn't tone")
         }
     }
@@ -1800,6 +2148,7 @@ enum StateKey: String, Decodable {
         case .appMicIcon: appMicIcon
         case .tuneLockIcon: tuneLockIcon
         case .clientPlayIcon: clientPlayIcon
+        case .mineIcon: mineIcon
         default: preconditionFailure("\(key.rawValue) isn't icon")
         }
     }
@@ -1839,6 +2188,19 @@ enum StateKey: String, Decodable {
         case .lastMethods: lastMethods
         case .recordingParts: recordingParts
         case .newsList: newsList
+        case .sharingWays: sharingWays
+        case .inboxOfClient: inboxOfClient
+        case .inboxWishes: inboxWishes
+        case .inboxWays: inboxWays
+        case .mineNews: mineNews
+        case .mineToPay: mineToPay
+        case .mineWays: mineWays
+        case .mineVisits: mineVisits
+        case .mineInvoices: mineInvoices
+        case .minePhotos: minePhotos
+        case .mineInvoice: mineInvoice
+        case .mineResults: mineResults
+        case .wishSent: wishSent
         default: preconditionFailure("\(key.rawValue) isn't rows")
         }
     }
@@ -1870,6 +2232,7 @@ enum StateKey: String, Decodable {
         case .settingsLanguageOptions: settingsLanguageOptions
         case .settingsKeyNamesOptions: settingsKeyNamesOptions
         case .testKeyOptions: testKeyOptions
+        case .minePianos: minePianos
         default: preconditionFailure("\(key.rawValue) isn't options")
         }
     }
@@ -1950,6 +2313,8 @@ private struct StateChanges: Decodable {
     let serviceStruck: String?
     let serviceNote: String?
     let serviceTuned: Bool?
+    let serviceShared: Bool?
+    let serviceTold: String?
     let servicePhotos: [Row]?
     let serviceInvoiced: Bool?
     let serviceNotInvoiced: Bool?
@@ -2045,6 +2410,8 @@ private struct StateChanges: Decodable {
     let photoSubtitle: String?
     let photoOne: [Row]?
     let photoNote: String?
+    let photoCanShare: Bool?
+    let photoShared: Bool?
     let photoPart: String?
     let photoPartOptions: [Option]?
     let photoAskDelete: Bool?
@@ -2200,6 +2567,8 @@ private struct StateChanges: Decodable {
     let clientSelfDone: Bool?
     let clientSelfResults: [Row]?
     let clientSelfCanSend: Bool?
+    let clientSelfUploads: Bool?
+    let clientSelfGoes: String?
     let methodsCurve: String?
     let methodsCurveOptions: [Option]?
     let methodsCurveText: String?
@@ -2285,6 +2654,87 @@ private struct StateChanges: Decodable {
     let recordingNeedsDone: Bool?
     let newsUnread: Bool?
     let newsList: [Row]?
+    let roleCanChange: Bool?
+    let sharingSummary: String?
+    let sharingStatus: String?
+    let sharingTone: Tone?
+    let sharingNeedsAccount: Bool?
+    let sharingCanInvite: Bool?
+    let sharingWays: [Row]?
+    let sharingNoWays: Bool?
+    let sharingLink: String?
+    let sharingHasLink: Bool?
+    let sharingIsShared: Bool?
+    let sharingAskEnd: Bool?
+    let inboxOfClient: [Row]?
+    let inboxHasOfClient: Bool?
+    let inboxWishes: [Row]?
+    let inboxHasWishes: Bool?
+    let inboxTitle: String?
+    let inboxSubtitle: String?
+    let inboxKind: String?
+    let inboxText: String?
+    let inboxHasText: Bool?
+    let inboxDay: String?
+    let inboxDayText: String?
+    let inboxWays: [Row]?
+    let inboxIsOpen: Bool?
+    let mineTitle: String?
+    let mineSubtitle: String?
+    let mineMany: Bool?
+    let minePiano: String?
+    let minePianos: [Option]?
+    let mineConnected: Bool?
+    let mineApart: Bool?
+    let mineIcon: IconName?
+    let mineHeadline: String?
+    let mineLine: String?
+    let mineTone: Tone?
+    let mineCheckDetail: String?
+    let mineAskDetail: String?
+    let mineHearDetail: String?
+    let mineCanHear: Bool?
+    let mineCanCall: Bool?
+    let mineCallDetail: String?
+    let mineWaiting: String?
+    let mineHasWaiting: Bool?
+    let mineSignedOut: Bool?
+    let mineLastTuned: String?
+    let mineLastDetail: String?
+    let mineNext: String?
+    let mineNextDetail: String?
+    let mineNews: [Row]?
+    let mineHasNews: Bool?
+    let mineToPay: [Row]?
+    let mineHasToPay: Bool?
+    let mineTuner: String?
+    let mineWays: [Row]?
+    let mineVisits: [Row]?
+    let mineInvoices: [Row]?
+    let mineVisitTitle: String?
+    let mineTold: String?
+    let mineHasTold: Bool?
+    let mineVisitHeard: Bool?
+    let minePhotos: [Row]?
+    let mineHasPhotos: Bool?
+    let mineInvoice: [Row]?
+    let mineHasInvoice: Bool?
+    let mineResults: [Row]?
+    let mineIsCheck: Bool?
+    let mineSentLine: String?
+    let mineHowToPay: String?
+    let mineHasHowToPay: Bool?
+    let wishKind: String?
+    let wishDay: String?
+    let wishText: String?
+    let wishSent: [Row]?
+    let wishHasSent: Bool?
+    let joinLink: String?
+    let joinCanJoin: Bool?
+    let joinStatus: String?
+    let joinTone: Tone?
+    let joinTitle: String?
+    let joinAskLeave: Bool?
     enum CodingKeys: String, CodingKey {
         case appMicOn = "app.micOn"
         case appMicTitle = "app.micTitle"
@@ -2360,6 +2810,8 @@ private struct StateChanges: Decodable {
         case serviceStruck = "service.struck"
         case serviceNote = "service.note"
         case serviceTuned = "service.tuned"
+        case serviceShared = "service.shared"
+        case serviceTold = "service.told"
         case servicePhotos = "service.photos"
         case serviceInvoiced = "service.invoiced"
         case serviceNotInvoiced = "service.notInvoiced"
@@ -2455,6 +2907,8 @@ private struct StateChanges: Decodable {
         case photoSubtitle = "photo.subtitle"
         case photoOne = "photo.one"
         case photoNote = "photo.note"
+        case photoCanShare = "photo.canShare"
+        case photoShared = "photo.shared"
         case photoPart = "photo.part"
         case photoPartOptions = "photo.partOptions"
         case photoAskDelete = "photo.askDelete"
@@ -2610,6 +3064,8 @@ private struct StateChanges: Decodable {
         case clientSelfDone = "client.selfDone"
         case clientSelfResults = "client.selfResults"
         case clientSelfCanSend = "client.selfCanSend"
+        case clientSelfUploads = "client.selfUploads"
+        case clientSelfGoes = "client.selfGoes"
         case methodsCurve = "methods.curve"
         case methodsCurveOptions = "methods.curveOptions"
         case methodsCurveText = "methods.curveText"
@@ -2695,6 +3151,87 @@ private struct StateChanges: Decodable {
         case recordingNeedsDone = "recording.needsDone"
         case newsUnread = "news.unread"
         case newsList = "news.list"
+        case roleCanChange = "role.canChange"
+        case sharingSummary = "sharing.summary"
+        case sharingStatus = "sharing.status"
+        case sharingTone = "sharing.tone"
+        case sharingNeedsAccount = "sharing.needsAccount"
+        case sharingCanInvite = "sharing.canInvite"
+        case sharingWays = "sharing.ways"
+        case sharingNoWays = "sharing.noWays"
+        case sharingLink = "sharing.link"
+        case sharingHasLink = "sharing.hasLink"
+        case sharingIsShared = "sharing.isShared"
+        case sharingAskEnd = "sharing.askEnd"
+        case inboxOfClient = "inbox.ofClient"
+        case inboxHasOfClient = "inbox.hasOfClient"
+        case inboxWishes = "inbox.wishes"
+        case inboxHasWishes = "inbox.hasWishes"
+        case inboxTitle = "inbox.title"
+        case inboxSubtitle = "inbox.subtitle"
+        case inboxKind = "inbox.kind"
+        case inboxText = "inbox.text"
+        case inboxHasText = "inbox.hasText"
+        case inboxDay = "inbox.day"
+        case inboxDayText = "inbox.dayText"
+        case inboxWays = "inbox.ways"
+        case inboxIsOpen = "inbox.isOpen"
+        case mineTitle = "mine.title"
+        case mineSubtitle = "mine.subtitle"
+        case mineMany = "mine.many"
+        case minePiano = "mine.piano"
+        case minePianos = "mine.pianos"
+        case mineConnected = "mine.connected"
+        case mineApart = "mine.apart"
+        case mineIcon = "mine.icon"
+        case mineHeadline = "mine.headline"
+        case mineLine = "mine.line"
+        case mineTone = "mine.tone"
+        case mineCheckDetail = "mine.checkDetail"
+        case mineAskDetail = "mine.askDetail"
+        case mineHearDetail = "mine.hearDetail"
+        case mineCanHear = "mine.canHear"
+        case mineCanCall = "mine.canCall"
+        case mineCallDetail = "mine.callDetail"
+        case mineWaiting = "mine.waiting"
+        case mineHasWaiting = "mine.hasWaiting"
+        case mineSignedOut = "mine.signedOut"
+        case mineLastTuned = "mine.lastTuned"
+        case mineLastDetail = "mine.lastDetail"
+        case mineNext = "mine.next"
+        case mineNextDetail = "mine.nextDetail"
+        case mineNews = "mine.news"
+        case mineHasNews = "mine.hasNews"
+        case mineToPay = "mine.toPay"
+        case mineHasToPay = "mine.hasToPay"
+        case mineTuner = "mine.tuner"
+        case mineWays = "mine.ways"
+        case mineVisits = "mine.visits"
+        case mineInvoices = "mine.invoices"
+        case mineVisitTitle = "mine.visitTitle"
+        case mineTold = "mine.told"
+        case mineHasTold = "mine.hasTold"
+        case mineVisitHeard = "mine.visitHeard"
+        case minePhotos = "mine.photos"
+        case mineHasPhotos = "mine.hasPhotos"
+        case mineInvoice = "mine.invoice"
+        case mineHasInvoice = "mine.hasInvoice"
+        case mineResults = "mine.results"
+        case mineIsCheck = "mine.isCheck"
+        case mineSentLine = "mine.sentLine"
+        case mineHowToPay = "mine.howToPay"
+        case mineHasHowToPay = "mine.hasHowToPay"
+        case wishKind = "wish.kind"
+        case wishDay = "wish.day"
+        case wishText = "wish.text"
+        case wishSent = "wish.sent"
+        case wishHasSent = "wish.hasSent"
+        case joinLink = "join.link"
+        case joinCanJoin = "join.canJoin"
+        case joinStatus = "join.status"
+        case joinTone = "join.tone"
+        case joinTitle = "join.title"
+        case joinAskLeave = "join.askLeave"
     }
 }
 
@@ -2754,6 +3291,7 @@ enum ActionName: String, Codable {
     case serviceOpen = "service.open"
     case serviceSetNote = "service.setNote"
     case serviceSetTuned = "service.setTuned"
+    case serviceSetTold = "service.setTold"
     case inspectionPick = "inspection.pick"
     case inspectionOpen = "inspection.open"
     case inspectionRestFine = "inspection.restFine"
@@ -2764,6 +3302,7 @@ enum ActionName: String, Codable {
     case photoOpen = "photo.open"
     case photoSetNote = "photo.setNote"
     case photoSetPart = "photo.setPart"
+    case photoSetShared = "photo.setShared"
     case photoAskDelete = "photo.askDelete"
     case photoKeep = "photo.keep"
     case photoDelete = "photo.delete"
@@ -2906,6 +3445,30 @@ enum ActionName: String, Codable {
     case recordingDone = "recording.done"
     case recordingSkip = "recording.skip"
     case recordingExport = "recording.export"
+    case roleChoose = "role.choose"
+    case sharingInvite = "sharing.invite"
+    case sharingAskEnd = "sharing.askEnd"
+    case sharingKeep = "sharing.keep"
+    case sharingEnd = "sharing.end"
+    case letterOpen = "letter.open"
+    case letterSetDay = "letter.setDay"
+    case letterAnswer = "letter.answer"
+    case letterDone = "letter.done"
+    case joinSetLink = "join.setLink"
+    case joinGo = "join.go"
+    case joinAskLeave = "join.askLeave"
+    case joinKeep = "join.keep"
+    case joinLeave = "join.leave"
+    case mineSetPiano = "mine.setPiano"
+    case mineOpenVisit = "mine.openVisit"
+    case mineOpenPhoto = "mine.openPhoto"
+    case mineOpenInvoice = "mine.openInvoice"
+    case mineSavePdf = "mine.savePdf"
+    case mineReach = "mine.reach"
+    case wishSetKind = "wish.setKind"
+    case wishSetDay = "wish.setDay"
+    case wishSetText = "wish.setText"
+    case wishSend = "wish.send"
 }
 enum Argument: Codable, Equatable {
     case text(String), number(Double), bool(Bool)
@@ -3109,6 +3672,22 @@ struct EmptyNode: Decodable {
         text = try c.decodeIfPresent(Wording.self, forKey: .init("text"))
     }
 }
+/// What matters most here: a picture in the colour of its tone, a sentence, and a line under it.
+struct HeroNode: Decodable {
+    let base: NodeBase
+    let icon: Bind<IconName>
+    let title: Wording
+    let text: Wording?
+    let tone: Bind<Tone>
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        icon = try c.decode(Bind<IconName>.self, forKey: .init("icon"))
+        title = try c.decode(Wording.self, forKey: .init("title"))
+        text = try c.decodeIfPresent(Wording.self, forKey: .init("text"))
+        tone = try c.decodeIfPresent(Bind<Tone>.self, forKey: .init("tone")) ?? .value(.accent)
+    }
+}
 /// Does one thing. With `iconOnly` the title is only read aloud; toolbar buttons with an icon always are. A `dot` on an icon says that something waits behind it.
 struct ButtonNode: Decodable {
     let base: NodeBase
@@ -3133,6 +3712,35 @@ struct ButtonNode: Decodable {
         fill = try c.decodeIfPresent(Bind<Bool>.self, forKey: .init("fill")) ?? .value(false)
         iconOnly = try c.decodeIfPresent(Bind<Bool>.self, forKey: .init("iconOnly")) ?? .value(false)
         dot = try c.decodeIfPresent(Bind<Bool>.self, forKey: .init("dot")) ?? .value(false)
+    }
+}
+/// The few things people come here to do, as large buttons, two or more to a line. Its children are `tile`s.
+struct TilesNode: Decodable {
+    let base: NodeBase
+
+    let children: [ScreenNode]
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        children = try c.decode([ScreenNode].self, forKey: .init("children"))
+    }
+}
+/// One of the `tiles`: a picture, a word or two, and a line under it. The one that `leads` stands out.
+struct TileNode: Decodable {
+    let base: NodeBase
+    let title: Wording
+    let detail: Wording?
+    let icon: Bind<IconName>
+    let action: ActionCall
+    let leads: Bind<Bool>
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        title = try c.decode(Wording.self, forKey: .init("title"))
+        detail = try c.decodeIfPresent(Wording.self, forKey: .init("detail"))
+        icon = try c.decode(Bind<IconName>.self, forKey: .init("icon"))
+        action = try c.decode(ActionCall.self, forKey: .init("action"))
+        leads = try c.decodeIfPresent(Bind<Bool>.self, forKey: .init("leads")) ?? .value(false)
     }
 }
 /// Pick one. `segmented` for two to five short words, `menu` for more, `list` where each option needs explaining.
@@ -3405,7 +4013,10 @@ indirect enum ScreenNode: Decodable, Identifiable {
     case badge(BadgeNode)
     case banner(BannerNode)
     case empty(EmptyNode)
+    case hero(HeroNode)
     case button(ButtonNode)
+    case tiles(TilesNode)
+    case tile(TileNode)
     case choice(ChoiceNode)
     case toggle(ToggleNode)
     case slider(SliderNode)
@@ -3432,7 +4043,10 @@ indirect enum ScreenNode: Decodable, Identifiable {
         case "badge": self = .badge(try BadgeNode(from: decoder))
         case "banner": self = .banner(try BannerNode(from: decoder))
         case "empty": self = .empty(try EmptyNode(from: decoder))
+        case "hero": self = .hero(try HeroNode(from: decoder))
         case "button": self = .button(try ButtonNode(from: decoder))
+        case "tiles": self = .tiles(try TilesNode(from: decoder))
+        case "tile": self = .tile(try TileNode(from: decoder))
         case "choice": self = .choice(try ChoiceNode(from: decoder))
         case "toggle": self = .toggle(try ToggleNode(from: decoder))
         case "slider": self = .slider(try SliderNode(from: decoder))
@@ -3461,7 +4075,10 @@ indirect enum ScreenNode: Decodable, Identifiable {
         case .badge(let n): n.base
         case .banner(let n): n.base
         case .empty(let n): n.base
+        case .hero(let n): n.base
         case .button(let n): n.base
+        case .tiles(let n): n.base
+        case .tile(let n): n.base
         case .choice(let n): n.base
         case .toggle(let n): n.base
         case .slider(let n): n.base
@@ -3498,11 +4115,13 @@ struct Screen: Decodable, Identifiable {
     let body: [ScreenNode]
 }
 struct AppTab: Decodable, Identifiable { let screen: ScreenId; let title: Named; let icon: IconName; var id: String { screen.rawValue } }
-struct AppMap: Decodable { let start: ScreenId; let tabs: [AppTab] }
+/// A part of the app with tabs of its own. The one that shows is the one that has the tab in front.
+struct AppArea: Decodable { let start: ScreenId; let tabs: [AppTab] }
 /// Every screen, as the app came with them or with newer ones in place of some.
 struct Pack: Decodable {
-    let app: AppMap
+    let areas: [AppArea]
     private(set) var screens: [Screen]
+    func area(of tab: ScreenId) -> AppArea { areas.first { $0.tabs.contains { $0.screen == tab } }! }
     func screen(_ id: ScreenId) -> Screen { screens.first { $0.id == id }! }
     /// Takes the screens the core sends, a JSON list, in place of its own. Strict: anything this app doesn't know is an error.
     func with(_ newer: String) throws -> Pack {

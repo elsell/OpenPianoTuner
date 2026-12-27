@@ -1,13 +1,13 @@
 //! The whole app: takes in sound and touches, and gives back what changed.
 
-use crate::business::{Day, Desk};
+use crate::business::{Day, Desk, Own, Portal};
 use crate::charts::Charts;
 use crate::graphs::Graphs;
 use crate::check::Checking;
 use crate::client::Client;
 use crate::curves::Curves;
 use crate::ear::{Ear, Listening, Playing};
-use crate::generated::{Action, Drawing, Icon, Screen, State};
+use crate::generated::{Action, Area, Drawing, Icon, Screen, State};
 use crate::json::{Args, Object};
 use crate::last_tuning::Last;
 use crate::methods::{Compared, Steps};
@@ -40,6 +40,8 @@ pub struct Core {
     pub(crate) sync: Sync,
     pub(crate) curves: Curves,
     pub(crate) ear: Ear,
+    /// Whose app this is: a tuner's, a piano owner's, or nobody has said yet.
+    pub(crate) side: Area,
     pub(crate) tab: Screen,
     /// A strike that began before this belongs to the screen it was struck on.
     pub(crate) tab_since: f64,
@@ -66,6 +68,9 @@ pub struct Core {
     pub(crate) test: TestPiano,
     pub(crate) piano_form: PianoForm,
     pub(crate) desk: Desk,
+    /// The line between a tuner and the owners of their pianos, and what an owner does with it.
+    pub(crate) portal: Portal,
+    pub(crate) own: Own,
     pub(crate) news_seen: Option<String>,
     pub(crate) charts: Charts,
     pub(crate) graphs: Graphs,
@@ -98,6 +103,7 @@ impl Core {
             store: Store::default(),
             curves: Curves::default(),
             ear: Ear::default(),
+            side: Area::Welcome,
             tab: Screen::Tune,
             tab_since: 0.0,
             notice: None,
@@ -116,6 +122,8 @@ impl Core {
             test: TestPiano::default(),
             piano_form: PianoForm::default(),
             desk: Desk::default(),
+            portal: Portal::default(),
+            own: Own::default(),
             news_seen: None,
             charts: Charts::default(),
             graphs: Graphs::default(),
@@ -132,9 +140,11 @@ impl Core {
     }
     /// Everything saved before, once, right after `new`.
     pub fn restore(&mut self, mut records: Vec<Record>) {
+        self.restore_role(&records);
         for r in &mut records {
             self.recording.restore(r);
             self.sync.restore(r);
+            self.portal.restore(r);
             self.packs.restore(r);
         }
         self.store.restore(records);
@@ -323,6 +333,11 @@ impl Core {
         self.enter_tab(tab);
     }
     fn enter_tab(&mut self, tab: Screen) {
+        // an app starts with the tuner's side, and a link can be an old one
+        if tab.area() != Some(self.side) {
+            self.tab = self.side.start();
+            return self.effects.push(Effect::ShowTab(self.tab));
+        }
         if self.tab == tab {
             return;
         }
@@ -385,7 +400,9 @@ impl Core {
                         self.pianos_search(String::new());
                         self.desk_to_open_piano();
                     }
-                    Screen::Visit | Screen::Inspection | Screen::Part | Screen::Photo | Screen::Invoice | Screen::InvoiceLine | Screen::Payment | Screen::Price | Screen::Card | Screen::ClientInfo | Screen::ClientEdit | Screen::Reminder => self.desk_to_open_piano(),
+                    Screen::Hear => self.mine_hear(),
+                    Screen::Sharing | Screen::Letter if self.store.books.clients.contains_key(self.desk.client()) => {}
+                    Screen::OwnVisit | Screen::OwnInvoice | Screen::OwnPhoto | Screen::Sharing | Screen::Letter | Screen::Visit | Screen::Inspection | Screen::Part | Screen::Photo | Screen::Invoice | Screen::InvoiceLine | Screen::Payment | Screen::Price | Screen::Card | Screen::ClientInfo | Screen::ClientEdit | Screen::Reminder => self.desk_to_open_piano(),
                     Screen::Clients => self.clients_search(String::new()),
                     Screen::Activity => self.activity_of_all(),
                     Screen::News => self.read_news(),
@@ -474,6 +491,7 @@ impl Core {
             Action::ServiceOpen { id } => self.service_open(&id),
             Action::ServiceSetNote { value } => self.service_note(value),
             Action::ServiceSetTuned { value } => self.service_tuned(value),
+            Action::ServiceSetTold { value } => self.service_told(value),
             Action::InspectionPick { x, y } => self.inspection_pick(x, y),
             Action::InspectionOpen { id } => self.inspection_open(&id),
             Action::InspectionRestFine => self.inspection_rest_is_fine(),
@@ -484,6 +502,7 @@ impl Core {
             Action::PhotoOpen { id } => self.photo_open(&id),
             Action::PhotoSetNote { value } => self.photo_note(value),
             Action::PhotoSetPart { value } => self.photo_part(value),
+            Action::PhotoSetShared { value } => self.photo_shared(value),
             Action::PhotoAskDelete => self.photo_ask_delete(true),
             Action::PhotoKeep => self.photo_ask_delete(false),
             Action::PhotoDelete => self.photo_delete(),
@@ -711,6 +730,31 @@ impl Core {
             Action::RecordingDone => self.recording_done(),
             Action::RecordingSkip => self.recording_skip(),
             Action::RecordingExport => self.recording_export(),
+
+            Action::RoleChoose { value } => self.choose_role(&value),
+            Action::SharingInvite { id } => self.sharing_invite(&id),
+            Action::SharingAskEnd => self.sharing_ask_end(true),
+            Action::SharingKeep => self.sharing_ask_end(false),
+            Action::SharingEnd => self.sharing_end(),
+            Action::LetterOpen { id } => self.letter_open(&id),
+            Action::LetterSetDay { value } => self.letter_day(Day::read(&value)),
+            Action::LetterAnswer { id } => self.letter_answer(&id),
+            Action::LetterDone => self.letter_done(),
+            Action::JoinSetLink { value } => self.join_set_link(value),
+            Action::JoinGo => self.join_go(),
+            Action::JoinAskLeave => self.join_ask_leave(true),
+            Action::JoinKeep => self.join_ask_leave(false),
+            Action::JoinLeave => self.join_leave(),
+            Action::MineSetPiano { value } => self.mine_piano(&value),
+            Action::MineOpenVisit { id } => self.mine_visit(&id),
+            Action::MineOpenPhoto { id } => self.mine_photo(&id),
+            Action::MineOpenInvoice { id } => self.mine_invoice(&id),
+            Action::MineSavePdf => self.mine_pdf(),
+            Action::MineReach { id } => self.mine_reach(&id),
+            Action::WishSetKind { value } => self.wish_kind(value),
+            Action::WishSetDay { value } => self.wish_day(Day::read(&value)),
+            Action::WishSetText { value } => self.wish_text(value),
+            Action::WishSend => self.wish_send(),
         }
         self.tell_wave();
     }
@@ -743,13 +787,19 @@ impl Core {
     fn begin(&mut self) {
         self.packs_begin();
         self.choose_words();
-        self.store.begin(self.now, self.sync.mark(), self.words.say(&say::piano_practice()));
+        let first_piano = self.word(if self.is_owner() { say::own_piano() } else { say::piano_practice() });
+        self.store.begin(self.now, self.sync.mark(), first_piano);
+        self.keep_role();
+        self.tab = self.side.start();
         self.sync_begin();
         self.targets_changed();
         self.sweep_resume();
         self.sum_times();
         self.check_which_piano();
         self.test_follows_screen();
+        if self.side != Area::Tuner {
+            self.effects.push(Effect::ShowTab(self.tab));
+        }
         for action in std::mem::take(&mut self.waiting) {
             self.act(&action);
         }
@@ -775,6 +825,7 @@ impl Core {
         let quiet = self.now - self.last_strike > QUIET;
         let ringing = self.tune.is_live(self.now) || self.tune.measured_for(self.now).is_some_and(|s| s < 5.0) || self.ear.playing().is_some();
         self.sync_tick(quiet && !ringing);
+        self.portal_tick(quiet && !ringing);
         self.packs_tick(quiet && !ringing);
         if quiet {
             if !self.curves.live_is_current(&self.store) {

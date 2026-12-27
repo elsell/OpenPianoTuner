@@ -47,7 +47,10 @@ pub struct Card {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Service {
+    /// For the tuner alone.
     pub note: String,
+    /// What the piano's owner reads of the visit, once they see it in their own app.
+    pub told: String,
     /// Whether the visit counts as a tuning, when the person says so themselves.
     pub tuned: Option<bool>,
     pub changed: f64,
@@ -78,6 +81,8 @@ pub struct Photo {
     /// Empty for the whole piano.
     pub part: String,
     pub note: String,
+    /// The owner sees it in their own app.
+    pub shared: bool,
     pub at: f64,
     pub changed: f64,
 }
@@ -205,6 +210,42 @@ fn is_zero(amount: &i64) -> bool {
     *amount == 0
 }
 
+/// A client who may see their pianos in an app of their own. It has the client's id.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Sharing {
+    /// What the invitation is known by. It counts once, for the first who takes it up. Empty when there is none.
+    pub code: String,
+    pub invited: f64,
+    /// Where the two meet on the server, once the client took up the invitation, and since when.
+    pub link: String,
+    pub since: f64,
+    /// When the tuner ended it. The record goes once the server knows.
+    pub ended: f64,
+    /// When the client did.
+    pub left: f64,
+    pub changed: f64,
+}
+
+/// Something a piano's owner sent from their own app: a wish for a visit, or a check of their piano. A check has its visit's id.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Letter {
+    /// Whose it is. Empty in the owner's own app.
+    pub client: String,
+    pub piano: String,
+    /// "tuning", "repair", "question" or "check".
+    pub what: String,
+    pub text: String,
+    /// The day the owner would like, and the one the tuner will come.
+    pub day: Option<Day>,
+    pub agreed: Option<Day>,
+    pub at: f64,
+    /// When the tuner was done with it.
+    pub done: f64,
+    pub changed: f64,
+}
+
 /// One kind of record.
 pub trait Thing: Clone + Default + PartialEq + Serialize + DeserializeOwned {
     const KIND: &'static str;
@@ -269,6 +310,8 @@ books! {
     invoices: Invoice = "invoice",
     payments: Payment = "payment",
     entries: Entry = "entry",
+    sharings: Sharing = "sharing",
+    letters: Letter = "letter",
 }
 impl Books {
     /// Nothing was written down for a visit.
@@ -277,6 +320,10 @@ impl Books {
             && self.inspections.get(visit).is_none_or(|i| i.parts.is_empty())
             && !self.photos.values().any(|p| p.visit == visit)
             && !self.invoices.values().any(|i| i.visit == visit)
+    }
+    /// There is nothing here at all.
+    pub fn is_empty(&self) -> bool {
+        self.revision == 0
     }
     pub fn shop(&self) -> Shop {
         self.shops.get(MAIN).cloned().unwrap_or_default()

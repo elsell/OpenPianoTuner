@@ -60,6 +60,8 @@ impl Core {
             "called" => say::did_call(&client()),
             "wrote" => say::did_write(&client()),
             "reminded" => say::did_remind(&client()),
+            "shared" => say::did_share(&client()),
+            "tookUp" => say::did_take_up(&client()),
             "putOff" => say::did_put_off(&piano()),
             _ => return None, // from a newer app
         })

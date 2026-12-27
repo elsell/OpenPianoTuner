@@ -31,8 +31,12 @@ components:
   banner: { about: "Something to know now, with at most one thing to do about it.", props: { text: "text", tone: "tone = accent", button: "text?", action: "action?" } }
   empty: { about: "What a place says when there is nothing in it yet.", props: { icon: "icon", title: "text", text: "text?" } }
 
+  hero: { about: "What matters most here: a picture in the colour of its tone, a sentence, and a line under it.", props: { icon: "icon", title: "text", text: "text?", tone: "tone = accent" } }
+
   # ---- controls ----
   button: { about: "Does one thing. With `iconOnly` the title is only read aloud; toolbar buttons with an icon always are. A `dot` on an icon says that something waits behind it.", props: { title: "text", icon: "icon?", role: "[primary, secondary, quiet, destructive] = secondary", action: "action", enabled: "bool = true", active: "bool = false", fill: "bool = false", iconOnly: "bool = false", dot: "bool = false" } }
+  tiles: { children: true, about: "The few things people come here to do, as large buttons, two or more to a line. Its children are `tile`s.", props: {} }
+  tile: { about: "One of the `tiles`: a picture, a word or two, and a line under it. The one that `leads` stands out.", props: { title: "text", detail: "text?", icon: "icon", action: "action", leads: "bool = false" } }
   choice: { about: "Pick one. `segmented` for two to five short words, `menu` for more, `list` where each option needs explaining.", props: { title: "text?", value: "bind:text", options: "options", style: "[segmented, menu, list] = menu", action: "action" } }
   toggle: { about: "On or off.", props: { title: "text", detail: "text?", value: "bind:bool", action: "action" } }
   slider: { about: "A number by feel.", props: { title: "text", value: "bind:number", shown: "text", min: "number", max: "number", step: "number", action: "action" } }

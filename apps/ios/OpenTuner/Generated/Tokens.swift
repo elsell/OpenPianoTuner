@@ -139,6 +139,8 @@ extension IconName {
         case .invoice: "doc.text"
         case .camera: "camera"
         case .photo: "photo.on.rectangle"
+        case .home: "house"
+        case .call: "phone"
         }
     }
 }

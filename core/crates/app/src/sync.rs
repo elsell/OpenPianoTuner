@@ -143,6 +143,8 @@ pub struct Sync {
     behind: bool,
     sign_in_failed: bool,
     signed_out_there: bool,
+    /// An owner signs in too, but has no library: their tuner has it.
+    pub only_token: bool,
     /// What Settings shows of it: the line, whether someone is signed in, and whether Sync now can be pressed.
     shown: (Say, bool, bool),
 }
@@ -180,6 +182,7 @@ impl Sync {
             behind: false,
             sign_in_failed: false,
             signed_out_there: false,
+            only_token: false,
             shown: Default::default(),
         }
     }
@@ -201,7 +204,48 @@ impl Sync {
             _ => {}
         }
     }
-    fn is_signed_in(&self) -> bool {
+    /// Whether all that is here is on the server, and all that is there is here.
+    pub fn is_in_step(&self) -> bool {
+        self.ready && self.round == Round::Over && self.saved.in_step > 0.0 && self.arrived.is_empty() && !self.saved.everything
+    }
+    pub fn server(&self) -> &str {
+        &self.saved.server
+    }
+    pub fn token(&self) -> Option<&str> {
+        self.token.as_ref().map(|t| t.0.as_str())
+    }
+    /// A token that still counts, or none until there is a new one.
+    pub fn token_now(&mut self, now: f64) -> Option<String> {
+        let fresh = self.token.as_ref().filter(|t| now < t.1 - MINUTE).map(|t| t.0.clone());
+        self.wanted |= fresh.is_none();
+        fresh
+    }
+    /// The server took the token for one that ran out.
+    pub fn spend_token(&mut self) {
+        self.token = None;
+    }
+    /// Lets go of whoever is signed in, before another server is set.
+    pub fn forget_server(&mut self, store: &mut Store) {
+        self.forget_sign_in(store);
+        (self.signed_out_there, self.sign_in_failed) = (false, false);
+    }
+    /// A word nobody can guess.
+    pub fn word(&mut self) -> String {
+        self.chance.word()
+    }
+    /// For a question asked elsewhere.
+    pub fn take_id(&mut self) -> u64 {
+        self.last_id += 1;
+        self.last_id
+    }
+    /// What went wrong with the sign-in, if anything did: that it failed, or that it ran out.
+    pub fn sign_in_trouble(&self) -> (bool, bool) {
+        (self.sign_in_failed, self.signed_out_there)
+    }
+    pub fn is_signing_in(&self) -> bool {
+        self.signing_in || !self.code.is_empty()
+    }
+    pub fn is_signed_in(&self) -> bool {
         !self.secret.refresh.is_empty() || !self.code.is_empty()
     }
     fn save(&self, store: &mut Store) {
@@ -264,6 +308,10 @@ impl Sync {
             return Some(Ask::Change(row));
         }
         if !self.asked.is_empty() || self.round == Round::Over && !due && !self.wanted {
+            return None;
+        }
+        if self.only_token && (fresh || !self.wanted && self.code.is_empty()) {
+            self.wanted &= !fresh;
             return None;
         }
         if !fresh {
@@ -551,6 +599,9 @@ impl Core {
         if id == crate::packs::ID {
             return self.packs_answered(status, body);
         }
+        if self.portal_answered(id, status, body) {
+            return;
+        }
         let Some(at) = self.sync.asked.iter().position(|a| a.id == id) else { return };
         let ask = self.sync.asked.remove(at).ask;
         self.sync.take(ask, status, body, self.now, &mut self.store, &self.device.back);
@@ -597,6 +648,8 @@ impl Core {
     /// The pianos stay here. What still waits is sent after the next sign-in to the same account.
     pub(crate) fn sign_out(&mut self) {
         self.sync.forget_sign_in(&mut self.store);
+        self.portal.hurry();
+        self.desk_changed();
     }
     pub(crate) fn sync_now(&mut self) {
         self.sync.hurry();
@@ -609,6 +662,7 @@ impl Core {
     }
     pub(crate) fn sync_tick(&mut self, between_strikes: bool) {
         let now = self.now;
+        self.sync.only_token = self.is_owner();
         if between_strikes && !self.recording.is_running() && self.self_check.is_none() {
             self.take_in_arrived();
         }

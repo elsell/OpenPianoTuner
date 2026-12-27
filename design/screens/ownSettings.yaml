@@ -1,0 +1,28 @@
+# An owner's settings: whose piano service they are with, and how the app looks.
+title: shared-settings
+layout: form
+opensAs: sheet
+body:
+  - section:
+      title: $join.title
+      children:
+        - text: { text: $join.status, tone: $join.tone }
+        - link: { title: home-join, icon: person, visible: $mine.apart, opens: join }
+        - button: { title: join-leave, role: destructive, visible: $mine.connected, action: { do: join.askLeave } }
+        - text: { text: join-leave-why, style: detail, visible: $join.askLeave }
+        - button: { title: join-leave-yes, role: destructive, visible: $join.askLeave, action: { do: join.leave } }
+        - button: { title: join-stay, visible: $join.askLeave, action: { do: join.keep } }
+  - section:
+      title: settings-look
+      children:
+        - choice: { title: settings-theme, value: $settings.theme, options: [{ id: auto, title: settings-theme-device }, { id: light, title: settings-theme-light }, { id: dark, title: settings-theme-dark }], action: { do: settings.setTheme } }
+        - choice: { title: settings-language, value: $settings.language, options: $settings.languageOptions, visible: $settings.hasLanguages, action: { do: settings.setLanguage } }
+        - choice: { title: settings-key-names, value: $settings.keyNames, options: $settings.keyNamesOptions, action: { do: settings.setKeyNames } }
+  - section:
+      children:
+        - link: { title: settings-news, detail: $settings.version, opens: news }
+  - section:
+      footer: role-tuner-why
+      visible: $role.canChange
+      children:
+        - button: { title: role-tuner, icon: tune, action: { do: role.choose, value: tuner } }

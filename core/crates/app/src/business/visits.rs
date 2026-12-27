@@ -29,6 +29,9 @@ impl Core {
             self.log("note", About { piano: &piano, visit: &visit, ..About::default() });
         }
     }
+    pub(crate) fn service_told(&mut self, told: String) {
+        self.change_service(|s| s.told = told);
+    }
     pub(crate) fn service_tuned(&mut self, tuned: bool) {
         self.change_service(|s| s.tuned = Some(tuned));
     }
@@ -76,6 +79,8 @@ impl Core {
             say::service_struck_days(say::keys(struck.keys()), struck.first, struck.last)
         });
         s.note = service.note;
+        s.told = service.told;
+        s.shared = self.is_shared(&piano.id);
         s.tuned = self.is_tuning(visit);
         s.photos = self.photo_rows(|p| p.visit == visit.id, true);
         let invoice = self.invoices(|i| i.visit == visit.id).into_iter().next();

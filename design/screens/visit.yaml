@@ -8,6 +8,7 @@ body:
       footer: $service.struck
       children:
         - textField: { title: visit-note, placeholder: visit-note-example, long: true, value: $service.note, action: { do: service.setNote } }
+        - textField: { title: visit-told, placeholder: visit-told-example, long: true, value: $service.told, visible: $service.shared, action: { do: service.setTold } }
         - toggle: { title: visit-tuned, detail: visit-tuned-why, value: $service.tuned, action: { do: service.setTuned } }
   - section:
       title: visit-invoice

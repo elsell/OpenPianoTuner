@@ -33,7 +33,8 @@ export type Tokens = {
 };
 export type Design = {
   tokens: Tokens; components: Component[]; drawings: string[]; state: StateKey[]; actions: ActionDef[]; screens: Screen[];
-  app: { start: string; tabs: { screen: string; title: { text: string }; icon: string }[] };
+  /** Parts of the app with tabs of their own. The one the app shows is the one that has the tab in front. */
+  areas: { id: string; start: string; tabs: { screen: string; title: { text: string }; icon: string }[] }[];
   rowFields: Record<string, string>;
 };
 
@@ -86,9 +87,18 @@ export function load(root: string, words: Words): Design {
 
   const files = readdirSync(join(root, 'screens')).filter(f => f.endsWith('.yaml') && f !== 'app.yaml').sort();
   const ids = new Set(files.map(f => f.replace('.yaml', '')));
-  const app = read('screens/app.yaml');
-  const tabs = new Set(app.tabs.map((t: any) => t.screen));
-  for (const t of app.tabs) { if (!ids.has(t.screen)) fail('app.yaml', `no screen ${t.screen}`); if (!tokens.icons[t.icon]) fail('app.yaml', `no icon ${t.icon}`); t.title = textOf('app.yaml', t.title); }
+  const tabs = new Set<string>();
+  const areas: Design['areas'] = Object.entries<any[]>(read('screens/app.yaml').areas).map(([id, all]) => {
+    for (const t of all) {
+      if (!ids.has(t.screen)) fail('app.yaml', `no screen ${t.screen}`);
+      if (tabs.has(t.screen)) fail('app.yaml', `${t.screen} is a tab twice`);
+      if (!tokens.icons[t.icon]) fail('app.yaml', `no icon ${t.icon}`);
+      tabs.add(t.screen);
+    }
+    const start = all.filter(t => t.start);
+    if (start.length !== 1) fail('app.yaml', `${id} needs one tab to start with`);
+    return { id, start: start[0]?.screen, tabs: all.map(t => ({ screen: t.screen, title: textOf('app.yaml', t.title) as { text: string }, icon: t.icon })) };
+  });
 
   const bindOf = (where: string, v: unknown, want: StateType[]): Bind | undefined => {
     if (typeof v !== 'string') return undefined;
@@ -201,7 +211,7 @@ export function load(root: string, words: Words): Design {
   for (const t of words.english.texts.values()) if (t.file === SCREENS && !usedTexts.has(t.id)) fail(`words/en/${t.file}`, `no screen uses ${t.id}`);
 
   if (errors.length) throw new DesignError(errors.join('\n'));
-  return { tokens, components, drawings: cat.drawings, state, actions, screens, app, rowFields };
+  return { tokens, components, drawings: cat.drawings, state, actions, screens, areas, rowFields };
 
   function parseProp(component: string, name: string, text: string): Prop {
     let s = text.trim(), fallback: unknown;

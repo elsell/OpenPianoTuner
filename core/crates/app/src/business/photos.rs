@@ -60,6 +60,9 @@ impl Core {
     pub(crate) fn photo_part(&mut self, part: String) {
         self.change_photo(|p| p.part = part);
     }
+    pub(crate) fn photo_shared(&mut self, shared: bool) {
+        self.change_photo(|p| p.shared = shared);
+    }
     pub(crate) fn photo_ask_delete(&mut self, ask: bool) {
         self.desk.ask_delete = ask;
         self.desk_changed();
@@ -88,6 +91,7 @@ impl Core {
         s.subtitle = self.word(say::two_facts(Say::Text(piano.into()), Say::Date(p.at)));
         s.one = vec![Row { id: self.desk.photo.clone(), title: s.title.clone(), detail: p.note.clone(), ..Row::default() }];
         s.note = p.note.clone();
+        (s.can_share, s.shared) = (self.is_shared(&p.piano), p.shared);
         s.part = known(&p.part).into();
         s.part_options = std::iter::once("whole").chain(PARTS).map(|part| Choice { id: part.into(), title: self.word(say::part_name(part)), detail: String::new() }).collect();
         s.ask_delete = self.desk.ask_delete;

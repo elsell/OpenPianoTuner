@@ -1,0 +1,8 @@
+# Everything done to an owner's piano: tunings, repairs and their own checks.
+title: tab-visits
+subtitle: $mine.title
+layout: form
+body:
+  - section:
+      children:
+        - list: { items: $mine.visits, action: { do: mine.openVisit }, empty: own-visits-empty }

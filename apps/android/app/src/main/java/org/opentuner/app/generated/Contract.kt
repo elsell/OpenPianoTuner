@@ -22,8 +22,8 @@ import kotlinx.serialization.json.jsonPrimitive
 interface Word { val word: String }
 enum class Tone(override val word: String) : Word { Plain("plain"), Secondary("secondary"), Muted("muted"), Accent("accent"), Good("good"), Near("near"), Off("off") }
 enum class Space(override val word: String) : Word { None("none"), Xs("xs"), S("s"), M("m"), L("l"), Xl("xl") }
-enum class IconName(override val word: String) : Word { Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Mic("mic"), MicOff("micOff"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), Close("close"), Down("down"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), Plan("plan"), History("history"), Test("test"), Larger("larger"), Smaller("smaller"), Whole("whole"), Gift("gift"), Account("account"), People("people"), Person("person"), Calendar("calendar"), Activity("activity"), Note("note"), Edit("edit"), Money("money"), Invoice("invoice"), Camera("camera"), Photo("photo") }
-enum class ScreenId(override val word: String) : Word { Account("account"), Activity("activity"), Advanced("advanced"), Card("card"), Check("check"), Checks("checks"), Client("client"), ClientEdit("clientEdit"), ClientInfo("clientInfo"), Clients("clients"), Due("due"), Earnings("earnings"), Inspection("inspection"), Invoice("invoice"), InvoiceLine("invoiceLine"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), NewPianos("newPianos"), News("news"), Octave("octave"), Part("part"), Payment("payment"), Photo("photo"), Piano("piano"), PianoSettings("pianoSettings"), PitchRaise("pitchRaise"), Plan("plan"), Price("price"), Recording("recording"), Reminder("reminder"), SelfCheck("selfCheck"), Settings("settings"), Shop("shop"), Steps("steps"), Stiffness("stiffness"), Sweep("sweep"), Temperament("temperament"), TestPiano("testPiano"), Tune("tune"), Visit("visit") }
+enum class IconName(override val word: String) : Word { Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Mic("mic"), MicOff("micOff"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), Close("close"), Down("down"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), Plan("plan"), History("history"), Test("test"), Larger("larger"), Smaller("smaller"), Whole("whole"), Gift("gift"), Account("account"), People("people"), Person("person"), Calendar("calendar"), Activity("activity"), Note("note"), Edit("edit"), Money("money"), Invoice("invoice"), Camera("camera"), Photo("photo"), Home("home"), Call("call") }
+enum class ScreenId(override val word: String) : Word { Account("account"), Activity("activity"), Advanced("advanced"), Ask("ask"), Card("card"), Check("check"), Checks("checks"), Client("client"), ClientEdit("clientEdit"), ClientInfo("clientInfo"), Clients("clients"), Due("due"), Earnings("earnings"), Hear("hear"), Home("home"), Inspection("inspection"), Invoice("invoice"), InvoiceLine("invoiceLine"), Join("join"), LastTuning("lastTuning"), Letter("letter"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), NewPianos("newPianos"), News("news"), Octave("octave"), OwnInvoice("ownInvoice"), OwnInvoices("ownInvoices"), OwnPhoto("ownPhoto"), OwnSettings("ownSettings"), OwnVisit("ownVisit"), OwnVisits("ownVisits"), Part("part"), Payment("payment"), Photo("photo"), Piano("piano"), PianoSettings("pianoSettings"), PitchRaise("pitchRaise"), Plan("plan"), Price("price"), Recording("recording"), Reminder("reminder"), SelfCheck("selfCheck"), Settings("settings"), Sharing("sharing"), Shop("shop"), Steps("steps"), Stiffness("stiffness"), Sweep("sweep"), Temperament("temperament"), TestPiano("testPiano"), Tune("tune"), Visit("visit"), Welcome("welcome") }
 enum class DrawingName(override val word: String) : Word { Meter("meter"), Trace("trace"), BeatWave("beatWave"), TraceBig("traceBig"), BeatWaveBig("beatWaveBig"), Stiffness("stiffness"), Keyboard("keyboard"), TuneCurve("tuneCurve"), TimeChart("timeChart"), SweepKeyboard("sweepKeyboard"), Inharmonicity("inharmonicity"), SweepCurve("sweepCurve"), CheckWave("checkWave"), CheckGauge("checkGauge"), CheckChart("checkChart"), OctaveScale("octaveScale"), OctaveWave("octaveWave"), OctaveKeys("octaveKeys"), ClientPlot("clientPlot"), ClientKeyboard("clientKeyboard"), MethodCurves("methodCurves"), TemperamentCurves("temperamentCurves"), RaiseCurves("raiseCurves"), LastTuning("lastTuning"), Level("level"), Waveform("waveform"), Filtered("filtered"), Spectrum("spectrum"), Spectrogram("spectrogram"), Partials("partials"), Onsets("onsets"), SelfCheckKeyboard("selfCheckKeyboard"), PianoParts("pianoParts"), Earnings("earnings") }
 enum class RowAlign(override val word: String) : Word { Center("center"), Top("top"), Baseline("baseline") }
 enum class TextStyle(override val word: String) : Word { Title("title"), Headline("headline"), Body("body"), Detail("detail"), Label("label") }
@@ -117,6 +117,8 @@ enum class StateKey(override val word: String) : Word {
     ServiceStruck("service.struck"),
     ServiceNote("service.note"),
     ServiceTuned("service.tuned"),
+    ServiceShared("service.shared"),
+    ServiceTold("service.told"),
     ServicePhotos("service.photos"),
     ServiceInvoiced("service.invoiced"),
     ServiceNotInvoiced("service.notInvoiced"),
@@ -212,6 +214,8 @@ enum class StateKey(override val word: String) : Word {
     PhotoSubtitle("photo.subtitle"),
     PhotoOne("photo.one"),
     PhotoNote("photo.note"),
+    PhotoCanShare("photo.canShare"),
+    PhotoShared("photo.shared"),
     PhotoPart("photo.part"),
     PhotoPartOptions("photo.partOptions"),
     PhotoAskDelete("photo.askDelete"),
@@ -367,6 +371,8 @@ enum class StateKey(override val word: String) : Word {
     ClientSelfDone("client.selfDone"),
     ClientSelfResults("client.selfResults"),
     ClientSelfCanSend("client.selfCanSend"),
+    ClientSelfUploads("client.selfUploads"),
+    ClientSelfGoes("client.selfGoes"),
     MethodsCurve("methods.curve"),
     MethodsCurveOptions("methods.curveOptions"),
     MethodsCurveText("methods.curveText"),
@@ -452,6 +458,87 @@ enum class StateKey(override val word: String) : Word {
     RecordingNeedsDone("recording.needsDone"),
     NewsUnread("news.unread"),
     NewsList("news.list"),
+    RoleCanChange("role.canChange"),
+    SharingSummary("sharing.summary"),
+    SharingStatus("sharing.status"),
+    SharingTone("sharing.tone"),
+    SharingNeedsAccount("sharing.needsAccount"),
+    SharingCanInvite("sharing.canInvite"),
+    SharingWays("sharing.ways"),
+    SharingNoWays("sharing.noWays"),
+    SharingLink("sharing.link"),
+    SharingHasLink("sharing.hasLink"),
+    SharingIsShared("sharing.isShared"),
+    SharingAskEnd("sharing.askEnd"),
+    InboxOfClient("inbox.ofClient"),
+    InboxHasOfClient("inbox.hasOfClient"),
+    InboxWishes("inbox.wishes"),
+    InboxHasWishes("inbox.hasWishes"),
+    InboxTitle("inbox.title"),
+    InboxSubtitle("inbox.subtitle"),
+    InboxKind("inbox.kind"),
+    InboxText("inbox.text"),
+    InboxHasText("inbox.hasText"),
+    InboxDay("inbox.day"),
+    InboxDayText("inbox.dayText"),
+    InboxWays("inbox.ways"),
+    InboxIsOpen("inbox.isOpen"),
+    MineTitle("mine.title"),
+    MineSubtitle("mine.subtitle"),
+    MineMany("mine.many"),
+    MinePiano("mine.piano"),
+    MinePianos("mine.pianos"),
+    MineConnected("mine.connected"),
+    MineApart("mine.apart"),
+    MineIcon("mine.icon"),
+    MineHeadline("mine.headline"),
+    MineLine("mine.line"),
+    MineTone("mine.tone"),
+    MineCheckDetail("mine.checkDetail"),
+    MineAskDetail("mine.askDetail"),
+    MineHearDetail("mine.hearDetail"),
+    MineCanHear("mine.canHear"),
+    MineCanCall("mine.canCall"),
+    MineCallDetail("mine.callDetail"),
+    MineWaiting("mine.waiting"),
+    MineHasWaiting("mine.hasWaiting"),
+    MineSignedOut("mine.signedOut"),
+    MineLastTuned("mine.lastTuned"),
+    MineLastDetail("mine.lastDetail"),
+    MineNext("mine.next"),
+    MineNextDetail("mine.nextDetail"),
+    MineNews("mine.news"),
+    MineHasNews("mine.hasNews"),
+    MineToPay("mine.toPay"),
+    MineHasToPay("mine.hasToPay"),
+    MineTuner("mine.tuner"),
+    MineWays("mine.ways"),
+    MineVisits("mine.visits"),
+    MineInvoices("mine.invoices"),
+    MineVisitTitle("mine.visitTitle"),
+    MineTold("mine.told"),
+    MineHasTold("mine.hasTold"),
+    MineVisitHeard("mine.visitHeard"),
+    MinePhotos("mine.photos"),
+    MineHasPhotos("mine.hasPhotos"),
+    MineInvoice("mine.invoice"),
+    MineHasInvoice("mine.hasInvoice"),
+    MineResults("mine.results"),
+    MineIsCheck("mine.isCheck"),
+    MineSentLine("mine.sentLine"),
+    MineHowToPay("mine.howToPay"),
+    MineHasHowToPay("mine.hasHowToPay"),
+    WishKind("wish.kind"),
+    WishDay("wish.day"),
+    WishText("wish.text"),
+    WishSent("wish.sent"),
+    WishHasSent("wish.hasSent"),
+    JoinLink("join.link"),
+    JoinCanJoin("join.canJoin"),
+    JoinStatus("join.status"),
+    JoinTone("join.tone"),
+    JoinTitle("join.title"),
+    JoinAskLeave("join.askLeave"),
 }
 
 /** Everything the core can show. One observable for each value, so only what reads it is drawn again. */
@@ -531,6 +618,8 @@ class LiveState {
     var serviceStruck: String by mutableStateOf("")
     var serviceNote: String by mutableStateOf("")
     var serviceTuned: Boolean by mutableStateOf(false)
+    var serviceShared: Boolean by mutableStateOf(false)
+    var serviceTold: String by mutableStateOf("")
     var servicePhotos: List<Row> by mutableStateOf(emptyList<Row>())
     var serviceInvoiced: Boolean by mutableStateOf(false)
     var serviceNotInvoiced: Boolean by mutableStateOf(false)
@@ -626,6 +715,8 @@ class LiveState {
     var photoSubtitle: String by mutableStateOf("")
     var photoOne: List<Row> by mutableStateOf(emptyList<Row>())
     var photoNote: String by mutableStateOf("")
+    var photoCanShare: Boolean by mutableStateOf(false)
+    var photoShared: Boolean by mutableStateOf(false)
     var photoPart: String by mutableStateOf("")
     var photoPartOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var photoAskDelete: Boolean by mutableStateOf(false)
@@ -781,6 +872,8 @@ class LiveState {
     var clientSelfDone: Boolean by mutableStateOf(false)
     var clientSelfResults: List<Row> by mutableStateOf(emptyList<Row>())
     var clientSelfCanSend: Boolean by mutableStateOf(false)
+    var clientSelfUploads: Boolean by mutableStateOf(false)
+    var clientSelfGoes: String by mutableStateOf("")
     var methodsCurve: String by mutableStateOf("")
     var methodsCurveOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var methodsCurveText: String by mutableStateOf("")
@@ -866,6 +959,87 @@ class LiveState {
     var recordingNeedsDone: Boolean by mutableStateOf(false)
     var newsUnread: Boolean by mutableStateOf(false)
     var newsList: List<Row> by mutableStateOf(emptyList<Row>())
+    var roleCanChange: Boolean by mutableStateOf(false)
+    var sharingSummary: String by mutableStateOf("")
+    var sharingStatus: String by mutableStateOf("")
+    var sharingTone: Tone by mutableStateOf(Tone.Plain)
+    var sharingNeedsAccount: Boolean by mutableStateOf(false)
+    var sharingCanInvite: Boolean by mutableStateOf(false)
+    var sharingWays: List<Row> by mutableStateOf(emptyList<Row>())
+    var sharingNoWays: Boolean by mutableStateOf(false)
+    var sharingLink: String by mutableStateOf("")
+    var sharingHasLink: Boolean by mutableStateOf(false)
+    var sharingIsShared: Boolean by mutableStateOf(false)
+    var sharingAskEnd: Boolean by mutableStateOf(false)
+    var inboxOfClient: List<Row> by mutableStateOf(emptyList<Row>())
+    var inboxHasOfClient: Boolean by mutableStateOf(false)
+    var inboxWishes: List<Row> by mutableStateOf(emptyList<Row>())
+    var inboxHasWishes: Boolean by mutableStateOf(false)
+    var inboxTitle: String by mutableStateOf("")
+    var inboxSubtitle: String by mutableStateOf("")
+    var inboxKind: String by mutableStateOf("")
+    var inboxText: String by mutableStateOf("")
+    var inboxHasText: Boolean by mutableStateOf(false)
+    var inboxDay: String by mutableStateOf("")
+    var inboxDayText: String by mutableStateOf("")
+    var inboxWays: List<Row> by mutableStateOf(emptyList<Row>())
+    var inboxIsOpen: Boolean by mutableStateOf(false)
+    var mineTitle: String by mutableStateOf("")
+    var mineSubtitle: String by mutableStateOf("")
+    var mineMany: Boolean by mutableStateOf(false)
+    var minePiano: String by mutableStateOf("")
+    var minePianos: List<Option> by mutableStateOf(emptyList<Option>())
+    var mineConnected: Boolean by mutableStateOf(false)
+    var mineApart: Boolean by mutableStateOf(false)
+    var mineIcon: IconName by mutableStateOf(IconName.Info)
+    var mineHeadline: String by mutableStateOf("")
+    var mineLine: String by mutableStateOf("")
+    var mineTone: Tone by mutableStateOf(Tone.Plain)
+    var mineCheckDetail: String by mutableStateOf("")
+    var mineAskDetail: String by mutableStateOf("")
+    var mineHearDetail: String by mutableStateOf("")
+    var mineCanHear: Boolean by mutableStateOf(false)
+    var mineCanCall: Boolean by mutableStateOf(false)
+    var mineCallDetail: String by mutableStateOf("")
+    var mineWaiting: String by mutableStateOf("")
+    var mineHasWaiting: Boolean by mutableStateOf(false)
+    var mineSignedOut: Boolean by mutableStateOf(false)
+    var mineLastTuned: String by mutableStateOf("")
+    var mineLastDetail: String by mutableStateOf("")
+    var mineNext: String by mutableStateOf("")
+    var mineNextDetail: String by mutableStateOf("")
+    var mineNews: List<Row> by mutableStateOf(emptyList<Row>())
+    var mineHasNews: Boolean by mutableStateOf(false)
+    var mineToPay: List<Row> by mutableStateOf(emptyList<Row>())
+    var mineHasToPay: Boolean by mutableStateOf(false)
+    var mineTuner: String by mutableStateOf("")
+    var mineWays: List<Row> by mutableStateOf(emptyList<Row>())
+    var mineVisits: List<Row> by mutableStateOf(emptyList<Row>())
+    var mineInvoices: List<Row> by mutableStateOf(emptyList<Row>())
+    var mineVisitTitle: String by mutableStateOf("")
+    var mineTold: String by mutableStateOf("")
+    var mineHasTold: Boolean by mutableStateOf(false)
+    var mineVisitHeard: Boolean by mutableStateOf(false)
+    var minePhotos: List<Row> by mutableStateOf(emptyList<Row>())
+    var mineHasPhotos: Boolean by mutableStateOf(false)
+    var mineInvoice: List<Row> by mutableStateOf(emptyList<Row>())
+    var mineHasInvoice: Boolean by mutableStateOf(false)
+    var mineResults: List<Row> by mutableStateOf(emptyList<Row>())
+    var mineIsCheck: Boolean by mutableStateOf(false)
+    var mineSentLine: String by mutableStateOf("")
+    var mineHowToPay: String by mutableStateOf("")
+    var mineHasHowToPay: Boolean by mutableStateOf(false)
+    var wishKind: String by mutableStateOf("")
+    var wishDay: String by mutableStateOf("")
+    var wishText: String by mutableStateOf("")
+    var wishSent: List<Row> by mutableStateOf(emptyList<Row>())
+    var wishHasSent: Boolean by mutableStateOf(false)
+    var joinLink: String by mutableStateOf("")
+    var joinCanJoin: Boolean by mutableStateOf(false)
+    var joinStatus: String by mutableStateOf("")
+    var joinTone: Tone by mutableStateOf(Tone.Plain)
+    var joinTitle: String by mutableStateOf("")
+    var joinAskLeave: Boolean by mutableStateOf(false)
 
     /** The language everything is worded in, which way it runs, and the texts of screens and apps in it. */
     var language by mutableStateOf("en")
@@ -964,6 +1138,8 @@ class LiveState {
             "service.struck" -> serviceStruck = v.text()
             "service.note" -> serviceNote = v.text()
             "service.tuned" -> serviceTuned = v.bool()
+            "service.shared" -> serviceShared = v.bool()
+            "service.told" -> serviceTold = v.text()
             "service.photos" -> servicePhotos = v.jsonArray.map { it.row() }
             "service.invoiced" -> serviceInvoiced = v.bool()
             "service.notInvoiced" -> serviceNotInvoiced = v.bool()
@@ -1059,6 +1235,8 @@ class LiveState {
             "photo.subtitle" -> photoSubtitle = v.text()
             "photo.one" -> photoOne = v.jsonArray.map { it.row() }
             "photo.note" -> photoNote = v.text()
+            "photo.canShare" -> photoCanShare = v.bool()
+            "photo.shared" -> photoShared = v.bool()
             "photo.part" -> photoPart = v.text()
             "photo.partOptions" -> photoPartOptions = v.jsonArray.map { it.option() }
             "photo.askDelete" -> photoAskDelete = v.bool()
@@ -1214,6 +1392,8 @@ class LiveState {
             "client.selfDone" -> clientSelfDone = v.bool()
             "client.selfResults" -> clientSelfResults = v.jsonArray.map { it.row() }
             "client.selfCanSend" -> clientSelfCanSend = v.bool()
+            "client.selfUploads" -> clientSelfUploads = v.bool()
+            "client.selfGoes" -> clientSelfGoes = v.text()
             "methods.curve" -> methodsCurve = v.text()
             "methods.curveOptions" -> methodsCurveOptions = v.jsonArray.map { it.option() }
             "methods.curveText" -> methodsCurveText = v.text()
@@ -1299,6 +1479,87 @@ class LiveState {
             "recording.needsDone" -> recordingNeedsDone = v.bool()
             "news.unread" -> newsUnread = v.bool()
             "news.list" -> newsList = v.jsonArray.map { it.row() }
+            "role.canChange" -> roleCanChange = v.bool()
+            "sharing.summary" -> sharingSummary = v.text()
+            "sharing.status" -> sharingStatus = v.text()
+            "sharing.tone" -> sharingTone = v.word(Tone.entries)
+            "sharing.needsAccount" -> sharingNeedsAccount = v.bool()
+            "sharing.canInvite" -> sharingCanInvite = v.bool()
+            "sharing.ways" -> sharingWays = v.jsonArray.map { it.row() }
+            "sharing.noWays" -> sharingNoWays = v.bool()
+            "sharing.link" -> sharingLink = v.text()
+            "sharing.hasLink" -> sharingHasLink = v.bool()
+            "sharing.isShared" -> sharingIsShared = v.bool()
+            "sharing.askEnd" -> sharingAskEnd = v.bool()
+            "inbox.ofClient" -> inboxOfClient = v.jsonArray.map { it.row() }
+            "inbox.hasOfClient" -> inboxHasOfClient = v.bool()
+            "inbox.wishes" -> inboxWishes = v.jsonArray.map { it.row() }
+            "inbox.hasWishes" -> inboxHasWishes = v.bool()
+            "inbox.title" -> inboxTitle = v.text()
+            "inbox.subtitle" -> inboxSubtitle = v.text()
+            "inbox.kind" -> inboxKind = v.text()
+            "inbox.text" -> inboxText = v.text()
+            "inbox.hasText" -> inboxHasText = v.bool()
+            "inbox.day" -> inboxDay = v.text()
+            "inbox.dayText" -> inboxDayText = v.text()
+            "inbox.ways" -> inboxWays = v.jsonArray.map { it.row() }
+            "inbox.isOpen" -> inboxIsOpen = v.bool()
+            "mine.title" -> mineTitle = v.text()
+            "mine.subtitle" -> mineSubtitle = v.text()
+            "mine.many" -> mineMany = v.bool()
+            "mine.piano" -> minePiano = v.text()
+            "mine.pianos" -> minePianos = v.jsonArray.map { it.option() }
+            "mine.connected" -> mineConnected = v.bool()
+            "mine.apart" -> mineApart = v.bool()
+            "mine.icon" -> mineIcon = v.word(IconName.entries)
+            "mine.headline" -> mineHeadline = v.text()
+            "mine.line" -> mineLine = v.text()
+            "mine.tone" -> mineTone = v.word(Tone.entries)
+            "mine.checkDetail" -> mineCheckDetail = v.text()
+            "mine.askDetail" -> mineAskDetail = v.text()
+            "mine.hearDetail" -> mineHearDetail = v.text()
+            "mine.canHear" -> mineCanHear = v.bool()
+            "mine.canCall" -> mineCanCall = v.bool()
+            "mine.callDetail" -> mineCallDetail = v.text()
+            "mine.waiting" -> mineWaiting = v.text()
+            "mine.hasWaiting" -> mineHasWaiting = v.bool()
+            "mine.signedOut" -> mineSignedOut = v.bool()
+            "mine.lastTuned" -> mineLastTuned = v.text()
+            "mine.lastDetail" -> mineLastDetail = v.text()
+            "mine.next" -> mineNext = v.text()
+            "mine.nextDetail" -> mineNextDetail = v.text()
+            "mine.news" -> mineNews = v.jsonArray.map { it.row() }
+            "mine.hasNews" -> mineHasNews = v.bool()
+            "mine.toPay" -> mineToPay = v.jsonArray.map { it.row() }
+            "mine.hasToPay" -> mineHasToPay = v.bool()
+            "mine.tuner" -> mineTuner = v.text()
+            "mine.ways" -> mineWays = v.jsonArray.map { it.row() }
+            "mine.visits" -> mineVisits = v.jsonArray.map { it.row() }
+            "mine.invoices" -> mineInvoices = v.jsonArray.map { it.row() }
+            "mine.visitTitle" -> mineVisitTitle = v.text()
+            "mine.told" -> mineTold = v.text()
+            "mine.hasTold" -> mineHasTold = v.bool()
+            "mine.visitHeard" -> mineVisitHeard = v.bool()
+            "mine.photos" -> minePhotos = v.jsonArray.map { it.row() }
+            "mine.hasPhotos" -> mineHasPhotos = v.bool()
+            "mine.invoice" -> mineInvoice = v.jsonArray.map { it.row() }
+            "mine.hasInvoice" -> mineHasInvoice = v.bool()
+            "mine.results" -> mineResults = v.jsonArray.map { it.row() }
+            "mine.isCheck" -> mineIsCheck = v.bool()
+            "mine.sentLine" -> mineSentLine = v.text()
+            "mine.howToPay" -> mineHowToPay = v.text()
+            "mine.hasHowToPay" -> mineHasHowToPay = v.bool()
+            "wish.kind" -> wishKind = v.text()
+            "wish.day" -> wishDay = v.text()
+            "wish.text" -> wishText = v.text()
+            "wish.sent" -> wishSent = v.jsonArray.map { it.row() }
+            "wish.hasSent" -> wishHasSent = v.bool()
+            "join.link" -> joinLink = v.text()
+            "join.canJoin" -> joinCanJoin = v.bool()
+            "join.status" -> joinStatus = v.text()
+            "join.tone" -> joinTone = v.word(Tone.entries)
+            "join.title" -> joinTitle = v.text()
+            "join.askLeave" -> joinAskLeave = v.bool()
             else -> error("no live state called $key")
         }
     }
@@ -1344,6 +1605,7 @@ class LiveState {
         StateKey.ServiceSummary -> serviceSummary
         StateKey.ServiceStruck -> serviceStruck
         StateKey.ServiceNote -> serviceNote
+        StateKey.ServiceTold -> serviceTold
         StateKey.InvoiceTitle -> invoiceTitle
         StateKey.InvoiceSubtitle -> invoiceSubtitle
         StateKey.InvoiceAdd -> invoiceAdd
@@ -1483,6 +1745,7 @@ class LiveState {
         StateKey.ClientSelfKey -> clientSelfKey
         StateKey.ClientSelfWhere -> clientSelfWhere
         StateKey.ClientSelfMessage -> clientSelfMessage
+        StateKey.ClientSelfGoes -> clientSelfGoes
         StateKey.MethodsCurve -> methodsCurve
         StateKey.MethodsCurveText -> methodsCurveText
         StateKey.MethodsKeyboardFit -> methodsKeyboardFit
@@ -1531,6 +1794,40 @@ class LiveState {
         StateKey.RecordingHow -> recordingHow
         StateKey.RecordingProgress -> recordingProgress
         StateKey.RecordingMessage -> recordingMessage
+        StateKey.SharingSummary -> sharingSummary
+        StateKey.SharingStatus -> sharingStatus
+        StateKey.SharingLink -> sharingLink
+        StateKey.InboxTitle -> inboxTitle
+        StateKey.InboxSubtitle -> inboxSubtitle
+        StateKey.InboxKind -> inboxKind
+        StateKey.InboxText -> inboxText
+        StateKey.InboxDay -> inboxDay
+        StateKey.InboxDayText -> inboxDayText
+        StateKey.MineTitle -> mineTitle
+        StateKey.MineSubtitle -> mineSubtitle
+        StateKey.MinePiano -> minePiano
+        StateKey.MineHeadline -> mineHeadline
+        StateKey.MineLine -> mineLine
+        StateKey.MineCheckDetail -> mineCheckDetail
+        StateKey.MineAskDetail -> mineAskDetail
+        StateKey.MineHearDetail -> mineHearDetail
+        StateKey.MineCallDetail -> mineCallDetail
+        StateKey.MineWaiting -> mineWaiting
+        StateKey.MineLastTuned -> mineLastTuned
+        StateKey.MineLastDetail -> mineLastDetail
+        StateKey.MineNext -> mineNext
+        StateKey.MineNextDetail -> mineNextDetail
+        StateKey.MineTuner -> mineTuner
+        StateKey.MineVisitTitle -> mineVisitTitle
+        StateKey.MineTold -> mineTold
+        StateKey.MineSentLine -> mineSentLine
+        StateKey.MineHowToPay -> mineHowToPay
+        StateKey.WishKind -> wishKind
+        StateKey.WishDay -> wishDay
+        StateKey.WishText -> wishText
+        StateKey.JoinLink -> joinLink
+        StateKey.JoinStatus -> joinStatus
+        StateKey.JoinTitle -> joinTitle
         else -> error("${key.word} isn't text")
     }
     fun bool(key: StateKey): Boolean = when (key) {
@@ -1551,6 +1848,7 @@ class LiveState {
         StateKey.CardHasClient -> cardHasClient
         StateKey.CardHasPhotos -> cardHasPhotos
         StateKey.ServiceTuned -> serviceTuned
+        StateKey.ServiceShared -> serviceShared
         StateKey.ServiceInvoiced -> serviceInvoiced
         StateKey.ServiceNotInvoiced -> serviceNotInvoiced
         StateKey.InvoiceNoClient -> invoiceNoClient
@@ -1574,6 +1872,8 @@ class LiveState {
         StateKey.PartHasAgainst -> partHasAgainst
         StateKey.PhotoCamera -> photoCamera
         StateKey.PhotoHasTrouble -> photoHasTrouble
+        StateKey.PhotoCanShare -> photoCanShare
+        StateKey.PhotoShared -> photoShared
         StateKey.PhotoAskDelete -> photoAskDelete
         StateKey.DueNone -> dueNone
         StateKey.DueHas -> dueHas
@@ -1604,6 +1904,7 @@ class LiveState {
         StateKey.ClientSelfRunning -> clientSelfRunning
         StateKey.ClientSelfDone -> clientSelfDone
         StateKey.ClientSelfCanSend -> clientSelfCanSend
+        StateKey.ClientSelfUploads -> clientSelfUploads
         StateKey.MethodsShowSweep -> methodsShowSweep
         StateKey.MethodsHasSweep -> methodsHasSweep
         StateKey.MethodsChanged -> methodsChanged
@@ -1623,6 +1924,35 @@ class LiveState {
         StateKey.RecordingNeedsReady -> recordingNeedsReady
         StateKey.RecordingNeedsDone -> recordingNeedsDone
         StateKey.NewsUnread -> newsUnread
+        StateKey.RoleCanChange -> roleCanChange
+        StateKey.SharingNeedsAccount -> sharingNeedsAccount
+        StateKey.SharingCanInvite -> sharingCanInvite
+        StateKey.SharingNoWays -> sharingNoWays
+        StateKey.SharingHasLink -> sharingHasLink
+        StateKey.SharingIsShared -> sharingIsShared
+        StateKey.SharingAskEnd -> sharingAskEnd
+        StateKey.InboxHasOfClient -> inboxHasOfClient
+        StateKey.InboxHasWishes -> inboxHasWishes
+        StateKey.InboxHasText -> inboxHasText
+        StateKey.InboxIsOpen -> inboxIsOpen
+        StateKey.MineMany -> mineMany
+        StateKey.MineConnected -> mineConnected
+        StateKey.MineApart -> mineApart
+        StateKey.MineCanHear -> mineCanHear
+        StateKey.MineCanCall -> mineCanCall
+        StateKey.MineHasWaiting -> mineHasWaiting
+        StateKey.MineSignedOut -> mineSignedOut
+        StateKey.MineHasNews -> mineHasNews
+        StateKey.MineHasToPay -> mineHasToPay
+        StateKey.MineHasTold -> mineHasTold
+        StateKey.MineVisitHeard -> mineVisitHeard
+        StateKey.MineHasPhotos -> mineHasPhotos
+        StateKey.MineHasInvoice -> mineHasInvoice
+        StateKey.MineIsCheck -> mineIsCheck
+        StateKey.MineHasHowToPay -> mineHasHowToPay
+        StateKey.WishHasSent -> wishHasSent
+        StateKey.JoinCanJoin -> joinCanJoin
+        StateKey.JoinAskLeave -> joinAskLeave
         else -> error("${key.word} isn't bool")
     }
     fun number(key: StateKey): Double = when (key) {
@@ -1658,12 +1988,16 @@ class LiveState {
         StateKey.OctaveStageTone -> octaveStageTone
         StateKey.ClientSelfTone -> clientSelfTone
         StateKey.RecordingMessageTone -> recordingMessageTone
+        StateKey.SharingTone -> sharingTone
+        StateKey.MineTone -> mineTone
+        StateKey.JoinTone -> joinTone
         else -> error("${key.word} isn't tone")
     }
     fun icon(key: StateKey): IconName = when (key) {
         StateKey.AppMicIcon -> appMicIcon
         StateKey.TuneLockIcon -> tuneLockIcon
         StateKey.ClientPlayIcon -> clientPlayIcon
+        StateKey.MineIcon -> mineIcon
         else -> error("${key.word} isn't icon")
     }
     fun rows(key: StateKey): List<Row> = when (key) {
@@ -1701,6 +2035,19 @@ class LiveState {
         StateKey.LastMethods -> lastMethods
         StateKey.RecordingParts -> recordingParts
         StateKey.NewsList -> newsList
+        StateKey.SharingWays -> sharingWays
+        StateKey.InboxOfClient -> inboxOfClient
+        StateKey.InboxWishes -> inboxWishes
+        StateKey.InboxWays -> inboxWays
+        StateKey.MineNews -> mineNews
+        StateKey.MineToPay -> mineToPay
+        StateKey.MineWays -> mineWays
+        StateKey.MineVisits -> mineVisits
+        StateKey.MineInvoices -> mineInvoices
+        StateKey.MinePhotos -> minePhotos
+        StateKey.MineInvoice -> mineInvoice
+        StateKey.MineResults -> mineResults
+        StateKey.WishSent -> wishSent
         else -> error("${key.word} isn't rows")
     }
     fun options(key: StateKey): List<Option> = when (key) {
@@ -1730,6 +2077,7 @@ class LiveState {
         StateKey.SettingsLanguageOptions -> settingsLanguageOptions
         StateKey.SettingsKeyNamesOptions -> settingsKeyNamesOptions
         StateKey.TestKeyOptions -> testKeyOptions
+        StateKey.MinePianos -> minePianos
         else -> error("${key.word} isn't options")
     }
 }
@@ -1790,6 +2138,7 @@ enum class ActionName(override val word: String) : Word {
     ServiceOpen("service.open"),
     ServiceSetNote("service.setNote"),
     ServiceSetTuned("service.setTuned"),
+    ServiceSetTold("service.setTold"),
     InspectionPick("inspection.pick"),
     InspectionOpen("inspection.open"),
     InspectionRestFine("inspection.restFine"),
@@ -1800,6 +2149,7 @@ enum class ActionName(override val word: String) : Word {
     PhotoOpen("photo.open"),
     PhotoSetNote("photo.setNote"),
     PhotoSetPart("photo.setPart"),
+    PhotoSetShared("photo.setShared"),
     PhotoAskDelete("photo.askDelete"),
     PhotoKeep("photo.keep"),
     PhotoDelete("photo.delete"),
@@ -1942,6 +2292,30 @@ enum class ActionName(override val word: String) : Word {
     RecordingDone("recording.done"),
     RecordingSkip("recording.skip"),
     RecordingExport("recording.export"),
+    RoleChoose("role.choose"),
+    SharingInvite("sharing.invite"),
+    SharingAskEnd("sharing.askEnd"),
+    SharingKeep("sharing.keep"),
+    SharingEnd("sharing.end"),
+    LetterOpen("letter.open"),
+    LetterSetDay("letter.setDay"),
+    LetterAnswer("letter.answer"),
+    LetterDone("letter.done"),
+    JoinSetLink("join.setLink"),
+    JoinGo("join.go"),
+    JoinAskLeave("join.askLeave"),
+    JoinKeep("join.keep"),
+    JoinLeave("join.leave"),
+    MineSetPiano("mine.setPiano"),
+    MineOpenVisit("mine.openVisit"),
+    MineOpenPhoto("mine.openPhoto"),
+    MineOpenInvoice("mine.openInvoice"),
+    MineSavePdf("mine.savePdf"),
+    MineReach("mine.reach"),
+    WishSetKind("wish.setKind"),
+    WishSetDay("wish.setDay"),
+    WishSetText("wish.setText"),
+    WishSend("wish.send"),
 }
 /** What a control asks for, with the values the screen wrote down for it. */
 data class ActionCall(val name: ActionName, val arguments: Map<String, JsonPrimitive> = emptyMap()) {
@@ -2058,6 +2432,15 @@ sealed interface ScreenNode {
         val text: Wording?,
     ) : ScreenNode
 
+    /** What matters most here: a picture in the colour of its tone, a sentence, and a line under it. */
+    data class Hero(
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
+        val icon: Bind<IconName>,
+        val title: Wording,
+        val text: Wording?,
+        val tone: Bind<Tone>,
+    ) : ScreenNode
+
     /** Does one thing. With `iconOnly` the title is only read aloud; toolbar buttons with an icon always are. A `dot` on an icon says that something waits behind it. */
     data class Button(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
@@ -2070,6 +2453,22 @@ sealed interface ScreenNode {
         val fill: Bind<Boolean>,
         val iconOnly: Bind<Boolean>,
         val dot: Bind<Boolean>,
+    ) : ScreenNode
+
+    /** The few things people come here to do, as large buttons, two or more to a line. Its children are `tile`s. */
+    data class Tiles(
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
+        val children: kotlin.collections.List<ScreenNode>,
+    ) : ScreenNode
+
+    /** One of the `tiles`: a picture, a word or two, and a line under it. The one that `leads` stands out. */
+    data class Tile(
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
+        val title: Wording,
+        val detail: Wording?,
+        val icon: Bind<IconName>,
+        val action: ActionCall,
+        val leads: Bind<Boolean>,
     ) : ScreenNode
 
     /** Pick one. `segmented` for two to five short words, `menu` for more, `list` where each option needs explaining. */
@@ -2280,6 +2679,13 @@ sealed interface ScreenNode {
                     title = o.need("title").let { Wording.from(it) },
                     text = o["text"]?.let { Wording.from(it) },
                 )
+                "hero" -> Hero(
+                    id, visible, grow, yields,
+                    icon = o.need("icon").let { it.bind { v -> v.word(IconName.entries) } },
+                    title = o.need("title").let { Wording.from(it) },
+                    text = o["text"]?.let { Wording.from(it) },
+                    tone = o["tone"]?.let { it.bind { v -> v.word(Tone.entries) } } ?: Bind.Value(Tone.Accent),
+                )
                 "button" -> Button(
                     id, visible, grow, yields,
                     title = o.need("title").let { Wording.from(it) },
@@ -2291,6 +2697,18 @@ sealed interface ScreenNode {
                     fill = o["fill"]?.let { it.bind { v -> v.bool() } } ?: Bind.Value(false),
                     iconOnly = o["iconOnly"]?.let { it.bind { v -> v.bool() } } ?: Bind.Value(false),
                     dot = o["dot"]?.let { it.bind { v -> v.bool() } } ?: Bind.Value(false),
+                )
+                "tiles" -> Tiles(
+                    id, visible, grow, yields,
+                    children = o.need("children").jsonArray.map(::from),
+                )
+                "tile" -> Tile(
+                    id, visible, grow, yields,
+                    title = o.need("title").let { Wording.from(it) },
+                    detail = o["detail"]?.let { Wording.from(it) },
+                    icon = o.need("icon").let { it.bind { v -> v.word(IconName.entries) } },
+                    action = o.need("action").let { ActionCall.from(it) },
+                    leads = o["leads"]?.let { it.bind { v -> v.bool() } } ?: Bind.Value(false),
                 )
                 "choice" -> Choice(
                     id, visible, grow, yields,
@@ -2418,18 +2836,21 @@ data class Screen(
     val opensAs: ScreenOpening, val toolbar: List<ScreenNode.Button>, val bar: List<ScreenNode>, val top: List<ScreenNode>, val body: List<ScreenNode>,
 )
 data class AppTab(val screen: ScreenId, val title: Named, val icon: IconName)
+/** A part of the app with tabs of its own. The one that shows is the one that has the tab in front. */
+data class Area(val start: ScreenId, val tabs: List<AppTab>)
 /** Every screen, as the app came with them or with newer ones in place of some. */
-class Pack private constructor(val start: ScreenId, val tabs: List<AppTab>, private val screens: Map<ScreenId, Screen>) {
+class Pack private constructor(val areas: List<Area>, private val screens: Map<ScreenId, Screen>) {
+    fun areaOf(tab: ScreenId) = areas.first { area -> area.tabs.any { it.screen == tab } }
     fun screen(id: ScreenId) = screens.getValue(id)
     /** Takes the screens the core sends, a JSON list, in place of its own. Strict: anything this app doesn't know is an error. */
-    fun with(newer: String) = Pack(start, tabs, screens + screens(Json.parseToJsonElement(newer).jsonArray))
+    fun with(newer: String) = Pack(areas, screens + screens(Json.parseToJsonElement(newer).jsonArray))
     companion object {
         fun from(json: String): Pack {
             val o = Json.parseToJsonElement(json).jsonObject
-            val app = o.need("app").jsonObject
             return Pack(
-                app.need("start").word(ScreenId.entries),
-                app.need("tabs").jsonArray.map { it.jsonObject }.map { AppTab(it.need("screen").word(ScreenId.entries), it.need("title").named(), it.need("icon").word(IconName.entries)) },
+                o.need("areas").jsonArray.map { it.jsonObject }.map { area ->
+                    Area(area.need("start").word(ScreenId.entries), area.need("tabs").jsonArray.map { it.jsonObject }.map { AppTab(it.need("screen").word(ScreenId.entries), it.need("title").named(), it.need("icon").word(IconName.entries)) })
+                },
                 screens(o.need("screens").jsonArray),
             )
         }

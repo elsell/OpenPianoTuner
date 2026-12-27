@@ -59,7 +59,9 @@ export type Screen = {
   toolbar: ButtonNode[]; bar: ScreenNode[]; top: ScreenNode[]; body: ScreenNode[];
 };
 /** Every screen, as the app came with them. */
-export type Pack = { fits: string; app: { start: ScreenId; tabs: { screen: ScreenId; title: Named; icon: IconName }[] }; screens: Screen[] };
+export type Pack = { fits: string; areas: Area[]; screens: Screen[] };
+/** A part of the app with tabs of its own. The one that shows is the one that has the tab in front. */
+export type Area = { id: string; start: ScreenId; tabs: { screen: ScreenId; title: Named; icon: IconName }[] };
 
 /** What a property is when a screen leaves it out. */
 export const defaults = ${JSON.stringify(Object.fromEntries(d.components.map(c => [c.name, Object.fromEntries(c.props.filter(p => p.fallback !== undefined).map(p => [p.name, p.fallback]))]).filter(([, v]) => Object.keys(v as object).length)), null, 2)} as const;

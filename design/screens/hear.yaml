@@ -1,0 +1,21 @@
+# What the last tuning did, to hear and to see. The same pictures as on the tuner's Client screen.
+title: home-hear
+subtitle: $client.subtitle
+layout: scroll
+opensAs: sheet
+body:
+  - choice: { value: $client.view, style: segmented, action: { do: client.setView }, options: [{ id: before, title: client-before }, { id: after, title: client-after }, { id: both, title: client-both }] }
+  - panel:
+      title: $client.playing
+      children:
+        - drawing: { name: clientKeyboard, height: strip, label: client-keyboard, action: { do: client.pickKey } }
+        - button: { title: $client.playTitle, icon: $client.playIcon, role: primary, fill: true, action: { do: client.playAll } }
+  - panel:
+      title: hear-curve
+      children:
+        - drawing: { name: clientPlot, height: medium, label: client-curve-drawing, action: { do: client.pickPlot } }
+  - panel:
+      children:
+        - stat: { label: $client.averageTitle, value: $client.average, detail: $client.averageDetail, tone: good }
+        - stat: { label: client-in-tune, value: $client.within, detail: $client.withinDetail }
+        - stat: { label: client-clean-unisons, value: $client.clean, detail: $client.cleanDetail }

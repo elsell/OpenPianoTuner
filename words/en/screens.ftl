@@ -1,13 +1,19 @@
 ### Every fixed text of the screens in design/screens/, screen by screen. A screen names a text by what stands before the "=".
 ### Texts about a drawing are read out by a screen reader instead of the picture.
 
-## The five tabs, which are also those screens' names. Keep them to one short word if you can.
+## The tabs, which are also those screens' names. Keep them to one short word if you can.
 
 tab-sweep = Sweep
 tab-tune = Tune
 tab-check = Check
 tab-octave = Octave
 tab-client = Client
+# The three of a piano's owner.
+tab-home = Home
+tab-visits = Visits
+tab-invoices = Invoices
+# The page the app opens with the first time.
+tab-welcome = Welcome
 
 ## On several screens
 
@@ -207,6 +213,8 @@ clients-not-found = Nobody by that name
 ## One client
 
 client-info-edit = Edit
+# What the client asked for in their own app.
+client-info-sent = From the owner
 client-info-no-ways = No phone number, email or address yet
 client-info-pianos = Pianos
 client-info-no-pianos = No pianos yet
@@ -263,6 +271,9 @@ visit-tuned-why = Decided by how many keys you struck, until you say so yourself
 visit-parts-label = The parts of the piano. Tap one to say how you found it.
 visit-parts-why = Tap a part to say how you found it, or to add a photo.
 visit-checklist = Checklist
+# What the owner of the piano reads in their own app, beside the technician's private notes.
+visit-told = Note for the owner
+visit-told-example = What they should know
 visit-photos = Photos
 visit-photos-none = No photos from this visit yet
 
@@ -288,6 +299,7 @@ photo-keep = Keep it
 ## Due for a tuning
 
 due-title = Due for a tuning
+due-wishes = Asked for a visit
 due-empty = Nobody is due yet
 due-empty-why = Clients show up here when it is time to tune their pianos again.
 due-now = Due now
@@ -562,3 +574,87 @@ shop-tax-number = Your tax number
 
 price-title = Price
 price-remove = Remove this price
+
+## The first question: who the app is for
+
+welcome-question = Whose piano is it?
+welcome-why = OpenTuner looks different for piano owners and for the technicians who tune for them.
+welcome-owner = My own
+welcome-owner-why = See how your piano is doing, check it yourself and reach your technician.
+welcome-tuner = My clients'
+welcome-tuner-why = Tune pianos, keep their history and run your business.
+# Buttons in Settings, while nothing is saved yet.
+role-owner = I own a piano
+role-owner-why = For someone whose piano is tuned by a technician. You can change it while nothing is saved here.
+role-tuner = I tune pianos
+role-tuner-why = For technicians. You can change it while nothing is saved here.
+
+## The owner's side: their piano as their technician shares it. "Technician" is the person who tunes it
+
+home-piano = Piano
+home-join = Connect
+home-join-why = To the technician who tunes your piano
+home-check = Check my piano
+home-ask = Ask for a visit
+home-hear = Hear the difference
+home-call = Call
+home-to-pay = To pay
+# Above the day of the last tuning, and above that of the next.
+home-last = Last tuned
+home-next = Next tuning
+home-news = From your technician
+home-no-ways = They haven't shared a number or an address
+own-visits-empty = Your tunings and checks will be here
+own-invoices-empty = No invoices
+own-visit-told = From your technician
+own-visit-tuning = The tuning
+own-invoice-pdf = Save as PDF
+own-invoice-how = How to pay
+hear-curve = Every key, before and after
+photo-shared = Show it to the owner
+photo-shared-why = The owner sees this photo in their own app.
+
+## An owner asks for a visit
+
+ask-why = Your technician sees this in their app. They'll call or write to agree on a time.
+# What the visit is for. One short word each, they stand beside each other.
+ask-tuning = Tuning
+ask-repair = Repair
+ask-question = Question
+ask-day = A day that suits you
+ask-any-day = Any day
+ask-text = What should they know?
+ask-text-example = A sticking key, a move, new humidity
+ask-send = Send
+ask-before = Asked before
+
+## An owner takes up an invitation
+
+join-link = Invitation
+# Shows what an invitation looks like.
+join-link-example = https://…/#join=…
+join-why = Your technician sends it by text or email. Copy the whole link and paste it here. You'll sign in once, so that only you can see your piano.
+join-go = Connect
+join-leave = Disconnect
+join-leave-why = Your technician can't share anything new with you then, and gets no more checks. What is on this device stays.
+join-leave-yes = Yes, disconnect
+join-stay = Stay connected
+
+## A technician shares a client's pianos with them
+
+sharing-title = Share with the owner
+sharing-what = They see their pianos, the tunings, photos and notes you share, and invoices you handed over. They never see your own notes, your inspections, other clients or your earnings.
+sharing-details = Add a phone number or email
+sharing-link = The invitation
+sharing-link-why = It works once, for one person. Send it only to them.
+sharing-end = Stop sharing
+sharing-end-why = They won't see anything new, and their checks don't reach you any more. What is on their device stays there.
+sharing-end-yes = Yes, stop sharing
+sharing-keep = Keep sharing
+
+## What an owner sent, for the technician
+
+letter-day = Day of the visit
+letter-done = Done with it
+letter-answer = Answer them
+letter-answer-why = Once you set a day, they see it in their app.

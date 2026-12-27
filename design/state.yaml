@@ -101,6 +101,8 @@ state:
     struck: text = "88 keys struck, from 2:10 PM to 3:42 PM."
     note: text = ""
     tuned: bool = true
+    shared: bool = false # the owner sees this piano in their own app
+    told: text = ""
     photos: { type: rows, sample: [{ id: f1, title: "Hammers", detail: "", trailing: "", tone: plain, badge: "", selected: false }] }
     invoiced: bool = true
     notInvoiced: bool = false
@@ -212,6 +214,8 @@ state:
     subtitle: text = "Hall upright, Dec 26, 2026"
     one: { type: rows, sample: [{ id: f1, title: "Hammers", detail: "", trailing: "", tone: plain, badge: "", selected: false }] }
     note: text = ""
+    canShare: bool = false
+    shared: bool = false # the owner sees it in their own app
     part: text = "hammers"
     partOptions: { type: options, sample: [{ id: whole, title: "The whole piano", detail: "" }, { id: hammers, title: "Hammers", detail: "" }] }
     askDelete: bool = false
@@ -399,7 +403,9 @@ state:
     selfRunning: bool = true
     selfDone: bool = false
     selfResults: { type: rows, sample: [{ id: "28", title: "C3", detail: "since the last visit", trailing: "−2.1 c", tone: near, badge: "", selected: false }] }
-    selfCanSend: bool = false
+    selfCanSend: bool = false # as a file
+    selfUploads: bool = false # by itself, to the owner's technician
+    selfGoes: text = "Ruth Hale gets it by itself."
 
   methods:
     curve: text = "blend"
@@ -501,3 +507,98 @@ state:
   news:
     unread: bool = true
     list: { type: rows, sample: [{ id: "0", title: "Pinch a graph to look closer.", detail: "0.1.0, Dec 26", trailing: "", tone: plain, badge: "New", selected: false }] }
+
+  # ---- between a piano's tuner and its owner ----
+
+  role: # who this app is for
+    canChange: bool = false # nothing was done here yet that belongs to the other one
+
+  sharing: # the tuner's side of it: one client who may see their pianos
+    summary: text = "Not shared"
+    status: text = "Ruth Hale isn't invited yet."
+    tone: tone = plain
+    needsAccount: bool = false
+    canInvite: bool = true
+    ways: { type: rows, sample: [{ id: text, title: "Text the invitation", detail: "555 0134", trailing: "", tone: accent, badge: "", selected: false }] }
+    noWays: bool = false
+    link: text = "https://tuner.example/#join=ab12"
+    hasLink: bool = false
+    isShared: bool = false
+    askEnd: bool = false
+
+  inbox: # what owners sent
+    ofClient: { type: rows, sample: [{ id: l1, title: "Asks for a visit", detail: "The B above middle C sticks.", trailing: "2:16 PM", tone: plain, badge: "New", selected: false }] }
+    hasOfClient: bool = false
+    wishes: { type: rows, sample: [{ id: l1, title: "Ruth Hale", detail: "Hall upright. The B above middle C sticks.", trailing: "Jan 5", tone: plain, badge: "", selected: false }] }
+    hasWishes: bool = false
+    title: text = "Ruth Hale"
+    subtitle: text = "Hall upright, asked Dec 27"
+    kind: text = "Something needs repair"
+    text: text = "The B above middle C sticks."
+    hasText: bool = true
+    day: text = "2027-01-05"
+    dayText: text = "They would like Jan 5."
+    ways: { type: rows, sample: [{ id: text, title: "Text", detail: "555 0134", trailing: "", tone: accent, badge: "", selected: false }] }
+    isOpen: bool = true
+
+  mine: # the owner's side: their piano as its tuner shares it
+    title: text = "Hall upright"
+    subtitle: text = "Looked after by Ruth Hale"
+    many: bool = false
+    piano: text = "p1"
+    pianos: { type: options, sample: [{ id: p1, title: "Hall upright", detail: "" }] }
+    connected: bool = true
+    apart: bool = false
+    icon: icon = piano
+    headline: text = "Your piano is in tune"
+    line: text = "Tuned Dec 26, 2026"
+    tone: tone = good
+    checkDetail: text = "Nine keys, two minutes"
+    askDetail: text = "A tuning, a repair or a question"
+    hearDetail: text = "Before and after the last tuning"
+    canHear: bool = true
+    canCall: bool = true
+    callDetail: text = "555 0134"
+    waiting: text = "Your check goes to Ruth Hale when there's a connection."
+    hasWaiting: bool = false
+    signedOut: bool = false
+    lastTuned: text = "Dec 26"
+    lastDetail: text = "1 day ago"
+    next: text = "Dec 26, 2027"
+    nextDetail: text = "every 12 months"
+    news: { type: rows, sample: [{ id: v1, title: "Dec 26, 2026", detail: "New hammer shank at F5.", trailing: "", tone: plain, badge: "Tuned", selected: false }] }
+    hasNews: bool = true
+    toPay: { type: rows, sample: [{ id: i1, title: "Invoice 1001", detail: "Due Jan 25, 2027", trailing: "$162.00", tone: plain, badge: "", selected: false }] }
+    hasToPay: bool = true
+    tuner: text = "Ruth Hale"
+    ways: { type: rows, sample: [{ id: call, title: "Call", detail: "555 0134", trailing: "", tone: accent, badge: "", selected: false }] }
+    visits: { type: rows, sample: [{ id: v1, title: "Dec 26, 2026", detail: "New hammer shank at F5.", trailing: "", tone: plain, badge: "Tuned", selected: false }] }
+    invoices: { type: rows, sample: [{ id: i1, title: "Invoice 1001", detail: "Paid Jan 4, 2027", trailing: "$162.00", tone: good, badge: "", selected: false }] }
+    visitTitle: text = "Tuned Dec 26, 2026"
+    told: text = "New hammer shank at F5. Please keep the room above 40% humidity."
+    hasTold: bool = true
+    visitHeard: bool = true
+    photos: { type: rows, sample: [{ id: f1, title: "Hammers", detail: "", trailing: "", tone: plain, badge: "", selected: false }] }
+    hasPhotos: bool = true
+    invoice: { type: rows, sample: [{ id: i1, title: "Invoice 1001", detail: "Due Jan 25, 2027", trailing: "$162.00", tone: plain, badge: "", selected: false }] }
+    hasInvoice: bool = true
+    results: { type: rows, sample: [{ id: "28", title: "C3", detail: "from its target, −2.1 cents since the last tuning", trailing: "−2.1 c", tone: near, badge: "", selected: false }] }
+    isCheck: bool = false
+    sentLine: text = "Ruth Hale has this check."
+    howToPay: text = "Bank transfer, or a check by mail."
+    hasHowToPay: bool = true
+
+  wish: # what an owner asks their tuner for
+    kind: text = "tuning"
+    day: text = ""
+    text: text = ""
+    sent: { type: rows, sample: [{ id: l1, title: "Tuning", detail: "Asked Dec 27", trailing: "Sent", tone: good, badge: "", selected: false }] }
+    hasSent: bool = false
+
+  join: # how an owner comes to see what their tuner shares
+    link: text = ""
+    canJoin: bool = false
+    status: text = "Paste the invitation your tuner sent you."
+    tone: tone = secondary
+    title: text = "Not connected"
+    askLeave: bool = false

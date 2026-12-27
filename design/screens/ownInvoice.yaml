@@ -1,0 +1,38 @@
+title: $invoice.title
+subtitle: $mine.tuner
+layout: form
+opensAs: sheet
+body:
+  - section:
+      children:
+        - row:
+            align: top
+            gap: l
+            wrap: true
+            children:
+              - stat: { label: invoice-total-short, value: $invoice.total, grow: 1 }
+              - stat: { label: invoice-left-short, value: $invoice.left, visible: $invoice.hasPaid, grow: 1 }
+        - text: { text: $invoice.standing, tone: $invoice.tone }
+        - button: { title: own-invoice-pdf, icon: share, role: primary, fill: true, action: { do: mine.savePdf } }
+  - section:
+      title: own-invoice-how
+      visible: $mine.hasHowToPay
+      children:
+        - text: { text: $mine.howToPay }
+  - section:
+      title: invoice-for
+      children:
+        - list: { items: $invoice.lines }
+        - row:
+            align: top
+            gap: l
+            wrap: true
+            visible: $invoice.hasTax
+            children:
+              - stat: { label: invoice-before-tax-short, value: $invoice.beforeTax, grow: 1 }
+              - stat: { label: $invoice.taxName, value: $invoice.tax, grow: 1 }
+  - section:
+      title: invoice-paid-title
+      visible: $invoice.hasPaid
+      children:
+        - list: { items: $invoice.payments }

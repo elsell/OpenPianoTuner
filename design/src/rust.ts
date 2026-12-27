@@ -35,8 +35,24 @@ use crate::json::{Args, Object, write_value};
 
 ${wordEnum('Tone', 'What a value means, which is the only way to give it a colour.', Object.keys(d.tokens.tones))}
 ${wordEnum('Icon', 'The icons a control can carry.', Object.keys(d.tokens.icons))}
+${wordEnum('Area', 'A part of the app with tabs of its own.', d.areas.map(a => a.id))}
+impl Area {
+    /// The tab it opens with.
+    pub fn start(self) -> Screen {
+        match self {
+${d.areas.map(a => `            Area::${pascal(a.id)} => Screen::${pascal(a.start)},`).join('\n')}
+        }
+    }
+}
 ${wordEnum('Screen', 'Every screen.', d.screens.map(s => s.id))}
 impl Screen {
+    /// The area it is a tab of. None for a sheet.
+    pub fn area(self) -> Option<Area> {
+        match self {
+${d.areas.map(a => `            ${a.tabs.map(t => `Screen::${pascal(t.screen)}`).join(' | ')} => Some(Area::${pascal(a.id)}),`).join('\n')}
+            _ => None,
+        }
+    }
     /// It listens to the piano, so it only ever changes with the app.
     pub fn is_live(self) -> bool {
         matches!(self, ${d.screens.filter(s => s.live).map(s => `Screen::${pascal(s.id)}`).join(' | ')})

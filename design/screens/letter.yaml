@@ -1,0 +1,18 @@
+# What an owner asked for, and the tuner's answer.
+title: $inbox.title
+subtitle: $inbox.subtitle
+layout: form
+opensAs: sheet
+body:
+  - section:
+      title: $inbox.kind
+      footer: $inbox.dayText
+      children:
+        - text: { text: $inbox.text, visible: $inbox.hasText }
+        - dateField: { title: letter-day, value: $inbox.day, empty: card-no-day, action: { do: letter.setDay } }
+        - button: { title: letter-done, icon: check_mark, visible: $inbox.isOpen, action: { do: letter.done } }
+  - section:
+      title: letter-answer
+      footer: letter-answer-why
+      children:
+        - list: { items: $inbox.ways, empty: client-info-no-ways, action: { do: letter.answer } }

@@ -61,6 +61,7 @@ card.setNext: { value: text }
 service.open: { id: text }
 service.setNote: { value: text }
 service.setTuned: { value: bool }
+service.setTold: { value: text } # what the owner reads of it
 
 # How the parts of a piano were found at a visit, and photos of them.
 inspection.pick: { x: number, y: number } # from the picture of the piano
@@ -73,6 +74,7 @@ photo.choose: { whole: bool } # from those the person has
 photo.open: { id: text }
 photo.setNote: { value: text }
 photo.setPart: { value: text }
+photo.setShared: { value: bool }
 photo.askDelete: {}
 photo.keep: {}
 photo.delete: {}
@@ -232,3 +234,29 @@ recording.ready: {}
 recording.done: {}
 recording.skip: {}
 recording.export: {}
+
+# Between a piano's tuner and its owner.
+role.choose: { value: text } # owner or tuner
+sharing.invite: { id: text } # by text or email
+sharing.askEnd: {}
+sharing.keep: {}
+sharing.end: {}
+letter.open: { id: text } # something an owner sent
+letter.setDay: { value: text } # the day the tuner will come
+letter.answer: { id: text } # call, text or email
+letter.done: {}
+join.setLink: { value: text }
+join.go: {}
+join.askLeave: {}
+join.keep: {}
+join.leave: {}
+mine.setPiano: { value: text }
+mine.openVisit: { id: text }
+mine.openPhoto: { id: text }
+mine.openInvoice: { id: text }
+mine.savePdf: {}
+mine.reach: { id: text } # call, text, email or map
+wish.setKind: { value: text }
+wish.setDay: { value: text }
+wish.setText: { value: text }
+wish.send: {}

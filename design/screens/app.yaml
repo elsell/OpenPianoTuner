@@ -1,8 +1,16 @@
 # How the app is put together. Navigation belongs to each platform; this only says what there is.
-start: tune
-tabs:
-  - { screen: sweep, title: tab-sweep, icon: sweep }
-  - { screen: tune, title: tab-tune, icon: tune }
-  - { screen: check, title: tab-check, icon: check }
-  - { screen: octave, title: tab-octave, icon: octave }
-  - { screen: client, title: tab-client, icon: client }
+# An area is a part of the app with tabs of its own. The core shows a tab of another area when it is time for that one, and the
+# tabs change with it. An area with one tab has no row of tabs.
+areas:
+  tuner:
+    - { screen: sweep, title: tab-sweep, icon: sweep }
+    - { screen: tune, title: tab-tune, icon: tune, start: true }
+    - { screen: check, title: tab-check, icon: check }
+    - { screen: octave, title: tab-octave, icon: octave }
+    - { screen: client, title: tab-client, icon: client }
+  owner: # whose piano is tuned by someone else
+    - { screen: home, title: tab-home, icon: home, start: true }
+    - { screen: ownVisits, title: tab-visits, icon: history }
+    - { screen: ownInvoices, title: tab-invoices, icon: invoice }
+  welcome: # at the first start
+    - { screen: welcome, title: tab-welcome, icon: piano, start: true }

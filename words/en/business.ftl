@@ -336,5 +336,9 @@ did-pay = { $client } paid
 did-inspect = Looked over { $piano }
 # $piano (Text) - Hall upright
 did-photo = Took photos of { $piano }
+# $client (Text) - Ruth Hale
+did-share = Invited { $client } to see their pianos
+# $client (Text) - Ruth Hale
+did-take-up = { $client } connected
 # In place of a name that is gone.
 someone-deleted = a deleted client

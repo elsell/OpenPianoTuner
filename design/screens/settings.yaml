@@ -20,3 +20,8 @@ body:
       children:
         - link: { title: shared-advanced, opens: advanced }
         - link: { title: settings-news, detail: $settings.version, opens: news }
+  - section:
+      footer: role-owner-why
+      visible: $role.canChange
+      children:
+        - button: { title: role-owner, icon: home, action: { do: role.choose, value: owner } }

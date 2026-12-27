@@ -10,6 +10,14 @@ body:
       children:
         - list: { items: $clients.ways, action: { do: clients.reach }, empty: client-info-no-ways }
   - section:
+      title: client-info-sent
+      visible: $inbox.hasOfClient
+      children:
+        - list: { items: $inbox.ofClient, action: { do: letter.open } }
+  - section:
+      children:
+        - link: { title: sharing-title, detail: $sharing.summary, icon: home, opens: sharing }
+  - section:
       title: client-info-pianos
       children:
         - list: { items: $clients.pianos, action: { do: card.open }, empty: client-info-no-pianos }

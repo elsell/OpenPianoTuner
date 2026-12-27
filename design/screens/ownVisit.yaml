@@ -1,0 +1,39 @@
+# One visit as the piano's owner sees it, or one of their own checks.
+title: $mine.visitTitle
+subtitle: $mine.title
+layout: form
+opensAs: sheet
+body:
+  - section:
+      title: own-visit-told
+      visible: $mine.hasTold
+      children:
+        - text: { text: $mine.told }
+  - section:
+      title: self-check-results
+      footer: $mine.sentLine
+      visible: $mine.isCheck
+      children:
+        - list: { items: $mine.results, empty: self-check-results-empty }
+  - section:
+      title: own-visit-tuning
+      visible: $mine.visitHeard
+      children:
+        - row:
+            align: top
+            gap: l
+            wrap: true
+            children:
+              - stat: { label: $client.averageTitle, value: $client.average, detail: $client.averageDetail, tone: good, grow: 1 }
+              - stat: { label: client-in-tune, value: $client.within, detail: $client.withinDetail, grow: 1 }
+        - link: { title: home-hear, icon: play, opens: hear }
+  - section:
+      title: visit-photos
+      visible: $mine.hasPhotos
+      children:
+        - photos: { items: $mine.photos, action: { do: mine.openPhoto } }
+  - section:
+      title: visit-invoice
+      visible: $mine.hasInvoice
+      children:
+        - list: { items: $mine.invoice, action: { do: mine.openInvoice } }

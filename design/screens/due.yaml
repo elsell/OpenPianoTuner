@@ -3,6 +3,11 @@ title: due-title
 layout: form
 opensAs: sheet
 body:
+  - section:
+      title: due-wishes
+      visible: $inbox.hasWishes
+      children:
+        - list: { items: $inbox.wishes, action: { do: letter.open } }
   - empty: { icon: calendar, title: due-empty, text: due-empty-why, visible: $due.none }
   - section:
       title: due-now

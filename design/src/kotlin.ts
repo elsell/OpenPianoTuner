@@ -203,18 +203,21 @@ data class Screen(
     val opensAs: ScreenOpening, val toolbar: List<ScreenNode.Button>, val bar: List<ScreenNode>, val top: List<ScreenNode>, val body: List<ScreenNode>,
 )
 data class AppTab(val screen: ScreenId, val title: Named, val icon: IconName)
+/** A part of the app with tabs of its own. The one that shows is the one that has the tab in front. */
+data class Area(val start: ScreenId, val tabs: List<AppTab>)
 /** Every screen, as the app came with them or with newer ones in place of some. */
-class Pack private constructor(val start: ScreenId, val tabs: List<AppTab>, private val screens: Map<ScreenId, Screen>) {
+class Pack private constructor(val areas: List<Area>, private val screens: Map<ScreenId, Screen>) {
+    fun areaOf(tab: ScreenId) = areas.first { area -> area.tabs.any { it.screen == tab } }
     fun screen(id: ScreenId) = screens.getValue(id)
     /** Takes the screens the core sends, a JSON list, in place of its own. Strict: anything this app doesn't know is an error. */
-    fun with(newer: String) = Pack(start, tabs, screens + screens(Json.parseToJsonElement(newer).jsonArray))
+    fun with(newer: String) = Pack(areas, screens + screens(Json.parseToJsonElement(newer).jsonArray))
     companion object {
         fun from(json: String): Pack {
             val o = Json.parseToJsonElement(json).jsonObject
-            val app = o.need("app").jsonObject
             return Pack(
-                app.need("start").word(ScreenId.entries),
-                app.need("tabs").jsonArray.map { it.jsonObject }.map { AppTab(it.need("screen").word(ScreenId.entries), it.need("title").named(), it.need("icon").word(IconName.entries)) },
+                o.need("areas").jsonArray.map { it.jsonObject }.map { area ->
+                    Area(area.need("start").word(ScreenId.entries), area.need("tabs").jsonArray.map { it.jsonObject }.map { AppTab(it.need("screen").word(ScreenId.entries), it.need("title").named(), it.need("icon").word(IconName.entries)) })
+                },
                 screens(o.need("screens").jsonArray),
             )
         }

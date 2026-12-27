@@ -13,7 +13,7 @@ pub static LANGUAGES: [Language; 3] = [
 ];
 
 /// The texts that screens and apps show as they are, with what an app fills in. They get all of them at the start and when the language changes.
-pub static SHOWN: [(&str, &[&str]); 456] = [
+pub static SHOWN: [(&str, &[&str]); 526] = [
     ("app-back", &[]),
     ("app-close", &[]),
     ("app-waiting", &[]),
@@ -36,6 +36,10 @@ pub static SHOWN: [(&str, &[&str]); 456] = [
     ("tab-check", &[]),
     ("tab-octave", &[]),
     ("tab-client", &[]),
+    ("tab-home", &[]),
+    ("tab-visits", &[]),
+    ("tab-invoices", &[]),
+    ("tab-welcome", &[]),
     ("shared-test-piano", &[]),
     ("shared-settings", &[]),
     ("shared-tuning-plan", &[]),
@@ -192,6 +196,7 @@ pub static SHOWN: [(&str, &[&str]); 456] = [
     ("clients-find-example", &[]),
     ("clients-not-found", &[]),
     ("client-info-edit", &[]),
+    ("client-info-sent", &[]),
     ("client-info-no-ways", &[]),
     ("client-info-pianos", &[]),
     ("client-info-no-pianos", &[]),
@@ -238,6 +243,8 @@ pub static SHOWN: [(&str, &[&str]); 456] = [
     ("visit-parts-label", &[]),
     ("visit-parts-why", &[]),
     ("visit-checklist", &[]),
+    ("visit-told", &[]),
+    ("visit-told-example", &[]),
     ("visit-photos", &[]),
     ("visit-photos-none", &[]),
     ("inspection-title", &[]),
@@ -257,6 +264,7 @@ pub static SHOWN: [(&str, &[&str]); 456] = [
     ("photo-delete-yes", &[]),
     ("photo-keep", &[]),
     ("due-title", &[]),
+    ("due-wishes", &[]),
     ("due-empty", &[]),
     ("due-empty-why", &[]),
     ("due-now", &[]),
@@ -470,6 +478,68 @@ pub static SHOWN: [(&str, &[&str]); 456] = [
     ("shop-tax-number", &[]),
     ("price-title", &[]),
     ("price-remove", &[]),
+    ("welcome-question", &[]),
+    ("welcome-why", &[]),
+    ("welcome-owner", &[]),
+    ("welcome-owner-why", &[]),
+    ("welcome-tuner", &[]),
+    ("welcome-tuner-why", &[]),
+    ("role-owner", &[]),
+    ("role-owner-why", &[]),
+    ("role-tuner", &[]),
+    ("role-tuner-why", &[]),
+    ("home-piano", &[]),
+    ("home-join", &[]),
+    ("home-join-why", &[]),
+    ("home-check", &[]),
+    ("home-ask", &[]),
+    ("home-hear", &[]),
+    ("home-call", &[]),
+    ("home-to-pay", &[]),
+    ("home-last", &[]),
+    ("home-next", &[]),
+    ("home-news", &[]),
+    ("home-no-ways", &[]),
+    ("own-visits-empty", &[]),
+    ("own-invoices-empty", &[]),
+    ("own-visit-told", &[]),
+    ("own-visit-tuning", &[]),
+    ("own-invoice-pdf", &[]),
+    ("own-invoice-how", &[]),
+    ("hear-curve", &[]),
+    ("photo-shared", &[]),
+    ("photo-shared-why", &[]),
+    ("ask-why", &[]),
+    ("ask-tuning", &[]),
+    ("ask-repair", &[]),
+    ("ask-question", &[]),
+    ("ask-day", &[]),
+    ("ask-any-day", &[]),
+    ("ask-text", &[]),
+    ("ask-text-example", &[]),
+    ("ask-send", &[]),
+    ("ask-before", &[]),
+    ("join-link", &[]),
+    ("join-link-example", &[]),
+    ("join-why", &[]),
+    ("join-go", &[]),
+    ("join-leave", &[]),
+    ("join-leave-why", &[]),
+    ("join-leave-yes", &[]),
+    ("join-stay", &[]),
+    ("sharing-title", &[]),
+    ("sharing-what", &[]),
+    ("sharing-details", &[]),
+    ("sharing-link", &[]),
+    ("sharing-link-why", &[]),
+    ("sharing-end", &[]),
+    ("sharing-end-why", &[]),
+    ("sharing-end-yes", &[]),
+    ("sharing-keep", &[]),
+    ("letter-day", &[]),
+    ("letter-done", &[]),
+    ("letter-answer", &[]),
+    ("letter-answer-why", &[]),
 ];
 
 fn one_of(word: &'static str, words: &[&str]) -> &'static str {
@@ -1346,6 +1416,16 @@ pub mod say {
     // Took photos of { $piano }
     pub fn did_photo(piano: &str) -> Say {
         Say::Message("did-photo", vec![("piano", Say::Text(piano.to_owned()))])
+    }
+
+    // Invited { $client } to see their pianos
+    pub fn did_share(client: &str) -> Say {
+        Say::Message("did-share", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // { $client } connected
+    pub fn did_take_up(client: &str) -> Say {
+        Say::Message("did-take-up", vec![("client", Say::Text(client.to_owned()))])
     }
 
     // a deleted client
@@ -2975,6 +3055,359 @@ pub mod say {
     // under 1 MB
     pub fn megabytes_few() -> Say {
         Say::Message("megabytes-few", vec![])
+    }
+
+    // My piano
+    pub fn own_piano() -> Say {
+        Say::Message("own-piano", vec![])
+    }
+
+    // Looked after by { $tuner }
+    pub fn own_looked_after(tuner: &str) -> Say {
+        Say::Message("own-looked-after", vec![("tuner", Say::Text(tuner.to_owned()))])
+    }
+
+    // Your technician
+    pub fn own_tuner() -> Say {
+        Say::Message("own-tuner", vec![])
+    }
+
+    // { $how ->
+    //         [good] Your piano is in tune
+    //         [drifted] Your piano has drifted a little
+    //         [off] Your piano is out of tune
+    //         [due] Your piano is due for a tuning
+    //        *[unknown] How is your piano doing?
+    //     }
+    pub fn own_state(how: &'static str) -> Say {
+        Say::Message("own-state", vec![("how", Say::Word(one_of(how, &["good", "drifted", "off", "due", "unknown"])))])
+    }
+
+    // Check nine keys to find out.
+    pub fn own_state_unknown() -> Say {
+        Say::Message("own-state-unknown", vec![])
+    }
+
+    // Check nine keys to find out, or connect to your technician to see its history.
+    pub fn own_state_apart() -> Say {
+        Say::Message("own-state-apart", vec![])
+    }
+
+    // Tuned { $date }
+    pub fn own_state_tuned(date: f64) -> Say {
+        Say::Message("own-state-tuned", vec![("date", Say::Date(date))])
+    }
+
+    // On { $day }, { $near } of { $of } keys were in tune.
+    pub fn own_state_checked(day: f64, near: usize, of: usize) -> Say {
+        Say::Message("own-state-checked", vec![("day", Say::Day(day)), ("near", Say::Count(near)), ("of", Say::Count(of))])
+    }
+
+    // { $unit ->
+    //         [today] today
+    //         [yesterday] yesterday
+    //         [days]
+    //             { $n ->
+    //                 [one] { $n } day ago
+    //                *[other] { $n } days ago
+    //             }
+    //         [months]
+    //             { $n ->
+    //                 [one] { $n } month ago
+    //                *[other] { $n } months ago
+    //             }
+    //        *[years]
+    //             { $n ->
+    //                 [one] { $n } year ago
+    //                *[other] { $n } years ago
+    //             }
+    //     }
+    pub fn own_ago(unit: &'static str, n: usize) -> Say {
+        Say::Message("own-ago", vec![("unit", Say::Word(one_of(unit, &["today", "yesterday", "days", "months", "years"]))), ("n", Say::Count(n))])
+    }
+
+    // the day you agreed on
+    pub fn own_next_agreed() -> Say {
+        Say::Message("own-next-agreed", vec![])
+    }
+
+    // Not planned
+    pub fn own_next_none() -> Say {
+        Say::Message("own-next-none", vec![])
+    }
+
+    // Nine keys, two minutes
+    pub fn own_check_detail() -> Say {
+        Say::Message("own-check-detail", vec![])
+    }
+
+    // Last on { $day }
+    pub fn own_check_last(day: f64) -> Say {
+        Say::Message("own-check-last", vec![("day", Say::Day(day))])
+    }
+
+    // Tuning, repair or a question
+    pub fn own_ask_detail() -> Say {
+        Say::Message("own-ask-detail", vec![])
+    }
+
+    // Before and after tuning
+    pub fn own_hear_detail() -> Say {
+        Say::Message("own-hear-detail", vec![])
+    }
+
+    // Tuned { $date }
+    pub fn own_visit_tuned(date: f64) -> Say {
+        Say::Message("own-visit-tuned", vec![("date", Say::Date(date))])
+    }
+
+    // Your check, { $date }
+    pub fn own_visit_checked(date: f64) -> Say {
+        Say::Message("own-visit-checked", vec![("date", Say::Date(date))])
+    }
+
+    // Check
+    pub fn own_check_badge() -> Say {
+        Say::Message("own-check-badge", vec![])
+    }
+
+    // { $near } of { $of } keys in tune
+    pub fn own_check_line(near: usize, of: usize) -> Say {
+        Say::Message("own-check-line", vec![("near", Say::Count(near)), ("of", Say::Count(of))])
+    }
+
+    // { $tuner } has this check.
+    pub fn own_check_sent(tuner: &str) -> Say {
+        Say::Message("own-check-sent", vec![("tuner", Say::Text(tuner.to_owned()))])
+    }
+
+    // This check goes to { $tuner } by itself.
+    pub fn own_check_waiting(tuner: &str) -> Say {
+        Say::Message("own-check-waiting", vec![("tuner", Say::Text(tuner.to_owned()))])
+    }
+
+    // This check stays on this device. Connect to your technician to share it.
+    pub fn own_check_kept() -> Say {
+        Say::Message("own-check-kept", vec![])
+    }
+
+    // Sending to { $tuner }.
+    pub fn own_sending(tuner: &str) -> Say {
+        Say::Message("own-sending", vec![("tuner", Say::Text(tuner.to_owned()))])
+    }
+
+    // No connection. What you sent goes to { $tuner } as soon as there is one.
+    pub fn own_waiting(tuner: &str) -> Say {
+        Say::Message("own-waiting", vec![("tuner", Say::Text(tuner.to_owned()))])
+    }
+
+    // Sign in again to stay in touch with { $tuner }. Everything on this device is safe.
+    pub fn own_sign_in(tuner: &str) -> Say {
+        Say::Message("own-sign-in", vec![("tuner", Say::Text(tuner.to_owned()))])
+    }
+
+    // { $kind ->
+    //         [tuning] A tuning
+    //         [repair] A repair
+    //        *[question] A question
+    //     }
+    pub fn wish_kind(kind: &'static str) -> Say {
+        Say::Message("wish-kind", vec![("kind", Say::Word(one_of(kind, &["tuning", "repair", "question"])))])
+    }
+
+    // Asked { $day }
+    pub fn wish_asked(day: f64) -> Say {
+        Say::Message("wish-asked", vec![("day", Say::Day(day))])
+    }
+
+    // Waiting
+    pub fn wish_waiting() -> Say {
+        Say::Message("wish-waiting", vec![])
+    }
+
+    // Sent
+    pub fn wish_sent() -> Say {
+        Say::Message("wish-sent", vec![])
+    }
+
+    // Seen
+    pub fn wish_seen() -> Say {
+        Say::Message("wish-seen", vec![])
+    }
+
+    // { $day }
+    pub fn wish_planned(day: f64) -> Say {
+        Say::Message("wish-planned", vec![("day", Say::Day(day))])
+    }
+
+    // Not connected
+    pub fn join_none() -> Say {
+        Say::Message("join-none", vec![])
+    }
+
+    // Paste the invitation your technician sent you.
+    pub fn join_paste() -> Say {
+        Say::Message("join-paste", vec![])
+    }
+
+    // That isn't an invitation. Copy the whole link and paste it here.
+    pub fn join_no_invitation() -> Say {
+        Say::Message("join-no-invitation", vec![])
+    }
+
+    // From { $tuner }, at { $server }.
+    pub fn join_from(tuner: &str, server: &str) -> Say {
+        Say::Message("join-from", vec![("tuner", Say::Text(tuner.to_owned())), ("server", Say::Text(server.to_owned()))])
+    }
+
+    // Connecting.
+    pub fn join_connecting() -> Say {
+        Say::Message("join-connecting", vec![])
+    }
+
+    // This invitation doesn't work. Ask your technician for a new one.
+    pub fn join_refused() -> Say {
+        Say::Message("join-refused", vec![])
+    }
+
+    // Connected. { $tuner }'s app sends your piano's history the next time it is open.
+    pub fn join_waiting_for_pages(tuner: &str) -> Say {
+        Say::Message("join-waiting-for-pages", vec![("tuner", Say::Text(tuner.to_owned()))])
+    }
+
+    // You see what { $tuner } shares with you.
+    pub fn join_connected(tuner: &str) -> Say {
+        Say::Message("join-connected", vec![("tuner", Say::Text(tuner.to_owned()))])
+    }
+
+    // { $tuner } stopped sharing. What was here stays on this device.
+    pub fn join_ended(tuner: &str) -> Say {
+        Say::Message("join-ended", vec![("tuner", Say::Text(tuner.to_owned()))])
+    }
+
+    // Not shared
+    pub fn share_none() -> Say {
+        Say::Message("share-none", vec![])
+    }
+
+    // Invited
+    pub fn share_invited() -> Say {
+        Say::Message("share-invited", vec![])
+    }
+
+    // Connected
+    pub fn share_connected() -> Say {
+        Say::Message("share-connected", vec![])
+    }
+
+    // Invite { $client } to see their pianos in OpenTuner. Their checks then reach you by themselves.
+    pub fn share_status_none(client: &str) -> Say {
+        Say::Message("share-status-none", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // { $client } can see their pianos in OpenTuner once you're signed in to a server.
+    pub fn share_status_no_account(client: &str) -> Say {
+        Say::Message("share-status-no-account", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // Your server can't share pianos yet.
+    pub fn share_status_no_portal() -> Say {
+        Say::Message("share-status-no-portal", vec![])
+    }
+
+    // This needs a connection to your server.
+    pub fn share_status_connecting() -> Say {
+        Say::Message("share-status-connecting", vec![])
+    }
+
+    // You invited { $client } on { $day }. They haven't connected yet.
+    pub fn share_status_invited(client: &str, day: f64) -> Say {
+        Say::Message("share-status-invited", vec![("client", Say::Text(client.to_owned())), ("day", Say::Day(day))])
+    }
+
+    // { $client } has been connected since { $day }.
+    pub fn share_status_connected(client: &str, day: f64) -> Say {
+        Say::Message("share-status-connected", vec![("client", Say::Text(client.to_owned())), ("day", Say::Day(day))])
+    }
+
+    // { $client } disconnected. You can invite them again.
+    pub fn share_status_left(client: &str) -> Say {
+        Say::Message("share-status-left", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // The server hears of it with the next connection.
+    pub fn share_status_ending() -> Say {
+        Say::Message("share-status-ending", vec![])
+    }
+
+    // Text the invitation
+    pub fn share_text() -> Say {
+        Say::Message("share-text", vec![])
+    }
+
+    // Email the invitation
+    pub fn share_email() -> Say {
+        Say::Message("share-email", vec![])
+    }
+
+    // Your piano in OpenTuner
+    pub fn share_subject() -> Say {
+        Say::Message("share-subject", vec![])
+    }
+
+    // Hello { $client }, you can now see your piano's tunings, photos and invoices in the OpenTuner app, and check how it is doing between visits. Open the app, say that the piano is your own, tap Connect and paste this link: { $link }
+    pub fn share_letter(client: &str, link: &str) -> Say {
+        Say::Message("share-letter", vec![("client", Say::Text(client.to_owned())), ("link", Say::Text(link.to_owned()))])
+    }
+
+    // { $client } is connected and sees their pianos now.
+    pub fn share_took_up(client: &str) -> Say {
+        Say::Message("share-took-up", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // { $client } sent a check of { $piano }.
+    pub fn letter_check(client: &str, piano: &str) -> Say {
+        Say::Message("letter-check", vec![("client", Say::Text(client.to_owned())), ("piano", Say::Text(piano.to_owned()))])
+    }
+
+    // { $client } asks for a visit.
+    pub fn letter_wish(client: &str) -> Say {
+        Say::Message("letter-wish", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // Sent a check
+    pub fn letter_check_title() -> Say {
+        Say::Message("letter-check-title", vec![])
+    }
+
+    // { $piano }, { $day }
+    pub fn letter_asked(day: f64, piano: &str) -> Say {
+        Say::Message("letter-asked", vec![("day", Say::Day(day)), ("piano", Say::Text(piano.to_owned()))])
+    }
+
+    // They would like { $day }.
+    pub fn letter_day_wanted(day: f64) -> Say {
+        Say::Message("letter-day-wanted", vec![("day", Say::Date(day))])
+    }
+
+    // Any day suits them.
+    pub fn letter_day_any() -> Say {
+        Say::Message("letter-day-any", vec![])
+    }
+
+    // New
+    pub fn letter_new() -> Say {
+        Say::Message("letter-new", vec![])
+    }
+
+    // Hello { $client }, thank you for your message about your piano.
+    pub fn letter_reply(client: &str) -> Say {
+        Say::Message("letter-reply", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // Hello { $client }, thank you for your message about your piano. I'll come on { $day }.
+    pub fn letter_reply_day(client: &str, day: f64) -> Say {
+        Say::Message("letter-reply-day", vec![("client", Say::Text(client.to_owned())), ("day", Say::Date(day))])
     }
 
     // Practice piano

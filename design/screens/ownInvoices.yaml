@@ -1,0 +1,7 @@
+title: tab-invoices
+subtitle: $mine.tuner
+layout: form
+body:
+  - section:
+      children:
+        - list: { items: $mine.invoices, action: { do: mine.openInvoice }, empty: own-invoices-empty }
