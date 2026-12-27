@@ -2,7 +2,7 @@ name: Review Android
 # Builds the app and photographs it on a phone and a tablet. The pictures are for a person to look at; nothing is compared.
 on:
   push:
-    branches: [work/addresses-look]
+    branches: [work/addresses-look-android]
     paths: [apps/android/**, core/**, design/**, review/**, tools/post-pictures.sh, .github/workflows/review-android.yml]
   workflow_dispatch:
 permissions:
@@ -71,7 +71,7 @@ jobs:
           until [ -e "$RUNNER_TEMP/sdk.done" ]; do sleep 1; done
           df -h / | tail -1
           mkdir -p "$ANDROID_AVD_HOME" # or avdmanager quietly picks another place
-          for kind in phone:medium_phone tablet:pixel_tablet; do
+          for kind in tablet:pixel_tablet; do
             name=${kind%:*} log=$RUNNER_TEMP/emulator-${kind%:*}.log
             echo no | avdmanager create avd --force -n "$name" -k "$IMAGE" -d "${kind#*:}" > "$log" 2>&1 || { cat "$log"; exit 1; }
             emulator -avd "$name" -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 2560 -cores 2 >> "$log" 2>&1 &
@@ -86,7 +86,7 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           command -v convert > /dev/null || { sudo apt-get update -q; sudo apt-get install -qy imagemagick; }
-          tools/post-pictures.sh addresses-android pictures
+          tools/post-pictures.sh addresses-tablet pictures
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
