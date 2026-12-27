@@ -9,11 +9,13 @@ Flux or Argo CD. To try it on your own computer instead, see [backend/README.md]
 |---|---|---|
 | The service, and its worker | ours, on scratch | 128 MB |
 | The front: accounts | ours, on scratch | 24 MB |
+| The web app | ours, on scratch | 24 MB |
 | SpiceDB | its makers' own | 96 MB |
 | PostgreSQL, 5 GB of disk | CloudNativePG's own | 192 MB |
 
-One Service is meant to be reached from outside, `opentuner-front`, port 80. It needs an https address in front of it: the phone apps take
-nothing else. The cluster needs CloudNativePG and cert-manager, and people sign in at a provider you have already, such as
+Two Services are meant to be reached from outside, at one https address: the phone apps take nothing else. `/api`, `/accounts` and `/dex` go to
+`opentuner-front`, port 80, and everything else to `open-piano-tuner-web`, port 80. For the phone apps alone, `opentuner-front` is enough. The
+cluster needs CloudNativePG and cert-manager, and people sign in at a provider you have already, such as
 [Kanidm](https://kanidm.com).
 
 **Our image** is built from `backend/server.Containerfile` by the Server image workflow: with Red Hat's hardened Go, onto an empty image.
@@ -23,6 +25,19 @@ Before it counts, the workflow starts all of this and a Kanidm on a Kubernetes o
 **New versions**: what passed on `main` is published, and the branch `deploy/server` gets the files for Kubernetes with exactly that image in
 them. A cluster that follows the branch keeps itself up to date. The branch's history says what ran when, and reverting a commit there
 takes a version back, as long as the tables didn't change in between.
+
+## The web app
+
+`apps/web/cluster` is its part of the files, and the Web image workflow builds its image from `apps/web/image.Containerfile`: the built app, and
+a small program that hands it out with the headers a browser wants to see before it lets a page listen, take pictures and run the core.
+Before an image counts, a browser opens it, listens, gets a newer version while it is open, and starts again without a connection.
+It goes to `deploy/server` like the server's image, each without touching the other's.
+
+- **Which server it belongs to**: the app asks its own address for `/.well-known/openid-configuration`. If a sign-in provider's answer is there, that
+  address is its server, and nobody has to type it. If not, it works on its own, as everywhere else.
+- **Offline**: once it was opened, it is on the device whole.
+- **A newer version** is fetched in the background. A window that is open moves to it when the app has just been opened, or when
+  nobody touched it for half an hour, it doesn't listen and nothing is open over the tab (`apps/web/src/update.ts`). Everything is saved by then.
 
 ## Where things go
 
