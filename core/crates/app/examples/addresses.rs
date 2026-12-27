@@ -1,7 +1,7 @@
 //! Types addresses into a new client's form with real lists, and prints what is suggested and how long that took.
 //! `cargo run --release -p opentuner-app --example addresses -- <folder of tools/addresses/pack.py> NY,NJ "12 main st, roch" ...`
 
-use opentuner_app::{Core, Device, Effect};
+use opentuner_app::{Core, Device, Effect, Record};
 use serde_json::{Map, Value, json};
 use std::time::Instant;
 
@@ -10,8 +10,16 @@ struct Session {
     folder: String,
     now: f64,
     state: Map<String, Value>,
+    kept: Vec<Record>,
 }
 impl Session {
+    fn new(folder: String, kept: Vec<Record>, now: f64) -> Session {
+        let device = Device { app: "OpenTuner 0.1.0".into(), minutes_from_utc: -300, clock_24_hours: false, languages: Vec::new(), camera: false, reminds: false, back: String::new(), seed: [7; 32] };
+        let mut s = Session { core: Core::new(device), folder, now, state: Map::new(), kept: Vec::new() };
+        s.core.restore(kept);
+        s.wait();
+        s
+    }
     fn act(&mut self, action: Value) {
         self.core.act(&action.to_string());
         self.wait();
@@ -30,7 +38,10 @@ impl Session {
                     self.core.answered(r.id, file.as_ref().map(|_| 200), file.as_deref().unwrap_or_default());
                     self.wait();
                 }
-                Effect::Save(r) if r.key.starts_with("addresses/") => println!("  → keeps {} ({} bytes)", r.key, r.blob.len()),
+                Effect::Save(r) if r.key.starts_with("addresses/") => {
+                    println!("  → keeps {} ({} bytes)", r.key, r.blob.len());
+                    self.kept.push(r);
+                }
                 Effect::Open(s) => println!("  → opens {s:?}"),
                 _ => {}
             }
@@ -53,10 +64,7 @@ impl Session {
 fn main() {
     let mut args = std::env::args().skip(1);
     let (folder, states) = (args.next().expect("the folder with the lists"), args.next().expect("states, like NY,NJ"));
-    let device = Device { app: "OpenTuner 0.1.0".into(), minutes_from_utc: -300, clock_24_hours: false, languages: Vec::new(), camera: false, reminds: false, back: String::new(), seed: [7; 32] };
-    let mut s = Session { core: Core::new(device), folder, now: 1.8e12, state: Map::new() };
-    s.core.restore(Vec::new());
-    s.wait();
+    let mut s = Session::new(folder, Vec::new(), 1.8e12);
     s.act(json!({ "do": "clients.new" }));
     s.type_in("12");
     s.act(json!({ "do": "clients.pickAddress", "id": "lists" }));
@@ -69,4 +77,11 @@ fn main() {
     }
     s.act(json!({ "do": "clients.pickAddress", "id": "0" }));
     println!("picked: {}", s.state["clients.address"]);
+
+    println!("\nafter a restart half a year later:");
+    let mut s = Session::new(s.folder, s.kept, s.now + 200.0 * 86_400_000.0);
+    s.act(json!({ "do": "clients.new" }));
+    s.type_in("12 main");
+    s.act(json!({ "do": "areas.toggle", "id": states.split(',').next() }));
+    s.type_in("12 main st");
 }

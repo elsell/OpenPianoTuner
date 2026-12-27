@@ -140,6 +140,9 @@ def main(source, target):
             town = re.sub(r'\s+', ' ', (town or '').strip())
             if code and not posted or not town or 'unincorporated' in town.lower():
                 town = CITIES[code][0] if code else ''
+            # "Barre City" is Barre to the post
+            if code and re.sub(r' (city|town|village|township|twp|borough|cdp)$', '', town, flags=re.I).lower() == CITIES[code][0].lower():
+                town = CITIES[code][0]
             if town and len(town) < 60:
                 known[name, ' '.join(capital(w) if w.isupper() or w.islower() else w for w in town.split()), code].update(numbers)
         # nobody has to choose between a house and the same one without its ZIP code

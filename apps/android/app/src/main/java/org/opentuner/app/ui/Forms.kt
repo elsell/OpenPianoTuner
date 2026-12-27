@@ -55,6 +55,7 @@ import org.opentuner.app.generated.Space
 import org.opentuner.app.generated.TextFieldKind
 import org.opentuner.app.generated.Tone
 import org.opentuner.app.generated.TypeRole
+import org.opentuner.app.generated.color
 import org.opentuner.app.generated.dp
 import java.math.BigDecimal
 import java.math.RoundingMode
