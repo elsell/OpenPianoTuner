@@ -156,6 +156,46 @@ import XCTest
         keep("address-5-picked")
     }
 
+    /// A list of earlier work: pasted the way a person does it, looked at, added, and taken out again.
+    func testPastWork() {
+        continueAfterFailure = true
+        XCUIDevice.shared.orientation = .portrait
+        UIPasteboard.general.string = "Date,Customer,Charge,Notes\n2025-02-23,Ada Bell,75.00,Tuning\n2025-04-03,Ada Bell,95.00,Tuning\n2026-02-07,Ruth Hale,150.00,\"Tuning; A=435. Payment via Venmo\"\n2026-04-04,Eli Ford,0.00,Follow-up"
+        app.launchArguments = ["-screen", "clients"]
+        app.launch()
+        XCTAssert(app.navigationBars["Clients"].waitForExistence(timeout: 30), "Clients didn't open")
+        keep("past-1-clients")
+        tap("Add past visits")
+        let field = app.staticTexts["Your list"].firstMatch
+        XCTAssert(field.waitForExistence(timeout: 10), "The list didn't open")
+        keep("past-2-empty")
+        field.tap()
+        Thread.sleep(forTimeInterval: 1)
+        // on the line under its name, where the words go
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 2.2)).press(forDuration: 1.2)
+        let paste = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Paste'")).firstMatch
+        XCTAssert(paste.waitForExistence(timeout: 10), "There is no way to paste")
+        keep("past-3-paste")
+        paste.tap()
+        XCTAssert(app.staticTexts["4 visits for 3 clients, $320.00 in all"].waitForExistence(timeout: 10), "The list wasn't read")
+        Thread.sleep(forTimeInterval: 1)
+        keep("past-4-found")
+        tap("Add 4 visits")
+        XCTAssert(app.staticTexts["4 visits are in the app now."].waitForExistence(timeout: 10), "They weren't added")
+        keep("past-5-added")
+        let before = app.buttons.matching(NSPredicate(format: "label CONTAINS '4 visits'")).firstMatch
+        XCTAssert(before.waitForExistence(timeout: 10), "What was added isn't listed")
+        for _ in 0..<4 where !before.isHittable { app.swipeUp() }
+        before.tap()
+        keep("past-6-ask")
+        tap("Take it out")
+        XCTAssert(app.staticTexts["It is all out again."].waitForExistence(timeout: 10), "It wasn't taken out")
+        app.navigationBars.buttons["Close"].firstMatch.tap()
+        see("Clients")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ada Bell'")).firstMatch.exists, "A client taken out is still there")
+        keep("past-7-out")
+    }
+
     /// simctl can't turn a device, so these pictures are taken here.
     func testSideways() {
         XCUIDevice.shared.orientation = .landscapeLeft

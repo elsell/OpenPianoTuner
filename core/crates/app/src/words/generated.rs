@@ -14,7 +14,7 @@ pub static LANGUAGES: [Language; 4] = [
 ];
 
 /// The texts that screens and apps show as they are, with what an app fills in. They get all of them at the start and when the language changes.
-pub static SHOWN: [(&str, &[&str]); 532] = [
+pub static SHOWN: [(&str, &[&str]); 545] = [
     ("app-back", &[]),
     ("app-close", &[]),
     ("app-waiting", &[]),
@@ -547,6 +547,19 @@ pub static SHOWN: [(&str, &[&str]); 532] = [
     ("address-lists-title", &[]),
     ("address-lists-why", &[]),
     ("address-lists-sources", &[]),
+    ("past-title", &[]),
+    ("past-why", &[]),
+    ("past-text", &[]),
+    ("past-text-example", &[]),
+    ("past-file", &[]),
+    ("past-found", &[]),
+    ("past-found-why", &[]),
+    ("past-change", &[]),
+    ("past-trouble", &[]),
+    ("past-before", &[]),
+    ("past-before-why", &[]),
+    ("past-undo", &[]),
+    ("past-keep", &[]),
 ];
 
 fn one_of(word: &'static str, words: &[&str]) -> &'static str {
@@ -1294,10 +1307,11 @@ pub mod say {
     //         [check] Check
     //         [card] Card
     //         [transfer] Bank transfer
+    //         [none] Not noted
     //        *[other] Another way
     //     }
     pub fn paid_how(how: &'static str) -> Say {
-        Say::Message("paid-how", vec![("how", Say::Word(one_of(how, &["cash", "venmo", "check", "card", "transfer", "other"])))])
+        Say::Message("paid-how", vec![("how", Say::Word(one_of(how, &["cash", "venmo", "check", "card", "transfer", "other", "none"])))])
     }
 
     // { $n ->
@@ -1952,6 +1966,167 @@ pub mod say {
     // a deleted client
     pub fn someone_deleted() -> Say {
         Say::Message("someone-deleted", vec![])
+    }
+
+    // { $n ->
+    //         [one] { $n } client
+    //        *[other] { $n } clients
+    //     }
+    pub fn clients_count(n: usize) -> Say {
+        Say::Message("clients-count", vec![("n", Say::Count(n))])
+    }
+
+    // { $visits } for { $clients }, { $money } in all
+    pub fn past_summary(visits: Say, clients: Say, money: Say) -> Say {
+        Say::Message("past-summary", vec![("visits", visits), ("clients", clients), ("money", money)])
+    }
+
+    // { $visits } for { $clients }
+    pub fn past_summary_free(visits: Say, clients: Say) -> Say {
+        Say::Message("past-summary-free", vec![("visits", visits), ("clients", clients)])
+    }
+
+    // { $n ->
+    //         [one] { $n } of these clients is in the app already, and the visits go there.
+    //        *[other] { $n } of these clients are in the app already, and the visits go there.
+    //     }
+    pub fn past_known(n: usize) -> Say {
+        Say::Message("past-known", vec![("n", Say::Count(n))])
+    }
+
+    // { $n ->
+    //         [one] { $n } visit is in the app already and isn't added again.
+    //        *[other] { $n } visits are in the app already and aren't added again.
+    //     }
+    pub fn past_here(n: usize) -> Say {
+        Say::Message("past-here", vec![("n", Say::Count(n))])
+    }
+
+    // All of these visits are in the app already.
+    pub fn past_all_here() -> Say {
+        Say::Message("past-all-here", vec![])
+    }
+
+    // Left out: { $columns }.
+    pub fn past_left_out(columns: Say) -> Say {
+        Say::Message("past-left-out", vec![("columns", columns)])
+    }
+
+    // Already here
+    pub fn past_here_badge() -> Say {
+        Say::Message("past-here-badge", vec![])
+    }
+
+    // { $date }. { $what }
+    pub fn past_line(date: Say, what: Say) -> Say {
+        Say::Message("past-line", vec![("date", date), ("what", what)])
+    }
+
+    // Line { $n }
+    pub fn past_line_number(n: usize) -> Say {
+        Say::Message("past-line-number", vec![("n", Say::Count(n))])
+    }
+
+    // No date
+    pub fn past_no_day() -> Say {
+        Say::Message("past-no-day", vec![])
+    }
+
+    // “{ $text }” isn't a date
+    pub fn past_bad_day(text: &str) -> Say {
+        Say::Message("past-bad-day", vec![("text", Say::Text(text.to_owned()))])
+    }
+
+    // { $date } is still to come
+    pub fn past_future(date: f64) -> Say {
+        Say::Message("past-future", vec![("date", Say::Date(date))])
+    }
+
+    // No client's name
+    pub fn past_no_client() -> Say {
+        Say::Message("past-no-client", vec![])
+    }
+
+    // “{ $text }” isn't an amount
+    pub fn past_bad_amount(text: &str) -> Say {
+        Say::Message("past-bad-amount", vec![("text", Say::Text(text.to_owned()))])
+    }
+
+    // No visits found. The list needs a column with the date and one with the client's name.
+    pub fn past_nothing() -> Say {
+        Say::Message("past-nothing", vec![])
+    }
+
+    // This app can't read that file. Save it as CSV, or copy the cells and paste them here.
+    pub fn past_not_text() -> Say {
+        Say::Message("past-not-text", vec![])
+    }
+
+    // Add { $visits }
+    pub fn past_add(visits: Say) -> Say {
+        Say::Message("past-add", vec![("visits", visits)])
+    }
+
+    // { $n ->
+    //         [one] { $n } visit is in the app now.
+    //        *[other] { $n } visits are in the app now.
+    //     }
+    pub fn past_done(n: usize) -> Say {
+        Say::Message("past-done", vec![("n", Say::Count(n))])
+    }
+
+    // This takes out { $visits }, with the clients, pianos, invoices and payments that came with them. Whatever you have worked on since stays.
+    pub fn past_ask_undo(visits: Say) -> Say {
+        Say::Message("past-ask-undo", vec![("visits", visits)])
+    }
+
+    // It is all out again.
+    pub fn past_undone() -> Say {
+        Say::Message("past-undone", vec![])
+    }
+
+    // { $n ->
+    //         [one] It is out again, but for { $n } visit that you have worked on since.
+    //        *[other] It is out again, but for { $n } visits that you have worked on since.
+    //     }
+    pub fn past_undone_but(n: usize) -> Say {
+        Say::Message("past-undone-but", vec![("n", Say::Count(n))])
+    }
+
+    // Added { $visits } from a list
+    pub fn did_bring_in(visits: Say) -> Say {
+        Say::Message("did-bring-in", vec![("visits", visits)])
+    }
+
+    // { $column ->
+    //         [day] date, day, visited, service date, visit date
+    //         [client] customer, client, name, customer name, client name, bill to
+    //         [charge] charge, price, amount, fee, total, cost, charged, paid, income
+    //        *[note] notes, note, comments, comment, description, service, work, details, memo
+    //     }
+    pub fn past_headings(column: &'static str) -> Say {
+        Say::Message("past-headings", vec![("column", Say::Word(one_of(column, &["day", "client", "charge", "note"])))])
+    }
+
+    // payment, paid, pay
+    pub fn past_paid_words() -> Say {
+        Say::Message("past-paid-words", vec![])
+    }
+
+    // { $how ->
+    //         [cash] cash
+    //         [venmo] venmo
+    //         [check] check, cheque
+    //         [card] card, credit, debit, visa, mastercard, amex
+    //        *[transfer] transfer, zelle, ach, wire
+    //     }
+    pub fn past_way_words(how: &'static str) -> Say {
+        Say::Message("past-way-words", vec![("how", Say::Word(one_of(how, &["cash", "venmo", "check", "card", "transfer"])))])
+    }
+
+    // tun, pitch raise
+    pub fn past_tuning_words() -> Say {
+        Say::Message("past-tuning-words", vec![])
     }
 
     // { $interval ->

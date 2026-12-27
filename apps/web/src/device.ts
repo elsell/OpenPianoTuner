@@ -132,7 +132,7 @@ export function reach({ way, to, subject, text }: { way: 'call' | 'text' | 'emai
 export function pickFile() {
   const field = document.createElement('input');
   field.type = 'file';
-  field.accept = 'application/json,.json';
+  field.accept = 'application/json,.json,text/csv,.csv,text/tab-separated-values,.tsv,text/plain,.txt';
   field.onchange = async () => {
     const data = await field.files?.[0]?.arrayBuffer();
     if (data) toCore({ do: 'opened', data }, [data]);

@@ -206,7 +206,7 @@ pub struct Payment {
     /// What it pays of the invoice. Below 0 when it was given back.
     pub amount: i64,
     pub on: Option<Day>,
-    /// One of `WAYS` (pay.rs). A newer app may know others.
+    /// One of `WAYS` (pay.rs), or empty when nobody knows any more. A newer app may know others.
     pub how: String,
     /// What came on top of it for the tuner.
     #[serde(skip_serializing_if = "is_zero")]
@@ -240,6 +240,9 @@ pub struct Entry {
     pub amount: i64,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub currency: String,
+    /// The records that a list of earlier work made, to take them out again: the keys of its clients, pianos and visits (past.rs).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub made: Vec<String>,
     pub changed: f64,
 }
 fn is_zero(amount: &i64) -> bool {

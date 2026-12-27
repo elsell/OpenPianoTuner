@@ -113,6 +113,9 @@ records too, so nothing is only counted.
   from the same marks (`page.rs`).
 - **Payments** are noted by the person (`pay.rs`), money given back too, as one of its own below nothing. For Venmo the app only writes a
   link with the amount in it, as a code and in messages. It never hears whether money came, so it never says so.
+- **Work from before the app** (`past.rs`) comes from a list that a person pastes or opens. `table.rs` finds the columns, days and amounts in
+  it. Each line becomes a visit, and what was charged a paid invoice of that day. The ids follow from the list, so the same one added on two
+  devices is still one when they sync, and the activity entry names what was made, so that it can be taken out again.
 - **Reminders**: `due.rs` says who is due when, and tells the device all of the coming year's reminders with **Remind**. The phone shows
   them by itself. A web page can't once it is closed, so it shows no switch for them.
 - **Addresses**: while one is typed, `core/crates/app/src/addresses/` suggests some from public lists, one for each state, that the device

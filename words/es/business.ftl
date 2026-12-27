@@ -254,7 +254,7 @@ invoice-send-receipt = Enviar recibo
 # $all (Count) - 2
 invoice-page = Página { $n } de { $all }. Púlsala para pasar.
 # How a client paid.
-# $how (one of cash, venmo, check, card, transfer, other) - which way
+# $how (one of cash, venmo, check, card, transfer, other, none) - which way, or none when nobody wrote it down
 paid-how =
     { $how ->
         [cash] Efectivo
@@ -262,7 +262,8 @@ paid-how =
         [check] Cheque
         [card] Tarjeta
         [transfer] Transferencia
-       *[other] De otra forma
+        [none] Sin anotar
+   *[other] De otra forma
     }
 # $n (Count) - 3
 payments =
@@ -550,3 +551,94 @@ did-inspect = Revisaste { $piano }
 did-photo = Hiciste fotos de { $piano }
 # In place of a name that is gone.
 someone-deleted = un cliente eliminado
+
+## A list of earlier work that the person pastes or opens
+
+# $n (Count) - 9
+clients-count = { $n ->
+    [one] { $n } cliente
+   *[other] { $n } clientes
+}
+# What a list comes to.
+# $visits (Words) - 12 visits
+# $clients (Words) - 9 clients
+# $money (Words) - $1,510.00
+past-summary = { $visits } a { $clients }, { $money } en total
+# The same for a list without money.
+# $visits (Words) - 12 visits
+# $clients (Words) - 9 clients
+past-summary-free = { $visits } a { $clients }
+# $n (Count) - how many of the clients
+past-known = { $n ->
+    [one] { $n } de estos clientes ya está en la aplicación, y sus visitas se añaden ahí.
+   *[other] { $n } de estos clientes ya están en la aplicación, y sus visitas se añaden ahí.
+}
+# $n (Count) - how many visits
+past-here = { $n ->
+    [one] { $n } visita ya está en la aplicación y no se añade otra vez.
+   *[other] { $n } visitas ya están en la aplicación y no se añaden otra vez.
+}
+past-all-here = Todas estas visitas ya están en la aplicación.
+# Columns of the list that the app has no place for.
+# $columns (Words) - Phone, Piano
+past-left-out = Se queda fuera: { $columns }.
+past-here-badge = Ya está
+# A visit in the list, before it is added.
+# $date (Words) - Feb 23, 2025
+# $what (Words) - the start of the notes, or the piano
+past-line = { $date }. { $what }
+# A line of the list, when it says no client.
+# $n (Count) - 14
+past-line-number = Línea { $n }
+past-no-day = Sin fecha
+# $text (Text) - what stands in place of a date
+past-bad-day = «{ $text }» no es una fecha
+# $date (Date) - a day that hasn't come yet
+past-future = { $date } aún no ha llegado
+past-no-client = Sin nombre de cliente
+# $text (Text) - what stands in place of an amount
+past-bad-amount = «{ $text }» no es un importe
+past-nothing = No se han encontrado visitas. La lista necesita una columna con la fecha y otra con el nombre del cliente.
+past-not-text = Esta aplicación no puede leer ese archivo. Guárdalo como CSV, o copia las celdas y pégalas aquí.
+# On the button.
+# $visits (Words) - 12 visits
+past-add = Añadir { $visits }
+# $n (Count) - 12
+past-done = { $n ->
+    [one] { $n } visita ya está en la aplicación.
+   *[other] { $n } visitas ya están en la aplicación.
+}
+# $visits (Words) - 12 visits
+past-ask-undo = Esto quita { $visits }, con los clientes, pianos, facturas y pagos que llegaron con ellas. Lo que hayas tocado desde entonces se queda.
+past-undone = Se ha quitado todo.
+# $n (Count) - how many visits stayed
+past-undone-but = { $n ->
+    [one] Se ha quitado, salvo { $n } visita en la que has trabajado desde entonces.
+   *[other] Se ha quitado, salvo { $n } visitas en las que has trabajado desde entonces.
+}
+# $visits (Words) - 12 visits
+did-bring-in = { $visits } añadidas desde una lista
+
+## Words that people use in lists of their own work. They are never shown. The app looks for them, so give every one that is common in
+## your language, with commas between them, in small letters. English ones count in every language.
+
+# Headings of columns.
+# $column (one of day, client, charge, note) - what is in the column
+past-headings = { $column ->
+    [day] fecha, día, dia, fecha de visita, fecha del servicio
+    [client] cliente, clienta, nombre, nombre del cliente
+    [charge] importe, precio, cobro, cobrado, total, tarifa, coste, costo, monto, pagado
+   *[note] notas, nota, comentarios, comentario, descripción, descripcion, servicio, trabajo, detalles, observaciones, concepto
+}
+# What stands before the way someone paid: "payment with cash", "paid by check".
+past-paid-words = pago, pagó, pagado, pagada, pagos
+# $how (one of cash, venmo, check, card, transfer) - a way to pay
+past-way-words = { $how ->
+    [cash] efectivo, metálico, metalico
+    [venmo] venmo
+    [check] cheque
+    [card] tarjeta, crédito, débito, visa, mastercard
+   *[transfer] transferencia, bizum
+}
+# How the words begin that tell a tuning from other work.
+past-tuning-words = afin

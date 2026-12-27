@@ -656,3 +656,19 @@ address-lists-title = Sugerencias de direcciones
 address-lists-why = Elige los estados donde trabajas. Sus direcciones se guardan en este dispositivo, así que las sugerencias funcionan sin conexión y nadie ve lo que escribes. Toca un estado otra vez para quitarlo.
 # The people who collect the addresses, as they call themselves.
 address-lists-sources = Datos públicos de Overture Maps, la National Address Database y OpenAddresses. Pueden faltar casas nuevas.
+
+## Adding a list of earlier visits
+
+past-title = Añadir visitas anteriores
+past-why = ¿Tienes una lista de trabajos anteriores, en una hoja de cálculo o en tus notas? Cópiala con sus encabezados y pégala aquí. Verás en qué se convierte antes de que se añada nada.
+past-text = Tu lista
+past-text-example = Fecha, Cliente, Importe, Notas
+past-file = Abrir un archivo CSV
+past-found = Lo que se añadirá
+past-found-why = Cada importe cuenta como pagado en su día, con una factura que no se envía a nadie. Un cliente sin piano recibe uno, para que la visita tenga su sitio.
+past-change = Cambiar la lista
+past-trouble = No se puede añadir
+past-before = Añadido desde una lista
+past-before-why = Toca una para volver a quitarla.
+past-undo = Quitarla
+past-keep = Dejarla

@@ -83,6 +83,7 @@ enum ScreenId: String, Decodable, Identifiable {
     case nudge = "nudge"
     case octave = "octave"
     case part = "part"
+    case pastWork = "pastWork"
     case pay = "pay"
     case paying = "paying"
     case payment = "payment"
@@ -261,6 +262,25 @@ enum StateKey: String, Decodable {
     case clientsFormNote = "clients.formNote"
     case clientsCanDelete = "clients.canDelete"
     case clientsAskDelete = "clients.askDelete"
+    case pastAsks = "past.asks"
+    case pastText = "past.text"
+    case pastProblem = "past.problem"
+    case pastHasProblem = "past.hasProblem"
+    case pastHas = "past.has"
+    case pastSummary = "past.summary"
+    case pastMore = "past.more"
+    case pastHasMore = "past.hasMore"
+    case pastRows = "past.rows"
+    case pastTrouble = "past.trouble"
+    case pastHasTrouble = "past.hasTrouble"
+    case pastCanAdd = "past.canAdd"
+    case pastAdd = "past.add"
+    case pastDone = "past.done"
+    case pastHasDone = "past.hasDone"
+    case pastBefore = "past.before"
+    case pastHasBefore = "past.hasBefore"
+    case pastAskUndo = "past.askUndo"
+    case pastUndo = "past.undo"
     case cardTitle = "card.title"
     case cardSubtitle = "card.subtitle"
     case cardDue = "card.due"
@@ -808,6 +828,25 @@ enum StateKey: String, Decodable {
     var clientsFormNote: String = ""
     var clientsCanDelete: Bool = false
     var clientsAskDelete: Bool = false
+    var pastAsks: Bool = false
+    var pastText: String = ""
+    var pastProblem: String = ""
+    var pastHasProblem: Bool = false
+    var pastHas: Bool = false
+    var pastSummary: String = ""
+    var pastMore: String = ""
+    var pastHasMore: Bool = false
+    var pastRows: [Row] = []
+    var pastTrouble: [Row] = []
+    var pastHasTrouble: Bool = false
+    var pastCanAdd: Bool = false
+    var pastAdd: String = ""
+    var pastDone: String = ""
+    var pastHasDone: Bool = false
+    var pastBefore: [Row] = []
+    var pastHasBefore: Bool = false
+    var pastAskUndo: Bool = false
+    var pastUndo: String = ""
     var cardTitle: String = ""
     var cardSubtitle: String = ""
     var cardDue: String = ""
@@ -1373,6 +1412,25 @@ enum StateKey: String, Decodable {
         if let v = c.clientsFormNote { clientsFormNote = v }
         if let v = c.clientsCanDelete { clientsCanDelete = v }
         if let v = c.clientsAskDelete { clientsAskDelete = v }
+        if let v = c.pastAsks { pastAsks = v }
+        if let v = c.pastText { pastText = v }
+        if let v = c.pastProblem { pastProblem = v }
+        if let v = c.pastHasProblem { pastHasProblem = v }
+        if let v = c.pastHas { pastHas = v }
+        if let v = c.pastSummary { pastSummary = v }
+        if let v = c.pastMore { pastMore = v }
+        if let v = c.pastHasMore { pastHasMore = v }
+        if let v = c.pastRows { pastRows = v }
+        if let v = c.pastTrouble { pastTrouble = v }
+        if let v = c.pastHasTrouble { pastHasTrouble = v }
+        if let v = c.pastCanAdd { pastCanAdd = v }
+        if let v = c.pastAdd { pastAdd = v }
+        if let v = c.pastDone { pastDone = v }
+        if let v = c.pastHasDone { pastHasDone = v }
+        if let v = c.pastBefore { pastBefore = v }
+        if let v = c.pastHasBefore { pastHasBefore = v }
+        if let v = c.pastAskUndo { pastAskUndo = v }
+        if let v = c.pastUndo { pastUndo = v }
         if let v = c.cardTitle { cardTitle = v }
         if let v = c.cardSubtitle { cardSubtitle = v }
         if let v = c.cardDue { cardDue = v }
@@ -1883,6 +1941,13 @@ enum StateKey: String, Decodable {
         case .clientsEmail: clientsEmail
         case .clientsAddress: clientsAddress
         case .clientsFormNote: clientsFormNote
+        case .pastText: pastText
+        case .pastProblem: pastProblem
+        case .pastSummary: pastSummary
+        case .pastMore: pastMore
+        case .pastAdd: pastAdd
+        case .pastDone: pastDone
+        case .pastUndo: pastUndo
         case .cardTitle: cardTitle
         case .cardSubtitle: cardSubtitle
         case .cardDue: cardDue
@@ -2153,6 +2218,15 @@ enum StateKey: String, Decodable {
         case .clientsCanAdd: clientsCanAdd
         case .clientsCanDelete: clientsCanDelete
         case .clientsAskDelete: clientsAskDelete
+        case .pastAsks: pastAsks
+        case .pastHasProblem: pastHasProblem
+        case .pastHas: pastHas
+        case .pastHasMore: pastHasMore
+        case .pastHasTrouble: pastHasTrouble
+        case .pastCanAdd: pastCanAdd
+        case .pastHasDone: pastHasDone
+        case .pastHasBefore: pastHasBefore
+        case .pastAskUndo: pastAskUndo
         case .cardCanLook: cardCanLook
         case .cardHasClient: cardHasClient
         case .cardHasPhotos: cardHasPhotos
@@ -2355,6 +2429,9 @@ enum StateKey: String, Decodable {
         case .clientsVisits: clientsVisits
         case .clientsInvoices: clientsInvoices
         case .clientsAddressRows: clientsAddressRows
+        case .pastRows: pastRows
+        case .pastTrouble: pastTrouble
+        case .pastBefore: pastBefore
         case .cardPhotos: cardPhotos
         case .cardVisits: cardVisits
         case .servicePhotos: servicePhotos
@@ -2498,6 +2575,25 @@ private struct StateChanges: Decodable {
     let clientsFormNote: String?
     let clientsCanDelete: Bool?
     let clientsAskDelete: Bool?
+    let pastAsks: Bool?
+    let pastText: String?
+    let pastProblem: String?
+    let pastHasProblem: Bool?
+    let pastHas: Bool?
+    let pastSummary: String?
+    let pastMore: String?
+    let pastHasMore: Bool?
+    let pastRows: [Row]?
+    let pastTrouble: [Row]?
+    let pastHasTrouble: Bool?
+    let pastCanAdd: Bool?
+    let pastAdd: String?
+    let pastDone: String?
+    let pastHasDone: Bool?
+    let pastBefore: [Row]?
+    let pastHasBefore: Bool?
+    let pastAskUndo: Bool?
+    let pastUndo: String?
     let cardTitle: String?
     let cardSubtitle: String?
     let cardDue: String?
@@ -3042,6 +3138,25 @@ private struct StateChanges: Decodable {
         case clientsFormNote = "clients.formNote"
         case clientsCanDelete = "clients.canDelete"
         case clientsAskDelete = "clients.askDelete"
+        case pastAsks = "past.asks"
+        case pastText = "past.text"
+        case pastProblem = "past.problem"
+        case pastHasProblem = "past.hasProblem"
+        case pastHas = "past.has"
+        case pastSummary = "past.summary"
+        case pastMore = "past.more"
+        case pastHasMore = "past.hasMore"
+        case pastRows = "past.rows"
+        case pastTrouble = "past.trouble"
+        case pastHasTrouble = "past.hasTrouble"
+        case pastCanAdd = "past.canAdd"
+        case pastAdd = "past.add"
+        case pastDone = "past.done"
+        case pastHasDone = "past.hasDone"
+        case pastBefore = "past.before"
+        case pastHasBefore = "past.hasBefore"
+        case pastAskUndo = "past.askUndo"
+        case pastUndo = "past.undo"
         case cardTitle = "card.title"
         case cardSubtitle = "card.subtitle"
         case cardDue = "card.due"
@@ -3571,6 +3686,13 @@ enum ActionName: String, Codable {
     case clientsDelete = "clients.delete"
     case clientsReach = "clients.reach"
     case clientsAddPiano = "clients.addPiano"
+    case pastSetText = "past.setText"
+    case pastPickFile = "past.pickFile"
+    case pastChange = "past.change"
+    case pastAdd = "past.add"
+    case pastAskUndo = "past.askUndo"
+    case pastUndo = "past.undo"
+    case pastKeep = "past.keep"
     case cardOpen = "card.open"
     case cardStart = "card.start"
     case cardVisit = "card.visit"

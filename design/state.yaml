@@ -91,6 +91,27 @@ state:
     canDelete: bool = false
     askDelete: bool = false
 
+  past: # a list of earlier visits, on its way in
+    asks: bool = true # shows the field to paste into
+    text: text = ""
+    problem: text = "No visits found. The list needs a column with the date and one with the client's name."
+    hasProblem: bool = false
+    has: bool = true
+    summary: text = "12 visits for 9 clients, $1,510.00 in all"
+    more: text = "2 of these clients are in the app already, and the visits go there."
+    hasMore: bool = true
+    rows: { type: rows, sample: [{ id: "0", title: "Ruth Hale", detail: "Feb 23, 2025. Tuning", trailing: "$75.00", tone: plain, badge: "Cash", selected: false, heading: false }] }
+    trouble: { type: rows, sample: [{ id: "1", title: "Line 14", detail: "No date", trailing: "", tone: off, badge: "", selected: false, heading: false }] }
+    hasTrouble: bool = true
+    canAdd: bool = true
+    add: text = "Add 12 visits"
+    done: text = "12 visits are in the app now."
+    hasDone: bool = false
+    before: { type: rows, sample: [{ id: e1, title: "Dec 27, 2026", detail: "12 visits", trailing: "", tone: plain, badge: "", selected: false, heading: false }] }
+    hasBefore: bool = true
+    askUndo: bool = false
+    undo: text = "This takes out 12 visits, with the clients, pianos, invoices and payments that came with them. Whatever you have worked on since stays."
+
   card:
     title: text = "Hall upright"
     subtitle: text = "Ruth Hale"

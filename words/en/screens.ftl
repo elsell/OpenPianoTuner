@@ -656,3 +656,19 @@ address-lists-title = Address suggestions
 address-lists-why = Pick the states you work in. Their addresses are kept on this device, so suggestions work without a connection and nobody sees what you type. Tap a state again to take it off.
 # The people who collect the addresses, as they call themselves.
 address-lists-sources = Public address data from Overture Maps, the National Address Database and OpenAddresses. New houses can be missing.
+
+## Adding a list of earlier visits
+
+past-title = Add past visits
+past-why = Do you have a list of earlier work, in a spreadsheet or your notes? Copy it with its headings and paste it here. You see what it becomes before anything is added.
+past-text = Your list
+past-text-example = Date, Client, Charge, Notes
+past-file = Open a CSV file
+past-found = What will be added
+past-found-why = Each charge counts as paid on its day, with an invoice that nobody is sent. A client without a piano gets one, so that the visit has a place.
+past-change = Change the list
+past-trouble = Can't be added
+past-before = Added from a list
+past-before-why = Tap one to take it out again.
+past-undo = Take it out
+past-keep = Keep it
