@@ -187,7 +187,9 @@ impl Core {
                 Found::Coming => {}
                 Found::Missing => {
                     self.sync.files.going.remove(at);
-                    self.store.file_sent(&key); // there is nothing to send
+                    // there is nothing to send. A photo lost here, as from a backup without them, may be there
+                    self.store.file_sent(&key);
+                    self.store.want_lost_image(&key);
                 }
             }
         }

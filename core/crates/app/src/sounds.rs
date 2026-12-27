@@ -163,6 +163,11 @@ impl Store {
             self.note("fetch", &key, true);
         }
     }
+    pub fn want_lost_image(&mut self, key: &str) {
+        if let Some(id) = key.strip_prefix("image/").filter(|id| self.books.photos.contains_key(*id)) {
+            self.want_image(id);
+        }
+    }
     pub fn fetched(&mut self, key: &str) {
         if self.sounds.fetch.remove(key) {
             self.note("fetch", key, false);

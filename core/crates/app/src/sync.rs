@@ -661,7 +661,7 @@ impl Core {
             let (wait, take): (Vec<_>, Vec<_>) = std::mem::take(&mut change.records).into_iter().partition(|(key, text)| {
                 let open = self.store.is_open(key, text);
                 mine |= open;
-                at_work && (open || untouched) || self.store.unsent.contains(key)
+                at_work && (open || untouched || key.starts_with("setting/")) || self.store.unsent.contains(key)
             });
             change.records = wait;
             now.extend(take);
@@ -672,7 +672,13 @@ impl Core {
         }
         let on = |c: &Core| (c.store.piano().id.clone(), c.store.visit().id.clone(), c.store.piano().lock.as_ref().map(|l| l.id.clone()));
         let before = on(self);
+        let order = self.store.settings.order.clone();
         self.store.arrive(now);
+        if self.store.settings.order != order {
+            self.store.settings.step = 0;
+            self.store.save_settings();
+            self.plan_steps();
+        }
         // after the records, so that a restart in between reads the change once more instead of never
         self.sync.know(done, &mut self.store);
         if !self.recording.is_running() {
