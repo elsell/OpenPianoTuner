@@ -9,7 +9,7 @@ android {
         version = release(37) { minorApiLevel = 2 }
     }
     defaultConfig {
-        applicationId = "com.jsksell.opentuner.app"
+        applicationId = "com.jsksell.openpianotuner.app"
         minSdk = 26
         targetSdk = 37
         versionCode = System.getenv("BUILD_NUMBER")?.toInt() ?: 1
