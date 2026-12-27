@@ -589,6 +589,10 @@ enum StateKey: String, Decodable {
     case settingsSignedOut = "settings.signedOut"
     case settingsCanSignIn = "settings.canSignIn"
     case settingsCanSync = "settings.canSync"
+    case settingsFiles = "settings.files"
+    case settingsMobileData = "settings.mobileData"
+    case settingsAsksMobileData = "settings.asksMobileData"
+    case settingsFilesOnly = "settings.filesOnly"
     case testKey = "test.key"
     case testKeyOptions = "test.keyOptions"
     case testStrings = "test.strings"
@@ -1021,6 +1025,10 @@ enum StateKey: String, Decodable {
     var settingsSignedOut: Bool = false
     var settingsCanSignIn: Bool = false
     var settingsCanSync: Bool = false
+    var settingsFiles: String = ""
+    var settingsMobileData: Bool = false
+    var settingsAsksMobileData: Bool = false
+    var settingsFilesOnly: Bool = false
     var testKey: String = ""
     var testKeyOptions: [Option] = []
     var testStrings: String = ""
@@ -1469,6 +1477,10 @@ enum StateKey: String, Decodable {
         if let v = c.settingsSignedOut { settingsSignedOut = v }
         if let v = c.settingsCanSignIn { settingsCanSignIn = v }
         if let v = c.settingsCanSync { settingsCanSync = v }
+        if let v = c.settingsFiles { settingsFiles = v }
+        if let v = c.settingsMobileData { settingsMobileData = v }
+        if let v = c.settingsAsksMobileData { settingsAsksMobileData = v }
+        if let v = c.settingsFilesOnly { settingsFilesOnly = v }
         if let v = c.testKey { testKey = v }
         if let v = c.testKeyOptions { testKeyOptions = v }
         if let v = c.testStrings { testStrings = v }
@@ -1718,6 +1730,7 @@ enum StateKey: String, Decodable {
         case .settingsServer: settingsServer
         case .settingsAccountTitle: settingsAccountTitle
         case .settingsAccountText: settingsAccountText
+        case .settingsFiles: settingsFiles
         case .testKey: testKey
         case .testStrings: testStrings
         case .testOffShown: testOffShown
@@ -1825,6 +1838,9 @@ enum StateKey: String, Decodable {
         case .settingsSignedOut: settingsSignedOut
         case .settingsCanSignIn: settingsCanSignIn
         case .settingsCanSync: settingsCanSync
+        case .settingsMobileData: settingsMobileData
+        case .settingsAsksMobileData: settingsAsksMobileData
+        case .settingsFilesOnly: settingsFilesOnly
         case .recordingRunning: recordingRunning
         case .recordingIdle: recordingIdle
         case .recordingNeedsReady: recordingNeedsReady
@@ -2364,6 +2380,10 @@ private struct StateChanges: Decodable {
     let settingsSignedOut: Bool?
     let settingsCanSignIn: Bool?
     let settingsCanSync: Bool?
+    let settingsFiles: String?
+    let settingsMobileData: Bool?
+    let settingsAsksMobileData: Bool?
+    let settingsFilesOnly: Bool?
     let testKey: String?
     let testKeyOptions: [Option]?
     let testStrings: String?
@@ -2793,6 +2813,10 @@ private struct StateChanges: Decodable {
         case settingsSignedOut = "settings.signedOut"
         case settingsCanSignIn = "settings.canSignIn"
         case settingsCanSync = "settings.canSync"
+        case settingsFiles = "settings.files"
+        case settingsMobileData = "settings.mobileData"
+        case settingsAsksMobileData = "settings.asksMobileData"
+        case settingsFilesOnly = "settings.filesOnly"
         case testKey = "test.key"
         case testKeyOptions = "test.keyOptions"
         case testStrings = "test.strings"
@@ -3013,6 +3037,7 @@ enum ActionName: String, Codable {
     case settingsSetKeyNames = "settings.setKeyNames"
     case settingsSetTestPiano = "settings.setTestPiano"
     case settingsSetNewDetector = "settings.setNewDetector"
+    case settingsSetMobileData = "settings.setMobileData"
     case settingsSetServer = "settings.setServer"
     case settingsSignIn = "settings.signIn"
     case settingsSignOut = "settings.signOut"

@@ -11,10 +11,6 @@ enum PhotoFiles {
     private static let folder = URL.applicationSupportDirectory.appending(path: "images", directoryHint: .isDirectory)
 
     static func place(_ id: String) -> URL { folder.appending(path: "\(id).jpg", directoryHint: .notDirectory) }
-    static func write(_ jpeg: Data, _ id: String) throws {
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try jpeg.write(to: place(id), options: .atomic)
-    }
     /// Read just large enough for this many pixels.
     nonisolated static func open(_ id: String, pixels: Int) async -> UIImage? {
         guard let source = CGImageSourceCreateWithURL(place(id) as CFURL, nil) else { return nil }

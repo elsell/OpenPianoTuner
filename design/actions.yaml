@@ -218,6 +218,7 @@ settings.setLanguage: { value: text }
 settings.setKeyNames: { value: text }
 settings.setTestPiano: { value: bool }
 settings.setNewDetector: { value: bool }
+settings.setMobileData: { value: bool }
 settings.setServer: { value: text }
 settings.signIn: {}
 settings.signOut: {}

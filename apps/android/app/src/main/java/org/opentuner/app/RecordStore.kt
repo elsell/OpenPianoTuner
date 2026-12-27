@@ -20,6 +20,9 @@ import java.util.concurrent.Executors
 class RecordStore(context: Context) {
     private val folder = File(context.filesDir, "records")
     val photos = PhotoFiles(context)
+    /** The sound of strikes and recordings, as FLAC. */
+    private val sounds = SideFiles(context, "sound/", "sounds", "flac")
+    private fun files(key: String): SideFiles? = listOf(photos, sounds).find { it.has(key) }
     private val disk = Executors.newSingleThreadExecutor()
 
     fun all(): List<SavedRecord> {
@@ -40,23 +43,25 @@ class RecordStore(context: Context) {
     fun save(record: SavedRecord) = background { write(record) }
     /** Saves the picture of a photo, and says when it can be looked at. */
     fun savePhoto(record: SavedRecord, done: () -> Unit) = background {
-        photos.write(record.key.removePrefix(PhotoFiles.KEY), record.blob)
+        write(record)
         done()
     }
-    fun readPhoto(key: String, done: (ByteArray?) -> Unit) = background { done(photos.read(key.removePrefix(PhotoFiles.KEY))) }
+    /** Reads a photo or a sound. */
+    fun read(key: String, done: (ByteArray?) -> Unit) = background { done(files(key)?.read(key)) }
 
     /** The review's made-up piano, in place of everything saved. Written before it returns, because the core reads it next. */
     fun replace(json: String, more: Map<String, String>) {
         folder.deleteRecursively()
         for (r in Json.parseToJsonElement(json).jsonArray.map { it.jsonObject }) {
             val key = r.getValue("key").jsonPrimitive.content
-            r["jpeg"]?.let { photos.write(key.removePrefix(PhotoFiles.KEY), Base64.decode(it.jsonPrimitive.content, Base64.DEFAULT)) }
+            r["jpeg"]?.let { photos.write(key, Base64.decode(it.jsonPrimitive.content, Base64.DEFAULT)) }
                 ?: write(SavedRecord(key = key, text = r.getValue("text").jsonPrimitive.content, blob = ByteArray(0)))
         }
         for ((key, text) in more) write(SavedRecord(key, text, ByteArray(0)))
     }
 
     private fun write(record: SavedRecord) {
+        files(record.key)?.let { return it.write(record.key, record.blob) }
         val file = AtomicFile(place(record.key))
         val out = file.startWrite()
         try {
@@ -73,7 +78,7 @@ class RecordStore(context: Context) {
         }
     }
 
-    fun delete(key: String) = background { if (key.startsWith(PhotoFiles.KEY)) photos.delete(key.removePrefix(PhotoFiles.KEY)) else AtomicFile(place(key)).delete() }
+    fun delete(key: String) = background { files(key)?.delete(key) ?: AtomicFile(place(key)).delete() }
 
     /** Runs in turn with the writes, so a later one is never overtaken. */
     fun background(job: () -> Unit) {

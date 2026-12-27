@@ -79,6 +79,10 @@ impl Core {
     pub fn loaded(&mut self, key: &str, blob: Option<Vec<u8>>) {
         self.0.loaded(key, blob);
     }
+    /// Whether the way to the internet costs by the amount. Never called where that can't be told.
+    pub fn metered(&mut self, metered: bool) {
+        self.0.metered(metered);
+    }
     /// A photo as a JPEG, small enough and without the place it was taken at.
     pub fn photo(&mut self, jpeg: Vec<u8>) {
         self.0.photo(jpeg);
