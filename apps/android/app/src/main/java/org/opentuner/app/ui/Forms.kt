@@ -169,8 +169,8 @@ fun NumberFieldView(node: ScreenNode.NumberField, modifier: Modifier) {
     val min = node.min.number()
     val max = node.max.number()
     val step = node.step.number()
-    val language = LocalLive.current.language
-    val numbers = remember(language) { NumberFormat.getInstance(Locale.forLanguageTag(language)).apply { isGroupingUsed = false; maximumFractionDigits = 3 } }
+    val rules = LocalLive.current.rules
+    val numbers = remember(rules) { NumberFormat.getInstance(Locale.forLanguageTag(rules)).apply { isGroupingUsed = false; maximumFractionDigits = 3 } }
     fun plain(v: Double) = numbers.format(tidy(v, step))
     var typing by remember { mutableStateOf<String?>(null) }
     fun finish() {
@@ -276,7 +276,7 @@ fun DateFieldView(node: ScreenNode.DateField, modifier: Modifier) {
     val value = live.text(node.value)
     // The calendar counts in milliseconds of UTC, so that a day is the same one everywhere.
     val day = remember(value) { runCatching { LocalDate.parse(value) }.getOrNull() }
-    val written = remember(value, live.language) { day?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.forLanguageTag(live.language))) }
+    val written = remember(value, live.rules) { day?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.forLanguageTag(live.rules))) }
     var open by remember { mutableStateOf(false) }
     Tile(modifier, onClick = { open = true }, role = Role.Button, inset = LocalPlace.current == Place.Section) {
         Titles(node.title.words(), written ?: node.empty.words(), Modifier.weight(1f))
