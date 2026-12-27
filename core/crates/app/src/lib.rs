@@ -1,4 +1,4 @@
-//! OpenTuner without a screen. One `Core` hears the sound, keeps the pianos, works out every reading, words it, and draws the
+//! Open Piano Tuner without a screen. One `Core` hears the sound, keeps the pianos, works out every reading, words it, and draws the
 //! live pictures. The web, iOS and Android apps only show what it says and pass on what was touched, so they can't disagree.
 //!
 //! The app calls `hear` with sound, `act` with what was touched, and `tick` about 60 times a second. It never waits for a
@@ -50,7 +50,7 @@ pub use ink::Picture;
 /// What the core needs to know about where it runs.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Device {
-    /// Shown in What's new and written into exports, like "OpenTuner 0.1.0".
+    /// Shown in What's new and written into exports, like "Open Piano Tuner 0.1.0".
     pub app: String,
     /// Minutes the local clock is ahead of UTC.
     pub minutes_from_utc: i32,

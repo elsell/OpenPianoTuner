@@ -24,7 +24,7 @@ struct OneDevice {
 }
 impl OneDevice {
     fn new(kept: BTreeMap<String, Record>, now: f64, seed: u8, languages: &[&str]) -> OneDevice {
-        let mut core = Core::new(Device { app: "OpenTuner 0.1.0".into(), minutes_from_utc: -300, clock_24_hours: false, languages: languages.iter().map(|l| (*l).to_owned()).collect(), camera: true, reminds: true, back: "opentuner://signed-in".into(), seed: [seed; 32] });
+        let mut core = Core::new(Device { app: "Open Piano Tuner 0.1.0".into(), minutes_from_utc: -300, clock_24_hours: false, languages: languages.iter().map(|l| (*l).to_owned()).collect(), camera: true, reminds: true, back: "opentuner://signed-in".into(), seed: [seed; 32] });
         core.restore(kept.values().cloned().collect());
         let mut d = OneDevice { core, now, state: Map::new(), kept };
         d.wait(20.0);

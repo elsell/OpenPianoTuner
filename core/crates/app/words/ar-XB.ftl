@@ -4,7 +4,7 @@ account-again = ‏‮Sign‬‏ ‏‮in‬‏ ‏‮again‬‏
 account-again-why = ‏‮The‬‏ ‏‮sign‬‏-‏‮in‬‏ ‏‮ran‬‏ ‏‮out‬‏. ‏‮Your‬‏ ‏‮pianos‬‏ ‏‮are‬‏ ‏‮safe‬‏ ‏‮on‬‏ ‏‮this‬‏ ‏‮device‬‏. ‏‮Sign‬‏ ‏‮in‬‏ ‏‮again‬‏ ‏‮to‬‏ ‏‮keep‬‏ ‏‮them‬‏ ‏‮in‬‏ ‏‮step‬‏.
 account-failed = ‏‮The‬‏ ‏‮sign‬‏-‏‮in‬‏ ‏‮didn't‬‏ ‏‮work‬‏. ‏‮Try‬‏ ‏‮it‬‏ ‏‮once‬‏ ‏‮more‬‏.
 account-can = ‏‮Everything‬‏ ‏‮works‬‏ ‏‮without‬‏ ‏‮an‬‏ ‏‮account‬‏. ‏‮Sign‬‏ ‏‮in‬‏ ‏‮to‬‏ ‏‮keep‬‏ ‏‮your‬‏ ‏‮pianos‬‏ ‏‮in‬‏ ‏‮step‬‏ ‏‮on‬‏ ‏‮your‬‏ ‏‮other‬‏ ‏‮devices‬‏.
-account-needs-server = ‏‮Everything‬‏ ‏‮works‬‏ ‏‮without‬‏ ‏‮an‬‏ ‏‮account‬‏. ‏‮To‬‏ ‏‮keep‬‏ ‏‮your‬‏ ‏‮pianos‬‏ ‏‮in‬‏ ‏‮step‬‏ ‏‮on‬‏ ‏‮your‬‏ ‏‮other‬‏ ‏‮devices‬‏, ‏‮type‬‏ ‏‮the‬‏ ‏‮address‬‏ ‏‮of‬‏ ‏‮an‬‏ ‏‮OpenTuner‬‏ ‏‮server‬‏ ‏‮and‬‏ ‏‮sign‬‏ ‏‮in‬‏ ‏‮there‬‏.
+account-needs-server = ‏‮Everything‬‏ ‏‮works‬‏ ‏‮without‬‏ ‏‮an‬‏ ‏‮account‬‏. ‏‮To‬‏ ‏‮keep‬‏ ‏‮your‬‏ ‏‮pianos‬‏ ‏‮in‬‏ ‏‮step‬‏ ‏‮on‬‏ ‏‮your‬‏ ‏‮other‬‏ ‏‮devices‬‏, ‏‮type‬‏ ‏‮the‬‏ ‏‮address‬‏ ‏‮of‬‏ ‏‮an‬‏ ‏‮Open‬‏ ‏‮Piano‬‏ ‏‮Tuner‬‏ ‏‮server‬‏ ‏‮and‬‏ ‏‮sign‬‏ ‏‮in‬‏ ‏‮there‬‏.
 sync-waiting-connection =
     { $count ->
         [one] { $count } ‏‮change‬‏ ‏‮waiting‬‏ ‏‮for‬‏ ‏‮a‬‏ ‏‮connection‬‏.
@@ -126,7 +126,7 @@ app-whole = ‏‮Show‬‏ ‏‮it‬‏ ‏‮whole‬‏
 app-larger-short = ‏‮Make‬‏ ‏‮it‬‏ ‏‮larger‬‏
 app-smaller-short = ‏‮Make‬‏ ‏‮it‬‏ ‏‮smaller‬‏
 app-graphs = ‏‮Graphs‬‏
-app-page = { $screen } - ‏‮OpenTuner‬‏
+app-page = { $screen } - ‏‮Open‬‏ ‏‮Piano‬‏ ‏‮Tuner‬‏
 tuned-on = ‏‮Tuned‬‏ { $date }
 never-tuned = ‏‮Not‬‏ ‏‮tuned‬‏ ‏‮yet‬‏
 tuned-and-due = ‏‮Tuned‬‏ { $date }. ‏‮Due‬‏ ‏‮again‬‏ ‏‮on‬‏ { $due }.
@@ -222,7 +222,7 @@ photos =
         [one] { $n } ‏‮photo‬‏
        *[other] { $n } ‏‮photos‬‏
     }
-photo-no-camera = ‏‮OpenTuner‬‏ ‏‮isn't‬‏ ‏‮allowed‬‏ ‏‮to‬‏ ‏‮use‬‏ ‏‮the‬‏ ‏‮camera‬‏. ‏‮You‬‏ ‏‮can‬‏ ‏‮change‬‏ ‏‮that‬‏ ‏‮in‬‏ ‏‮your‬‏ ‏‮device's‬‏ ‏‮settings‬‏.
+photo-no-camera = ‏‮Open‬‏ ‏‮Piano‬‏ ‏‮Tuner‬‏ ‏‮isn't‬‏ ‏‮allowed‬‏ ‏‮to‬‏ ‏‮use‬‏ ‏‮the‬‏ ‏‮camera‬‏. ‏‮You‬‏ ‏‮can‬‏ ‏‮change‬‏ ‏‮that‬‏ ‏‮in‬‏ ‏‮your‬‏ ‏‮device's‬‏ ‏‮settings‬‏.
 photo-unreadable = ‏‮That‬‏ ‏‮file‬‏ ‏‮can't‬‏ ‏‮be‬‏ ‏‮opened‬‏ ‏‮as‬‏ ‏‮a‬‏ ‏‮photo‬‏ ‏‮here‬‏. ‏‮One‬‏ ‏‮saved‬‏ ‏‮as‬‏ ‏‮JPEG‬‏ ‏‮or‬‏ ‏‮PNG‬‏ ‏‮works‬‏ ‏‮everywhere‬‏.
 inspection-none = ‏‮Not‬‏ ‏‮started‬‏
 inspection-needs =
@@ -1427,7 +1427,7 @@ due-soon = ‏‮In‬‏ ‏‮the‬‏ ‏‮next‬‏ ‏‮two‬‏ ‏�
 due-none-soon = ‏‮Nobody‬‏
 due-remind = ‏‮Remind‬‏ ‏‮me‬‏ ‏‮on‬‏ ‏‮this‬‏ ‏‮device‬‏
 due-remind-why = ‏‮At‬‏ 9 ‏‮in‬‏ ‏‮the‬‏ ‏‮morning‬‏ ‏‮of‬‏ ‏‮the‬‏ ‏‮day‬‏ ‏‮a‬‏ ‏‮client‬‏ ‏‮is‬‏ ‏‮due‬‏, ‏‮also‬‏ ‏‮when‬‏ ‏‮the‬‏ ‏‮app‬‏ ‏‮is‬‏ ‏‮closed‬‏.
-due-remind-refused = ‏‮OpenTuner‬‏ ‏‮isn't‬‏ ‏‮allowed‬‏ ‏‮to‬‏ ‏‮show‬‏ ‏‮notifications‬‏. ‏‮Allow‬‏ ‏‮them‬‏ ‏‮in‬‏ ‏‮your‬‏ ‏‮device's‬‏ ‏‮settings‬‏, ‏‮then‬‏ ‏‮turn‬‏ ‏‮this‬‏ ‏‮on‬‏ ‏‮again‬‏.
+due-remind-refused = ‏‮Open‬‏ ‏‮Piano‬‏ ‏‮Tuner‬‏ ‏‮isn't‬‏ ‏‮allowed‬‏ ‏‮to‬‏ ‏‮show‬‏ ‏‮notifications‬‏. ‏‮Allow‬‏ ‏‮them‬‏ ‏‮in‬‏ ‏‮your‬‏ ‏‮device's‬‏ ‏‮settings‬‏, ‏‮then‬‏ ‏‮turn‬‏ ‏‮this‬‏ ‏‮on‬‏ ‏‮again‬‏.
 due-usual = ‏‮Usual‬‏ ‏‮time‬‏ ‏‮between‬‏ ‏‮tunings‬‏
 due-usual-why = ‏‮A‬‏ ‏‮piano‬‏ ‏‮can‬‏ ‏‮have‬‏ ‏‮another‬‏ ‏‮time‬‏, ‏‮set‬‏ ‏‮on‬‏ ‏‮its‬‏ ‏‮own‬‏ ‏‮page‬‏.
 reminder-letter = ‏‮Message‬‏

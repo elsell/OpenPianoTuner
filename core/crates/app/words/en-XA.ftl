@@ -4,7 +4,7 @@ account-again = [Šîĝñ îñ åĝåîñ one t]
 account-again-why = [Ţĥé šîĝñ-îñ ŕåñ öûţ. Ýöûŕ þîåñöš åŕé šåƒé öñ ţĥîš ðéṽîçé. Šîĝñ îñ åĝåîñ ţö ķééþ ţĥéḿ îñ šţéþ. one two three four five six seven]
 account-failed = [Ţĥé šîĝñ-îñ ðîðñ'ţ ŵöŕķ. Ţŕý îţ öñçé ḿöŕé. one two three f]
 account-can = [Éṽéŕýţĥîñĝ ŵöŕķš ŵîţĥöûţ åñ åççöûñţ. Šîĝñ îñ ţö ķééþ ýöûŕ þîåñöš îñ šţéþ öñ ýöûŕ öţĥéŕ ðéṽîçéš. one two three four five six seven]
-account-needs-server = [Éṽéŕýţĥîñĝ ŵöŕķš ŵîţĥöûţ åñ åççöûñţ. Ţö ķééþ ýöûŕ þîåñöš îñ šţéþ öñ ýöûŕ öţĥéŕ ðéṽîçéš, ţýþé ţĥé åððŕéšš öƒ åñ ÖþéñŢûñéŕ šéŕṽéŕ åñð šîĝñ îñ ţĥéŕé. one two three four five six seven eight nine ten el]
+account-needs-server = [Éṽéŕýţĥîñĝ ŵöŕķš ŵîţĥöûţ åñ åççöûñţ. Ţö ķééþ ýöûŕ þîåñöš îñ šţéþ öñ ýöûŕ öţĥéŕ ðéṽîçéš, ţýþé ţĥé åððŕéšš öƒ åñ Öþéñ Þîåñö Ţûñéŕ šéŕṽéŕ åñð šîĝñ îñ ţĥéŕé. one two three four five six seven eight nine ten eleve]
 sync-waiting-connection = [{ $count ->
         [one] { $count } çĥåñĝé ŵåîţîñĝ ƒöŕ å çöññéçţîöñ.
        *[other] { $count } çĥåñĝéš ŵåîţîñĝ ƒöŕ å çöññéçţîöñ.
@@ -115,7 +115,7 @@ app-whole = [Šĥöŵ îţ ŵĥöļé one t]
 app-larger-short = [Ṁåķé îţ ļåŕĝéŕ one t]
 app-smaller-short = [Ṁåķé îţ šḿåļļéŕ one t]
 app-graphs = [Ĝŕåþĥš on]
-app-page = [{ $screen } - ÖþéñŢûñéŕ one tw]
+app-page = [{ $screen } - Öþéñ Þîåñö Ţûñéŕ one two t]
 tuned-on = [Ţûñéð { $date } one]
 never-tuned = [Ñöţ ţûñéð ýéţ one t]
 tuned-and-due = [Ţûñéð { $date }. Ðûé åĝåîñ öñ { $due }. one two thre]
@@ -204,7 +204,7 @@ photos = [{ $n ->
         [one] { $n } þĥöţö
        *[other] { $n } þĥöţöš
     } on]
-photo-no-camera = [ÖþéñŢûñéŕ îšñ'ţ åļļöŵéð ţö ûšé ţĥé çåḿéŕå. Ýöû çåñ çĥåñĝé ţĥåţ îñ ýöûŕ ðéṽîçé'š šéţţîñĝš. one two three four five six sev]
+photo-no-camera = [Öþéñ Þîåñö Ţûñéŕ îšñ'ţ åļļöŵéð ţö ûšé ţĥé çåḿéŕå. Ýöû çåñ çĥåñĝé ţĥåţ îñ ýöûŕ ðéṽîçé'š šéţţîñĝš. one two three four five six seven]
 photo-unreadable = [Ţĥåţ ƒîļé çåñ'ţ ƀé öþéñéð åš å þĥöţö ĥéŕé. Öñé šåṽéð åš ĴÞÉĜ öŕ ÞÑĜ ŵöŕķš éṽéŕýŵĥéŕé. one two three four five six se]
 inspection-none = [Ñöţ šţåŕţéð one]
 inspection-needs = [{ $n ->
@@ -1355,7 +1355,7 @@ due-soon = [Îñ ţĥé ñéẋţ ţŵö ḿöñţĥš one two]
 due-none-soon = [Ñöƀöðý on]
 due-remind = [Ŕéḿîñð ḿé öñ ţĥîš ðéṽîçé one two]
 due-remind-why = [Åţ 9 îñ ţĥé ḿöŕñîñĝ öƒ ţĥé ðåý å çļîéñţ îš ðûé, åļšö ŵĥéñ ţĥé åþþ îš çļöšéð. one two three four five six]
-due-remind-refused = [ÖþéñŢûñéŕ îšñ'ţ åļļöŵéð ţö šĥöŵ ñöţîƒîçåţîöñš. Åļļöŵ ţĥéḿ îñ ýöûŕ ðéṽîçé'š šéţţîñĝš, ţĥéñ ţûŕñ ţĥîš öñ åĝåîñ. one two three four five six seven eigh]
+due-remind-refused = [Öþéñ Þîåñö Ţûñéŕ îšñ'ţ åļļöŵéð ţö šĥöŵ ñöţîƒîçåţîöñš. Åļļöŵ ţĥéḿ îñ ýöûŕ ðéṽîçé'š šéţţîñĝš, ţĥéñ ţûŕñ ţĥîš öñ åĝåîñ. one two three four five six seven eight n]
 due-usual = [Ûšûåļ ţîḿé ƀéţŵééñ ţûñîñĝš one two t]
 due-usual-why = [Å þîåñö çåñ ĥåṽé åñöţĥéŕ ţîḿé, šéţ öñ îţš öŵñ þåĝé. one two three four]
 reminder-letter = [Ṁéššåĝé on]

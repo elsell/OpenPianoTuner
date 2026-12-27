@@ -113,7 +113,8 @@ enum Log {
     static var here: Device {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         let hours = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .current) ?? ""
-        return Device(app: "OpenTuner \(version)", minutesFromUtc: Int32(TimeZone.current.secondsFromGMT() / 60), clock24Hours: !hours.contains("a"), languages: Locale.preferredLanguages, camera: PhotoAsker.hasCamera)
+        // words-ok: the name of the app, the same in every language
+        return Device(app: "Open Piano Tuner \(version)", minutesFromUtc: Int32(TimeZone.current.secondsFromGMT() / 60), clock24Hours: !hours.contains("a"), languages: Locale.preferredLanguages, camera: PhotoAsker.hasCamera)
     }
 }
 

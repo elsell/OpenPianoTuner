@@ -4,7 +4,7 @@ account-again = Vuelve a iniciar sesión
 account-again-why = La sesión ha caducado. Tus pianos están a salvo en este dispositivo. Vuelve a iniciar sesión para seguir sincronizándolos.
 account-failed = No se ha podido iniciar sesión. Inténtalo otra vez.
 account-can = Todo funciona sin una cuenta. Inicia sesión para tener tus pianos también en tus otros dispositivos.
-account-needs-server = Todo funciona sin una cuenta. Para tener tus pianos también en tus otros dispositivos, escribe la dirección de un servidor de OpenTuner e inicia sesión en él.
+account-needs-server = Todo funciona sin una cuenta. Para tener tus pianos también en tus otros dispositivos, escribe la dirección de un servidor de Open Piano Tuner e inicia sesión en él.
 sync-waiting-connection =
     { $count ->
         [one] { $count } cambio a la espera de conexión.
@@ -126,7 +126,7 @@ app-whole = Mostrar todo
 app-larger-short = Ampliar
 app-smaller-short = Reducir
 app-graphs = Gráficas
-app-page = { $screen } - OpenTuner
+app-page = { $screen } - Open Piano Tuner
 tuned-on = Afinado el { $date }
 never-tuned = Aún sin afinar
 tuned-and-due = Afinado el { $date }. Le toca otra vez el { $due }.
@@ -222,7 +222,7 @@ photos =
         [one] { $n } foto
        *[other] { $n } fotos
     }
-photo-no-camera = OpenTuner no tiene permiso para usar la cámara. Puedes cambiarlo en los ajustes de tu dispositivo.
+photo-no-camera = Open Piano Tuner no tiene permiso para usar la cámara. Puedes cambiarlo en los ajustes de tu dispositivo.
 photo-unreadable = Ese archivo no se puede abrir aquí como foto. Uno guardado como JPEG o PNG funciona en todas partes.
 inspection-none = Sin empezar
 inspection-needs =
@@ -1431,7 +1431,7 @@ due-soon = En los próximos dos meses
 due-none-soon = Nadie
 due-remind = Avisarme en este dispositivo
 due-remind-why = A las 9 de la mañana del día en que le toca a un cliente, también con la app cerrada.
-due-remind-refused = OpenTuner no tiene permiso para mostrar notificaciones. Permítelas en los ajustes de tu dispositivo y vuelve a activar esto.
+due-remind-refused = Open Piano Tuner no tiene permiso para mostrar notificaciones. Permítelas en los ajustes de tu dispositivo y vuelve a activar esto.
 due-usual = Tiempo habitual entre afinaciones
 due-usual-why = Un piano puede tener otro, que se pone en su propia página.
 reminder-letter = Mensaje

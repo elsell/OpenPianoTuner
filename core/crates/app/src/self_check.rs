@@ -50,14 +50,16 @@ fn moved_words(keys: &[Compared]) -> Option<Say> {
     is_known.then(|| if moved.is_empty() { say::self_check_none_moved() } else { say::self_check_moved(moved) })
 }
 
-const FORMAT: &str = "opentuner-self-check";
+const FORMAT: &str = "open-piano-tuner-self-check";
+/// What versions before 0.18.0 wrote. Clients may still send such a file.
+const OLD_FORMAT: &str = "opentuner-self-check";
 /// The most a file may hold: a check has one strike for each key, and each rings for a few seconds.
 const LONGEST: usize = 2_000_000;
 
 /// The visit and the strikes in a file, or None when it isn't a whole self-check. It comes from outside, so nothing in it is trusted.
 fn read_file(data: &[u8]) -> Option<(Visit, Vec<(Strike, Vec<u8>)>)> {
     let mut file: Value = serde_json::from_slice(data).ok()?;
-    if file["format"] != FORMAT {
+    if file["format"] != FORMAT && file["format"] != OLD_FORMAT {
         return None;
     }
     let is_id = |id: &str| (1..=40).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric());

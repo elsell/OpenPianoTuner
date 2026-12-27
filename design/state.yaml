@@ -725,11 +725,11 @@ state:
     newDetector: bool = true
     newPianos: text = "440 Hz, Octave blend"
     storage: text = "2 pianos and 264 strikes, 38 MB"
-    version: text = "OpenTuner 0.1.0"
+    version: text = "Open Piano Tuner 0.1.0"
     screens: text = "Screens 1, built in"
     server: text = ""
     accountTitle: text = "Not signed in"
-    accountText: text = "Everything works without an account. To keep your pianos in step on your other devices, type the address of an OpenTuner server and sign in there."
+    accountText: text = "Everything works without an account. To keep your pianos in step on your other devices, type the address of an Open Piano Tuner server and sign in there."
     signedIn: bool = false
     signedOut: bool = true
     canSignIn: bool = false

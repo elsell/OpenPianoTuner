@@ -313,7 +313,7 @@ due-soon = En los próximos dos meses
 due-none-soon = Nadie
 due-remind = Avisarme en este dispositivo
 due-remind-why = A las 9 de la mañana del día en que le toca a un cliente, también con la app cerrada.
-due-remind-refused = OpenTuner no tiene permiso para mostrar notificaciones. Permítelas en los ajustes de tu dispositivo y vuelve a activar esto.
+due-remind-refused = Open Piano Tuner no tiene permiso para mostrar notificaciones. Permítelas en los ajustes de tu dispositivo y vuelve a activar esto.
 due-usual = Tiempo habitual entre afinaciones
 due-usual-why = Un piano puede tener otro, que se pone en su propia página.
 

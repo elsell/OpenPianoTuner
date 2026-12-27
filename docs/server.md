@@ -70,7 +70,7 @@ names in Kanidm's `server.toml`. By hand it is:
 ```sh
 kanidm group create piano_tuners
 kanidm group add-members piano_tuners <person>
-kanidm system oauth2 create-public open-piano-tuner OpenTuner https://<your address>/
+kanidm system oauth2 create-public open-piano-tuner "Open Piano Tuner" https://<your address>/
 kanidm system oauth2 add-redirect-url open-piano-tuner opentuner://signed-in
 kanidm system oauth2 update-scope-map open-piano-tuner piano_tuners openid
 ```

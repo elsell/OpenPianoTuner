@@ -462,7 +462,7 @@ choices! {
         /// The two lines themselves.
         TwoLines: "rigaud", "Rigaud, David and Daudet 2013";
         /// The two lines, bent towards the readings.
-        FollowReadings: "section", "OpenTuner";
+        FollowReadings: "section", "Open Piano Tuner";
         /// Every measured key as it was read.
         EachString: "doubling", "Carpenter (Verituner patent)";
     }

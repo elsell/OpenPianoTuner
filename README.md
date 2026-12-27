@@ -1,4 +1,4 @@
-# OpenTuner
+# Open Piano Tuner
 
 A piano tuning instrument for the web, iPhone, iPad and Android. It listens to a piano, measures how stiff each of its strings
 is, works out a tuning curve for that piano, and guides every string onto it. It works with no account and no connection.

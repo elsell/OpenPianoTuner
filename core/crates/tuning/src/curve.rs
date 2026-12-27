@@ -22,7 +22,7 @@ choices! {
         /// The default, proven to be worked out exactly.
         OctaveBlend: "blend", "Rigaud, David and Daudet 2013";
         /// Many intervals at once by least squares.
-        IntervalWeighted: "iw", "OpenTuner, after Verituner and PianoMeter";
+        IntervalWeighted: "iw", "Open Piano Tuner, after Verituner and PianoMeter";
         /// 3:1 twelfths.
         PureTwelfths: "p12", "Stopper; the default in CyberTuner";
         /// Weighted mixes outward from a temperament octave.

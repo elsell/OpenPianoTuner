@@ -118,7 +118,7 @@ jobs:
       PAGE: ${{ needs.plan.outputs.page }}
     steps:
       # A second attempt finds what the first one made.
-      - run: gh release view "v$VERSION" > /dev/null 2>&1 || gh release create "v$VERSION" --target "$GITHUB_SHA" --title "OpenTuner $VERSION" --notes "$PAGE"
+      - run: gh release view "v$VERSION" > /dev/null 2>&1 || gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Open Piano Tuner $VERSION" --notes "$PAGE"
   changelog: # Apple takes a while to process a build, and only then can it be told what changed
     needs: [plan, testflight]
     if: needs.plan.outputs.release == 'true'

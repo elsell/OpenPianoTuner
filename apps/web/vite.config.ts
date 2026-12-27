@@ -28,7 +28,7 @@ function manifest(): Plugin {
   const text = () => {
     const background = /--background: (#\w+)/.exec(readFileSync(here('src/generated/tokens.css'), 'utf8'))![1];
     return JSON.stringify({
-      name: 'OpenTuner', short_name: 'OpenTuner', description: 'A piano tuning instrument.', id: './', start_url: './', scope: './', display: 'standalone',
+      name: 'Open Piano Tuner', short_name: 'Open Piano Tuner', description: 'A piano tuning instrument.', id: './', start_url: './', scope: './', display: 'standalone',
       background_color: background, theme_color: background, categories: ['music', 'utilities'],
       icons: [
         { src: './icon.svg', sizes: 'any', type: 'image/svg+xml' },

@@ -1,4 +1,4 @@
-# Getting OpenTuner onto TestFlight and Google Play
+# Getting Open Piano Tuner onto TestFlight and Google Play
 
 Do this once. After that, every change on `main` reaches your testers by itself. You can do all of it from Linux and a browser.
 Allow about an hour, plus the time Apple or Google take to approve a new account.
@@ -35,10 +35,10 @@ You need an Apple Account with two-factor sign-in, your legal name, and a card i
 
 1. Open [Identifiers](https://developer.apple.com/account/resources/identifiers/list) and press **+**.
 2. Choose **App IDs**, then **App**.
-3. Description `OpenTuner`, bundle ID **Explicit**, `com.jsksell.opentuner.app`. Leave every capability off. **Register**.
+3. Description `Open Piano Tuner`, bundle ID **Explicit**, `com.jsksell.opentuner.app`. Leave every capability off. **Register**.
 4. Open [App Store Connect](https://appstoreconnect.apple.com/apps), press **+**, then **New App**.
 5. Platform iOS, name `Open Piano Tuner` (only the store shows it), bundle ID `com.jsksell.opentuner.app`,
-   SKU `opentuner`, full access. **Create**.
+   SKU `openpianotuner`, full access. **Create**.
 
 ### 3. A key that lets GitHub upload
 
@@ -57,7 +57,7 @@ use them and skip to step 5.*
 On your Linux machine, in a private folder outside any repository:
 
 ```sh
-openssl req -new -newkey rsa:2048 -nodes -keyout distribution.key -out distribution.csr -subj "/CN=OpenTuner"
+openssl req -new -newkey rsa:2048 -nodes -keyout distribution.key -out distribution.csr -subj "/CN=Open Piano Tuner"
 ```
 
 1. Open [Certificates](https://developer.apple.com/account/resources/certificates/list), press **+**, choose **Apple Distribution**.
@@ -75,7 +75,7 @@ openssl pkcs12 -export -legacy -inkey distribution.key -in distribution.pem -out
 
 1. Open [Profiles](https://developer.apple.com/account/resources/profiles/list), press **+**.
 2. Under Distribution choose **App Store Connect**, then `com.jsksell.opentuner.app`, then the certificate from step 4.
-3. Name it `OpenTuner`, **Generate**, **Download**.
+3. Name it `Open Piano Tuner`, **Generate**, **Download**.
 
 It lasts a year. When it runs out, the Deliver run says so, and you repeat only this step.
 
@@ -85,7 +85,7 @@ With the `gh` command signed in, in the folder with the files:
 
 ```sh
 base64 -w0 distribution.p12          | gh secret set BUILD_CERTIFICATE_BASE64 -R elsell/OpenPianoTuner
-base64 -w0 OpenTuner.mobileprovision | gh secret set BUILD_PROVISION_PROFILE_BASE64 -R elsell/OpenPianoTuner
+base64 -w0 *.mobileprovision               | gh secret set BUILD_PROVISION_PROFILE_BASE64 -R elsell/OpenPianoTuner
 base64 -w0 AuthKey_XXXXXXXXXX.p8     | gh secret set APP_STORE_CONNECT_API_KEY_BASE64 -R elsell/OpenPianoTuner
 gh secret set P12_PASSWORD -R elsell/OpenPianoTuner                 # it asks; type the password from step 4
 gh secret set APP_STORE_CONNECT_KEY_ID -R elsell/OpenPianoTuner     # it asks; the Key ID from step 3
@@ -97,7 +97,7 @@ gh secret set APP_STORE_CONNECT_ISSUER_ID -R elsell/OpenPianoTuner  # it asks; t
 1. On GitHub open **Actions**, **Deliver**, **Run workflow**.
 2. About 20 minutes later the build shows under **TestFlight** in App Store Connect. Apple processes it for a few minutes.
 3. Press **+** next to **Internal Testing**, make a group with yourself in it, and leave automatic distribution on.
-4. Install **TestFlight** from the App Store on your iPhone and iPad. OpenTuner appears there, and so does every build after it.
+4. Install **TestFlight** from the App Store on your iPhone and iPad. Open Piano Tuner appears there, and so does every build after it.
 
 People outside your team can join later through an external group. Apple reviews the first build for that.
 
@@ -121,21 +121,21 @@ declarations on that page are yours to read and tick.
 This proves that an update comes from you. In your private folder; it asks you to make up a password:
 
 ```sh
-keytool -genkeypair -storetype PKCS12 -keystore upload.p12 -alias upload -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=OpenTuner"
+keytool -genkeypair -storetype PKCS12 -keystore upload.p12 -alias upload -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Open Piano Tuner"
 ```
 
 Keep `upload.p12` and its password. (`keytool` comes with Java.)
 
 ### 4. A robot account that lets GitHub upload
 
-1. In [Google Cloud](https://console.cloud.google.com/projectcreate) create a project called `opentuner`. It's free and needs no card.
+1. In [Google Cloud](https://console.cloud.google.com/projectcreate) create a project called `open-piano-tuner`. It's free and needs no card.
 2. Open the [Google Play Android Developer API](https://console.cloud.google.com/apis/library/androidpublisher.googleapis.com)
    and press **Enable**.
 3. Open [Service accounts](https://console.cloud.google.com/iam-admin/serviceaccounts), **Create service account**, name it
    `github`, and skip the optional steps.
 4. Open it, **Keys**, **Add key**, **Create new key**, **JSON**. A file downloads. Treat it like a password.
 5. In Play Console open **Users and permissions**, **Invite new users**, and paste the service account's email address. Under app
-   permissions add OpenTuner and allow **Release apps to testing tracks**.
+   permissions add Open Piano Tuner and allow **Release apps to testing tracks**.
 
 ### 5. Give them to GitHub
 
