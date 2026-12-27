@@ -40,7 +40,7 @@ entities:
       - { name: made_at, type: timestamp }
 
   # What the tuner's app has for this owner to see. Only a tuner writes them, and one that is taken back is gone. Whoever ends a link
-  # clears it first, because Stego leaves the rows of a deleted parent where they are.
+  # clears it first, because Stego deletes no row that has others under it.
   - name: Page
     resource_type: page
     permissions: { read: view, list: view, upsert: write, delete: clear }

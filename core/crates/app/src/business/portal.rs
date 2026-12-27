@@ -177,7 +177,7 @@ impl Portal {
     fn side(&mut self, link: &str) -> &mut Side {
         self.sides.entry(link.to_owned()).or_default()
     }
-    /// What clears a link away: its letters, its pages, and then itself. The server leaves the rows of a deleted link where they are.
+    /// What clears a link away: its letters, its pages, and then itself. The server refuses to delete a link with rows under it.
     fn clear(&mut self, link: &str) -> Ask {
         let l = link.to_owned();
         let side = self.side(link);

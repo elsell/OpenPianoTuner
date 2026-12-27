@@ -286,7 +286,8 @@ A piano's owner should see what their technician hands over, and nothing else. W
   from its own token and puts it in the invitation. **Fix**: an invitation as a thing of Stego's: made by one person, taken up once by whoever
   has it, and it writes the grant. It should work for someone who has no account at the provider yet.
 - **O4. One SpiceDB takes one service's schema**, so a second one runs, with 50 to 70 MB. **Fix**: a prefix for each service's types.
-- **O5. Deleting a row leaves the rows under it**, which can still be read. The app deletes them one by one first. **Fix**: a declared cascade.
+- **O5. A row with rows under it can't be deleted, and the answer is a `500`.** The database's foreign key refuses it. The app deletes them one
+  by one first, and starts over when the other person adds one meanwhile. **Fix**: a declared cascade, and until then a `409` that says why.
 - **O6. A second service in one repository can't be applied** without `--base` and a commit from before the first one.
 
 ## Friction and unclear docs
