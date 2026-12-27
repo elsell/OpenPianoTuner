@@ -10,18 +10,18 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with: { ref: deploy/server, path: live }
+        with: { ref: 01d0f3b41fb38c5efd259a04b4a9cc7498b6c29d, path: live }
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { ref: deploy/server, path: next }
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
         with: { driver-opts: "image=moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c" }
       - run: |
-          docker buildx build -f backend/server.Containerfile --load -t server:try backend
           (cd apps/web && npm ci && npx playwright install --only-shell chromium) > /dev/null
           kind create cluster --wait 60s --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
-          kind load docker-image server:try
           kubectl apply --server-side -f https://github.com/cert-manager/cert-manager/releases/download/v1.22.0/cert-manager.yaml > /dev/null
           kubectl apply --server-side -f https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v1.31.0/cnpg-1.31.0.yaml > /dev/null
           kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.15.1/deploy/static/provider/cloud/deploy.yaml > /dev/null
           for n in cert-manager cnpg-system ingress-nginx; do kubectl wait --for=condition=Available deployment --all -n $n --timeout=3m; done
       - run: |
           echo 127.0.0.1 kanidm.sign-in.svc | sudo tee -a /etc/hosts > /dev/null
-          FIRST=$PWD/live/backend/cluster/base backend/cluster/try.sh server:try
+          FIRST=$PWD/live/backend/cluster/base THEN=$PWD/next/backend/cluster/base backend/cluster/try.sh server:try

@@ -92,8 +92,8 @@ db >"$work/before"; cat "$work/before"
 pod() { k get pod opentuner-postgres-1 -o jsonpath='{.metadata.uid} {.status.containerStatuses[0].restartCount}{"\n"}'; }
 was=$(pod)
 old=$PWD/base
-sed -i "s|^resources: .*|resources: [$(realpath --relative-to="$work" base), ingress.yaml]|" "$work/kustomization.yaml"
-echo "images: [{ name: ghcr.io/elsell/openpianotuner-server, newName: \"${image%:*}\", newTag: \"${image##*:}\" }]" >>"$work/kustomization.yaml"
+sed -i "s|^resources: .*|resources: [$(realpath --relative-to="$work" "$THEN"), ingress.yaml]|" "$work/kustomization.yaml"
+k get cluster opentuner-postgres -o jsonpath='{.spec.imageName}{"\n"}'; k get pod opentuner-postgres-1 -o jsonpath='{.status.containerStatuses[0].imageID}{"\n"}'
 cat >"$work/ingress.yaml" <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -111,15 +111,17 @@ spec:
           - {path: /dex, pathType: Prefix, backend: {service: {name: opentuner-front, port: {number: 80}}}}
           - {path: /, pathType: Prefix, backend: {service: {name: open-piano-tuner-web, port: {number: 80}}}}
 EOF
-kubectl kustomize "$work" >"$work/new.yaml"
+kubectl kustomize "$work" >"$work/new.yaml"; grep image: "$work/new.yaml" | sort | uniq -c
 (while :; do printf '%s %s\n' "$(date +%s.%N | cut -c1-12)" "$(curl -s -m 2 -o /dev/null -w '%{http_code}' $at/accounts/healthz)/$(curl -s -m 2 -o /dev/null -w '%{http_code}' $at/api/v1/openapi)"; sleep 0.3; done >"$work/answers") & poll=$!
 k delete job --all --wait # Argo CD replaces it, as its annotation says
 kubectl apply --server-side -f "$work/new.yaml" | grep -v unchanged
 for d in $(k get deployment -o name); do k rollout status $d --timeout=4m; done
-sleep 8; kill $poll
+for _ in $(seq 60); do [ "$(k get pod opentuner-postgres-1 -o jsonpath='{.spec.containers[0].image}' 2>/dev/null)" = "$(k get cluster opentuner-postgres -o jsonpath='{.spec.imageName}')" ] && break; sleep 2; done
+k wait --for=condition=Ready pod/opentuner-postgres-1 --timeout=3m; for d in $(k get deployment -o name); do k rollout status $d --timeout=4m; done
+sleep 30; kill $poll; k get cluster opentuner-postgres; k get pod opentuner-postgres-1 -o jsonpath='{.status.containerStatuses[0].imageID}{"\n"}'
 echo "answers during it:"; cut -d' ' -f2 "$work/answers" | sort | uniq -c; awk '$2!="200/200"{if(!a)a=$1;b=$1}END{print "not all there for", b-a, "s"}' "$work/answers"
 db >"$work/after"; diff "$work/before" "$work/after" && echo "ok    Every table has the rows it had"
-[ "$was" = "$(pod)" ] && echo "ok    PostgreSQL never stopped"
+echo "PostgreSQL before: $was, after: $(pod)"
 k get pods
 curl -fsS $at/ | grep -o '<div id="app">'; curl -fsSI $at/ | grep -i "content-security\|permissions-policy"
 echo "$(curl -s -o /dev/null -w '%{http_code}' $at/.well-known/openid-configuration) for the new sign-in, which is not there yet"
