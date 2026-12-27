@@ -121,6 +121,7 @@ state:
     left: text = "$162.00"
     standing: text = "Not sent"
     tone: tone = plain
+    canShare: bool = false
     canPay: bool = true
     pay: text = ""
     payOptions: { type: options, sample: [{ id: "", title: "Not yet", detail: "" }, { id: cash, title: "Cash", detail: "" }] }

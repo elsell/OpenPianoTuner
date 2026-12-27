@@ -115,6 +115,7 @@ export type LiveState = {
   'invoice.left': string;
   'invoice.standing': string;
   'invoice.tone': Tone;
+  'invoice.canShare': boolean;
   'invoice.canPay': boolean;
   'invoice.pay': string;
   'invoice.payOptions': Option[];

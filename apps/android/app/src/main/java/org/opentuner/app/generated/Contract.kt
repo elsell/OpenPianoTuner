@@ -135,6 +135,7 @@ enum class StateKey(override val word: String) : Word {
     InvoiceLeft("invoice.left"),
     InvoiceStanding("invoice.standing"),
     InvoiceTone("invoice.tone"),
+    InvoiceCanShare("invoice.canShare"),
     InvoiceCanPay("invoice.canPay"),
     InvoicePay("invoice.pay"),
     InvoicePayOptions("invoice.payOptions"),
@@ -537,6 +538,7 @@ class LiveState {
     var invoiceLeft: String by mutableStateOf("")
     var invoiceStanding: String by mutableStateOf("")
     var invoiceTone: Tone by mutableStateOf(Tone.Plain)
+    var invoiceCanShare: Boolean by mutableStateOf(false)
     var invoiceCanPay: Boolean by mutableStateOf(false)
     var invoicePay: String by mutableStateOf("")
     var invoicePayOptions: List<Option> by mutableStateOf(emptyList<Option>())
@@ -958,6 +960,7 @@ class LiveState {
             "invoice.left" -> invoiceLeft = v.text()
             "invoice.standing" -> invoiceStanding = v.text()
             "invoice.tone" -> invoiceTone = v.word(Tone.entries)
+            "invoice.canShare" -> invoiceCanShare = v.bool()
             "invoice.canPay" -> invoiceCanPay = v.bool()
             "invoice.pay" -> invoicePay = v.text()
             "invoice.payOptions" -> invoicePayOptions = v.jsonArray.map { it.option() }
@@ -1517,6 +1520,7 @@ class LiveState {
         StateKey.InvoiceNameless -> invoiceNameless
         StateKey.InvoiceHasTax -> invoiceHasTax
         StateKey.InvoiceHasPaid -> invoiceHasPaid
+        StateKey.InvoiceCanShare -> invoiceCanShare
         StateKey.InvoiceCanPay -> invoiceCanPay
         StateKey.InvoiceAskDelete -> invoiceAskDelete
         StateKey.LineHasTax -> lineHasTax

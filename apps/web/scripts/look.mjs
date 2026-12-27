@@ -328,6 +328,8 @@ const business = async () => {
   await shot('checklist');
   await page.goBack();
   await tap('Make an invoice');
+  await page.getByLabel('Add', { exact: true }).filter({ visible: true }).selectOption({ index: 1 });
+  await page.waitForTimeout(400);
   await shot('invoice');
   await tap(/^Piano tuning/);
   await page.getByLabel('Amount').filter({ visible: true }).fill('180');

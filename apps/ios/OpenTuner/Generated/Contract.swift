@@ -266,6 +266,7 @@ enum StateKey: String, Decodable {
     case invoiceLeft = "invoice.left"
     case invoiceStanding = "invoice.standing"
     case invoiceTone = "invoice.tone"
+    case invoiceCanShare = "invoice.canShare"
     case invoiceCanPay = "invoice.canPay"
     case invoicePay = "invoice.pay"
     case invoicePayOptions = "invoice.payOptions"
@@ -667,6 +668,7 @@ enum StateKey: String, Decodable {
     var invoiceLeft: String = ""
     var invoiceStanding: String = ""
     var invoiceTone: Tone = .plain
+    var invoiceCanShare: Bool = false
     var invoiceCanPay: Bool = false
     var invoicePay: String = ""
     var invoicePayOptions: [Option] = []
@@ -1084,6 +1086,7 @@ enum StateKey: String, Decodable {
         if let v = c.invoiceLeft { invoiceLeft = v }
         if let v = c.invoiceStanding { invoiceStanding = v }
         if let v = c.invoiceTone { invoiceTone = v }
+        if let v = c.invoiceCanShare { invoiceCanShare = v }
         if let v = c.invoiceCanPay { invoiceCanPay = v }
         if let v = c.invoicePay { invoicePay = v }
         if let v = c.invoicePayOptions { invoicePayOptions = v }
@@ -1644,6 +1647,7 @@ enum StateKey: String, Decodable {
         case .invoiceNameless: invoiceNameless
         case .invoiceHasTax: invoiceHasTax
         case .invoiceHasPaid: invoiceHasPaid
+        case .invoiceCanShare: invoiceCanShare
         case .invoiceCanPay: invoiceCanPay
         case .invoiceAskDelete: invoiceAskDelete
         case .lineHasTax: lineHasTax
@@ -1917,6 +1921,7 @@ private struct StateChanges: Decodable {
     let invoiceLeft: String?
     let invoiceStanding: String?
     let invoiceTone: Tone?
+    let invoiceCanShare: Bool?
     let invoiceCanPay: Bool?
     let invoicePay: String?
     let invoicePayOptions: [Option]?
@@ -2315,6 +2320,7 @@ private struct StateChanges: Decodable {
         case invoiceLeft = "invoice.left"
         case invoiceStanding = "invoice.standing"
         case invoiceTone = "invoice.tone"
+        case invoiceCanShare = "invoice.canShare"
         case invoiceCanPay = "invoice.canPay"
         case invoicePay = "invoice.pay"
         case invoicePayOptions = "invoice.payOptions"

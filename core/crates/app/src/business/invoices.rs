@@ -292,6 +292,7 @@ impl Core {
         s.left = money(sums.left());
         let (standing, tone) = self.standing(id, &i, &sums, stands);
         (s.standing, s.tone) = (self.word(standing), tone);
+        s.can_share = !i.lines.is_empty();
         s.can_pay = sums.left() > 0;
         s.pay = String::new();
         s.pay_options = vec![Choice { id: String::new(), title: self.word(say::pay_not_yet()), detail: String::new() }];

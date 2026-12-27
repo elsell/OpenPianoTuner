@@ -25,7 +25,7 @@ body:
               - stat: { label: invoice-total-short, value: $invoice.total, grow: 1 }
               - stat: { label: invoice-left-short, value: $invoice.left, visible: $invoice.hasPaid, grow: 1 }
         - text: { text: $invoice.standing, style: detail, tone: $invoice.tone }
-        - button: { title: invoice-share, icon: share, role: primary, fill: true, action: { do: invoice.share } }
+        - button: { title: invoice-share, icon: share, role: primary, fill: true, enabled: $invoice.canShare, action: { do: invoice.share } }
   - section:
       title: invoice-paid-title
       footer: invoice-paid-why
