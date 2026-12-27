@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
-        with: { ref: ${{ github.sha }} }
+        with: { ref: '${{ github.sha }}' }
       - name: Build and sign the bundle
         working-directory: apps/android
         env:
