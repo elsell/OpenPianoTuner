@@ -180,9 +180,10 @@ measured-slow-are = { $keys }
 
 ## Invoices and earnings
 
-# An amount of money. A language that writes the sign after the number turns them around.
+# An amount of money. A language can write the sign after the number, also for some currencies only.
 # $sign (Text) - $
 # $amount (Words) - 1,234.50
+# $currency (one of USD, EUR, GBP, CAD, AUD, NZD, CHF, SEK, NOK, DKK, ISK, PLN, CZK, HUF, RON, JPY, KRW, CNY, TWD, HKD, SGD, INR, BRL, MXN, ZAR, ILS, TRY) - which, not needed in English
 money = { $sign }{ $amount }
 # Less than nothing, like a discount.
 # $money (Words) - $20.00

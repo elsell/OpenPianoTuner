@@ -459,8 +459,27 @@ const fromOwners = async () => {
   await page.screenshot({ path: join(out, 'shared-letter.png') });
   await context.close();
 };
+/** An owner's side in Spanish. */
+const inSpanish = async () => {
+  const context = await browser.newContext({ locale: 'es', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  const page = await context.newPage();
+  await page.goto(home);
+  await page.waitForSelector('main .screen');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(out, 'owner-es-welcome.png') });
+  const theirs = await (await browser.newContext({ locale: 'es', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })).newPage();
+  await fill(theirs, [], 'owner');
+  for (const where of ['home', 'ownVisits', 'home/ownVisit', 'home/hear', 'home/ask', 'home/ownSettings']) {
+    await theirs.goto(`${home}#/${where}`);
+    await theirs.waitForTimeout(600);
+    for (const p of await theirs.evaluate(inspect)) problems.push(`owner in Spanish ${where}: ${p}`);
+    await theirs.screenshot({ path: join(out, `owner-es-${where.replace('home/', '')}.png`) });
+  }
+  await theirs.context().close();
+  await context.close();
+};
 const only = process.argv[3]; // one part alone
-const parts = only === 'owner' ? [...owner(), fromOwners()] : [...looks(), fingersOnGraphs(), fingersOnKeys(), business(), ...owner(), fromOwners()];
+const parts = only === 'owner' ? [...owner(), fromOwners(), inSpanish()] : [...looks(), fingersOnGraphs(), fingersOnKeys(), business(), ...owner(), fromOwners(), inSpanish()];
 for (const r of await Promise.allSettled(parts)) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
 
 // The two screens that look different for someone who is signed in.
