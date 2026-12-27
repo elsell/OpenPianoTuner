@@ -44,18 +44,20 @@ type:
   label: { size: 12, weight: 600, ios: caption, android: labelMedium }
   chart: { size: 11, weight: 500, ios: caption2, android: labelSmall, digits: true }
 
-icons: # name: [SF Symbol, Material Symbol, web icon (lucide)]
-  sweep: [pianokeys, piano, piano]
-  tune: [tuningfork, graphic_eq, audio-lines]
-  check: [checkmark.circle, rule, circle-check-big]
-  octave: [arrow.up.and.down, height, move-vertical]
+# name: [SF Symbol, Material Symbol, web icon (lucide)]. One picture means one thing, and is as near the same on all three as their sets allow.
+# What a set lacks is drawn in icons/ here, which the web app looks in first and Android has a copy of.
+icons:
+  sweep: [pianokeys, piano, piano-keys]
+  tune: [tuningfork, tuning_fork, tuning-fork]
+  check: [ear, hearing, ear]
+  octave: [arrow.left.and.right, arrow_range, move-horizontal] # pitch runs from left to right, as on the keyboard
   client: [person.text.rectangle, assignment_ind, contact]
   settings: [gearshape, settings, settings]
-  piano: [pianokeys, piano, piano]
   previous: [chevron.backward, chevron_left, chevron-left]
   next: [chevron.forward, chevron_right, chevron-right]
+  skip: [forward.end, skip_next, skip-forward]
   mic: [mic, mic, mic]
-  micOff: [mic.slash, mic_off, mic-off]
+  recording: [waveform, graphic_eq, audio-lines]
   lock: [lock, lock, lock]
   unlock: [lock.open, lock_open, lock-open]
   play: [play.fill, play_arrow, play]
@@ -69,10 +71,12 @@ icons: # name: [SF Symbol, Material Symbol, web icon (lucide)]
   check_mark: [checkmark, check, check]
   warning: [exclamationmark.triangle, warning, triangle-alert]
   info: [info.circle, info, info]
-  methods: [slider.horizontal.3, tune, sliders-horizontal]
+  methods: [chart.xyaxis.line, tuning_curve, tuning-curve]
   plan: [checklist, checklist, list-checks]
   history: [clock.arrow.circlepath, history, history]
-  test: [waveform, play_circle, circle-play]
+  test: [play.circle, play_circle, circle-play]
+  selfCheck: [stethoscope, stethoscope, stethoscope]
+  present: [rectangle.inset.filled.and.person.filled, co_present, presentation]
   larger: [arrow.up.left.and.arrow.down.right, open_in_full, maximize-2]
   smaller: [arrow.down.right.and.arrow.up.left, close_fullscreen, minimize-2]
   whole: [minus.magnifyingglass, zoom_out, zoom-out]

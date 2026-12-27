@@ -28,7 +28,7 @@ body:
       title: settings-data
       footer: $settings.storage
       children:
-        - link: { title: settings-record, icon: mic, opens: recording }
+        - link: { title: settings-record, icon: recording, opens: recording }
   - section:
       title: settings-experiments
       footer: settings-experiments-why

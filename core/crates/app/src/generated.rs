@@ -43,11 +43,11 @@ pub enum Icon {
     Octave,
     Client,
     Settings,
-    Piano,
     Previous,
     Next,
+    Skip,
     Mic,
-    MicOff,
+    Recording,
     Lock,
     Unlock,
     Play,
@@ -65,13 +65,15 @@ pub enum Icon {
     Plan,
     History,
     Test,
+    SelfCheck,
+    Present,
     Larger,
     Smaller,
     Whole,
     Account,
 }
 impl Icon {
-    pub const ALL: [Icon; 32] = [Icon::Sweep, Icon::Tune, Icon::Check, Icon::Octave, Icon::Client, Icon::Settings, Icon::Piano, Icon::Previous, Icon::Next, Icon::Mic, Icon::MicOff, Icon::Lock, Icon::Unlock, Icon::Play, Icon::Stop, Icon::Add, Icon::Share, Icon::More, Icon::Restart, Icon::Close, Icon::Down, Icon::CheckMark, Icon::Warning, Icon::Info, Icon::Methods, Icon::Plan, Icon::History, Icon::Test, Icon::Larger, Icon::Smaller, Icon::Whole, Icon::Account];
+    pub const ALL: [Icon; 34] = [Icon::Sweep, Icon::Tune, Icon::Check, Icon::Octave, Icon::Client, Icon::Settings, Icon::Previous, Icon::Next, Icon::Skip, Icon::Mic, Icon::Recording, Icon::Lock, Icon::Unlock, Icon::Play, Icon::Stop, Icon::Add, Icon::Share, Icon::More, Icon::Restart, Icon::Close, Icon::Down, Icon::CheckMark, Icon::Warning, Icon::Info, Icon::Methods, Icon::Plan, Icon::History, Icon::Test, Icon::SelfCheck, Icon::Present, Icon::Larger, Icon::Smaller, Icon::Whole, Icon::Account];
     pub fn word(self) -> &'static str {
         match self {
             Icon::Sweep => "sweep",
@@ -80,11 +82,11 @@ impl Icon {
             Icon::Octave => "octave",
             Icon::Client => "client",
             Icon::Settings => "settings",
-            Icon::Piano => "piano",
             Icon::Previous => "previous",
             Icon::Next => "next",
+            Icon::Skip => "skip",
             Icon::Mic => "mic",
-            Icon::MicOff => "micOff",
+            Icon::Recording => "recording",
             Icon::Lock => "lock",
             Icon::Unlock => "unlock",
             Icon::Play => "play",
@@ -102,6 +104,8 @@ impl Icon {
             Icon::Plan => "plan",
             Icon::History => "history",
             Icon::Test => "test",
+            Icon::SelfCheck => "selfCheck",
+            Icon::Present => "present",
             Icon::Larger => "larger",
             Icon::Smaller => "smaller",
             Icon::Whole => "whole",
