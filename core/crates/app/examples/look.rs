@@ -106,6 +106,12 @@ fn session() -> Vec<Shot> {
     s.set("plan.setRaise", json!("off"));
     s.act("sweep.lockCurve", json!({}));
     s.act("app.tab", json!({ "tab": "tune" }));
+    s.strike(49, 1.0, 12.0, 3);
+    s.wait(4.0);
+    s.shoot("three strings", &[Meter]);
+    s.strike(49, 2.8, 0.0, 1);
+    s.wait(4.0);
+    s.shoot("two of them muted", &[Meter]);
     for i in (1..=88).step_by(3) {
         s.strike(i, 0.9 * (f64::from(i) * 1.7).sin(), 0.4, 3);
         s.wait(3.4);
