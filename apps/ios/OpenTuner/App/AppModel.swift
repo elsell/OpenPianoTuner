@@ -42,7 +42,7 @@ import SwiftUI
         #endif
         core.start(hearing: sound) { [weak self] in self?.take($0) }
         show(tab: tab)
-        reminders.opened = { [weak self] in self?.act(ActionCall(.appOpen, ["screen": .text(ScreenId.due.rawValue)])) }
+        reminders.begin { [weak self] in self?.act(ActionCall(.appOpen, ["screen": .text(ScreenId.due.rawValue)])) }
     }
 
     func act(_ action: ActionCall) { core.act(action.json) }
@@ -89,7 +89,7 @@ import SwiftUI
 
     private func perform(_ effect: Effect) {
         switch effect {
-        case .save(let record): core.records.save(record) { @Sendable [weak self] in Task { @MainActor in self?.photosKept += 1 } }
+        case .save(let record): core.records.save(record) { @Sendable [weak self] in Task { @MainActor [weak self] in self?.photosKept += 1 } }
         case .load(let key): core.load(key)
         case .askToRemind: reminders.ask { [core] yes in core.mayRemind(yes) }
         case .remind(let all): reminders.set(all)

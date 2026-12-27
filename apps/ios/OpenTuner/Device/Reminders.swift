@@ -2,17 +2,16 @@ import UserNotifications
 
 /// Shows the core's reminders at their times, also when the app is closed, and tells when one was tapped.
 @MainActor final class Reminders: NSObject, UNUserNotificationCenterDelegate {
-    /// A reminder was tapped.
-    var opened: (() -> Void)?
+    private var opened: (() -> Void)?
     private let center = UNUserNotificationCenter.current()
 
-    /// Has to be there before the app has started, or the tap that started it is lost.
-    override init() {
-        super.init()
+    /// `opened` is called when a reminder was tapped. Has to be there before the app has started, or the tap that started it is lost.
+    func begin(opened: @escaping () -> Void) {
+        self.opened = opened
         center.delegate = self
     }
     func ask(_ answer: @escaping @Sendable (Bool) -> Void) {
-        center.requestAuthorization(options: [.alert, .sound]) { yes, _ in answer(yes) }
+        center.requestAuthorization(options: [.alert, .sound]) { @Sendable yes, _ in answer(yes) }
     }
     /// These and no others.
     func set(_ all: [Reminder]) {

@@ -101,10 +101,10 @@ extension PhotoAsker: PHPickerViewControllerDelegate {
         Task { for one in found { await hand(await one.photo()) } }
     }
 }
-private extension NSItemProvider {
+@MainActor private extension NSItemProvider {
     func photo() async -> Data? {
         await withCheckedContinuation { done in
-            _ = loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in done.resume(returning: data) }
+            _ = loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { @Sendable data, _ in done.resume(returning: data) }
         }
     }
 }

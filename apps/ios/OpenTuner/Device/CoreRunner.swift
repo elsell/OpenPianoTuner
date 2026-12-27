@@ -10,12 +10,14 @@ enum Log {
 @MainActor final class CoreRunner {
     nonisolated let records = Records()
     private nonisolated let queue = DispatchQueue(label: "org.opentuner.core", qos: .userInteractive)
-    private nonisolated let core = Core(device: .here)
+    private nonisolated let core: Core
     private var sound: Sound?
     private var take: ((Tick) -> Void)?
     private var link: CADisplayLink?
     /// A frame is being worked out. The next one waits for it, so a slow strike never builds up a queue of frames.
     private var busy = false
+
+    init() { core = Core(device: .here) }
 
     /// Whether frames are asked for.
     var running: Bool {
