@@ -45,6 +45,12 @@ private val IconName.drawable: Int
         IconName.Smaller -> R.drawable.symbol_close_fullscreen
         IconName.Whole -> R.drawable.symbol_zoom_out
         IconName.Account -> R.drawable.symbol_account_circle
+        IconName.People -> R.drawable.symbol_group
+        IconName.Person -> R.drawable.symbol_person
+        IconName.Calendar -> R.drawable.symbol_calendar_month
+        IconName.Activity -> R.drawable.symbol_assignment
+        IconName.Note -> R.drawable.symbol_edit_note
+        IconName.Edit -> R.drawable.symbol_edit
     }
 
 @Composable

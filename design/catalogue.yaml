@@ -14,7 +14,7 @@
 # fit its window even with drawings at their least height, the parts with the highest `yields` leave first, all three apps alike. When not even that is enough
 # (very large text) every part stays and the screen scrolls. `yields` counts on children of a screen, a split or a panel, not of a row.
 
-level: 1 # goes up by one whenever a component, property or word is added; see docs/server-driven-ui.md
+level: 2 # goes up by one whenever a component, property or word is added; see docs/server-driven-ui.md
 
 components:
   # ---- arranging ----
@@ -40,7 +40,8 @@ components:
   toggle: { since: 1, about: "On or off.", props: { title: "text", detail: "text?", value: "bind:bool", action: "action" } }
   slider: { since: 1, about: "A number by feel.", props: { title: "text", value: "bind:number", shown: "text", min: "number", max: "number", step: "number", action: "action" } }
   numberField: { since: 1, about: "A number by typing.", props: { title: "text", value: "bind:number", unit: "text?", min: "number", max: "number", step: "number", action: "action" } }
-  textField: { since: 1, about: "A line of words.", props: { title: "text", placeholder: "text?", value: "bind:text", action: "action" } }
+  textField: { since: 1, about: "A line of words. `long` ones have room for several lines and grow with what is typed. `kind` says what is typed, for the keyboard and for what the device can fill in; `search` narrows what is listed below it.", props: { title: "text", placeholder: "text?", value: "bind:text", long: "bool = false", kind: "[plain, name, phone, email, address, code, search] = plain", action: "action" } }
+  dateField: { since: 2, about: "A day, picked from the platform's own calendar. The value is written 2026-12-27, or is empty for none; `action` gets it the same way.", props: { title: "text", value: "bind:text", empty: "text", action: "action" } }
   link: { since: 1, about: "A row that opens another screen.", props: { title: "text", detail: "text?", icon: "icon?", opens: "screen" } }
   list: { since: 1, about: "Rows from live state. Tapping a row does `action` with that row. A row's tone colours its trailing words, or its title when it has none.", props: { items: "bind:rows", action: "action?", empty: "text?" } }
 

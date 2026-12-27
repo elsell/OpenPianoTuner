@@ -12,8 +12,18 @@ body:
         - text: { text: pianos-new-visit-why, style: detail, visible: $piano.askNewVisit }
         - button: { title: pianos-start-visit, role: primary, visible: $piano.askNewVisit, action: { do: piano.startVisit } }
         - button: { title: pianos-keep-visit, visible: $piano.askNewVisit, action: { do: piano.cancelNewVisit } }
+        - button: { title: pianos-go-on, icon: history, visible: $piano.canGoOn, action: { do: piano.goOn } }
+        - link: { title: pianos-visit, detail: $service.summary, icon: note, opens: visit }
+        - link: { title: pianos-card, detail: $card.subtitle, icon: person, opens: card }
         - link: { title: pianos-settings, icon: settings, opens: pianoSettings }
+  - section:
+      title: pianos-business
+      children:
+        - link: { title: clients-title, detail: $clients.summary, icon: people, opens: clients }
+        - link: { title: due-title, detail: $due.summary, icon: calendar, opens: due }
+        - link: { title: activity-title, icon: activity, opens: activity }
   - section:
       title: pianos-open
       children:
+        - textField: { title: pianos-find, placeholder: pianos-find-example, kind: search, value: $piano.search, visible: $piano.hasMany, action: { do: piano.setSearch } }
         - list: { items: $piano.list, action: { do: piano.open }, empty: pianos-empty }

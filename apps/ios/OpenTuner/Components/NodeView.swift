@@ -21,6 +21,7 @@ struct NodeView: View {
         case .slider(let n): SliderView(n: n)
         case .numberField(let n): NumberFieldView(n: n)
         case .textField(let n): TextFieldView(n: n)
+        case .dateField(let n): DateFieldView(n: n)
         case .link(let n): LinkView(n: n)
         case .list(let n): ListView(n: n)
         case .status(let n): StatusView(n: n)

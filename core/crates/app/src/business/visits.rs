@@ -1,0 +1,92 @@
+//! What was done at a visit: the service notes, and whether it counts as a tuning.
+
+use super::activity::About;
+use super::books::Service;
+use crate::generated::{Row, Screen, ServiceState};
+use crate::store::{Piano, Visit};
+use crate::words::{Say, say};
+use crate::{Core, Effect};
+
+impl Core {
+    pub(crate) fn service_open(&mut self, visit: &str) {
+        self.desk.visit = visit.to_owned();
+        self.desk_changed();
+        self.effects.push(Effect::Open(Screen::Visit));
+    }
+    /// The visit looked at, with its piano. The current one when that is gone.
+    fn visit_on_desk(&self) -> (&Piano, &Visit) {
+        let find = |p| Some((p, Piano::visit_by_id(p, &self.desk.visit)?));
+        self.store.pianos.iter().find_map(find).unwrap_or((self.store.piano(), self.store.visit()))
+    }
+    fn change_service(&mut self, change: impl FnOnce(&mut Service)) -> bool {
+        let id = self.visit_on_desk().1.id.clone();
+        self.store.change(&id, change)
+    }
+    pub(crate) fn service_note(&mut self, note: String) {
+        if self.change_service(|s| s.note = note) {
+            let (piano, visit) = self.visit_on_desk();
+            let (piano, visit) = (piano.id.clone(), visit.id.clone());
+            self.log("note", About { piano: &piano, visit: &visit, ..About::default() });
+        }
+    }
+    pub(crate) fn service_tuned(&mut self, tuned: bool) {
+        self.change_service(|s| s.tuned = Some(tuned));
+    }
+
+    /// The visits of these pianos, newest first. Empty ones aren't worth a line, but for the one going on.
+    pub(super) fn visit_rows(&self, pianos: &[&Piano], with_piano: bool) -> Vec<Row> {
+        let now = &self.store.visit().id;
+        let is_worth = |v: &Visit| v.id == *now || self.struck(&v.id).all != 0 || !self.store.books.is_untouched(&v.id);
+        let mut all: Vec<(&Piano, &Visit)> = pianos.iter().flat_map(|p| p.visits.iter().filter(|v| is_worth(v)).map(move |v| (*p, v))).collect();
+        all.sort_by(|a, b| b.1.began.total_cmp(&a.1.began));
+        all.into_iter()
+            .map(|(p, v)| {
+                let note = self.store.books.services.get(&v.id).map_or("", |s| s.note.trim());
+                let start = Say::Text(beginning(note));
+                let detail = match (with_piano, note.is_empty()) {
+                    (true, false) => say::piano_and_more(&p.name, start),
+                    (true, true) => Say::Text(p.name.clone()),
+                    (false, _) => start,
+                };
+                Row {
+                    id: v.id.clone(),
+                    title: self.word(Say::Date(self.at(self.day_of(v)))),
+                    detail: self.word(detail),
+                    badge: if self.is_tuning(v) { self.word(say::visit_tuned_badge()) } else { String::new() },
+                    ..Row::default()
+                }
+            })
+            .collect()
+    }
+    pub(super) fn view_service(&self, s: &mut ServiceState) {
+        let (piano, visit) = self.visit_on_desk();
+        let of = |id: &str| self.store.books.services.get(id).cloned().unwrap_or_default();
+        let service = of(&visit.id);
+        s.title = self.word(Say::Date(self.at(self.day_of(visit))));
+        s.subtitle = self.word(self.named(piano));
+        // the line on the pianos' own sheet is about the visit going on
+        let current = of(&self.store.visit().id).note;
+        s.summary = if current.trim().is_empty() { self.word(say::service_none()) } else { beginning(current.trim()) };
+        let struck = self.struck(&visit.id);
+        s.struck = self.word(if struck.all == 0 { say::service_not_struck() } else { say::service_struck(say::keys(struck.keys()), struck.first, struck.last) });
+        s.note = service.note;
+        s.tuned = self.is_tuning(visit);
+    }
+    /// A piano's name, with its client's.
+    pub(super) fn named(&self, piano: &Piano) -> Say {
+        match self.owner(&piano.id) {
+            Some((_, c)) if !piano.name.contains(c.name.trim()) => say::piano_and_client(&piano.name, &c.name),
+            _ => Say::Text(piano.name.clone()),
+        }
+    }
+}
+
+/// The first line of a note, as much of it as a row holds.
+fn beginning(note: &str) -> String {
+    let line = note.lines().next().unwrap_or("");
+    let mut letters = line.char_indices().map(|(at, _)| at);
+    match letters.nth(80) {
+        Some(at) => format!("{}…", line[..at].trim_end()),
+        None => line.to_owned(),
+    }
+}

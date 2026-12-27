@@ -162,7 +162,14 @@ pianos-new-visit = Start a new visit
 pianos-new-visit-why = Before and after begin again. The tuning curve carries over.
 pianos-start-visit = Start the visit
 pianos-keep-visit = Keep this visit
+# Drops the new visit, which has nothing in it yet, and goes back to the one before.
+pianos-go-on = Go on with the last visit instead
+pianos-visit = This visit
+pianos-card = Client and details
 pianos-settings = Piano settings
+pianos-business = Your business
+pianos-find = Find
+pianos-find-example = Piano or client
 pianos-open = Open another piano
 pianos-empty = No other pianos yet
 
@@ -172,7 +179,98 @@ new-piano-title = New piano
 new-piano-plain = If you know its lowest plain string, where the bass changes from copper-wound to bare wire, set it in its settings once the piano is open.
 new-piano-name = Name
 new-piano-name-example = Client, room, model
+new-piano-client = Client
 new-piano-add = Add piano
+
+## Clients
+
+clients-title = Clients
+clients-new = New client
+clients-empty = No clients yet
+clients-empty-why = Add one with the plus. Their pianos, visits and notes then stay together here.
+clients-find = Find
+clients-find-example = Name, address or piano
+clients-not-found = Nobody by that name
+
+## One client
+
+client-info-edit = Edit
+client-info-no-ways = No phone number, email or address yet
+client-info-pianos = Pianos
+client-info-no-pianos = No pianos yet
+client-info-add-piano = Add a piano
+client-info-visits = Visits and notes
+client-info-no-visits = No visits yet
+
+## A client's details
+
+client-edit-name = Name
+client-edit-phone = Phone
+client-edit-email = Email
+client-edit-address = Address
+client-edit-note = Notes
+client-edit-note-example = Door code, parking, pets
+client-edit-add = Add client
+client-edit-delete = Delete this client
+client-edit-delete-why = Their details go from all your devices. Their pianos stay, with every visit and strike, and belong to nobody then.
+client-edit-delete-yes = Delete the client
+client-edit-keep = Keep
+
+## One piano, as the business knows it
+
+card-start = Start a visit
+card-look = Open it without a new visit
+card-client = Client
+card-whose = Client
+card-open-client = Open this client
+card-new-client = New client
+card-visits = Visits and notes
+card-next = Next tuning
+card-next-why = Without a day of its own, the next tuning is due that many months after the last one.
+card-every = Tune
+card-tuned-before = Last tuned before this app
+card-no-day = Not known
+card-next-day = Next tuning on
+# Stands where a day would, when the months above decide.
+card-next-by-months = Goes by the months
+card-piano = Piano
+card-maker = Make and model
+card-maker-example = Yamaha U1
+card-serial = Serial number
+card-year = Year built
+card-place = Where it stands
+card-place-example = Living room
+
+## One visit
+
+visit-note = Service notes
+visit-note-example = What you found and what you did
+visit-tuned = Counts as a tuning
+visit-tuned-why = Decided by how many keys you struck, until you say so yourself. The next tuning is counted from here.
+
+## Due for a tuning
+
+due-title = Due for a tuning
+due-empty = Nobody is due yet
+due-empty-why = Clients show up here when it is time to tune their pianos again.
+due-now = Due now
+due-none-now = Nobody
+due-soon = In the next two months
+due-none-soon = Nobody
+due-usual = Usual time between tunings
+due-usual-why = Each piano can have its own, under its client and details.
+
+## Reminding a client
+
+reminder-letter = Message
+reminder-no-ways = No phone number or email for this client yet
+reminder-later = Remind me later
+reminder-card = Open this piano's page
+
+## Activity
+
+activity-title = Activity
+activity-empty = Nothing yet
 
 ## Piano settings
 

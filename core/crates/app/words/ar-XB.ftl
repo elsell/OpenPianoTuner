@@ -73,6 +73,7 @@ app-back = ‏‮Back‬‏
 app-close = ‏‮Close‬‏
 app-done = ‏‮Done‬‏
 app-choose = ‏‮Choose‬‏
+app-clear = ‏‮Clear‬‏
 app-controls = ‏‮Controls‬‏
 app-screens = ‏‮Screens‬‏
 app-more = ‏‮More‬‏
@@ -83,6 +84,76 @@ app-larger-short = ‏‮Make‬‏ ‏‮it‬‏ ‏‮larger‬‏
 app-smaller-short = ‏‮Make‬‏ ‏‮it‬‏ ‏‮smaller‬‏
 app-graphs = ‏‮Graphs‬‏
 app-page = { $screen } - ‏‮OpenTuner‬‏
+tuned-on = ‏‮Tuned‬‏ { $date }
+never-tuned = ‏‮Not‬‏ ‏‮tuned‬‏ ‏‮yet‬‏
+tuned-and-due = ‏‮Tuned‬‏ { $date }. ‏‮Due‬‏ ‏‮again‬‏ ‏‮on‬‏ { $due }.
+tuned-and-overdue = ‏‮Tuned‬‏ { $date }. ‏‮Due‬‏ ‏‮since‬‏ { $due }.
+tuned-no-next = ‏‮Tuned‬‏ { $date }. ‏‮You‬‏ ‏‮turned‬‏ ‏‮reminders‬‏ ‏‮off‬‏ ‏‮for‬‏ ‏‮this‬‏ ‏‮piano‬‏.
+first-due = ‏‮The‬‏ ‏‮next‬‏ ‏‮tuning‬‏ ‏‮is‬‏ ‏‮on‬‏ { $due }.
+every-months =
+    { $n ->
+        [one] ‏‮Every‬‏ ‏‮month‬‏
+       *[other] ‏‮Every‬‏ { $n } ‏‮months‬‏
+    }
+every-usual =
+    { $n ->
+        [one] ‏‮As‬‏ ‏‮usual‬‏, ‏‮every‬‏ ‏‮month‬‏
+       *[other] ‏‮As‬‏ ‏‮usual‬‏, ‏‮every‬‏ { $n } ‏‮months‬‏
+    }
+every-never = ‏‮Don't‬‏ ‏‮remind‬‏ ‏‮me‬‏
+months =
+    { $n ->
+        [one] { $n } ‏‮month‬‏
+       *[other] { $n } ‏‮months‬‏
+    }
+client-none = ‏‮No‬‏ ‏‮client‬‏
+client-line = { $pianos }. { $tuned }.
+client-line-one = { $piano }. { $tuned }.
+client-line-none = ‏‮No‬‏ ‏‮pianos‬‏ ‏‮yet‬‏
+client-due = ‏‮Due‬‏
+client-call = ‏‮Call‬‏
+client-text = ‏‮Text‬‏
+client-email = ‏‮Email‬‏
+client-map = ‏‮Directions‬‏
+client-form-new = ‏‮New‬‏ ‏‮client‬‏
+client-form-edit = ‏‮Client‬‏ ‏‮details‬‏
+piano-line = { $client }. { $tuned }.
+piano-and-more = { $piano }. { $what }
+visit-tuned-badge = ‏‮Tuned‬‏
+service-none = ‏‮No‬‏ ‏‮notes‬‏ ‏‮yet‬‏
+piano-and-client = { $piano }, { $client }
+service-struck = { $keys } ‏‮struck‬‏, ‏‮from‬‏ { $from } ‏‮to‬‏ { $to }.
+service-not-struck = ‏‮No‬‏ ‏‮keys‬‏ ‏‮struck‬‏ ‏‮at‬‏ ‏‮this‬‏ ‏‮visit‬‏.
+due-line = { $piano }. ‏‮Tuned‬‏ { $date }.
+due-letter = ‏‮Hello‬‏ { $name }, ‏‮your‬‏ ‏‮piano‬‏ ‏‮was‬‏ ‏‮last‬‏ ‏‮tuned‬‏ ‏‮on‬‏ { $date }, ‏‮so‬‏ ‏‮it's‬‏ ‏‮due‬‏ ‏‮again‬‏. ‏‮Would‬‏ ‏‮you‬‏ ‏‮like‬‏ ‏‮to‬‏ ‏‮set‬‏ ‏‮a‬‏ ‏‮time‬‏?
+due-letter-no-date = ‏‮Hello‬‏ { $name }, ‏‮your‬‏ ‏‮piano‬‏ ‏‮is‬‏ ‏‮due‬‏ ‏‮for‬‏ ‏‮a‬‏ ‏‮tuning‬‏. ‏‮Would‬‏ ‏‮you‬‏ ‏‮like‬‏ ‏‮to‬‏ ‏‮set‬‏ ‏‮a‬‏ ‏‮time‬‏?
+due-subject = ‏‮Your‬‏ ‏‮piano‬‏ ‏‮is‬‏ ‏‮due‬‏ ‏‮for‬‏ ‏‮a‬‏ ‏‮tuning‬‏
+due-send-text = ‏‮Send‬‏ ‏‮as‬‏ ‏‮a‬‏ ‏‮text‬‏
+due-send-email = ‏‮Send‬‏ ‏‮as‬‏ ‏‮an‬‏ ‏‮email‬‏
+due-asked = { $due } ‏‮You‬‏ ‏‮wrote‬‏ ‏‮on‬‏ { $asked }.
+due-asked-badge = ‏‮Written‬‏ ‏‮to‬‏
+due-not-later = ‏‮No‬‏
+due-in-months =
+    { $n ->
+        [one] ‏‮In‬‏ ‏‮a‬‏ ‏‮month‬‏
+       *[other] ‏‮In‬‏ { $n } ‏‮months‬‏
+    }
+activity-everything = ‏‮Activity‬‏
+did-tune = ‏‮Tuned‬‏ { $piano }
+did-visit = ‏‮Visited‬‏ { $piano }
+did-self-check = ‏‮Self‬‏-‏‮check‬‏ ‏‮of‬‏ { $piano }
+did-client-added = ‏‮Added‬‏ { $client }
+did-client-changed = ‏‮Changed‬‏ { $client }'‏‮s‬‏ ‏‮details‬‏
+did-client-deleted = ‏‮Deleted‬‏ ‏‮a‬‏ ‏‮client‬‏
+did-piano-added = ‏‮Added‬‏ { $piano }
+did-piano-filed = { $piano } ‏‮is‬‏ ‏‮now‬‏ { $client }'‏‮s‬‏
+did-piano-changed = ‏‮Changed‬‏ ‏‮the‬‏ ‏‮details‬‏ ‏‮of‬‏ { $piano }
+did-note = ‏‮Wrote‬‏ ‏‮service‬‏ ‏‮notes‬‏ ‏‮for‬‏ { $piano }
+did-call = ‏‮Called‬‏ { $client }
+did-write = ‏‮Wrote‬‏ ‏‮to‬‏ { $client }
+did-remind = ‏‮Reminded‬‏ { $client } ‏‮of‬‏ ‏‮a‬‏ ‏‮tuning‬‏
+did-put-off = ‏‮Put‬‏ ‏‮off‬‏ ‏‮the‬‏ ‏‮reminder‬‏ ‏‮for‬‏ { $piano }
+someone-deleted = ‏‮a‬‏ ‏‮deleted‬‏ ‏‮client‬‏
 interval =
     { $interval ->
         [third] ‏‮Major‬‏ ‏‮third‬‏
@@ -552,6 +623,7 @@ visits =
         [one] { $count } ‏‮visit‬‏
        *[other] { $count } ‏‮visits‬‏
     }
+piano-of-client = { $client }'‏‮s‬‏ ‏‮piano‬‏
 piano-plain-low-auto = ‏‮Find‬‏ ‏‮it‬‏
 piano-visit-info = ‏‮Visit‬‏ { $n } ‏‮began‬‏ ‏‮on‬‏ { $day } ‏‮and‬‏ ‏‮has‬‏ { $strikes }.
 piano-locked = ‏‮Curve‬‏ ‏‮locked‬‏ ‏‮on‬‏ { $day } ‏‮from‬‏ { $keys }.
@@ -801,14 +873,86 @@ pianos-new-visit = ‏‮Start‬‏ ‏‮a‬‏ ‏‮new‬‏ ‏‮visit�
 pianos-new-visit-why = ‏‮Before‬‏ ‏‮and‬‏ ‏‮after‬‏ ‏‮begin‬‏ ‏‮again‬‏. ‏‮The‬‏ ‏‮tuning‬‏ ‏‮curve‬‏ ‏‮carries‬‏ ‏‮over‬‏.
 pianos-start-visit = ‏‮Start‬‏ ‏‮the‬‏ ‏‮visit‬‏
 pianos-keep-visit = ‏‮Keep‬‏ ‏‮this‬‏ ‏‮visit‬‏
+pianos-go-on = ‏‮Go‬‏ ‏‮on‬‏ ‏‮with‬‏ ‏‮the‬‏ ‏‮last‬‏ ‏‮visit‬‏ ‏‮instead‬‏
+pianos-visit = ‏‮This‬‏ ‏‮visit‬‏
+pianos-card = ‏‮Client‬‏ ‏‮and‬‏ ‏‮details‬‏
 pianos-settings = ‏‮Piano‬‏ ‏‮settings‬‏
+pianos-business = ‏‮Your‬‏ ‏‮business‬‏
+pianos-find = ‏‮Find‬‏
+pianos-find-example = ‏‮Piano‬‏ ‏‮or‬‏ ‏‮client‬‏
 pianos-open = ‏‮Open‬‏ ‏‮another‬‏ ‏‮piano‬‏
 pianos-empty = ‏‮No‬‏ ‏‮other‬‏ ‏‮pianos‬‏ ‏‮yet‬‏
 new-piano-title = ‏‮New‬‏ ‏‮piano‬‏
 new-piano-plain = ‏‮If‬‏ ‏‮you‬‏ ‏‮know‬‏ ‏‮its‬‏ ‏‮lowest‬‏ ‏‮plain‬‏ ‏‮string‬‏, ‏‮where‬‏ ‏‮the‬‏ ‏‮bass‬‏ ‏‮changes‬‏ ‏‮from‬‏ ‏‮copper‬‏-‏‮wound‬‏ ‏‮to‬‏ ‏‮bare‬‏ ‏‮wire‬‏, ‏‮set‬‏ ‏‮it‬‏ ‏‮in‬‏ ‏‮its‬‏ ‏‮settings‬‏ ‏‮once‬‏ ‏‮the‬‏ ‏‮piano‬‏ ‏‮is‬‏ ‏‮open‬‏.
 new-piano-name = ‏‮Name‬‏
 new-piano-name-example = ‏‮Client‬‏, ‏‮room‬‏, ‏‮model‬‏
+new-piano-client = ‏‮Client‬‏
 new-piano-add = ‏‮Add‬‏ ‏‮piano‬‏
+clients-title = ‏‮Clients‬‏
+clients-new = ‏‮New‬‏ ‏‮client‬‏
+clients-empty = ‏‮No‬‏ ‏‮clients‬‏ ‏‮yet‬‏
+clients-empty-why = ‏‮Add‬‏ ‏‮one‬‏ ‏‮with‬‏ ‏‮the‬‏ ‏‮plus‬‏. ‏‮Their‬‏ ‏‮pianos‬‏, ‏‮visits‬‏ ‏‮and‬‏ ‏‮notes‬‏ ‏‮then‬‏ ‏‮stay‬‏ ‏‮together‬‏ ‏‮here‬‏.
+clients-find = ‏‮Find‬‏
+clients-find-example = ‏‮Name‬‏, ‏‮address‬‏ ‏‮or‬‏ ‏‮piano‬‏
+clients-not-found = ‏‮Nobody‬‏ ‏‮by‬‏ ‏‮that‬‏ ‏‮name‬‏
+client-info-edit = ‏‮Edit‬‏
+client-info-no-ways = ‏‮No‬‏ ‏‮phone‬‏ ‏‮number‬‏, ‏‮email‬‏ ‏‮or‬‏ ‏‮address‬‏ ‏‮yet‬‏
+client-info-pianos = ‏‮Pianos‬‏
+client-info-no-pianos = ‏‮No‬‏ ‏‮pianos‬‏ ‏‮yet‬‏
+client-info-add-piano = ‏‮Add‬‏ ‏‮a‬‏ ‏‮piano‬‏
+client-info-visits = ‏‮Visits‬‏ ‏‮and‬‏ ‏‮notes‬‏
+client-info-no-visits = ‏‮No‬‏ ‏‮visits‬‏ ‏‮yet‬‏
+client-edit-name = ‏‮Name‬‏
+client-edit-phone = ‏‮Phone‬‏
+client-edit-email = ‏‮Email‬‏
+client-edit-address = ‏‮Address‬‏
+client-edit-note = ‏‮Notes‬‏
+client-edit-note-example = ‏‮Door‬‏ ‏‮code‬‏, ‏‮parking‬‏, ‏‮pets‬‏
+client-edit-add = ‏‮Add‬‏ ‏‮client‬‏
+client-edit-delete = ‏‮Delete‬‏ ‏‮this‬‏ ‏‮client‬‏
+client-edit-delete-why = ‏‮Their‬‏ ‏‮details‬‏ ‏‮go‬‏ ‏‮from‬‏ ‏‮all‬‏ ‏‮your‬‏ ‏‮devices‬‏. ‏‮Their‬‏ ‏‮pianos‬‏ ‏‮stay‬‏, ‏‮with‬‏ ‏‮every‬‏ ‏‮visit‬‏ ‏‮and‬‏ ‏‮strike‬‏, ‏‮and‬‏ ‏‮belong‬‏ ‏‮to‬‏ ‏‮nobody‬‏ ‏‮then‬‏.
+client-edit-delete-yes = ‏‮Delete‬‏ ‏‮the‬‏ ‏‮client‬‏
+client-edit-keep = ‏‮Keep‬‏
+card-start = ‏‮Start‬‏ ‏‮a‬‏ ‏‮visit‬‏
+card-look = ‏‮Open‬‏ ‏‮it‬‏ ‏‮without‬‏ ‏‮a‬‏ ‏‮new‬‏ ‏‮visit‬‏
+card-client = ‏‮Client‬‏
+card-whose = ‏‮Client‬‏
+card-open-client = ‏‮Open‬‏ ‏‮this‬‏ ‏‮client‬‏
+card-new-client = ‏‮New‬‏ ‏‮client‬‏
+card-visits = ‏‮Visits‬‏ ‏‮and‬‏ ‏‮notes‬‏
+card-next = ‏‮Next‬‏ ‏‮tuning‬‏
+card-next-why = ‏‮Without‬‏ ‏‮a‬‏ ‏‮day‬‏ ‏‮of‬‏ ‏‮its‬‏ ‏‮own‬‏, ‏‮the‬‏ ‏‮next‬‏ ‏‮tuning‬‏ ‏‮is‬‏ ‏‮due‬‏ ‏‮that‬‏ ‏‮many‬‏ ‏‮months‬‏ ‏‮after‬‏ ‏‮the‬‏ ‏‮last‬‏ ‏‮one‬‏.
+card-every = ‏‮Tune‬‏
+card-tuned-before = ‏‮Last‬‏ ‏‮tuned‬‏ ‏‮before‬‏ ‏‮this‬‏ ‏‮app‬‏
+card-no-day = ‏‮Not‬‏ ‏‮known‬‏
+card-next-day = ‏‮Next‬‏ ‏‮tuning‬‏ ‏‮on‬‏
+card-next-by-months = ‏‮Goes‬‏ ‏‮by‬‏ ‏‮the‬‏ ‏‮months‬‏
+card-piano = ‏‮Piano‬‏
+card-maker = ‏‮Make‬‏ ‏‮and‬‏ ‏‮model‬‏
+card-maker-example = ‏‮Yamaha‬‏ ‏‮U‬‏1
+card-serial = ‏‮Serial‬‏ ‏‮number‬‏
+card-year = ‏‮Year‬‏ ‏‮built‬‏
+card-place = ‏‮Where‬‏ ‏‮it‬‏ ‏‮stands‬‏
+card-place-example = ‏‮Living‬‏ ‏‮room‬‏
+visit-note = ‏‮Service‬‏ ‏‮notes‬‏
+visit-note-example = ‏‮What‬‏ ‏‮you‬‏ ‏‮found‬‏ ‏‮and‬‏ ‏‮what‬‏ ‏‮you‬‏ ‏‮did‬‏
+visit-tuned = ‏‮Counts‬‏ ‏‮as‬‏ ‏‮a‬‏ ‏‮tuning‬‏
+visit-tuned-why = ‏‮Decided‬‏ ‏‮by‬‏ ‏‮how‬‏ ‏‮many‬‏ ‏‮keys‬‏ ‏‮you‬‏ ‏‮struck‬‏, ‏‮until‬‏ ‏‮you‬‏ ‏‮say‬‏ ‏‮so‬‏ ‏‮yourself‬‏. ‏‮The‬‏ ‏‮next‬‏ ‏‮tuning‬‏ ‏‮is‬‏ ‏‮counted‬‏ ‏‮from‬‏ ‏‮here‬‏.
+due-title = ‏‮Due‬‏ ‏‮for‬‏ ‏‮a‬‏ ‏‮tuning‬‏
+due-empty = ‏‮Nobody‬‏ ‏‮is‬‏ ‏‮due‬‏ ‏‮yet‬‏
+due-empty-why = ‏‮Clients‬‏ ‏‮show‬‏ ‏‮up‬‏ ‏‮here‬‏ ‏‮when‬‏ ‏‮it‬‏ ‏‮is‬‏ ‏‮time‬‏ ‏‮to‬‏ ‏‮tune‬‏ ‏‮their‬‏ ‏‮pianos‬‏ ‏‮again‬‏.
+due-now = ‏‮Due‬‏ ‏‮now‬‏
+due-none-now = ‏‮Nobody‬‏
+due-soon = ‏‮In‬‏ ‏‮the‬‏ ‏‮next‬‏ ‏‮two‬‏ ‏‮months‬‏
+due-none-soon = ‏‮Nobody‬‏
+due-usual = ‏‮Usual‬‏ ‏‮time‬‏ ‏‮between‬‏ ‏‮tunings‬‏
+due-usual-why = ‏‮Each‬‏ ‏‮piano‬‏ ‏‮can‬‏ ‏‮have‬‏ ‏‮its‬‏ ‏‮own‬‏, ‏‮under‬‏ ‏‮its‬‏ ‏‮client‬‏ ‏‮and‬‏ ‏‮details‬‏.
+reminder-letter = ‏‮Message‬‏
+reminder-no-ways = ‏‮No‬‏ ‏‮phone‬‏ ‏‮number‬‏ ‏‮or‬‏ ‏‮email‬‏ ‏‮for‬‏ ‏‮this‬‏ ‏‮client‬‏ ‏‮yet‬‏
+reminder-later = ‏‮Remind‬‏ ‏‮me‬‏ ‏‮later‬‏
+reminder-card = ‏‮Open‬‏ ‏‮this‬‏ ‏‮piano's‬‏ ‏‮page‬‏
+activity-title = ‏‮Activity‬‏
+activity-empty = ‏‮Nothing‬‏ ‏‮yet‬‏
 piano-settings-title = ‏‮Piano‬‏ ‏‮settings‬‏
 piano-settings-this = ‏‮This‬‏ ‏‮piano‬‏
 piano-settings-name = ‏‮Name‬‏

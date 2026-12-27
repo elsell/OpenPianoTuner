@@ -69,9 +69,15 @@ pub enum Icon {
     Smaller,
     Whole,
     Account,
+    People,
+    Person,
+    Calendar,
+    Activity,
+    Note,
+    Edit,
 }
 impl Icon {
-    pub const ALL: [Icon; 32] = [Icon::Sweep, Icon::Tune, Icon::Check, Icon::Octave, Icon::Client, Icon::Settings, Icon::Piano, Icon::Previous, Icon::Next, Icon::Mic, Icon::MicOff, Icon::Lock, Icon::Unlock, Icon::Play, Icon::Stop, Icon::Add, Icon::Share, Icon::More, Icon::Restart, Icon::Close, Icon::Down, Icon::CheckMark, Icon::Warning, Icon::Info, Icon::Methods, Icon::Plan, Icon::History, Icon::Test, Icon::Larger, Icon::Smaller, Icon::Whole, Icon::Account];
+    pub const ALL: [Icon; 38] = [Icon::Sweep, Icon::Tune, Icon::Check, Icon::Octave, Icon::Client, Icon::Settings, Icon::Piano, Icon::Previous, Icon::Next, Icon::Mic, Icon::MicOff, Icon::Lock, Icon::Unlock, Icon::Play, Icon::Stop, Icon::Add, Icon::Share, Icon::More, Icon::Restart, Icon::Close, Icon::Down, Icon::CheckMark, Icon::Warning, Icon::Info, Icon::Methods, Icon::Plan, Icon::History, Icon::Test, Icon::Larger, Icon::Smaller, Icon::Whole, Icon::Account, Icon::People, Icon::Person, Icon::Calendar, Icon::Activity, Icon::Note, Icon::Edit];
     pub fn word(self) -> &'static str {
         match self {
             Icon::Sweep => "sweep",
@@ -106,6 +112,12 @@ impl Icon {
             Icon::Smaller => "smaller",
             Icon::Whole => "whole",
             Icon::Account => "account",
+            Icon::People => "people",
+            Icon::Person => "person",
+            Icon::Calendar => "calendar",
+            Icon::Activity => "activity",
+            Icon::Note => "note",
+            Icon::Edit => "edit",
         }
     }
     pub fn from_word(word: &str) -> Option<Icon> {
@@ -116,8 +128,14 @@ impl Icon {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Screen {
     #[default]
+    Activity,
+    Card,
     Check,
     Client,
+    ClientEdit,
+    ClientInfo,
+    Clients,
+    Due,
     LastTuning,
     Methods,
     MoveStrikes,
@@ -129,6 +147,7 @@ pub enum Screen {
     PitchRaise,
     Plan,
     Recording,
+    Reminder,
     SelfCheck,
     Settings,
     Steps,
@@ -136,13 +155,20 @@ pub enum Screen {
     Temperament,
     TestPiano,
     Tune,
+    Visit,
 }
 impl Screen {
-    pub const ALL: [Screen; 20] = [Screen::Check, Screen::Client, Screen::LastTuning, Screen::Methods, Screen::MoveStrikes, Screen::NewPiano, Screen::News, Screen::Octave, Screen::Piano, Screen::PianoSettings, Screen::PitchRaise, Screen::Plan, Screen::Recording, Screen::SelfCheck, Screen::Settings, Screen::Steps, Screen::Sweep, Screen::Temperament, Screen::TestPiano, Screen::Tune];
+    pub const ALL: [Screen; 28] = [Screen::Activity, Screen::Card, Screen::Check, Screen::Client, Screen::ClientEdit, Screen::ClientInfo, Screen::Clients, Screen::Due, Screen::LastTuning, Screen::Methods, Screen::MoveStrikes, Screen::NewPiano, Screen::News, Screen::Octave, Screen::Piano, Screen::PianoSettings, Screen::PitchRaise, Screen::Plan, Screen::Recording, Screen::Reminder, Screen::SelfCheck, Screen::Settings, Screen::Steps, Screen::Sweep, Screen::Temperament, Screen::TestPiano, Screen::Tune, Screen::Visit];
     pub fn word(self) -> &'static str {
         match self {
+            Screen::Activity => "activity",
+            Screen::Card => "card",
             Screen::Check => "check",
             Screen::Client => "client",
+            Screen::ClientEdit => "clientEdit",
+            Screen::ClientInfo => "clientInfo",
+            Screen::Clients => "clients",
+            Screen::Due => "due",
             Screen::LastTuning => "lastTuning",
             Screen::Methods => "methods",
             Screen::MoveStrikes => "moveStrikes",
@@ -154,6 +180,7 @@ impl Screen {
             Screen::PitchRaise => "pitchRaise",
             Screen::Plan => "plan",
             Screen::Recording => "recording",
+            Screen::Reminder => "reminder",
             Screen::SelfCheck => "selfCheck",
             Screen::Settings => "settings",
             Screen::Steps => "steps",
@@ -161,6 +188,7 @@ impl Screen {
             Screen::Temperament => "temperament",
             Screen::TestPiano => "testPiano",
             Screen::Tune => "tune",
+            Screen::Visit => "visit",
         }
     }
     pub fn from_word(word: &str) -> Option<Screen> {
@@ -384,8 +412,10 @@ pub struct PianoState {
     pub name: String,
     pub visit: String,
     pub list: Vec<Row>,
+    pub search: String,
+    pub has_many: bool,
+    pub can_go_on: bool,
     pub new_name: String,
-    pub can_add: bool,
     pub rename: String,
     pub a4: f64,
     pub strings: String,
@@ -400,6 +430,79 @@ pub struct PianoState {
     pub move_to: String,
     pub move_to_options: Vec<Choice>,
     pub can_move: bool,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ClientsState {
+    pub summary: String,
+    pub none: bool,
+    pub has: bool,
+    pub search: String,
+    pub list: Vec<Row>,
+    pub title: String,
+    pub ways: Vec<Row>,
+    pub note: String,
+    pub pianos: Vec<Row>,
+    pub visits: Vec<Row>,
+    pub form_title: String,
+    pub is_new: bool,
+    pub can_add: bool,
+    pub name: String,
+    pub phone: String,
+    pub email: String,
+    pub address: String,
+    pub form_note: String,
+    pub can_delete: bool,
+    pub ask_delete: bool,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct CardState {
+    pub title: String,
+    pub subtitle: String,
+    pub due: String,
+    pub client: String,
+    pub client_options: Vec<Choice>,
+    pub new_client: String,
+    pub has_client: bool,
+    pub maker: String,
+    pub serial: String,
+    pub year: String,
+    pub place: String,
+    pub every: String,
+    pub every_options: Vec<Choice>,
+    pub tuned_before: String,
+    pub next: String,
+    pub visits: Vec<Row>,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ServiceState {
+    pub title: String,
+    pub subtitle: String,
+    pub summary: String,
+    pub struck: String,
+    pub note: String,
+    pub tuned: bool,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DueState {
+    pub summary: String,
+    pub none: bool,
+    pub has: bool,
+    pub list: Vec<Row>,
+    pub soon: Vec<Row>,
+    pub usual: String,
+    pub usual_options: Vec<Choice>,
+    pub title: String,
+    pub subtitle: String,
+    pub text: String,
+    pub letter: String,
+    pub ways: Vec<Row>,
+    pub later_options: Vec<Choice>,
+    pub later: String,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ActivityState {
+    pub title: String,
+    pub list: Vec<Row>,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct TuneState {
@@ -654,6 +757,11 @@ pub struct NewsState {
 pub struct State {
     pub app: AppState,
     pub piano: PianoState,
+    pub clients: ClientsState,
+    pub card: CardState,
+    pub service: ServiceState,
+    pub due: DueState,
+    pub activity: ActivityState,
     pub tune: TuneState,
     pub sweep: SweepState,
     pub check: CheckState,
@@ -680,8 +788,10 @@ impl State {
         if shown.is_none_or(|s| s.piano.name != self.piano.name) { write_value(out, "piano.name", &self.piano.name); }
         if shown.is_none_or(|s| s.piano.visit != self.piano.visit) { write_value(out, "piano.visit", &self.piano.visit); }
         if shown.is_none_or(|s| s.piano.list != self.piano.list) { write_value(out, "piano.list", &self.piano.list); }
+        if shown.is_none_or(|s| s.piano.search != self.piano.search) { write_value(out, "piano.search", &self.piano.search); }
+        if shown.is_none_or(|s| s.piano.has_many != self.piano.has_many) { write_value(out, "piano.hasMany", &self.piano.has_many); }
+        if shown.is_none_or(|s| s.piano.can_go_on != self.piano.can_go_on) { write_value(out, "piano.canGoOn", &self.piano.can_go_on); }
         if shown.is_none_or(|s| s.piano.new_name != self.piano.new_name) { write_value(out, "piano.newName", &self.piano.new_name); }
-        if shown.is_none_or(|s| s.piano.can_add != self.piano.can_add) { write_value(out, "piano.canAdd", &self.piano.can_add); }
         if shown.is_none_or(|s| s.piano.rename != self.piano.rename) { write_value(out, "piano.rename", &self.piano.rename); }
         if shown.is_none_or(|s| s.piano.a4 != self.piano.a4) { write_value(out, "piano.a4", &self.piano.a4); }
         if shown.is_none_or(|s| s.piano.strings != self.piano.strings) { write_value(out, "piano.strings", &self.piano.strings); }
@@ -696,6 +806,64 @@ impl State {
         if shown.is_none_or(|s| s.piano.move_to != self.piano.move_to) { write_value(out, "piano.moveTo", &self.piano.move_to); }
         if shown.is_none_or(|s| s.piano.move_to_options != self.piano.move_to_options) { write_value(out, "piano.moveToOptions", &self.piano.move_to_options); }
         if shown.is_none_or(|s| s.piano.can_move != self.piano.can_move) { write_value(out, "piano.canMove", &self.piano.can_move); }
+        if shown.is_none_or(|s| s.clients.summary != self.clients.summary) { write_value(out, "clients.summary", &self.clients.summary); }
+        if shown.is_none_or(|s| s.clients.none != self.clients.none) { write_value(out, "clients.none", &self.clients.none); }
+        if shown.is_none_or(|s| s.clients.has != self.clients.has) { write_value(out, "clients.has", &self.clients.has); }
+        if shown.is_none_or(|s| s.clients.search != self.clients.search) { write_value(out, "clients.search", &self.clients.search); }
+        if shown.is_none_or(|s| s.clients.list != self.clients.list) { write_value(out, "clients.list", &self.clients.list); }
+        if shown.is_none_or(|s| s.clients.title != self.clients.title) { write_value(out, "clients.title", &self.clients.title); }
+        if shown.is_none_or(|s| s.clients.ways != self.clients.ways) { write_value(out, "clients.ways", &self.clients.ways); }
+        if shown.is_none_or(|s| s.clients.note != self.clients.note) { write_value(out, "clients.note", &self.clients.note); }
+        if shown.is_none_or(|s| s.clients.pianos != self.clients.pianos) { write_value(out, "clients.pianos", &self.clients.pianos); }
+        if shown.is_none_or(|s| s.clients.visits != self.clients.visits) { write_value(out, "clients.visits", &self.clients.visits); }
+        if shown.is_none_or(|s| s.clients.form_title != self.clients.form_title) { write_value(out, "clients.formTitle", &self.clients.form_title); }
+        if shown.is_none_or(|s| s.clients.is_new != self.clients.is_new) { write_value(out, "clients.isNew", &self.clients.is_new); }
+        if shown.is_none_or(|s| s.clients.can_add != self.clients.can_add) { write_value(out, "clients.canAdd", &self.clients.can_add); }
+        if shown.is_none_or(|s| s.clients.name != self.clients.name) { write_value(out, "clients.name", &self.clients.name); }
+        if shown.is_none_or(|s| s.clients.phone != self.clients.phone) { write_value(out, "clients.phone", &self.clients.phone); }
+        if shown.is_none_or(|s| s.clients.email != self.clients.email) { write_value(out, "clients.email", &self.clients.email); }
+        if shown.is_none_or(|s| s.clients.address != self.clients.address) { write_value(out, "clients.address", &self.clients.address); }
+        if shown.is_none_or(|s| s.clients.form_note != self.clients.form_note) { write_value(out, "clients.formNote", &self.clients.form_note); }
+        if shown.is_none_or(|s| s.clients.can_delete != self.clients.can_delete) { write_value(out, "clients.canDelete", &self.clients.can_delete); }
+        if shown.is_none_or(|s| s.clients.ask_delete != self.clients.ask_delete) { write_value(out, "clients.askDelete", &self.clients.ask_delete); }
+        if shown.is_none_or(|s| s.card.title != self.card.title) { write_value(out, "card.title", &self.card.title); }
+        if shown.is_none_or(|s| s.card.subtitle != self.card.subtitle) { write_value(out, "card.subtitle", &self.card.subtitle); }
+        if shown.is_none_or(|s| s.card.due != self.card.due) { write_value(out, "card.due", &self.card.due); }
+        if shown.is_none_or(|s| s.card.client != self.card.client) { write_value(out, "card.client", &self.card.client); }
+        if shown.is_none_or(|s| s.card.client_options != self.card.client_options) { write_value(out, "card.clientOptions", &self.card.client_options); }
+        if shown.is_none_or(|s| s.card.new_client != self.card.new_client) { write_value(out, "card.newClient", &self.card.new_client); }
+        if shown.is_none_or(|s| s.card.has_client != self.card.has_client) { write_value(out, "card.hasClient", &self.card.has_client); }
+        if shown.is_none_or(|s| s.card.maker != self.card.maker) { write_value(out, "card.maker", &self.card.maker); }
+        if shown.is_none_or(|s| s.card.serial != self.card.serial) { write_value(out, "card.serial", &self.card.serial); }
+        if shown.is_none_or(|s| s.card.year != self.card.year) { write_value(out, "card.year", &self.card.year); }
+        if shown.is_none_or(|s| s.card.place != self.card.place) { write_value(out, "card.place", &self.card.place); }
+        if shown.is_none_or(|s| s.card.every != self.card.every) { write_value(out, "card.every", &self.card.every); }
+        if shown.is_none_or(|s| s.card.every_options != self.card.every_options) { write_value(out, "card.everyOptions", &self.card.every_options); }
+        if shown.is_none_or(|s| s.card.tuned_before != self.card.tuned_before) { write_value(out, "card.tunedBefore", &self.card.tuned_before); }
+        if shown.is_none_or(|s| s.card.next != self.card.next) { write_value(out, "card.next", &self.card.next); }
+        if shown.is_none_or(|s| s.card.visits != self.card.visits) { write_value(out, "card.visits", &self.card.visits); }
+        if shown.is_none_or(|s| s.service.title != self.service.title) { write_value(out, "service.title", &self.service.title); }
+        if shown.is_none_or(|s| s.service.subtitle != self.service.subtitle) { write_value(out, "service.subtitle", &self.service.subtitle); }
+        if shown.is_none_or(|s| s.service.summary != self.service.summary) { write_value(out, "service.summary", &self.service.summary); }
+        if shown.is_none_or(|s| s.service.struck != self.service.struck) { write_value(out, "service.struck", &self.service.struck); }
+        if shown.is_none_or(|s| s.service.note != self.service.note) { write_value(out, "service.note", &self.service.note); }
+        if shown.is_none_or(|s| s.service.tuned != self.service.tuned) { write_value(out, "service.tuned", &self.service.tuned); }
+        if shown.is_none_or(|s| s.due.summary != self.due.summary) { write_value(out, "due.summary", &self.due.summary); }
+        if shown.is_none_or(|s| s.due.none != self.due.none) { write_value(out, "due.none", &self.due.none); }
+        if shown.is_none_or(|s| s.due.has != self.due.has) { write_value(out, "due.has", &self.due.has); }
+        if shown.is_none_or(|s| s.due.list != self.due.list) { write_value(out, "due.list", &self.due.list); }
+        if shown.is_none_or(|s| s.due.soon != self.due.soon) { write_value(out, "due.soon", &self.due.soon); }
+        if shown.is_none_or(|s| s.due.usual != self.due.usual) { write_value(out, "due.usual", &self.due.usual); }
+        if shown.is_none_or(|s| s.due.usual_options != self.due.usual_options) { write_value(out, "due.usualOptions", &self.due.usual_options); }
+        if shown.is_none_or(|s| s.due.title != self.due.title) { write_value(out, "due.title", &self.due.title); }
+        if shown.is_none_or(|s| s.due.subtitle != self.due.subtitle) { write_value(out, "due.subtitle", &self.due.subtitle); }
+        if shown.is_none_or(|s| s.due.text != self.due.text) { write_value(out, "due.text", &self.due.text); }
+        if shown.is_none_or(|s| s.due.letter != self.due.letter) { write_value(out, "due.letter", &self.due.letter); }
+        if shown.is_none_or(|s| s.due.ways != self.due.ways) { write_value(out, "due.ways", &self.due.ways); }
+        if shown.is_none_or(|s| s.due.later_options != self.due.later_options) { write_value(out, "due.laterOptions", &self.due.later_options); }
+        if shown.is_none_or(|s| s.due.later != self.due.later) { write_value(out, "due.later", &self.due.later); }
+        if shown.is_none_or(|s| s.activity.title != self.activity.title) { write_value(out, "activity.title", &self.activity.title); }
+        if shown.is_none_or(|s| s.activity.list != self.activity.list) { write_value(out, "activity.list", &self.activity.list); }
         if shown.is_none_or(|s| s.tune.word != self.tune.word) { write_value(out, "tune.word", &self.tune.word); }
         if shown.is_none_or(|s| s.tune.why != self.tune.why) { write_value(out, "tune.why", &self.tune.why); }
         if shown.is_none_or(|s| s.tune.tone != self.tune.tone) { write_value(out, "tune.tone", &self.tune.tone); }
@@ -929,7 +1097,48 @@ pub enum Action {
     PianoToggleMoveGroup { id: String },
     PianoSetMoveTo { value: String },
     PianoMove,
+    PianoSetSearch { value: String },
+    PianoGoOn,
     PianoKeepStrikes,
+    ClientsSetSearch { value: String },
+    ClientsOpen { id: String },
+    ClientsNew,
+    ClientsNewForPiano,
+    ClientsEdit,
+    ClientsSetName { value: String },
+    ClientsSetPhone { value: String },
+    ClientsSetEmail { value: String },
+    ClientsSetAddress { value: String },
+    ClientsSetNote { value: String },
+    ClientsAdd,
+    ClientsAskDelete,
+    ClientsKeep,
+    ClientsDelete,
+    ClientsReach { id: String },
+    ClientsAddPiano,
+    CardOpen { id: String },
+    CardStart,
+    CardLook,
+    CardSetClient { value: String },
+    CardSetNewClient { value: String },
+    CardOpenClient,
+    CardSetMaker { value: String },
+    CardSetSerial { value: String },
+    CardSetYear { value: String },
+    CardSetPlace { value: String },
+    CardSetEvery { value: String },
+    CardSetTunedBefore { value: String },
+    CardSetNext { value: String },
+    ServiceOpen { id: String },
+    ServiceSetNote { value: String },
+    ServiceSetTuned { value: bool },
+    DueOpen { id: String },
+    DueSetLetter { value: String },
+    DueSend { id: String },
+    DueLater { value: String },
+    DueOpenCard,
+    DueSetUsual { value: String },
+    ActivityOfClient,
     TuneStep { by: i64 },
     TuneToggleLock,
     TuneStopFollowing,
@@ -1037,7 +1246,48 @@ impl Action {
             "piano.toggleMoveGroup" => Action::PianoToggleMoveGroup { id: args.text("id")? },
             "piano.setMoveTo" => Action::PianoSetMoveTo { value: args.text("value")? },
             "piano.move" => Action::PianoMove,
+            "piano.setSearch" => Action::PianoSetSearch { value: args.text("value")? },
+            "piano.goOn" => Action::PianoGoOn,
             "piano.keepStrikes" => Action::PianoKeepStrikes,
+            "clients.setSearch" => Action::ClientsSetSearch { value: args.text("value")? },
+            "clients.open" => Action::ClientsOpen { id: args.text("id")? },
+            "clients.new" => Action::ClientsNew,
+            "clients.newForPiano" => Action::ClientsNewForPiano,
+            "clients.edit" => Action::ClientsEdit,
+            "clients.setName" => Action::ClientsSetName { value: args.text("value")? },
+            "clients.setPhone" => Action::ClientsSetPhone { value: args.text("value")? },
+            "clients.setEmail" => Action::ClientsSetEmail { value: args.text("value")? },
+            "clients.setAddress" => Action::ClientsSetAddress { value: args.text("value")? },
+            "clients.setNote" => Action::ClientsSetNote { value: args.text("value")? },
+            "clients.add" => Action::ClientsAdd,
+            "clients.askDelete" => Action::ClientsAskDelete,
+            "clients.keep" => Action::ClientsKeep,
+            "clients.delete" => Action::ClientsDelete,
+            "clients.reach" => Action::ClientsReach { id: args.text("id")? },
+            "clients.addPiano" => Action::ClientsAddPiano,
+            "card.open" => Action::CardOpen { id: args.text("id")? },
+            "card.start" => Action::CardStart,
+            "card.look" => Action::CardLook,
+            "card.setClient" => Action::CardSetClient { value: args.text("value")? },
+            "card.setNewClient" => Action::CardSetNewClient { value: args.text("value")? },
+            "card.openClient" => Action::CardOpenClient,
+            "card.setMaker" => Action::CardSetMaker { value: args.text("value")? },
+            "card.setSerial" => Action::CardSetSerial { value: args.text("value")? },
+            "card.setYear" => Action::CardSetYear { value: args.text("value")? },
+            "card.setPlace" => Action::CardSetPlace { value: args.text("value")? },
+            "card.setEvery" => Action::CardSetEvery { value: args.text("value")? },
+            "card.setTunedBefore" => Action::CardSetTunedBefore { value: args.text("value")? },
+            "card.setNext" => Action::CardSetNext { value: args.text("value")? },
+            "service.open" => Action::ServiceOpen { id: args.text("id")? },
+            "service.setNote" => Action::ServiceSetNote { value: args.text("value")? },
+            "service.setTuned" => Action::ServiceSetTuned { value: args.boolean("value")? },
+            "due.open" => Action::DueOpen { id: args.text("id")? },
+            "due.setLetter" => Action::DueSetLetter { value: args.text("value")? },
+            "due.send" => Action::DueSend { id: args.text("id")? },
+            "due.later" => Action::DueLater { value: args.text("value")? },
+            "due.openCard" => Action::DueOpenCard,
+            "due.setUsual" => Action::DueSetUsual { value: args.text("value")? },
+            "activity.ofClient" => Action::ActivityOfClient,
             "tune.step" => Action::TuneStep { by: args.int("by")? },
             "tune.toggleLock" => Action::TuneToggleLock,
             "tune.stopFollowing" => Action::TuneStopFollowing,

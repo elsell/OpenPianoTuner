@@ -21,7 +21,54 @@ piano.startVisit: {}
 piano.toggleMoveGroup: { id: text }
 piano.setMoveTo: { value: text }
 piano.move: {}
+piano.setSearch: { value: text }
+piano.goOn: {} # with the visit before: the new one is empty
 piano.keepStrikes: {} # the warning is wrong: they do belong to this piano
+
+# Clients, and what is known of their pianos beside the tuning.
+clients.setSearch: { value: text }
+clients.open: { id: text }
+clients.new: {}
+clients.newForPiano: {} # and files the piano looked at under the new client
+clients.edit: {}
+clients.setName: { value: text }
+clients.setPhone: { value: text }
+clients.setEmail: { value: text }
+clients.setAddress: { value: text }
+clients.setNote: { value: text }
+clients.add: {}
+clients.askDelete: {}
+clients.keep: {}
+clients.delete: {}
+clients.reach: { id: text } # call, text, email or map
+clients.addPiano: {}
+
+card.open: { id: text } # a piano's own page
+card.start: {} # goes to that piano and begins a visit
+card.look: {} # goes to it as it was left
+card.setClient: { value: text }
+card.setNewClient: { value: text } # whose the piano being added is
+card.openClient: {}
+card.setMaker: { value: text }
+card.setSerial: { value: text }
+card.setYear: { value: text }
+card.setPlace: { value: text }
+card.setEvery: { value: text }
+card.setTunedBefore: { value: text }
+card.setNext: { value: text }
+
+service.open: { id: text }
+service.setNote: { value: text }
+service.setTuned: { value: bool }
+
+due.open: { id: text }
+due.setLetter: { value: text }
+due.send: { id: text } # call, text or email
+due.later: { value: text } # months
+due.openCard: {}
+due.setUsual: { value: text }
+
+activity.ofClient: {}
 
 tune.step: { by: int }
 tune.toggleLock: {}

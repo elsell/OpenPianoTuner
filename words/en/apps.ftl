@@ -6,6 +6,8 @@ app-back = Back
 app-close = Close
 app-done = Done
 app-choose = Choose
+# Takes a day away again.
+app-clear = Clear
 # What a screen reader calls the buttons at the bottom of a screen.
 app-controls = Controls
 # What a screen reader calls the row of tabs.

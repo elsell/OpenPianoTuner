@@ -121,6 +121,16 @@ fn effect(e: app::Effect) -> JsValue {
         app::Effect::Knock => object(&[("do", "knock".into())]),
         app::Effect::Open(s) => object(&[("do", "open".into()), ("screen", s.word().into())]),
         app::Effect::Close => object(&[("do", "close".into())]),
+        app::Effect::Back => object(&[("do", "back".into())]),
+        app::Effect::Reach(c) => {
+            let (way, to, subject, text) = match c {
+                app::Contact::Call { to } => ("call", to, String::new(), String::new()),
+                app::Contact::Text { to, text } => ("text", to, String::new(), text),
+                app::Contact::Email { to, subject, text } => ("email", to, subject, text),
+                app::Contact::Map { to } => ("map", to, String::new(), String::new()),
+            };
+            object(&[("do", "reach".into()), ("way", way.into()), ("to", to.into()), ("subject", subject.into()), ("text", text.into())])
+        }
         app::Effect::ShowTab(s) => object(&[("do", "showTab".into()), ("screen", s.word().into())]),
         app::Effect::Share(files) => {
             let files: Array = files.iter().map(|f| object(&[("name", f.name.as_str().into()), ("data", Uint8Array::from(f.data.as_slice()).into())])).collect();

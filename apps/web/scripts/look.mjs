@@ -31,7 +31,7 @@ const home = `http://localhost:${server.address().port}/`;
 
 const sizes = [[360, 640], [390, 844], [844, 390], [820, 1180], [1180, 820], [1440, 900], [1920, 1080]];
 const tabs = ['sweep', 'tune', 'check', 'octave', 'client'];
-const sheets = ['settings', 'methods', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'moveStrikes', 'news', 'steps'];
+const sheets = ['settings', 'methods', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'moveStrikes', 'news', 'steps', 'clients', 'clientInfo', 'clientEdit', 'card', 'visit', 'due', 'reminder', 'activity'];
 /** What a button on a tab turns the screen into, and the button that ends it. */
 const modes = [['present', 'client', 'Show the client', 'Done']];
 const problems = [];
@@ -264,7 +264,55 @@ const fingersOnKeys = async () => {
   await page.screenshot({ path: join(out, 'methods-scrolled.png') });
   await context.close();
 };
-for (const r of await Promise.allSettled([...looks, fingersOnGraphs(), fingersOnKeys()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
+// A tuner's day, by hand: a new client with a piano, a visit, notes, and back to another piano from the list.
+const business = async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  page.on('pageerror', e => problems.push(`business: ${e.message}`));
+  await fill(page);
+  await page.goto(`${home}#/tune`);
+  await page.waitForSelector('main .screen');
+  let n = 0;
+  const shot = async name => { await page.waitForTimeout(400); await page.screenshot({ path: join(out, `business-${String(++n).padStart(2, '0')}-${name}.png`) }); };
+  const tap = async name => { await page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true }).first().tap(); await page.waitForTimeout(350); };
+  const expect = async (what, truth) => { if (!(await truth)) problems.push(`business: ${what}, at ${page.url().split('#')[1]}`); };
+  const at = hash => page.evaluate(h => location.hash === h, hash);
+  await tap('Practice piano');
+  await tap(/^Clients/);
+  await shot('clients');
+  await page.getByLabel('Find').filter({ visible: true }).fill('lake');
+  await shot('found');
+  await tap('New client');
+  await page.getByLabel('Name').filter({ visible: true }).fill('Ada Lindqvist');
+  await page.getByLabel('Phone').fill('555 0190');
+  await shot('new-client');
+  await tap('Add client');
+  await expect('a new client did not open', at('#/tune/piano/clients/clientInfo'));
+  await tap('Add a piano');
+  await shot('new-piano');
+  await tap('Add piano');
+  await expect('adding a piano did not go to Tune', at('#/tune'));
+  await shot('tune');
+  await tap("Ada Lindqvist's piano");
+  await tap(/^This visit/);
+  await page.getByLabel('Service notes').fill('Two sticking keys.\nRegulated the let-off.');
+  await shot('notes');
+  await page.goBack();
+  await expect('back did not go to the pianos', at('#/tune/piano'));
+  await tap(/^Due for a tuning/);
+  await shot('due');
+  await tap(/^Ingrid/);
+  await shot('reminder');
+  await tap("Open this piano's page");
+  await shot('card');
+  await tap('Start a visit');
+  await expect('starting a visit did not go to Tune', at('#/tune'));
+  await tap('Dance studio');
+  await tap(/^Activity/);
+  await shot('activity');
+  await context.close();
+};
+for (const r of await Promise.allSettled([...looks, fingersOnGraphs(), fingersOnKeys(), business()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
 
 for (const r of await Promise.allSettled(languages())) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
 

@@ -69,6 +69,7 @@ fun Node(node: ScreenNode, modifier: Modifier = Modifier) {
         is ScreenNode.Slider -> SliderView(node, modifier)
         is ScreenNode.NumberField -> NumberFieldView(node, modifier)
         is ScreenNode.TextField -> TextFieldView(node, modifier)
+        is ScreenNode.DateField -> DateFieldView(node, modifier)
         is ScreenNode.Link -> LinkView(node, modifier)
         is ScreenNode.List -> ListView(node, modifier)
         is ScreenNode.Status -> StatusView(node, modifier)

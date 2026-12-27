@@ -88,6 +88,8 @@ import SwiftUI
         case .knock: knock.impactOccurred()
         case .open(let screen): if let screen = ScreenId(rawValue: screen) { open(screen) }
         case .close: close()
+        case .back: if path.popLast() == nil { close() }
+        case .reach(let contact): contact.open()
         case .showTab(let screen):
             close()
             if let screen = ScreenId(rawValue: screen) { show(tab: screen) }

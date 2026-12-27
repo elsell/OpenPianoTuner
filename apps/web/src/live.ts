@@ -44,6 +44,8 @@ function perform(e: Effect): void {
     case 'knock': return device.knock();
     case 'open': return route.coreOpens(e.screen);
     case 'close': return route.coreCloses();
+    case 'back': return route.coreGoesBack();
+    case 'reach': return device.reach(e);
     case 'showTab': return route.show(e.screen);
     case 'share': return void device.share(e.files);
     case 'stayAwake': return void device.stayAwake(e.on);

@@ -128,6 +128,12 @@ extension IconName {
         case .smaller: "arrow.down.right.and.arrow.up.left"
         case .whole: "minus.magnifyingglass"
         case .account: "person.crop.circle"
+        case .people: "person.2"
+        case .person: "person"
+        case .calendar: "calendar"
+        case .activity: "list.bullet.clipboard"
+        case .note: "square.and.pencil"
+        case .edit: "pencil"
         }
     }
 }

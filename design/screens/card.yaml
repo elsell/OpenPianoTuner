@@ -1,0 +1,35 @@
+# One piano as the business knows it. How it is tuned is under pianoSettings.
+title: $card.title
+subtitle: $card.subtitle
+layout: form
+opensAs: sheet
+body:
+  - section:
+      footer: $card.due
+      children:
+        - button: { title: card-start, role: primary, fill: true, action: { do: card.start } }
+        - button: { title: card-look, action: { do: card.look } }
+  - section:
+      title: card-client
+      children:
+        - choice: { title: card-whose, value: $card.client, options: $card.clientOptions, visible: $clients.has, action: { do: card.setClient } }
+        - button: { title: card-open-client, icon: person, visible: $card.hasClient, action: { do: card.openClient } }
+        - button: { title: card-new-client, icon: add, visible: "!$card.hasClient", action: { do: clients.newForPiano } }
+  - section:
+      title: card-visits
+      children:
+        - list: { items: $card.visits, action: { do: service.open } }
+  - section:
+      title: card-next
+      footer: card-next-why
+      children:
+        - choice: { title: card-every, value: $card.every, options: $card.everyOptions, action: { do: card.setEvery } }
+        - dateField: { title: card-tuned-before, value: $card.tunedBefore, empty: card-no-day, action: { do: card.setTunedBefore } }
+        - dateField: { title: card-next-day, value: $card.next, empty: card-next-by-months, action: { do: card.setNext } }
+  - section:
+      title: card-piano
+      children:
+        - textField: { title: card-maker, placeholder: card-maker-example, value: $card.maker, action: { do: card.setMaker } }
+        - textField: { title: card-serial, kind: code, value: $card.serial, action: { do: card.setSerial } }
+        - textField: { title: card-year, kind: code, value: $card.year, action: { do: card.setYear } }
+        - textField: { title: card-place, placeholder: card-place-example, value: $card.place, action: { do: card.setPlace } }

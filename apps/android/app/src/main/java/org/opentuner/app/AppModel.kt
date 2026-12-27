@@ -18,12 +18,14 @@ import org.opentuner.app.generated.ScreenId
 import org.opentuner.app.generated.ScreenOpening
 import org.opentuner.app.ui.Stage
 import org.opentuner.app.ui.opening
+import uniffi.opentuner.Contact
 
 /** Something only the activity can ask Android for. */
 sealed interface Ask {
     data object Microphone : Ask
     data class Share(val intent: Intent) : Ask
     data class SignIn(val page: String) : Ask
+    data class Reach(val contact: Contact) : Ask
 }
 
 /** What is on screen, and the core behind it. Outlives rotation. */
@@ -55,6 +57,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         override fun picture(picture: Picture) = stage.show(picture)
         override fun open(screen: ScreenId) = this@AppModel.open(screen)
         override fun close() = sheets.clear()
+        override fun back() { sheets.removeLastOrNull() }
         override fun knock() { knocks++ }
         override fun stayAwake(on: Boolean) { stayAwake = on }
         override fun ask(ask: Ask) { asking.trySend(ask) }
@@ -91,7 +94,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             ScreenOpening.Sheet, ScreenOpening.HalfSheet -> {
                 // The screen behind a half sheet can be touched, and what is opened there takes the half sheet's place.
                 if (sheets.lastOrNull()?.let { pack.screen(it).opensAs } == ScreenOpening.HalfSheet) sheets.clear()
-                if (sheets.lastOrNull() != screen) sheets.add(screen)
+                // One that is open further back comes to the front, and those over it go.
+                val at = sheets.indexOf(screen)
+                if (at >= 0) sheets.removeRange(at + 1, sheets.size) else sheets.add(screen)
             }
         }
     }

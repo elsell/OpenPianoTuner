@@ -1,5 +1,6 @@
 //! The whole app: takes in sound and touches, and gives back what changed.
 
+use crate::business::{Day, Desk};
 use crate::charts::Charts;
 use crate::graphs::Graphs;
 use crate::check::Checking;
@@ -60,6 +61,7 @@ pub struct Core {
     pub(crate) recording: Recording,
     pub(crate) test: TestPiano,
     pub(crate) piano_form: PianoForm,
+    pub(crate) desk: Desk,
     pub(crate) news_seen: Option<String>,
     pub(crate) charts: Charts,
     pub(crate) graphs: Graphs,
@@ -106,6 +108,7 @@ impl Core {
             recording: Recording::default(),
             test: TestPiano::default(),
             piano_form: PianoForm::default(),
+            desk: Desk::default(),
             news_seen: None,
             charts: Charts::default(),
             graphs: Graphs::default(),
@@ -143,6 +146,7 @@ impl Core {
         self.is_told = false;
         self.state = State::default();
         self.charts.all_again();
+        self.desk_all_again();
         self.stale = true;
     }
     /// The person changed the device's languages while the app was running.
@@ -361,7 +365,17 @@ impl Core {
                     Screen::Methods => self.compare_methods(),
                     Screen::LastTuning => self.find_last_tuning(),
                     Screen::MoveStrikes => self.prepare_move(),
-                    Screen::NewPiano => self.piano_form.new_name.clear(),
+                    Screen::NewPiano => {
+                        self.piano_form.new_name.clear();
+                        self.new_piano_of(String::new());
+                    }
+                    Screen::Piano => {
+                        self.pianos_search(String::new());
+                        self.desk_to_open_piano();
+                    }
+                    Screen::Visit | Screen::Card | Screen::ClientInfo | Screen::ClientEdit | Screen::Reminder => self.desk_to_open_piano(),
+                    Screen::Clients => self.clients_search(String::new()),
+                    Screen::Activity => self.activity_of_all(),
                     Screen::News => self.read_news(),
                     _ => {}
                 }
@@ -386,7 +400,7 @@ impl Core {
             Action::AppClearNotice => self.notice = None,
 
             Action::PianoOpen { id } => {
-                self.open_piano(&id);
+                self.begin_at(&id);
                 self.effects.push(Effect::Close);
             }
             Action::PianoSetNewName { value } => self.piano_form.new_name = value,
@@ -410,6 +424,52 @@ impl Core {
             Action::PianoSetMoveTo { value } => self.set_move_to(value),
             Action::PianoMove => self.move_strikes(),
             Action::PianoKeepStrikes => self.keep_strikes_here(),
+            Action::PianoSetSearch { value } => self.pianos_search(value),
+            Action::PianoGoOn => self.go_on_with_last(),
+
+            Action::ClientsSetSearch { value } => self.clients_search(value),
+            Action::ClientsOpen { id } => self.client_open(&id),
+            Action::ClientsNew => self.client_new(false),
+            Action::ClientsNewForPiano => self.client_new(true),
+            Action::ClientsEdit => self.client_edit(),
+            Action::ClientsSetName { value } => self.client_set(|c| c.name = value),
+            Action::ClientsSetPhone { value } => self.client_set(|c| c.phone = value),
+            Action::ClientsSetEmail { value } => self.client_set(|c| c.email = value),
+            Action::ClientsSetAddress { value } => self.client_set(|c| c.address = value),
+            Action::ClientsSetNote { value } => self.client_set(|c| c.note = value),
+            Action::ClientsAdd => self.client_add(),
+            Action::ClientsAskDelete => self.client_ask_delete(true),
+            Action::ClientsKeep => self.client_ask_delete(false),
+            Action::ClientsDelete => self.client_delete(),
+            Action::ClientsReach { id } => self.client_reach(&id),
+            Action::ClientsAddPiano => self.client_add_piano(),
+
+            Action::CardOpen { id } => self.card_open(&id),
+            Action::CardStart => self.card_go(true),
+            Action::CardLook => self.card_go(false),
+            Action::CardSetClient { value } => self.card_client(&value),
+            Action::CardSetNewClient { value } => self.new_piano_of(value),
+            Action::CardOpenClient => self.card_open_client(),
+            Action::CardSetMaker { value } => self.card_set(|c| c.maker = value),
+            Action::CardSetSerial { value } => self.card_set(|c| c.serial = value),
+            Action::CardSetYear { value } => self.card_set(|c| c.year = value),
+            Action::CardSetPlace { value } => self.card_set(|c| c.place = value),
+            Action::CardSetEvery { value } => self.card_set(|c| c.every = value.parse().ok()),
+            Action::CardSetTunedBefore { value } => self.card_set(|c| c.tuned_before = Day::read(&value)),
+            Action::CardSetNext { value } => self.card_set_next(Day::read(&value)),
+
+            Action::ServiceOpen { id } => self.service_open(&id),
+            Action::ServiceSetNote { value } => self.service_note(value),
+            Action::ServiceSetTuned { value } => self.service_tuned(value),
+
+            Action::DueOpen { id } => self.due_open(&id),
+            Action::DueOpenCard => self.due_card(),
+            Action::DueSetLetter { value } => self.due_letter(value),
+            Action::DueSend { id } => self.due_send(&id),
+            Action::DueLater { value } => self.due_later(&value),
+            Action::DueSetUsual { value } => self.set_usual_months(&value),
+
+            Action::ActivityOfClient => self.activity_of_client(),
 
             Action::TuneStep { by } => self.step_key(by),
             Action::TuneToggleLock => {
@@ -662,6 +722,7 @@ impl Core {
             s.app.has_notice = self.notice.is_some();
             s.app.test_piano = self.store.settings.test_piano;
             self.view_piano(&mut s.piano);
+            self.view_business(&mut s);
             self.view_tune(&mut s.tune);
             self.view_sweep(&mut s.sweep);
             self.view_check(&mut s.check);

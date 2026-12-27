@@ -12,11 +12,12 @@ pub static LANGUAGES: [Language; 3] = [
 ];
 
 /// The texts that screens and apps show as they are, with what an app fills in. They get all of them at the start and when the language changes.
-pub static SHOWN: [(&str, &[&str]); 267] = [
+pub static SHOWN: [(&str, &[&str]); 340] = [
     ("app-back", &[]),
     ("app-close", &[]),
     ("app-done", &[]),
     ("app-choose", &[]),
+    ("app-clear", &[]),
     ("app-controls", &[]),
     ("app-screens", &[]),
     ("app-more", &[]),
@@ -156,14 +157,86 @@ pub static SHOWN: [(&str, &[&str]); 267] = [
     ("pianos-new-visit-why", &[]),
     ("pianos-start-visit", &[]),
     ("pianos-keep-visit", &[]),
+    ("pianos-go-on", &[]),
+    ("pianos-visit", &[]),
+    ("pianos-card", &[]),
     ("pianos-settings", &[]),
+    ("pianos-business", &[]),
+    ("pianos-find", &[]),
+    ("pianos-find-example", &[]),
     ("pianos-open", &[]),
     ("pianos-empty", &[]),
     ("new-piano-title", &[]),
     ("new-piano-plain", &[]),
     ("new-piano-name", &[]),
     ("new-piano-name-example", &[]),
+    ("new-piano-client", &[]),
     ("new-piano-add", &[]),
+    ("clients-title", &[]),
+    ("clients-new", &[]),
+    ("clients-empty", &[]),
+    ("clients-empty-why", &[]),
+    ("clients-find", &[]),
+    ("clients-find-example", &[]),
+    ("clients-not-found", &[]),
+    ("client-info-edit", &[]),
+    ("client-info-no-ways", &[]),
+    ("client-info-pianos", &[]),
+    ("client-info-no-pianos", &[]),
+    ("client-info-add-piano", &[]),
+    ("client-info-visits", &[]),
+    ("client-info-no-visits", &[]),
+    ("client-edit-name", &[]),
+    ("client-edit-phone", &[]),
+    ("client-edit-email", &[]),
+    ("client-edit-address", &[]),
+    ("client-edit-note", &[]),
+    ("client-edit-note-example", &[]),
+    ("client-edit-add", &[]),
+    ("client-edit-delete", &[]),
+    ("client-edit-delete-why", &[]),
+    ("client-edit-delete-yes", &[]),
+    ("client-edit-keep", &[]),
+    ("card-start", &[]),
+    ("card-look", &[]),
+    ("card-client", &[]),
+    ("card-whose", &[]),
+    ("card-open-client", &[]),
+    ("card-new-client", &[]),
+    ("card-visits", &[]),
+    ("card-next", &[]),
+    ("card-next-why", &[]),
+    ("card-every", &[]),
+    ("card-tuned-before", &[]),
+    ("card-no-day", &[]),
+    ("card-next-day", &[]),
+    ("card-next-by-months", &[]),
+    ("card-piano", &[]),
+    ("card-maker", &[]),
+    ("card-maker-example", &[]),
+    ("card-serial", &[]),
+    ("card-year", &[]),
+    ("card-place", &[]),
+    ("card-place-example", &[]),
+    ("visit-note", &[]),
+    ("visit-note-example", &[]),
+    ("visit-tuned", &[]),
+    ("visit-tuned-why", &[]),
+    ("due-title", &[]),
+    ("due-empty", &[]),
+    ("due-empty-why", &[]),
+    ("due-now", &[]),
+    ("due-none-now", &[]),
+    ("due-soon", &[]),
+    ("due-none-soon", &[]),
+    ("due-usual", &[]),
+    ("due-usual-why", &[]),
+    ("reminder-letter", &[]),
+    ("reminder-no-ways", &[]),
+    ("reminder-later", &[]),
+    ("reminder-card", &[]),
+    ("activity-title", &[]),
+    ("activity-empty", &[]),
     ("piano-settings-title", &[]),
     ("piano-settings-this", &[]),
     ("piano-settings-name", &[]),
@@ -423,6 +496,288 @@ pub mod say {
     //     }
     pub fn sync_refused(count: usize) -> Say {
         Say::Message("sync-refused", vec![("count", Say::Count(count))])
+    }
+
+    // Tuned { $date }
+    pub fn tuned_on(date: f64) -> Say {
+        Say::Message("tuned-on", vec![("date", Say::Date(date))])
+    }
+
+    // Not tuned yet
+    pub fn never_tuned() -> Say {
+        Say::Message("never-tuned", vec![])
+    }
+
+    // Tuned { $date }. Due again on { $due }.
+    pub fn tuned_and_due(date: f64, due: f64) -> Say {
+        Say::Message("tuned-and-due", vec![("date", Say::Date(date)), ("due", Say::Date(due))])
+    }
+
+    // Tuned { $date }. Due since { $due }.
+    pub fn tuned_and_overdue(date: f64, due: f64) -> Say {
+        Say::Message("tuned-and-overdue", vec![("date", Say::Date(date)), ("due", Say::Date(due))])
+    }
+
+    // Tuned { $date }. You turned reminders off for this piano.
+    pub fn tuned_no_next(date: f64) -> Say {
+        Say::Message("tuned-no-next", vec![("date", Say::Date(date))])
+    }
+
+    // The next tuning is on { $due }.
+    pub fn first_due(due: f64) -> Say {
+        Say::Message("first-due", vec![("due", Say::Date(due))])
+    }
+
+    // { $n ->
+    //         [one] Every month
+    //        *[other] Every { $n } months
+    //     }
+    pub fn every_months(n: usize) -> Say {
+        Say::Message("every-months", vec![("n", Say::Count(n))])
+    }
+
+    // { $n ->
+    //         [one] As usual, every month
+    //        *[other] As usual, every { $n } months
+    //     }
+    pub fn every_usual(n: usize) -> Say {
+        Say::Message("every-usual", vec![("n", Say::Count(n))])
+    }
+
+    // Don't remind me
+    pub fn every_never() -> Say {
+        Say::Message("every-never", vec![])
+    }
+
+    // { $n ->
+    //         [one] { $n } month
+    //        *[other] { $n } months
+    //     }
+    pub fn months(n: usize) -> Say {
+        Say::Message("months", vec![("n", Say::Count(n))])
+    }
+
+    // No client
+    pub fn client_none() -> Say {
+        Say::Message("client-none", vec![])
+    }
+
+    // { $pianos }. { $tuned }.
+    pub fn client_line(pianos: Say, tuned: Say) -> Say {
+        Say::Message("client-line", vec![("pianos", pianos), ("tuned", tuned)])
+    }
+
+    // { $piano }. { $tuned }.
+    pub fn client_line_one(piano: &str, tuned: Say) -> Say {
+        Say::Message("client-line-one", vec![("piano", Say::Text(piano.to_owned())), ("tuned", tuned)])
+    }
+
+    // No pianos yet
+    pub fn client_line_none() -> Say {
+        Say::Message("client-line-none", vec![])
+    }
+
+    // Due
+    pub fn client_due() -> Say {
+        Say::Message("client-due", vec![])
+    }
+
+    // Call
+    pub fn client_call() -> Say {
+        Say::Message("client-call", vec![])
+    }
+
+    // Text
+    pub fn client_text() -> Say {
+        Say::Message("client-text", vec![])
+    }
+
+    // Email
+    pub fn client_email() -> Say {
+        Say::Message("client-email", vec![])
+    }
+
+    // Directions
+    pub fn client_map() -> Say {
+        Say::Message("client-map", vec![])
+    }
+
+    // New client
+    pub fn client_form_new() -> Say {
+        Say::Message("client-form-new", vec![])
+    }
+
+    // Client details
+    pub fn client_form_edit() -> Say {
+        Say::Message("client-form-edit", vec![])
+    }
+
+    // { $client }. { $tuned }.
+    pub fn piano_line(client: &str, tuned: Say) -> Say {
+        Say::Message("piano-line", vec![("client", Say::Text(client.to_owned())), ("tuned", tuned)])
+    }
+
+    // { $piano }. { $what }
+    pub fn piano_and_more(piano: &str, what: Say) -> Say {
+        Say::Message("piano-and-more", vec![("piano", Say::Text(piano.to_owned())), ("what", what)])
+    }
+
+    // Tuned
+    pub fn visit_tuned_badge() -> Say {
+        Say::Message("visit-tuned-badge", vec![])
+    }
+
+    // No notes yet
+    pub fn service_none() -> Say {
+        Say::Message("service-none", vec![])
+    }
+
+    // { $piano }, { $client }
+    pub fn piano_and_client(piano: &str, client: &str) -> Say {
+        Say::Message("piano-and-client", vec![("piano", Say::Text(piano.to_owned())), ("client", Say::Text(client.to_owned()))])
+    }
+
+    // { $keys } struck, from { $from } to { $to }.
+    pub fn service_struck(keys: Say, from: f64, to: f64) -> Say {
+        Say::Message("service-struck", vec![("keys", keys), ("from", Say::Time(from)), ("to", Say::Time(to))])
+    }
+
+    // No keys struck at this visit.
+    pub fn service_not_struck() -> Say {
+        Say::Message("service-not-struck", vec![])
+    }
+
+    // { $piano }. Tuned { $date }.
+    pub fn due_line(piano: &str, date: f64) -> Say {
+        Say::Message("due-line", vec![("piano", Say::Text(piano.to_owned())), ("date", Say::Date(date))])
+    }
+
+    // Hello { $name }, your piano was last tuned on { $date }, so it's due again. Would you like to set a time?
+    pub fn due_letter(name: &str, date: f64) -> Say {
+        Say::Message("due-letter", vec![("name", Say::Text(name.to_owned())), ("date", Say::Date(date))])
+    }
+
+    // Hello { $name }, your piano is due for a tuning. Would you like to set a time?
+    pub fn due_letter_no_date(name: &str) -> Say {
+        Say::Message("due-letter-no-date", vec![("name", Say::Text(name.to_owned()))])
+    }
+
+    // Your piano is due for a tuning
+    pub fn due_subject() -> Say {
+        Say::Message("due-subject", vec![])
+    }
+
+    // Send as a text
+    pub fn due_send_text() -> Say {
+        Say::Message("due-send-text", vec![])
+    }
+
+    // Send as an email
+    pub fn due_send_email() -> Say {
+        Say::Message("due-send-email", vec![])
+    }
+
+    // { $due } You wrote on { $asked }.
+    pub fn due_asked(due: Say, asked: f64) -> Say {
+        Say::Message("due-asked", vec![("due", due), ("asked", Say::Date(asked))])
+    }
+
+    // Written to
+    pub fn due_asked_badge() -> Say {
+        Say::Message("due-asked-badge", vec![])
+    }
+
+    // No
+    pub fn due_not_later() -> Say {
+        Say::Message("due-not-later", vec![])
+    }
+
+    // { $n ->
+    //         [one] In a month
+    //        *[other] In { $n } months
+    //     }
+    pub fn due_in_months(n: usize) -> Say {
+        Say::Message("due-in-months", vec![("n", Say::Count(n))])
+    }
+
+    // Activity
+    pub fn activity_everything() -> Say {
+        Say::Message("activity-everything", vec![])
+    }
+
+    // Tuned { $piano }
+    pub fn did_tune(piano: &str) -> Say {
+        Say::Message("did-tune", vec![("piano", Say::Text(piano.to_owned()))])
+    }
+
+    // Visited { $piano }
+    pub fn did_visit(piano: &str) -> Say {
+        Say::Message("did-visit", vec![("piano", Say::Text(piano.to_owned()))])
+    }
+
+    // Self-check of { $piano }
+    pub fn did_self_check(piano: &str) -> Say {
+        Say::Message("did-self-check", vec![("piano", Say::Text(piano.to_owned()))])
+    }
+
+    // Added { $client }
+    pub fn did_client_added(client: &str) -> Say {
+        Say::Message("did-client-added", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // Changed { $client }'s details
+    pub fn did_client_changed(client: &str) -> Say {
+        Say::Message("did-client-changed", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // Deleted a client
+    pub fn did_client_deleted() -> Say {
+        Say::Message("did-client-deleted", vec![])
+    }
+
+    // Added { $piano }
+    pub fn did_piano_added(piano: &str) -> Say {
+        Say::Message("did-piano-added", vec![("piano", Say::Text(piano.to_owned()))])
+    }
+
+    // { $piano } is now { $client }'s
+    pub fn did_piano_filed(piano: &str, client: &str) -> Say {
+        Say::Message("did-piano-filed", vec![("piano", Say::Text(piano.to_owned())), ("client", Say::Text(client.to_owned()))])
+    }
+
+    // Changed the details of { $piano }
+    pub fn did_piano_changed(piano: &str) -> Say {
+        Say::Message("did-piano-changed", vec![("piano", Say::Text(piano.to_owned()))])
+    }
+
+    // Wrote service notes for { $piano }
+    pub fn did_note(piano: &str) -> Say {
+        Say::Message("did-note", vec![("piano", Say::Text(piano.to_owned()))])
+    }
+
+    // Called { $client }
+    pub fn did_call(client: &str) -> Say {
+        Say::Message("did-call", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // Wrote to { $client }
+    pub fn did_write(client: &str) -> Say {
+        Say::Message("did-write", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // Reminded { $client } of a tuning
+    pub fn did_remind(client: &str) -> Say {
+        Say::Message("did-remind", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // Put off the reminder for { $piano }
+    pub fn did_put_off(piano: &str) -> Say {
+        Say::Message("did-put-off", vec![("piano", Say::Text(piano.to_owned()))])
+    }
+
+    // a deleted client
+    pub fn someone_deleted() -> Say {
+        Say::Message("someone-deleted", vec![])
     }
 
     // { $interval ->
@@ -2040,6 +2395,11 @@ pub mod say {
     //     }
     pub fn visits(count: usize) -> Say {
         Say::Message("visits", vec![("count", Say::Count(count))])
+    }
+
+    // { $client }'s piano
+    pub fn piano_of_client(client: &str) -> Say {
+        Say::Message("piano-of-client", vec![("client", Say::Text(client.to_owned()))])
     }
 
     // Find it

@@ -4,6 +4,7 @@ import Badge from './Badge.vue';
 import Banner from './Banner.vue';
 import Button from './Button.vue';
 import Choice from './Choice.vue';
+import DateField from './DateField.vue';
 import Drawing from './Drawing.vue';
 import Empty from './Empty.vue';
 import Graph from './Graph.vue';
@@ -28,6 +29,6 @@ type Draws<T extends NodeType> = new (...args: never[]) => { $props: { node: Ext
 export const nodes: { [T in NodeType]: Draws<T> } = {
   row: Row, split: Split, panel: Panel, section: Section,
   text: Text, stat: Stat, badge: Badge, banner: Banner, empty: Empty,
-  button: Button, choice: Choice, toggle: Toggle, slider: Slider, numberField: NumberField, textField: TextField, link: Link, list: List,
+  button: Button, choice: Choice, toggle: Toggle, slider: Slider, numberField: NumberField, textField: TextField, dateField: DateField, link: Link, list: List,
   status: Status, reading: Reading, graphs: Graphs, graph: Graph, drawing: Drawing,
 };

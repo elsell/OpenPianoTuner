@@ -57,6 +57,11 @@ class MainActivity : ComponentActivity() {
     private fun answer(ask: Ask) = when (ask) {
         Ask.Microphone -> askForMic.launch(Manifest.permission.RECORD_AUDIO)
         is Ask.Share -> startActivity(ask.intent)
+        is Ask.Reach -> try {
+            startActivity(ask.contact.intent())
+        } catch (_: ActivityNotFoundException) {
+            // A tablet may have no phone, and then there is nothing to open.
+        }
         is Ask.SignIn -> try {
             startActivity(signInPage(ask.page))
             signingIn = true

@@ -92,6 +92,10 @@ export function coreOpens(id: ScreenId) {
 }
 export function coreCloses() {
   if (echoes) return void echoes--; // its answer to a sheet we closed
+  known = [];
+  close(sheets.value.length);
+}
+export function coreGoesBack() {
   known = known.slice(0, -1);
   close();
 }

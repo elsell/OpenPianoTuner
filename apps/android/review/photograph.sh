@@ -27,6 +27,17 @@ words() { echo "words on $1"; dump; }
 swipe_up() { local s; s=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'); adb shell input swipe $((${s%x*} / 2)) $((${s#*x} * 4 / 5)) $((${s%x*} / 2)) $((${s#*x} * 3 / 5)) 300; sleep 1; }
 turn() { adb shell settings put system user_rotation "$1"; sleep 3; }
 
+# Clients, visits and the rest of the business side.
+business() {
+  for s in piano newPiano clients clientInfo clientEdit card visit due reminder activity; do show $s light; shot business-$s; done
+  [ "$kind" = phone ] || return
+  for s in clientInfo card; do show $s dark; shot business-$s-dark; done
+  for s in clientInfo card visit due reminder; do show $s light --es language en-XA; shot business-language-$s; done
+  show card light --es language en-US; swipe_up; swipe_up; tap "Last tuned before this app"; shot business-day; adb shell input keyevent BACK; sleep 1
+  show piano light; tap "Clients"; tap "Ruth Hale"; shot business-touch-1-client; see "Directions"
+  tap "Practice piano"; shot business-touch-2-card; tap "Start a visit"; shot business-touch-3-visit; see "Test piano"
+}
+
 adb shell settings put global animator_duration_scale 0
 adb shell settings put system accelerometer_rotation 0
 adb logcat -c
@@ -36,6 +47,8 @@ show tune light; sleep 5
 if [ "$kind" = phone ]; then for s in tune sweep check octave client; do show $s light; shot new-$s; done; fi
 show tune light -S --ez sample true; sleep 5
 
+if [ "${ONLY:-}" = business ]; then business; else
+business
 for t in light dark; do for s in tune sweep check octave client; do tab $s $t; shot $s-$t; done; done
 if [ "$kind" = phone ]; then
   tab tune light
@@ -107,6 +120,7 @@ else
   for s in tune sweep check client; do tab $s light; shot $s-standing; done
   show testPiano dark; shot testPiano-standing
   turn 0
+fi
 fi
 adb logcat -d > "$out/logcat.txt"
 grep -A25 -E 'Process: com.jsksell.openpianotuner.app|ANR in com.jsksell.openpianotuner.app' "$out/logcat.txt" | head -80

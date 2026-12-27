@@ -1,0 +1,21 @@
+# One client: how to reach them, their pianos and everything done for them.
+title: $clients.title
+layout: form
+opensAs: sheet
+toolbar:
+  - { title: client-info-edit, icon: edit, action: { do: clients.edit } }
+body:
+  - section:
+      footer: $clients.note
+      children:
+        - list: { items: $clients.ways, action: { do: clients.reach }, empty: client-info-no-ways }
+  - section:
+      title: client-info-pianos
+      children:
+        - list: { items: $clients.pianos, action: { do: card.open }, empty: client-info-no-pianos }
+        - button: { title: client-info-add-piano, icon: add, action: { do: clients.addPiano } }
+  - section:
+      title: client-info-visits
+      children:
+        - list: { items: $clients.visits, action: { do: service.open }, empty: client-info-no-visits }
+        - button: { title: activity-title, icon: activity, action: { do: activity.ofClient } }

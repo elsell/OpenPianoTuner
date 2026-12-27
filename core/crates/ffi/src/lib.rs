@@ -55,10 +55,24 @@ pub enum Effect {
     StopSound,
     Knock,
     Open { screen: String },
+    /// Close every open sheet.
     Close,
+    /// Close only the screen in front, and show the one it was opened from.
+    Back,
+    /// Open the device's own app for this, filled in. Never send anything.
+    Reach { contact: Contact },
     ShowTab { screen: String },
     Share { files: Vec<Export> },
     StayAwake { on: bool },
+}
+/// A way to reach a client.
+#[derive(uniffi::Enum)]
+pub enum Contact {
+    Call { to: String },
+    Text { to: String, text: String },
+    Email { to: String, subject: String, text: String },
+    /// An address as it was typed.
+    Map { to: String },
 }
 /// A finished file for the person, always JSON.
 #[derive(uniffi::Record)]
@@ -175,6 +189,15 @@ fn effect(e: app::Effect) -> Effect {
         app::Effect::Knock => Effect::Knock,
         app::Effect::Open(s) => Effect::Open { screen: s.word().to_owned() },
         app::Effect::Close => Effect::Close,
+        app::Effect::Back => Effect::Back,
+        app::Effect::Reach(c) => Effect::Reach {
+            contact: match c {
+                app::Contact::Call { to } => Contact::Call { to },
+                app::Contact::Text { to, text } => Contact::Text { to, text },
+                app::Contact::Email { to, subject, text } => Contact::Email { to, subject, text },
+                app::Contact::Map { to } => Contact::Map { to },
+            },
+        },
         app::Effect::ShowTab(s) => Effect::ShowTab { screen: s.word().to_owned() },
         app::Effect::Share(files) => Effect::Share { files: files.into_iter().map(|f| Export { name: f.name, data: f.data }).collect() },
         app::Effect::StayAwake(on) => Effect::StayAwake { on },

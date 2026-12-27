@@ -10,6 +10,7 @@ pub mod ink;
 pub mod json;
 
 mod app;
+mod business;
 mod charts;
 mod check;
 mod client;
@@ -107,12 +108,27 @@ pub enum Effect {
     /// A small knock under the finger: a key has settled in tune.
     Knock,
     Open(Screen),
+    /// Close every open sheet.
     Close,
+    /// Close only the screen in front, and show the one it was opened from.
+    Back,
+    /// Open the device's own app for this. The person decides there whether anything is sent.
+    Reach(Contact),
     ShowTab(Screen),
     /// Hand finished files to the person, all of them at once.
     Share(Vec<File>),
     /// Keep the screen on, or let it sleep again.
     StayAwake(bool),
+}
+
+/// A way to reach a client, for the phone, messages, mail or map app of the device.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Contact {
+    Call { to: String },
+    Text { to: String, text: String },
+    Email { to: String, subject: String, text: String },
+    /// An address as it was typed.
+    Map { to: String },
 }
 
 /// A finished file for the person. JSON, always.

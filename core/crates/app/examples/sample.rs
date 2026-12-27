@@ -64,6 +64,19 @@ const OTHERS: [&str; 15] = [
     "Hotel lobby, white grand", "Museum, square piano", "Music school, room 1", "Music school, room 2", "Music school, room 3, with a name too long for a line", "Town hall, concert grand", "Harbour club", "Church hall, upright",
 ];
 
+/// Clients that nobody has: name, phone, email, address, note, and their pianos with the day each was last tuned.
+type Client = (&'static str, &'static str, &'static str, &'static str, &'static str, &'static [(&'static str, &'static str)]);
+const CLIENTS: [Client; 8] = [
+    ("Ruth Hale", "555 0134", "ruth@example.com", "4 Mill Street\nSpringfield", "Side door. The dog is friendly.", &[("Practice piano", "2025-12-12")]),
+    ("Town hall", "555 0177", "office@example.org", "1 Main Square\nSpringfield", "Ask for the key at the front desk.", &[("Town hall, concert grand", "2025-12-01"), ("Theatre, rehearsal room", "2026-06-20")]),
+    ("Lakeside music school", "555 0142", "", "22 Lake Road", "", &[("Music school, room 1", "2026-01-20"), ("Music school, room 2", "2026-01-20"), ("Music school, room 3, with a name too long for a line", "2025-10-05")]),
+    ("Samuel Ortiz", "", "samuel@example.com", "", "", &[("Mill Street 4, spinet", "2026-02-11")]),
+    ("Harbour club", "555 0119", "", "", "", &[("Harbour club", "2026-09-02")]),
+    ("Parish of Saint Anne", "555 0156", "", "9 Church Lane", "", &[("Church hall, upright", "2026-04-18"), ("Chapel, small grand", "2026-04-18")]),
+    ("Ingrid Solheim-Vandenberghe, dance studio", "555 0163", "", "", "", &[("Dance studio", "2025-11-30")]),
+    ("Noor Haddad", "555 0101", "", "", "", &[]),
+];
+
 /// A piano a year after its last tuning: the middle a little flat, the treble more so, each string its own way.
 fn drift(key: i32, seed: u32) -> f64 {
     let own = f64::from((key as u32 * 7919 + seed) % 101) / 50.0 - 1.0;
@@ -91,6 +104,26 @@ fn main() {
         s.set("piano.setNewName", json!(name));
         s.go("piano.add");
     }
+    let list = |s: &Session, key: &str| s.state[key].as_array().cloned().unwrap_or_default();
+    let mut ids: BTreeMap<String, Value> = list(&s, "piano.list").iter().map(|r| (r["title"].as_str().unwrap_or("").to_owned(), r["id"].clone())).collect();
+    let open = s.state["piano.name"].as_str().unwrap_or("").to_owned();
+    for (name, phone, email, address, note, pianos) in CLIENTS {
+        s.wait(1.0);
+        s.go("clients.new");
+        for (field, value) in [("Name", name), ("Phone", phone), ("Email", email), ("Address", address), ("Note", note)] {
+            s.set(&format!("clients.set{field}"), json!(value));
+        }
+        s.go("clients.add");
+        let title = |r: &Value| r["title"] == name;
+        let client = list(&s, "card.clientOptions").into_iter().find(title).map(|r| r["id"].clone()).expect("just added");
+        for (piano, tuned) in pianos {
+            // the one that is open isn't in the list
+            let id = ids.entry((*piano).to_owned()).or_insert(json!("open")).clone();
+            if id == "open" || *piano == open { s.act("app.open", json!({ "screen": "card" })) } else { s.act("card.open", json!({ "id": id })) }
+            s.set("card.setClient", client.clone());
+            s.set("card.setTunedBefore", json!(tuned));
+        }
+    }
     let first = s.state["piano.list"].as_array().and_then(|l| l.last()).map(|r| r["id"].clone());
     s.act("piano.open", json!({ "id": first }));
     s.act("app.tab", json!({ "tab": "sweep" }));
@@ -105,6 +138,12 @@ fn main() {
         s.go("test.strike");
         s.wait(3.5);
     }
+    s.act("app.open", json!({ "screen": "card" }));
+    s.set("card.setMaker", json!("Yamaha G2"));
+    s.set("card.setYear", json!("1974"));
+    s.set("card.setPlace", json!("Living room"));
+    s.act("app.open", json!({ "screen": "visit" }));
+    s.set("service.setNote", json!("New hammer shank at F5. Eased two keys.\nThe damper of C♯4 rings on a little: look again next time."));
     s.wait(5.0);
     let records: Vec<Value> = s.kept.values().filter(|r| r.blob.is_empty()).map(|r| json!({ "key": r.key, "text": r.text })).collect();
     println!("{}", Value::from(records));

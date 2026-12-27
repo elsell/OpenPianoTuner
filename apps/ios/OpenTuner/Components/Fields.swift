@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct ChoiceView: View {
     let n: ChoiceNode
@@ -179,18 +180,103 @@ struct TextFieldView: View {
     @FocusState private var typing: Bool
 
     var body: some View {
-        LabeledContent {
-            TextField(live[n.title], text: $draft, prompt: n.placeholder.map { Text(live[$0]) })
-                .multilineTextAlignment(.trailing)
-                .foregroundStyle(Palette.accent)
-                .focused($typing)
-                .submitLabel(.done)
-        } label: {
-            Text(live[n.title]).foregroundStyle(Palette.text)
+        Group {
+            if live[n.long] {
+                VStack(alignment: .leading, spacing: Space.xs.points) {
+                    Text(live[n.title]).font(TypeRole.detail.font).foregroundStyle(Palette.textSecondary)
+                    TextField(live[n.title], text: $draft, prompt: prompt, axis: .vertical)
+                        .lineLimit(2...12)
+                        .focused($typing)
+                }
+                // Return begins a new line here, so there is a button to be done with it.
+                .toolbar {
+                    if typing {
+                        ToolbarItemGroup(placement: .keyboard) {
+                            Spacer()
+                            Button(live.words(.done)) { typing = false }
+                        }
+                    }
+                }
+            } else {
+                LabeledContent {
+                    TextField(live[n.title], text: $draft, prompt: prompt)
+                        .multilineTextAlignment(.trailing)
+                        .focused($typing)
+                        .submitLabel(n.kind == .search ? .search : .done)
+                } label: {
+                    Text(live[n.title]).foregroundStyle(Palette.text)
+                }
+            }
         }
+        .foregroundStyle(Palette.accent)
+        .keyboardType(keyboard)
+        .textInputAutocapitalization(capitals)
+        .autocorrectionDisabled(n.kind != .plain && n.kind != .address)
         .contentShape(.rect)
         .onTapGesture { typing = true }
         .onChange(of: live.text(n.value), initial: true) { if !typing || live.text(n.value).isEmpty { draft = live.text(n.value) } }
         .onChange(of: draft) { if typing, draft != live.text(n.value) { model.act(n.action.with("value", .text(draft))) } }
+    }
+    private var prompt: Text? { n.placeholder.map { Text(live[$0]) } }
+    private var keyboard: UIKeyboardType {
+        switch n.kind {
+        case .phone: .phonePad
+        case .email: .emailAddress
+        case .code: .numbersAndPunctuation
+        case .plain, .name, .address, .search: .default
+        }
+    }
+    private var capitals: TextInputAutocapitalization {
+        switch n.kind {
+        case .plain: .sentences
+        case .name, .address: .words
+        case .code: .characters
+        case .phone, .email, .search: .never
+        }
+    }
+}
+
+struct DateFieldView: View {
+    let n: DateFieldNode
+    @Environment(AppModel.self) private var model
+    @Environment(LiveState.self) private var live
+
+    var body: some View {
+        let day = Self.day(live.text(n.value))
+        LabeledContent {
+            HStack(spacing: Space.s.points) {
+                if let day {
+                    DatePicker(live[n.title], selection: Binding { day } set: { pick($0) }, displayedComponents: .date).labelsHidden()
+                    Button { model.act(n.action.with("value", .text(""))) } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(Palette.textMuted)
+                            .frame(minHeight: Touch.least).contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(live.words(.clear))
+                } else {
+                    // The calendar opens from today, and only once it is asked for.
+                    Button(live[n.empty]) { pick(.now) }.buttonStyle(.borderless)
+                }
+            }
+        } label: {
+            Text(live[n.title]).foregroundStyle(Palette.text)
+        }
+    }
+    private func pick(_ day: Date) { model.act(n.action.with("value", .text(Self.written(day)))) }
+
+    /// How the core writes a day, whatever calendar the person uses.
+    private static func written(_ day: Date) -> String {
+        let c = calendar.dateComponents([.year, .month, .day], from: day)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+    private static func day(_ text: String) -> Date? {
+        let parts = text.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12))
+    }
+    private static var calendar: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = .current
+        return c
     }
 }

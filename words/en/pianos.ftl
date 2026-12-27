@@ -19,6 +19,9 @@ visits = { $count ->
     [one] { $count } visit
    *[other] { $count } visits
 }
+# A client's piano that has no name of its own. It is saved as it is here.
+# $client (Text) - the client's name
+piano-of-client = { $client }'s piano
 piano-plain-low-auto = Find it
 # $n (Count) - which visit
 # $day (Day) - when it began

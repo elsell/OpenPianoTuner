@@ -4,7 +4,7 @@ import Foundation
 import Observation
 
 /// The newest component this app can draw.
-let catalogueLevel = 1
+let catalogueLevel = 2
 
 enum Tone: String, Decodable { case plain; case secondary; case muted; case accent; case good; case near; case off }
 enum Space: String, Decodable { case `none`; case xs; case s; case m; case l; case xl }
@@ -41,10 +41,22 @@ enum IconName: String, Decodable {
     case smaller = "smaller"
     case whole = "whole"
     case account = "account"
+    case people = "people"
+    case person = "person"
+    case calendar = "calendar"
+    case activity = "activity"
+    case note = "note"
+    case edit = "edit"
 }
 enum ScreenId: String, Decodable, Identifiable {
+    case activity = "activity"
+    case card = "card"
     case check = "check"
     case client = "client"
+    case clientEdit = "clientEdit"
+    case clientInfo = "clientInfo"
+    case clients = "clients"
+    case due = "due"
     case lastTuning = "lastTuning"
     case methods = "methods"
     case moveStrikes = "moveStrikes"
@@ -56,6 +68,7 @@ enum ScreenId: String, Decodable, Identifiable {
     case pitchRaise = "pitchRaise"
     case plan = "plan"
     case recording = "recording"
+    case reminder = "reminder"
     case selfCheck = "selfCheck"
     case settings = "settings"
     case steps = "steps"
@@ -63,6 +76,7 @@ enum ScreenId: String, Decodable, Identifiable {
     case temperament = "temperament"
     case testPiano = "testPiano"
     case tune = "tune"
+    case visit = "visit"
     var id: String { rawValue }
 }
 enum DrawingName: String, Decodable, CaseIterable {
@@ -104,6 +118,7 @@ enum TextStyle: String, Decodable { case title; case headline; case body; case d
 enum TextAlign: String, Decodable { case start; case center }
 enum ButtonRole: String, Decodable { case primary; case secondary; case quiet; case destructive }
 enum ChoiceStyle: String, Decodable { case segmented; case menu; case list }
+enum TextFieldKind: String, Decodable { case plain; case name; case phone; case email; case address; case code; case search }
 enum DrawingHeight: String, Decodable { case strip; case short; case medium; case fill }
 
 struct Row: Decodable, Identifiable, Equatable {
@@ -128,6 +143,7 @@ enum AppText: String {
     case close = "app-close"
     case done = "app-done"
     case choose = "app-choose"
+    case clear = "app-clear"
     case controls = "app-controls"
     case screens = "app-screens"
     case more = "app-more"
@@ -150,8 +166,10 @@ enum StateKey: String, Decodable {
     case pianoName = "piano.name"
     case pianoVisit = "piano.visit"
     case pianoList = "piano.list"
+    case pianoSearch = "piano.search"
+    case pianoHasMany = "piano.hasMany"
+    case pianoCanGoOn = "piano.canGoOn"
     case pianoNewName = "piano.newName"
-    case pianoCanAdd = "piano.canAdd"
     case pianoRename = "piano.rename"
     case pianoA4 = "piano.a4"
     case pianoStrings = "piano.strings"
@@ -166,6 +184,64 @@ enum StateKey: String, Decodable {
     case pianoMoveTo = "piano.moveTo"
     case pianoMoveToOptions = "piano.moveToOptions"
     case pianoCanMove = "piano.canMove"
+    case clientsSummary = "clients.summary"
+    case clientsNone = "clients.none"
+    case clientsHas = "clients.has"
+    case clientsSearch = "clients.search"
+    case clientsList = "clients.list"
+    case clientsTitle = "clients.title"
+    case clientsWays = "clients.ways"
+    case clientsNote = "clients.note"
+    case clientsPianos = "clients.pianos"
+    case clientsVisits = "clients.visits"
+    case clientsFormTitle = "clients.formTitle"
+    case clientsIsNew = "clients.isNew"
+    case clientsCanAdd = "clients.canAdd"
+    case clientsName = "clients.name"
+    case clientsPhone = "clients.phone"
+    case clientsEmail = "clients.email"
+    case clientsAddress = "clients.address"
+    case clientsFormNote = "clients.formNote"
+    case clientsCanDelete = "clients.canDelete"
+    case clientsAskDelete = "clients.askDelete"
+    case cardTitle = "card.title"
+    case cardSubtitle = "card.subtitle"
+    case cardDue = "card.due"
+    case cardClient = "card.client"
+    case cardClientOptions = "card.clientOptions"
+    case cardNewClient = "card.newClient"
+    case cardHasClient = "card.hasClient"
+    case cardMaker = "card.maker"
+    case cardSerial = "card.serial"
+    case cardYear = "card.year"
+    case cardPlace = "card.place"
+    case cardEvery = "card.every"
+    case cardEveryOptions = "card.everyOptions"
+    case cardTunedBefore = "card.tunedBefore"
+    case cardNext = "card.next"
+    case cardVisits = "card.visits"
+    case serviceTitle = "service.title"
+    case serviceSubtitle = "service.subtitle"
+    case serviceSummary = "service.summary"
+    case serviceStruck = "service.struck"
+    case serviceNote = "service.note"
+    case serviceTuned = "service.tuned"
+    case dueSummary = "due.summary"
+    case dueNone = "due.none"
+    case dueHas = "due.has"
+    case dueList = "due.list"
+    case dueSoon = "due.soon"
+    case dueUsual = "due.usual"
+    case dueUsualOptions = "due.usualOptions"
+    case dueTitle = "due.title"
+    case dueSubtitle = "due.subtitle"
+    case dueText = "due.text"
+    case dueLetter = "due.letter"
+    case dueWays = "due.ways"
+    case dueLaterOptions = "due.laterOptions"
+    case dueLater = "due.later"
+    case activityTitle = "activity.title"
+    case activityList = "activity.list"
     case tuneWord = "tune.word"
     case tuneWhy = "tune.why"
     case tuneTone = "tune.tone"
@@ -387,8 +463,10 @@ enum StateKey: String, Decodable {
     var pianoName: String = ""
     var pianoVisit: String = ""
     var pianoList: [Row] = []
+    var pianoSearch: String = ""
+    var pianoHasMany: Bool = false
+    var pianoCanGoOn: Bool = false
     var pianoNewName: String = ""
-    var pianoCanAdd: Bool = false
     var pianoRename: String = ""
     var pianoA4: Double = 0
     var pianoStrings: String = ""
@@ -403,6 +481,64 @@ enum StateKey: String, Decodable {
     var pianoMoveTo: String = ""
     var pianoMoveToOptions: [Option] = []
     var pianoCanMove: Bool = false
+    var clientsSummary: String = ""
+    var clientsNone: Bool = false
+    var clientsHas: Bool = false
+    var clientsSearch: String = ""
+    var clientsList: [Row] = []
+    var clientsTitle: String = ""
+    var clientsWays: [Row] = []
+    var clientsNote: String = ""
+    var clientsPianos: [Row] = []
+    var clientsVisits: [Row] = []
+    var clientsFormTitle: String = ""
+    var clientsIsNew: Bool = false
+    var clientsCanAdd: Bool = false
+    var clientsName: String = ""
+    var clientsPhone: String = ""
+    var clientsEmail: String = ""
+    var clientsAddress: String = ""
+    var clientsFormNote: String = ""
+    var clientsCanDelete: Bool = false
+    var clientsAskDelete: Bool = false
+    var cardTitle: String = ""
+    var cardSubtitle: String = ""
+    var cardDue: String = ""
+    var cardClient: String = ""
+    var cardClientOptions: [Option] = []
+    var cardNewClient: String = ""
+    var cardHasClient: Bool = false
+    var cardMaker: String = ""
+    var cardSerial: String = ""
+    var cardYear: String = ""
+    var cardPlace: String = ""
+    var cardEvery: String = ""
+    var cardEveryOptions: [Option] = []
+    var cardTunedBefore: String = ""
+    var cardNext: String = ""
+    var cardVisits: [Row] = []
+    var serviceTitle: String = ""
+    var serviceSubtitle: String = ""
+    var serviceSummary: String = ""
+    var serviceStruck: String = ""
+    var serviceNote: String = ""
+    var serviceTuned: Bool = false
+    var dueSummary: String = ""
+    var dueNone: Bool = false
+    var dueHas: Bool = false
+    var dueList: [Row] = []
+    var dueSoon: [Row] = []
+    var dueUsual: String = ""
+    var dueUsualOptions: [Option] = []
+    var dueTitle: String = ""
+    var dueSubtitle: String = ""
+    var dueText: String = ""
+    var dueLetter: String = ""
+    var dueWays: [Row] = []
+    var dueLaterOptions: [Option] = []
+    var dueLater: String = ""
+    var activityTitle: String = ""
+    var activityList: [Row] = []
     var tuneWord: String = ""
     var tuneWhy: String = ""
     var tuneTone: Tone = .plain
@@ -640,8 +776,10 @@ enum StateKey: String, Decodable {
         if let v = c.pianoName { pianoName = v }
         if let v = c.pianoVisit { pianoVisit = v }
         if let v = c.pianoList { pianoList = v }
+        if let v = c.pianoSearch { pianoSearch = v }
+        if let v = c.pianoHasMany { pianoHasMany = v }
+        if let v = c.pianoCanGoOn { pianoCanGoOn = v }
         if let v = c.pianoNewName { pianoNewName = v }
-        if let v = c.pianoCanAdd { pianoCanAdd = v }
         if let v = c.pianoRename { pianoRename = v }
         if let v = c.pianoA4 { pianoA4 = v }
         if let v = c.pianoStrings { pianoStrings = v }
@@ -656,6 +794,64 @@ enum StateKey: String, Decodable {
         if let v = c.pianoMoveTo { pianoMoveTo = v }
         if let v = c.pianoMoveToOptions { pianoMoveToOptions = v }
         if let v = c.pianoCanMove { pianoCanMove = v }
+        if let v = c.clientsSummary { clientsSummary = v }
+        if let v = c.clientsNone { clientsNone = v }
+        if let v = c.clientsHas { clientsHas = v }
+        if let v = c.clientsSearch { clientsSearch = v }
+        if let v = c.clientsList { clientsList = v }
+        if let v = c.clientsTitle { clientsTitle = v }
+        if let v = c.clientsWays { clientsWays = v }
+        if let v = c.clientsNote { clientsNote = v }
+        if let v = c.clientsPianos { clientsPianos = v }
+        if let v = c.clientsVisits { clientsVisits = v }
+        if let v = c.clientsFormTitle { clientsFormTitle = v }
+        if let v = c.clientsIsNew { clientsIsNew = v }
+        if let v = c.clientsCanAdd { clientsCanAdd = v }
+        if let v = c.clientsName { clientsName = v }
+        if let v = c.clientsPhone { clientsPhone = v }
+        if let v = c.clientsEmail { clientsEmail = v }
+        if let v = c.clientsAddress { clientsAddress = v }
+        if let v = c.clientsFormNote { clientsFormNote = v }
+        if let v = c.clientsCanDelete { clientsCanDelete = v }
+        if let v = c.clientsAskDelete { clientsAskDelete = v }
+        if let v = c.cardTitle { cardTitle = v }
+        if let v = c.cardSubtitle { cardSubtitle = v }
+        if let v = c.cardDue { cardDue = v }
+        if let v = c.cardClient { cardClient = v }
+        if let v = c.cardClientOptions { cardClientOptions = v }
+        if let v = c.cardNewClient { cardNewClient = v }
+        if let v = c.cardHasClient { cardHasClient = v }
+        if let v = c.cardMaker { cardMaker = v }
+        if let v = c.cardSerial { cardSerial = v }
+        if let v = c.cardYear { cardYear = v }
+        if let v = c.cardPlace { cardPlace = v }
+        if let v = c.cardEvery { cardEvery = v }
+        if let v = c.cardEveryOptions { cardEveryOptions = v }
+        if let v = c.cardTunedBefore { cardTunedBefore = v }
+        if let v = c.cardNext { cardNext = v }
+        if let v = c.cardVisits { cardVisits = v }
+        if let v = c.serviceTitle { serviceTitle = v }
+        if let v = c.serviceSubtitle { serviceSubtitle = v }
+        if let v = c.serviceSummary { serviceSummary = v }
+        if let v = c.serviceStruck { serviceStruck = v }
+        if let v = c.serviceNote { serviceNote = v }
+        if let v = c.serviceTuned { serviceTuned = v }
+        if let v = c.dueSummary { dueSummary = v }
+        if let v = c.dueNone { dueNone = v }
+        if let v = c.dueHas { dueHas = v }
+        if let v = c.dueList { dueList = v }
+        if let v = c.dueSoon { dueSoon = v }
+        if let v = c.dueUsual { dueUsual = v }
+        if let v = c.dueUsualOptions { dueUsualOptions = v }
+        if let v = c.dueTitle { dueTitle = v }
+        if let v = c.dueSubtitle { dueSubtitle = v }
+        if let v = c.dueText { dueText = v }
+        if let v = c.dueLetter { dueLetter = v }
+        if let v = c.dueWays { dueWays = v }
+        if let v = c.dueLaterOptions { dueLaterOptions = v }
+        if let v = c.dueLater { dueLater = v }
+        if let v = c.activityTitle { activityTitle = v }
+        if let v = c.activityList { activityList = v }
         if let v = c.tuneWord { tuneWord = v }
         if let v = c.tuneWhy { tuneWhy = v }
         if let v = c.tuneTone { tuneTone = v }
@@ -871,6 +1067,7 @@ enum StateKey: String, Decodable {
         case .appNotice: appNotice
         case .pianoName: pianoName
         case .pianoVisit: pianoVisit
+        case .pianoSearch: pianoSearch
         case .pianoNewName: pianoNewName
         case .pianoRename: pianoRename
         case .pianoStrings: pianoStrings
@@ -879,6 +1076,41 @@ enum StateKey: String, Decodable {
         case .pianoWrongPiano: pianoWrongPiano
         case .pianoMoveIntro: pianoMoveIntro
         case .pianoMoveTo: pianoMoveTo
+        case .clientsSummary: clientsSummary
+        case .clientsSearch: clientsSearch
+        case .clientsTitle: clientsTitle
+        case .clientsNote: clientsNote
+        case .clientsFormTitle: clientsFormTitle
+        case .clientsName: clientsName
+        case .clientsPhone: clientsPhone
+        case .clientsEmail: clientsEmail
+        case .clientsAddress: clientsAddress
+        case .clientsFormNote: clientsFormNote
+        case .cardTitle: cardTitle
+        case .cardSubtitle: cardSubtitle
+        case .cardDue: cardDue
+        case .cardClient: cardClient
+        case .cardNewClient: cardNewClient
+        case .cardMaker: cardMaker
+        case .cardSerial: cardSerial
+        case .cardYear: cardYear
+        case .cardPlace: cardPlace
+        case .cardEvery: cardEvery
+        case .cardTunedBefore: cardTunedBefore
+        case .cardNext: cardNext
+        case .serviceTitle: serviceTitle
+        case .serviceSubtitle: serviceSubtitle
+        case .serviceSummary: serviceSummary
+        case .serviceStruck: serviceStruck
+        case .serviceNote: serviceNote
+        case .dueSummary: dueSummary
+        case .dueUsual: dueUsual
+        case .dueTitle: dueTitle
+        case .dueSubtitle: dueSubtitle
+        case .dueText: dueText
+        case .dueLetter: dueLetter
+        case .dueLater: dueLater
+        case .activityTitle: activityTitle
         case .tuneWord: tuneWord
         case .tuneWhy: tuneWhy
         case .tuneLetter: tuneLetter
@@ -1013,10 +1245,21 @@ enum StateKey: String, Decodable {
         case .appMicOn: appMicOn
         case .appHasNotice: appHasNotice
         case .appTestPiano: appTestPiano
-        case .pianoCanAdd: pianoCanAdd
+        case .pianoHasMany: pianoHasMany
+        case .pianoCanGoOn: pianoCanGoOn
         case .pianoAskNewVisit: pianoAskNewVisit
         case .pianoHasWrongPiano: pianoHasWrongPiano
         case .pianoCanMove: pianoCanMove
+        case .clientsNone: clientsNone
+        case .clientsHas: clientsHas
+        case .clientsIsNew: clientsIsNew
+        case .clientsCanAdd: clientsCanAdd
+        case .clientsCanDelete: clientsCanDelete
+        case .clientsAskDelete: clientsAskDelete
+        case .cardHasClient: cardHasClient
+        case .serviceTuned: serviceTuned
+        case .dueNone: dueNone
+        case .dueHas: dueHas
         case .tuneStrong: tuneStrong
         case .tuneFollowing: tuneFollowing
         case .tuneIsTrace: tuneIsTrace
@@ -1101,6 +1344,15 @@ enum StateKey: String, Decodable {
         switch key {
         case .pianoList: pianoList
         case .pianoMoveGroups: pianoMoveGroups
+        case .clientsList: clientsList
+        case .clientsWays: clientsWays
+        case .clientsPianos: clientsPianos
+        case .clientsVisits: clientsVisits
+        case .cardVisits: cardVisits
+        case .dueList: dueList
+        case .dueSoon: dueSoon
+        case .dueWays: dueWays
+        case .activityList: activityList
         case .tuneHistory: tuneHistory
         case .tuneDecisions: tuneDecisions
         case .octavePairs: octavePairs
@@ -1118,6 +1370,10 @@ enum StateKey: String, Decodable {
         switch key {
         case .pianoPlainLowOptions: pianoPlainLowOptions
         case .pianoMoveToOptions: pianoMoveToOptions
+        case .cardClientOptions: cardClientOptions
+        case .cardEveryOptions: cardEveryOptions
+        case .dueUsualOptions: dueUsualOptions
+        case .dueLaterOptions: dueLaterOptions
         case .checkIntervals: checkIntervals
         case .clientVisits: clientVisits
         case .methodsCurveOptions: methodsCurveOptions
@@ -1145,8 +1401,10 @@ private struct StateChanges: Decodable {
     let pianoName: String?
     let pianoVisit: String?
     let pianoList: [Row]?
+    let pianoSearch: String?
+    let pianoHasMany: Bool?
+    let pianoCanGoOn: Bool?
     let pianoNewName: String?
-    let pianoCanAdd: Bool?
     let pianoRename: String?
     let pianoA4: Double?
     let pianoStrings: String?
@@ -1161,6 +1419,64 @@ private struct StateChanges: Decodable {
     let pianoMoveTo: String?
     let pianoMoveToOptions: [Option]?
     let pianoCanMove: Bool?
+    let clientsSummary: String?
+    let clientsNone: Bool?
+    let clientsHas: Bool?
+    let clientsSearch: String?
+    let clientsList: [Row]?
+    let clientsTitle: String?
+    let clientsWays: [Row]?
+    let clientsNote: String?
+    let clientsPianos: [Row]?
+    let clientsVisits: [Row]?
+    let clientsFormTitle: String?
+    let clientsIsNew: Bool?
+    let clientsCanAdd: Bool?
+    let clientsName: String?
+    let clientsPhone: String?
+    let clientsEmail: String?
+    let clientsAddress: String?
+    let clientsFormNote: String?
+    let clientsCanDelete: Bool?
+    let clientsAskDelete: Bool?
+    let cardTitle: String?
+    let cardSubtitle: String?
+    let cardDue: String?
+    let cardClient: String?
+    let cardClientOptions: [Option]?
+    let cardNewClient: String?
+    let cardHasClient: Bool?
+    let cardMaker: String?
+    let cardSerial: String?
+    let cardYear: String?
+    let cardPlace: String?
+    let cardEvery: String?
+    let cardEveryOptions: [Option]?
+    let cardTunedBefore: String?
+    let cardNext: String?
+    let cardVisits: [Row]?
+    let serviceTitle: String?
+    let serviceSubtitle: String?
+    let serviceSummary: String?
+    let serviceStruck: String?
+    let serviceNote: String?
+    let serviceTuned: Bool?
+    let dueSummary: String?
+    let dueNone: Bool?
+    let dueHas: Bool?
+    let dueList: [Row]?
+    let dueSoon: [Row]?
+    let dueUsual: String?
+    let dueUsualOptions: [Option]?
+    let dueTitle: String?
+    let dueSubtitle: String?
+    let dueText: String?
+    let dueLetter: String?
+    let dueWays: [Row]?
+    let dueLaterOptions: [Option]?
+    let dueLater: String?
+    let activityTitle: String?
+    let activityList: [Row]?
     let tuneWord: String?
     let tuneWhy: String?
     let tuneTone: Tone?
@@ -1379,8 +1695,10 @@ private struct StateChanges: Decodable {
         case pianoName = "piano.name"
         case pianoVisit = "piano.visit"
         case pianoList = "piano.list"
+        case pianoSearch = "piano.search"
+        case pianoHasMany = "piano.hasMany"
+        case pianoCanGoOn = "piano.canGoOn"
         case pianoNewName = "piano.newName"
-        case pianoCanAdd = "piano.canAdd"
         case pianoRename = "piano.rename"
         case pianoA4 = "piano.a4"
         case pianoStrings = "piano.strings"
@@ -1395,6 +1713,64 @@ private struct StateChanges: Decodable {
         case pianoMoveTo = "piano.moveTo"
         case pianoMoveToOptions = "piano.moveToOptions"
         case pianoCanMove = "piano.canMove"
+        case clientsSummary = "clients.summary"
+        case clientsNone = "clients.none"
+        case clientsHas = "clients.has"
+        case clientsSearch = "clients.search"
+        case clientsList = "clients.list"
+        case clientsTitle = "clients.title"
+        case clientsWays = "clients.ways"
+        case clientsNote = "clients.note"
+        case clientsPianos = "clients.pianos"
+        case clientsVisits = "clients.visits"
+        case clientsFormTitle = "clients.formTitle"
+        case clientsIsNew = "clients.isNew"
+        case clientsCanAdd = "clients.canAdd"
+        case clientsName = "clients.name"
+        case clientsPhone = "clients.phone"
+        case clientsEmail = "clients.email"
+        case clientsAddress = "clients.address"
+        case clientsFormNote = "clients.formNote"
+        case clientsCanDelete = "clients.canDelete"
+        case clientsAskDelete = "clients.askDelete"
+        case cardTitle = "card.title"
+        case cardSubtitle = "card.subtitle"
+        case cardDue = "card.due"
+        case cardClient = "card.client"
+        case cardClientOptions = "card.clientOptions"
+        case cardNewClient = "card.newClient"
+        case cardHasClient = "card.hasClient"
+        case cardMaker = "card.maker"
+        case cardSerial = "card.serial"
+        case cardYear = "card.year"
+        case cardPlace = "card.place"
+        case cardEvery = "card.every"
+        case cardEveryOptions = "card.everyOptions"
+        case cardTunedBefore = "card.tunedBefore"
+        case cardNext = "card.next"
+        case cardVisits = "card.visits"
+        case serviceTitle = "service.title"
+        case serviceSubtitle = "service.subtitle"
+        case serviceSummary = "service.summary"
+        case serviceStruck = "service.struck"
+        case serviceNote = "service.note"
+        case serviceTuned = "service.tuned"
+        case dueSummary = "due.summary"
+        case dueNone = "due.none"
+        case dueHas = "due.has"
+        case dueList = "due.list"
+        case dueSoon = "due.soon"
+        case dueUsual = "due.usual"
+        case dueUsualOptions = "due.usualOptions"
+        case dueTitle = "due.title"
+        case dueSubtitle = "due.subtitle"
+        case dueText = "due.text"
+        case dueLetter = "due.letter"
+        case dueWays = "due.ways"
+        case dueLaterOptions = "due.laterOptions"
+        case dueLater = "due.later"
+        case activityTitle = "activity.title"
+        case activityList = "activity.list"
         case tuneWord = "tune.word"
         case tuneWhy = "tune.why"
         case tuneTone = "tune.tone"
@@ -1626,7 +2002,48 @@ enum ActionName: String, Codable {
     case pianoToggleMoveGroup = "piano.toggleMoveGroup"
     case pianoSetMoveTo = "piano.setMoveTo"
     case pianoMove = "piano.move"
+    case pianoSetSearch = "piano.setSearch"
+    case pianoGoOn = "piano.goOn"
     case pianoKeepStrikes = "piano.keepStrikes"
+    case clientsSetSearch = "clients.setSearch"
+    case clientsOpen = "clients.open"
+    case clientsNew = "clients.new"
+    case clientsNewForPiano = "clients.newForPiano"
+    case clientsEdit = "clients.edit"
+    case clientsSetName = "clients.setName"
+    case clientsSetPhone = "clients.setPhone"
+    case clientsSetEmail = "clients.setEmail"
+    case clientsSetAddress = "clients.setAddress"
+    case clientsSetNote = "clients.setNote"
+    case clientsAdd = "clients.add"
+    case clientsAskDelete = "clients.askDelete"
+    case clientsKeep = "clients.keep"
+    case clientsDelete = "clients.delete"
+    case clientsReach = "clients.reach"
+    case clientsAddPiano = "clients.addPiano"
+    case cardOpen = "card.open"
+    case cardStart = "card.start"
+    case cardLook = "card.look"
+    case cardSetClient = "card.setClient"
+    case cardSetNewClient = "card.setNewClient"
+    case cardOpenClient = "card.openClient"
+    case cardSetMaker = "card.setMaker"
+    case cardSetSerial = "card.setSerial"
+    case cardSetYear = "card.setYear"
+    case cardSetPlace = "card.setPlace"
+    case cardSetEvery = "card.setEvery"
+    case cardSetTunedBefore = "card.setTunedBefore"
+    case cardSetNext = "card.setNext"
+    case serviceOpen = "service.open"
+    case serviceSetNote = "service.setNote"
+    case serviceSetTuned = "service.setTuned"
+    case dueOpen = "due.open"
+    case dueSetLetter = "due.setLetter"
+    case dueSend = "due.send"
+    case dueLater = "due.later"
+    case dueOpenCard = "due.openCard"
+    case dueSetUsual = "due.setUsual"
+    case activityOfClient = "activity.ofClient"
     case tuneStep = "tune.step"
     case tuneToggleLock = "tune.toggleLock"
     case tuneStopFollowing = "tune.stopFollowing"
@@ -2015,12 +2432,14 @@ struct NumberFieldNode: Decodable {
         action = try c.decode(ActionCall.self, forKey: .init("action"))
     }
 }
-/// A line of words.
+/// A line of words. `long` ones have room for several lines and grow with what is typed. `kind` says what is typed, for the keyboard and for what the device can fill in; `search` narrows what is listed below it.
 struct TextFieldNode: Decodable {
     let base: NodeBase
     let title: Wording
     let placeholder: Wording?
     let value: StateKey
+    let long: Bind<Bool>
+    let kind: TextFieldKind
     let action: ActionCall
     init(from decoder: Decoder) throws {
         base = try NodeBase(from: decoder)
@@ -2028,6 +2447,24 @@ struct TextFieldNode: Decodable {
         title = try c.decode(Wording.self, forKey: .init("title"))
         placeholder = try c.decodeIfPresent(Wording.self, forKey: .init("placeholder"))
         value = try c.state("value")
+        long = try c.decodeIfPresent(Bind<Bool>.self, forKey: .init("long")) ?? .value(false)
+        kind = try c.decodeIfPresent(TextFieldKind.self, forKey: .init("kind")) ?? .plain
+        action = try c.decode(ActionCall.self, forKey: .init("action"))
+    }
+}
+/// A day, picked from the platform's own calendar. The value is written 2026-12-27, or is empty for none; `action` gets it the same way.
+struct DateFieldNode: Decodable {
+    let base: NodeBase
+    let title: Wording
+    let value: StateKey
+    let empty: Wording
+    let action: ActionCall
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        title = try c.decode(Wording.self, forKey: .init("title"))
+        value = try c.state("value")
+        empty = try c.decode(Wording.self, forKey: .init("empty"))
         action = try c.decode(ActionCall.self, forKey: .init("action"))
     }
 }
@@ -2177,6 +2614,7 @@ indirect enum ScreenNode: Decodable, Identifiable {
     case slider(SliderNode)
     case numberField(NumberFieldNode)
     case textField(TextFieldNode)
+    case dateField(DateFieldNode)
     case link(LinkNode)
     case list(ListNode)
     case status(StatusNode)
@@ -2202,6 +2640,7 @@ indirect enum ScreenNode: Decodable, Identifiable {
         case "slider": self = .slider(try SliderNode(from: decoder))
         case "numberField": self = .numberField(try NumberFieldNode(from: decoder))
         case "textField": self = .textField(try TextFieldNode(from: decoder))
+        case "dateField": self = .dateField(try DateFieldNode(from: decoder))
         case "link": self = .link(try LinkNode(from: decoder))
         case "list": self = .list(try ListNode(from: decoder))
         case "status": self = .status(try StatusNode(from: decoder))
@@ -2229,6 +2668,7 @@ indirect enum ScreenNode: Decodable, Identifiable {
         case .slider(let n): n.base
         case .numberField(let n): n.base
         case .textField(let n): n.base
+        case .dateField(let n): n.base
         case .link(let n): n.base
         case .list(let n): n.base
         case .status(let n): n.base
