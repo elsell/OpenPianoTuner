@@ -1,0 +1,33 @@
+# Everything a server for OpenTuner needs on Kubernetes, with nothing in it about any one place. docs/server.md says what an
+# overlay adds: the address, the sign-in provider, the secrets and the namespace. backend/deploy/ is Stego's part.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../deploy/base
+  - accounts
+  - spicedb
+  - postgres
+  - network-policies.yaml
+components:
+  - ../../deploy/components/secret-files
+  - ../../deploy/components/fs-group
+configMapGenerator:
+  - name: opentuner-config
+    envs: [service.env]
+images:
+  # One image for the service, the accounts program and prepare. The Server image workflow writes the digest.
+  - name: stego.invalid/opentuner
+    newName: ghcr.io/elsell/openpianotuner-server
+    newTag: latest
+patches:
+  - path: service.yaml
+  - path: worker.yaml
+  # Everything can be applied at once: each part waits for what it leans on.
+  - target: { kind: Job, labelSelector: app.kubernetes.io/component=migration }
+    path: migration.yaml
+  # Stego writes these for Argo CD, which would then wait for the tables before it makes the database they go in.
+  - target: { kind: Job, labelSelector: app.kubernetes.io/component=migration }
+    patch: |
+      - { op: remove, path: /metadata/annotations/argocd.argoproj.io~1hook }
+      - { op: remove, path: /metadata/annotations/argocd.argoproj.io~1hook-delete-policy }
+      - { op: remove, path: /metadata/annotations/argocd.argoproj.io~1sync-wave }

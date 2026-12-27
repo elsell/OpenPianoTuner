@@ -1,0 +1,35 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: any
+  annotations:
+    # A job can't be changed, so a new image needs a new one.
+    kustomize.toolkit.fluxcd.io/force: enabled
+    argocd.argoproj.io/sync-options: Replace=true,Force=true
+spec:
+  activeDeadlineSeconds: 1800
+  backoffLimit: 5
+  ttlSecondsAfterFinished: null # or it would be made again, over and over
+  template:
+    spec:
+      initContainers:
+        - name: wait
+          image: stego.invalid/opentuner:set-by-overlay
+          command: [/prepare, wait]
+          envFrom: [{ configMapRef: { name: opentuner-config } }]
+          env: [{ name: STEGO_SPICEDB_KEY_FILE, value: /var/run/secrets/stego/opentuner-spicedb/preshared-key }]
+          resources: { requests: { cpu: 10m, memory: 24Mi }, limits: { memory: 128Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts:
+            - { name: opentuner-spicedb, mountPath: /var/run/secrets/stego/opentuner-spicedb, readOnly: true }
+            - { name: spicedb-ca, mountPath: /run/opentuner/spicedb-ca, readOnly: true }
+      containers:
+        - name: opentuner
+          volumeMounts:
+            - { name: database-ca, mountPath: /run/opentuner/database-ca, readOnly: true }
+            - { name: spicedb-ca, mountPath: /run/opentuner/spicedb-ca, readOnly: true }
+      volumes:
+        - name: database-ca
+          secret: { secretName: opentuner-postgres-ca, defaultMode: 0400, items: [{ key: ca.crt, path: ca.crt }] }
+        - name: spicedb-ca
+          secret: { secretName: opentuner-spicedb-tls, defaultMode: 0400, items: [{ key: ca.crt, path: ca.crt }] }

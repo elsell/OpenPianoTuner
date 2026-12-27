@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opentuner-worker
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  template:
+    spec:
+      initContainers:
+        # The public half of the key that accounts signs with.
+        - name: keys
+          image: stego.invalid/opentuner:set-by-overlay
+          command: [/accounts, keys]
+          env:
+            - { name: ACCOUNTS_KEY_FILE, value: /run/opentuner/accounts/key.pem }
+            - { name: ACCOUNTS_PUBLIC_KEY_FILE, value: /run/opentuner/keys/keys.json }
+          resources: { requests: { cpu: 10m, memory: 16Mi }, limits: { memory: 64Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts:
+            - { name: accounts, mountPath: /run/opentuner/accounts, readOnly: true }
+            - { name: keys, mountPath: /run/opentuner/keys }
+      containers:
+        - name: opentuner
+          resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 256Mi } }
+          volumeMounts:
+            - { name: keys, mountPath: /run/opentuner/keys, readOnly: true }
+            - { name: database-ca, mountPath: /run/opentuner/database-ca, readOnly: true }
+            - { name: spicedb-ca, mountPath: /run/opentuner/spicedb-ca, readOnly: true }
+      volumes:
+        - name: keys
+          emptyDir: { sizeLimit: 1Mi }
+        - name: accounts
+          secret: { secretName: opentuner-accounts, defaultMode: 0400 }
+        - name: database-ca
+          secret: { secretName: opentuner-postgres-ca, defaultMode: 0400, items: [{ key: ca.crt, path: ca.crt }] }
+        - name: spicedb-ca
+          secret: { secretName: opentuner-spicedb-tls, defaultMode: 0400, items: [{ key: ca.crt, path: ca.crt }] }

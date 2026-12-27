@@ -1,0 +1,84 @@
+# The one door: it hands /dex to Dex, /api to the service, and answers /accounts itself. Dex sits beside it, so what they say to
+# each other never leaves the pod. Dex keeps what it knows in memory: a sign-in takes seconds, and from then on a device has a pass
+# from accounts.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opentuner-accounts
+  labels: { app.kubernetes.io/name: opentuner-accounts, app.kubernetes.io/part-of: opentuner }
+spec:
+  replicas: 1 # Dex's memory is its own, so there can be only one
+  revisionHistoryLimit: 3
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app.kubernetes.io/name: opentuner-accounts } }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: opentuner-accounts, app.kubernetes.io/part-of: opentuner }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532, fsGroup: 65532, seccompProfile: { type: RuntimeDefault } }
+      initContainers:
+        # The grant that lets accounts open a tuner's space. Only this step holds SpiceDB's key.
+        - name: operator
+          image: stego.invalid/opentuner:set-by-overlay
+          command: [/prepare, operator]
+          envFrom: [{ configMapRef: { name: opentuner-config } }]
+          env: [{ name: STEGO_SPICEDB_KEY_FILE, value: /run/opentuner/spicedb/preshared-key }]
+          resources: &small { requests: { cpu: 10m, memory: 24Mi }, limits: { memory: 128Mi } }
+          securityContext: &closed { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts:
+            - { name: spicedb, mountPath: /run/opentuner/spicedb, readOnly: true }
+            - { name: spicedb-ca, mountPath: /run/opentuner/spicedb-ca, readOnly: true }
+      containers:
+        - name: accounts
+          image: stego.invalid/opentuner:set-by-overlay
+          command: [/accounts]
+          env:
+            - { name: FRONT_ADDRESS, value: ":8000" }
+            - { name: ACCOUNTS_ADDRESS, value: "127.0.0.1:8081" }
+            - { name: ACCOUNTS_KEY_FILE, value: /run/opentuner/accounts/key.pem }
+            - { name: ACCOUNTS_ISSUER, valueFrom: { configMapKeyRef: { name: opentuner-config, key: STEGO_AUTHN_ISSUER } } }
+            - { name: ACCOUNTS_AUDIENCE, valueFrom: { configMapKeyRef: { name: opentuner-config, key: STEGO_AUTHN_AUDIENCE } } }
+            - { name: API_URL, value: "http://opentuner:8080/api/v1" }
+            - { name: DEX_URL, value: "http://127.0.0.1:5556/dex" }
+            - { name: DEX_ISSUER, valueFrom: { configMapKeyRef: { name: opentuner-address, key: issuer } } }
+            - { name: DEX_CLIENT, value: opentuner }
+          ports: [{ name: http, containerPort: 8000 }]
+          readinessProbe: { httpGet: { path: /accounts/healthz, port: http } }
+          livenessProbe: { httpGet: { path: /accounts/healthz, port: http } }
+          resources: *small
+          securityContext: *closed
+          volumeMounts: [{ name: accounts, mountPath: /run/opentuner/accounts, readOnly: true }]
+        - name: dex
+          image: registry.access.redhat.com/hi/dex:2.46@sha256:06395f5b0d7536eb30715411f1ecd08f2d4b6c98b0da38c7c57b61614f3d2db4 # Red Hat's hardened Dex
+          args: [serve, /etc/dex/dex.yaml]
+          envFrom: [{ secretRef: { name: opentuner-sign-in } }] # what dex.yaml names with a $
+          startupProbe: &alive { httpGet: { path: /healthz/live, port: 5558 }, periodSeconds: 2, failureThreshold: 60 }
+          livenessProbe: { httpGet: { path: /healthz/live, port: 5558 } }
+          readinessProbe: { httpGet: { path: /healthz/ready, port: 5558 } }
+          resources: *small
+          securityContext: *closed
+          volumeMounts:
+            - { name: dex, mountPath: /etc/dex, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: accounts
+          secret: { secretName: opentuner-accounts, defaultMode: 0400 }
+        - name: spicedb
+          secret: { secretName: opentuner-spicedb, defaultMode: 0400 }
+        - name: spicedb-ca
+          secret: { secretName: opentuner-spicedb-tls, defaultMode: 0400, items: [{ key: ca.crt, path: ca.crt }] }
+        - name: dex
+          configMap: { name: opentuner-dex }
+        - name: tmp
+          emptyDir: { sizeLimit: 16Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: opentuner-front
+  labels: { app.kubernetes.io/name: opentuner-accounts, app.kubernetes.io/part-of: opentuner }
+spec:
+  selector: { app.kubernetes.io/name: opentuner-accounts }
+  ports: [{ name: http, port: 80, targetPort: http }]
