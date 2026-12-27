@@ -62,6 +62,11 @@ impl Charts {
             s.stamp = 0;
         }
     }
+    pub fn all_again(&mut self) {
+        for (_, s) in self.showing.values_mut() {
+            s.stamp = 0;
+        }
+    }
     /// A spot of the picture as a share of the graph inside its axes, from the left and from the bottom, and how many graphs
     /// wide and high the picture is.
     pub fn inside(&self, d: Drawing, x: f64, y: f64) -> Option<(f64, f64, f64, f64)> {
@@ -89,7 +94,7 @@ impl Charts {
     }
 }
 
-/// What a chart shows, boiled down to one number; None for a picture that moves by itself.
+/// What a chart shows, boiled down to one number; None for a picture that moves by itself. A change of language draws them all again.
 fn stamp(core: &Core, d: Drawing) -> Option<u64> {
     let mut h = DefaultHasher::new();
     let strikes = core.store.revision;
@@ -172,7 +177,7 @@ pub fn draw(core: &mut Core) -> Vec<Picture> {
         if stamp == Some(last) || (stamp.is_none() && last != 0 && !signal::is_due(core, d)) {
             continue;
         }
-        let mut pen = Pen::new(w, h);
+        let mut pen = Pen::new(w, h, core.words.clone());
         pen.view = core.graphs.view(d);
         draw_one(core, d, &mut pen);
         let area = pen.area;

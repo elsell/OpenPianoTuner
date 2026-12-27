@@ -478,21 +478,18 @@ fn fit_top(found: &[TopPartial], start: f64) -> f64 {
     b
 }
 
+// words-ok below: whose idea each is, for whoever reads the code
 choices! {
     /// How a string's stiffness is worked out from its partials.
     StringFit {
         /// Weighted least squares with outliers turned down.
-        WeightedLine: "robust", "Weighted line", "OpenTuner, after Hodgkinson 2009",
-            "Uses every partial it heard, trusts the clear ones most and leaves out any that don't fit the string.";
+        WeightedLine: "robust", "OpenTuner, after Hodgkinson 2009";
         /// Least absolute deviation.
-        StraightLine: "lad", "Straightest line", "Rigaud, David and Daudet 2011",
-            "Finds the string that most of the partials agree on, so one or two false ones hardly matter.";
+        StraightLine: "lad", "Rigaud, David and Daudet 2011";
         /// As the first, with [`read_top`] from C6 up.
-        LongLook: "long", "Longer listen at the top", "OpenTuner",
-            "Like the weighted line, but from C6 up it listens to more of each ring. Repeat strikes of the top strings then agree better.";
+        LongLook: "long", "OpenTuner";
         /// Median over pairs of partials.
-        PartialPairs: "pairs", "Middle of all pairs", "Hodgkinson 2009, Dixon 2012",
-            "Works out the stiffness from every pair of partials and takes the middle answer.";
+        PartialPairs: "pairs", "Hodgkinson 2009, Dixon 2012";
     }
 }
 

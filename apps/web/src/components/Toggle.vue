@@ -27,5 +27,6 @@ function flip(e: Event) {
 .toggle input::before { content: ''; display: block; width: var(--knob); height: var(--knob); border-radius: 50%; background: var(--background); }
 .toggle input:checked { background: var(--accent); }
 .toggle input:checked::before { background: var(--on-accent); transform: translateX(100%); }
+.toggle input:dir(rtl):checked::before { transform: translateX(-100%); }
 @media (prefers-reduced-motion: no-preference) { .toggle input, .toggle input::before { transition: background-color .15s, transform .15s; } }
 </style>

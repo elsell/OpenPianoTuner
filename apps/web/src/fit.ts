@@ -14,6 +14,10 @@ export function useFit(body: Ref<HTMLElement | undefined>, fixed: () => boolean)
     due = 0;
     const b = body.value;
     if (!b) return;
+    const bar = b.parentElement?.querySelector(':scope > .bar');
+    // In a language with long words the controls take two lines.
+    bar?.removeAttribute('data-long');
+    if (bar && all(bar, '.button').some(e => e.scrollWidth > e.clientWidth + 1)) bar.setAttribute('data-long', '');
     for (const e of all(b, '[data-aside]')) e.removeAttribute('data-aside');
     b.removeAttribute('data-tight');
     b.removeAttribute('data-over');

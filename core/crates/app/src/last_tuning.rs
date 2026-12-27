@@ -2,8 +2,9 @@
 
 use crate::generated::{LastState, Row, Tone};
 use crate::store::{Pass, Strike};
-use crate::{Core, wording};
-use opentuner_tuning::{Air, CurveMethod, LastTuning, LastTuningError, PastStretch, SweptKey, Temperament, TemperamentFamily, last_tuning};
+use crate::words::{Say, cents, n, number, say, way};
+use crate::{Core, names};
+use opentuner_tuning::{Air, CurveMethod, LastTuning, LastTuningError, PastStretch, SweptKey, Temperament, last_tuning};
 
 /// Fewest keys the analysis needs.
 const LEAST: usize = 40;
@@ -67,55 +68,45 @@ impl Core {
             return;
         };
         (s.has, s.none) = (true, false);
-        let family = |f: TemperamentFamily| match f {
-            TemperamentFamily::Equal => "equal temperament, or very close to it",
-            TemperamentFamily::Mild => "a mildly unequal temperament",
-            TemperamentFamily::Strong => "a strongly unequal temperament",
-            TemperamentFamily::Meantone => "a meantone temperament",
-        };
-        s.headline = match (f.family, f.likely) {
-            (Some(x), _) => wording::capital(family(x)),
-            (None, Some(x)) => format!("Probably {}", family(x)),
-            (None, None) => "Can't tell which temperament".into(),
-        };
-        let mut text = vec![format!("From {} of the before pass on {}.", wording::count(f.keys, "key", "keys"), self.local().date(self.last.visit))];
+        s.headline = self.word(match (f.family, f.likely) {
+            (Some(x), _) => say::last_is(x.id()),
+            (None, Some(x)) => say::last_is_probably(x.id()),
+            (None, None) => say::last_unknown(),
+        });
+        let mut text = vec![say::last_from(say::keys(f.keys), self.last.visit)];
         if f.likely.is_none() {
-            text.push(if f.is_too_uneven {
-                format!("The keys have drifted too unevenly, about {:.0} cents each, for any pattern to be trusted.", f.scatter)
-            } else {
-                format!("The keys have drifted about {:.0} cents each on their own, as much as the temperaments differ.", f.scatter)
-            });
+            let scatter = number(f.scatter, 0);
+            text.push(if f.is_too_uneven { say::last_uneven(scatter) } else { say::last_drifted(scatter) });
         }
         match f.stretch {
-            Some(PastStretch::Stretched) => text.push("The octaves were stretched, as a tuner or a tuning app does it.".into()),
-            Some(PastStretch::None) => text.push("The octaves weren't stretched, as with a plain chromatic tuner.".into()),
+            Some(PastStretch::Stretched) => text.push(say::last_stretched()),
+            Some(PastStretch::None) => text.push(say::last_not_stretched()),
             None => {}
         }
-        let now = if f.level.abs() < 0.5 { "at A440".into() } else { format!("{:.0} cents {} of A440", f.level.abs(), if f.level < 0.0 { "flat" } else { "sharp" }) };
-        text.push(format!("The middle now sits {now}, so the last A4 was somewhere from {:.0} to {:.0} Hz.", f.a4_then.0, f.a4_then.1));
+        text.push(say::last_pitch(number(f.level.abs(), 0), way(f.level, 0.5), number(f.a4_then.0, 0), number(f.a4_then.1, 0)));
         if let Some(air) = f.air {
-            let (word, way) = if air == Air::Wetter { ("wetter", "sharp") } else { ("drier", "flat") };
-            text.push(format!("The room is probably {word} than it was then: the notes just above the bass strings went {way} of the rest."));
+            text.push(if air == Air::Wetter { say::last_wetter() } else { say::last_drier() });
         }
         if !f.moved.is_empty() {
-            let mut names: Vec<String> = f.moved.iter().take(MOVED_SHOWN).map(|m| format!("{} {}", m.key, wording::cents(m.cents))).collect();
+            let mut keys: Vec<Say> = f.moved.iter().take(MOVED_SHOWN).map(|m| say::key_and_cents(n(m.key), cents(m.cents))).collect();
             if f.moved.len() > MOVED_SHOWN {
-                names.push(format!("{} more", f.moved.len() - MOVED_SHOWN));
+                keys.push(say::last_more(f.moved.len() - MOVED_SHOWN));
             }
-            text.push(format!("Out of line with their neighbours: {}.", wording::listed(&names)));
+            text.push(say::last_out_of_line(keys));
         }
-        s.summary = text.join(" ");
+        s.summary = self.word(text.into_iter().reduce(say::two_sentences).unwrap_or_default());
         let mut families = f.families.clone();
         families.sort_by(|a, b| b.1.total_cmp(&a.1));
-        let row = |id: &str, title: String, detail: String, share: f64, selected: bool| Row { id: id.into(), title, detail, trailing: format!("{:.0}%", (100.0 * share).max(0.0)), tone: Tone::Plain, badge: String::new(), selected };
+        let row = |id: &str, title: Say, detail: Say, share: f64, selected: bool| Row { id: id.into(), title: self.word(title), detail: self.word(detail), trailing: self.word(say::percent(number((100.0 * share).max(0.0), 0))), tone: Tone::Plain, badge: String::new(), selected };
         s.methods = families
             .iter()
             .enumerate()
             .map(|(i, (x, share))| {
-                let nearest: Vec<String> = f.temperaments.iter().filter(|t| t.0.family() == Some(*x)).take(2).map(|t| t.0.title().to_owned()).collect();
-                row(x.id(), wording::capital(x.title()), if nearest.len() > 1 { format!("Nearest: {}", nearest.join(", then ")) } else { String::new() }, *share, i == 0 && *share >= f.none_of_these)
+                let mut nearest = f.temperaments.iter().filter(|t| t.0.family() == Some(*x)).map(|t| names::past_temperament(t.0));
+                let detail = nearest.next().zip(nearest.next()).map_or(Say::Nothing, |(first, second)| say::last_nearest(first, second));
+                row(x.id(), say::last_family(x.id()), detail, *share, i == 0 && *share >= f.none_of_these)
             })
-            .chain([row("other", "None of these".into(), String::new(), f.none_of_these, families.first().is_none_or(|x| x.1 < f.none_of_these))])
+            .chain([row("other", say::last_other(), Say::Nothing, f.none_of_these, families.first().is_none_or(|x| x.1 < f.none_of_these))])
             .collect();
     }
 }

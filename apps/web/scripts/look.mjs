@@ -14,9 +14,17 @@ if (!out) {
 }
 mkdirSync(out, { recursive: true });
 
+/** A server for a tuner who is signed in and in step: it takes everything and has nothing new (core/crates/app/src/sync.rs). */
+const account = { '/accounts/token': { access_token: 'made-up', expires_in: 900 }, '/api/v1/libraries': { id: 'made-up' }, '/api/v1/libraries/made-up/changes': { items: [], next: null } };
+const signedIn = () => [
+  { key: 'sync', text: JSON.stringify({ v: 1, server: new URL(home).host, library: 'made-up', looked: Date.now(), inStep: Date.now() }) },
+  { key: 'sign-in', text: JSON.stringify({ pass: 'made-up' }) },
+];
 const dist = resolve(fileURLToPath(new URL('../dist', import.meta.url)));
 const kinds = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = createServer((request, response) => {
+  const answer = account[new URL(request.url, 'http://x').pathname];
+  if (answer) return void response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(answer));
   const path = join(dist, new URL(request.url, 'http://x').pathname.replace(/\/$/, '/index.html'));
   try {
     if (!path.startsWith(dist + sep)) throw new Error('outside');
@@ -31,7 +39,7 @@ const home = `http://localhost:${server.address().port}/`;
 
 const sizes = [[360, 640], [390, 844], [844, 390], [820, 1180], [1180, 820], [1440, 900], [1920, 1080]];
 const tabs = ['sweep', 'tune', 'check', 'octave', 'client'];
-const sheets = ['settings', 'methods', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'moveStrikes', 'news', 'steps'];
+const sheets = ['settings', 'account', 'newPianos', 'advanced', 'methods', 'stiffness', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'moveStrikes', 'news', 'steps'];
 /** What a button on a tab turns the screen into, and the button that ends it. */
 const modes = [['present', 'client', 'Show the client', 'Done']];
 const problems = [];
@@ -60,7 +68,7 @@ const inspect = () => {
 const browser = await chromium.launch({ args: ['--force-device-scale-factor=2'] });
 const sample = readFileSync(new URL('../../../review/sample-piano.json', import.meta.url), 'utf8');
 /** A made-up piano, already swept and partly tuned, put where the app keeps its records before it starts. */
-async function fill(page) {
+async function fill(page, more = []) {
   await page.goto(`${home}nothing-here`);
   await page.evaluate(records => new Promise((ok, no) => {
     const r = indexedDB.open('opentuner', 1);
@@ -71,7 +79,7 @@ async function fill(page) {
       for (const { key, text } of JSON.parse(records)) t.objectStore('records').put({ key, text, blob: new Uint8Array() });
       t.oncomplete = () => { r.result.close(); ok(); };
     };
-  }), sample);
+  }), JSON.stringify([...JSON.parse(sample), ...more]));
 }
 /** The test piano plays through the same path as the microphone. */
 const sounds = { tune: 'Strike', check: 'Strike the check', octave: 'Strike the octave' };
@@ -84,6 +92,7 @@ const looks = ['light', 'dark'].map(async colorScheme => {
   page.on('console', m => ['error', 'warning'].includes(m.type()) && problems.push(`${where()}: ${m.text()}`));
   page.on('pageerror', e => problems.push(`${where()}: ${e.message}`));
   await page.goto(home);
+  await page.waitForSelector('main .screen');
   const take = async name => {
     for (const p of await page.evaluate(inspect)) problems.push(`${where()} ${name}: ${p}`);
     await page.screenshot({ path: join(out, `${name}-${page.viewportSize().width}x${page.viewportSize().height}-${colorScheme}.png`) });
@@ -138,6 +147,44 @@ const looks = ['light', 'dark'].map(async colorScheme => {
       }
       await page.getByRole('button', { name: `Make ${name} smaller` }).click();
       await page.waitForTimeout(150);
+    }
+  }
+  await context.close();
+});
+
+// The made-up languages (words/README.md): one with long words and accents, one that runs from right to left.
+const languages = () => ['en-XA', 'ar-XB'].map(async locale => {
+  const context = await browser.newContext({ locale, deviceScaleFactor: 2 });
+  const page = await context.newPage();
+  await fill(page);
+  page.on('pageerror', e => problems.push(`${locale}: ${e.message}`));
+  await page.goto(`${home}#/tune/testPiano`);
+  await page.waitForSelector('dialog[open] .button.primary');
+  for (const [width, height] of [[390, 844], [820, 1180], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    for (const [name, hash] of [...tabs.map(t => [t, `#/${t}`]), ...sheets.map(s => [`sheet-${s}`, `#/tune/${s}`])]) {
+      if (width === 820 && name.startsWith('sheet')) continue;
+      if (sounds[name]) {
+        await page.evaluate(h => { location.hash = h; }, `${hash}/testPiano`);
+        await page.locator('dialog[open] .button.primary').first().click();
+        await page.waitForTimeout(300);
+      }
+      await page.evaluate(h => { location.hash = h; }, hash);
+      await page.waitForTimeout(sounds[name] ? 2000 : 400);
+      for (const p of await page.evaluate(inspect)) problems.push(`${locale} ${width}x${height} ${name}: ${p}`);
+      await page.screenshot({ path: join(out, `language-${locale}-${name}-${width}x${height}.png`) });
+    }
+  }
+  if (locale === 'ar-XB') { // the graphs turn the other way
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => { location.hash = '#/tune'; });
+    await page.waitForTimeout(500);
+    for (const [i, at] of [5, 12, 0].entries()) {
+      const name = page.locator('.graph-names button').nth(at);
+      await name.click();
+      await page.waitForTimeout(1500);
+      if (!(await name.evaluate(e => e.hasAttribute('aria-current')))) problems.push(`${locale}: graph ${at + 1} was picked and didn't come`);
+      await page.screenshot({ path: join(out, `language-${locale}-graphs-${i + 1}.png`) });
     }
   }
   await context.close();
@@ -226,6 +273,28 @@ const fingersOnKeys = async () => {
   await context.close();
 };
 for (const r of await Promise.allSettled([...looks, fingersOnGraphs(), fingersOnKeys()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
+
+// The two screens that look different for someone who is signed in.
+const signedInLooks = async () => {
+  const context = await browser.newContext({ deviceScaleFactor: 2 });
+  const page = await context.newPage();
+  await fill(page, signedIn());
+  await page.goto(`${home}#/tune/settings`);
+  for (const [width, height] of [[390, 844], [820, 1180], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    for (const name of ['settings', 'account']) {
+      await page.evaluate(h => { location.hash = h; }, `#/tune/${name}`);
+      await page.waitForTimeout(1500);
+      for (const p of await page.evaluate(inspect)) problems.push(`signed in ${width}x${height} ${name}: ${p}`);
+      await page.screenshot({ path: join(out, `signed-in-${name}-${width}x${height}.png`) });
+    }
+  }
+  if (!(await page.getByText('In step').count())) problems.push('signed in: it does not say that it is in step');
+  await context.close();
+};
+for (const r of await Promise.allSettled([signedInLooks()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
+
+for (const r of await Promise.allSettled(languages())) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
 
 // Use it: tabs, a choice, sheets, typing, a new window size, and then a start with no network.
 const context = await browser.newContext({ viewport: { width: 1180, height: 820 } });

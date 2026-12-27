@@ -31,13 +31,15 @@ struct AppView: View {
         }
         .tint(Palette.accent)
         .onChange(of: phase, initial: true) { model.awake(phase != .background) }
-        .onChange(of: live.settingsTheme, initial: true) { wear(live.settingsTheme) }
+        .environment(\.locale, live.locale)
+        .environment(\.layoutDirection, live.direction)
+        .onChange(of: [live.settingsTheme, live.direction == .rightToLeft ? "rtl" : "ltr"], initial: true) { dress() }
     }
 
     private var tabs: some View {
         TabView(selection: Binding { model.tab } set: { model.show(tab: $0) }) {
             ForEach(model.pack.app.tabs) { tab in
-                Tab(tab.title, systemImage: tab.icon.symbol, value: tab.screen) {
+                Tab(live[tab.title], systemImage: tab.icon.symbol, value: tab.screen) {
                     NavigationStack { ScreenView(screen: model.pack.screen(tab.screen)) }
                 }
             }
@@ -49,15 +51,18 @@ struct AppView: View {
     /// The open sheet is a half sheet, and the window is wide enough to show it beside the screen.
     private var beside: Bool { sizeClass == .regular && model.sheet != nil && model.sheet == model.halfSheet }
 
-    /// Set on the window, so that sheets and menus change with it.
-    private func wear(_ theme: String) {
-        let style: UIUserInterfaceStyle = switch theme {
+    /// Set on the window, so that bars, sheets and menus change with it.
+    private func dress() {
+        let style: UIUserInterfaceStyle = switch live.settingsTheme {
         case "light": .light
         case "dark": .dark
         default: .unspecified
         }
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
-            for window in scene.windows { window.overrideUserInterfaceStyle = style }
+            for window in scene.windows {
+                window.overrideUserInterfaceStyle = style
+                window.traitOverrides.layoutDirection = live.rightToLeft ? .rightToLeft : .leftToRight
+            }
         }
     }
 }
@@ -66,6 +71,7 @@ struct AppView: View {
 private struct SheetView: View {
     let root: ScreenId
     @Environment(AppModel.self) private var model
+    @Environment(LiveState.self) private var live
 
     var body: some View {
         @Bindable var model = model
@@ -79,7 +85,7 @@ private struct SheetView: View {
         ScreenView(screen: model.pack.screen(screen))
             .toolbar {
                 if screen == root {
-                    ToolbarItem(placement: .cancellationAction) { Button(role: .close) { model.dismiss() } }
+                    ToolbarItem(placement: .cancellationAction) { Button(role: .close) { model.dismiss() }.accessibilityLabel(live.words(.close)) }
                 }
             }
     }

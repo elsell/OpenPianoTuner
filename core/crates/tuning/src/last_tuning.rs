@@ -75,16 +75,6 @@ impl TemperamentFamily {
         }
     }
 
-    /// What to call it on screen.
-    pub fn title(self) -> &'static str {
-        match self {
-            TemperamentFamily::Equal => "Equal, or nearly",
-            TemperamentFamily::Mild => "Mildly unequal",
-            TemperamentFamily::Strong => "Strongly unequal",
-            TemperamentFamily::Meantone => "Meantone",
-        }
-    }
-
     /// Probability needed to say so, and to say "probably".
     fn bars(self) -> (f64, f64) {
         match self {
@@ -108,15 +98,6 @@ pub enum PastTemperament {
 }
 
 impl PastTemperament {
-    /// What to call it on screen.
-    pub fn title(self) -> &'static str {
-        match self {
-            PastTemperament::Known(temperament) => temperament.title(),
-            PastTemperament::SixthCommaMeantone => "Sixth-comma meantone",
-            PastTemperament::NoneOfThese => "None of the known ones",
-        }
-    }
-
     /// Its family; `None` for something else.
     pub fn family(self) -> Option<TemperamentFamily> {
         use Temperament::*;

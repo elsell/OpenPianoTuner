@@ -3,13 +3,15 @@ import { computed, inject, provide, useId } from 'vue';
 import type { GraphNode } from '../generated/contract.ts';
 import { graphsKey, zoomedKey } from '../graphs.ts';
 import { read } from '../live.ts';
+import { said } from '../words.ts';
 import Icon from './Icon.vue';
 import Node from './Node.vue';
 
 const props = defineProps<{ node: GraphNode }>();
 const id = useId();
 const all = inject(graphsKey)!;
-const name = computed(() => read(props.node.name));
+const name = computed(() => props.node.name);
+const size = computed(() => said(all.big.value ? 'smaller' : 'larger', { graph: read(props.node.title) }));
 const zoomed = computed(() => all.zoomed.value === name.value);
 provide(zoomedKey, zoomed);
 /** A drawing and a button take their own taps. One anywhere else makes the graph larger or smaller. */
@@ -21,8 +23,8 @@ const tap = (e: MouseEvent) => { if (!(e.target as Element).closest('button, .dr
     <header class="graph-head type-label">
       <h3 :id="id" :class="{ unseen: all.alone.value }">{{ read(node.title) }}</h3>
       <p v-if="node.detail">{{ read(node.detail) }}</p>
-      <button v-if="zoomed" type="button" class="graph-button" title="Show it whole" aria-label="Show it whole" @click="all.whole"><Icon name="whole" /></button>
-      <button type="button" class="graph-button" :title="all.big.value ? 'Make it smaller' : 'Make it larger'" :aria-label="`Make ${read(node.title)} ${all.big.value ? 'smaller' : 'larger'}`" @click="all.size(name)"><Icon :name="all.big.value ? 'smaller' : 'larger'" /></button>
+      <button v-if="zoomed" type="button" class="graph-button" :title="said('whole')" :aria-label="said('whole')" @click="all.whole"><Icon name="whole" /></button>
+      <button type="button" class="graph-button" :title="said(all.big.value ? 'smaller-short' : 'larger-short')" :aria-label="size" @click="all.size(name)"><Icon :name="all.big.value ? 'smaller' : 'larger'" /></button>
     </header>
     <Node v-for="n in node.children" :key="n.id" :node="n" />
   </section>
@@ -41,6 +43,6 @@ const tap = (e: MouseEvent) => { if (!(e.target as Element).closest('button, .dr
 .graph > .grow { flex: var(--grow) 1 0px; min-height: 0; }
 .graph > .list { overflow-y: auto; margin-inline: calc(-1 * var(--space-s)); scrollbar-width: thin; }
 .graph > .list .item { padding-inline: var(--space-s); }
-.graph > .list .item::before { left: var(--space-s) !important; right: var(--space-s) !important; }
+.graph > .list .item::before { inset-inline: var(--space-s) !important; }
 .graph > .list.none { padding: var(--space-s); }
 </style>

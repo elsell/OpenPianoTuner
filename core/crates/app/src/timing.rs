@@ -4,7 +4,8 @@
 use crate::curves::IN_TUNE;
 use crate::generated::Screen;
 use crate::store::TimeLog;
-use crate::{Core, wording};
+use crate::Core;
+use crate::words::{self, Say, say};
 use std::collections::BTreeMap;
 
 /// A longer pause (s) isn't work on the key, and counts as this much.
@@ -117,8 +118,8 @@ impl Core {
         self.timing.of = of;
         self.timing.revision += 1;
     }
-    pub(crate) fn time_words(&self) -> String {
+    pub(crate) fn time_words(&self) -> Say {
         let t = &self.timing.now;
-        if t.keys.is_empty() { "No keys yet".into() } else { format!("{}, {}", wording::how_long(t.total), wording::count(t.keys.len(), "key", "keys")) }
+        if t.keys.is_empty() { say::tune_no_keys() } else { say::graph_time(words::how_long(t.total), say::keys(t.keys.len())) }
     }
 }

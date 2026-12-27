@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.LocaleList
 import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
@@ -31,6 +32,8 @@ class Picture(val drawing: DrawingName, val strokes: FloatArray, val words: List
 class CoreRunner(private val app: Application, private val screen: Screen) {
     /** Always called on the main thread. */
     interface Screen {
+        fun words(json: String)
+        fun screens(json: String)
         fun state(json: String)
         fun picture(picture: Picture)
         fun open(screen: ScreenId)
@@ -60,6 +63,7 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
                     app = "OpenTuner " + app.packageManager.getPackageInfo(app.packageName, 0).versionName,
                     minutesFromUtc = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000,
                     clock24Hours = DateFormat.is24HourFormat(app),
+                    languages = app.resources.configuration.locales.tags(),
                 )
             )
             core.restore(records.all() + secrets.all())
@@ -84,8 +88,10 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
     private fun tick() {
         val t = core.tick(System.currentTimeMillis().toDouble())
         val effects = t.effects.filterNot(::keep)
-        if (t.state == null && t.pictures.isEmpty() && effects.isEmpty()) return
+        if (t.words == null && t.screens == null && t.state == null && t.pictures.isEmpty() && effects.isEmpty()) return
         synchronized(mail) {
+            t.words?.let { mail.words = it }
+            t.screens?.let { mail.screens = it }
             t.state?.let(mail.states::add)
             for (p in t.pictures) drawingNames[p.drawing]?.let { mail.pictures[it] = Picture(it, p.strokes.floats(), p.words) }
             mail.effects += effects
@@ -97,6 +103,8 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
 
     /** What waits for the main thread. When it is busy, newer pictures replace older ones instead of queueing up. */
     private class Mail {
+        var words: String? = null
+        var screens: String? = null
         val states = ArrayList<String>()
         val pictures = EnumMap<DrawingName, Picture>(DrawingName::class.java)
         val effects = ArrayList<Effect>()
@@ -104,18 +112,26 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
     }
     private val mail = Mail()
     private val deliver = Runnable {
+        val words: String?
+        val screens: String?
         val states: List<String>
         val pictures: List<Picture>
         val effects: List<Effect>
         synchronized(mail) {
+            words = mail.words
+            screens = mail.screens
             states = mail.states.toList()
             pictures = mail.pictures.values.toList()
             effects = mail.effects.toList()
+            mail.words = null
+            mail.screens = null
             mail.states.clear()
             mail.pictures.clear()
             mail.effects.clear()
             mail.sent = false
         }
+        words?.let(screen::words)
+        screens?.let(screen::screens)
         states.forEach(screen::state)
         pictures.forEach(screen::picture)
         effects.forEach(::perform)
@@ -232,9 +248,18 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
         }
     }
 
+    /** The languages the person asked the device for, the most wanted first. */
+    fun languages(tags: List<String>) {
+        work.post { core.languages(tags) }
+    }
+
     fun act(action: ActionCall) = act(action.json)
     fun act(json: String) {
         work.post { core.act(json) }
+    }
+
+    fun refuseScreens() {
+        work.post { core.refuseScreens() }
     }
 
     /** The room a drawing has, in points. None means it isn't showing. */
@@ -242,6 +267,8 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
         work.post { core.place(drawing.word, width, height) }
     }
 }
+
+fun LocaleList.tags(): List<String> = (0 until size()).map { get(it).toLanguageTag() }
 
 /** The core passes lists of numbers as raw 32-bit floats, little-endian. */
 private fun ByteArray.floats() = FloatArray(size / 4).also { java.nio.ByteBuffer.wrap(this).order(java.nio.ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(it) }

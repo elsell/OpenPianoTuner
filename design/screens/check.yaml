@@ -4,47 +4,47 @@ titleOpens: piano
 layout: fixed
 live: true
 toolbar:
-  - { title: Test piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
-  - { title: Settings, icon: settings, action: { do: app.open, screen: settings } }
+  - { title: shared-test-piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
+  - { title: shared-settings, icon: settings, action: { do: app.open, screen: settings } }
 bar:
-  - button: { title: Key down, iconOnly: true, icon: previous, action: { do: check.step, by: -1 } }
+  - button: { title: shared-key-down, iconOnly: true, icon: previous, action: { do: check.step, by: -1 } }
   - button: { title: $app.micTitle, icon: $app.micIcon, active: $app.micOn, role: primary, action: { do: app.toggleMic }, fill: true }
-  - button: { title: Key up, iconOnly: true, icon: next, action: { do: check.step, by: 1 } }
+  - button: { title: shared-key-up, iconOnly: true, icon: next, action: { do: check.step, by: 1 } }
 body:
-  - banner: { text: $app.notice, tone: near, button: OK, action: { do: app.clearNotice }, visible: $app.hasNotice }
+  - banner: { text: $app.notice, tone: near, button: shared-ok, action: { do: app.clearNotice }, visible: $app.hasNotice }
   - split:
       grow: 1
       share: 0.45
       first:
         - panel:
-            title: Upper key
+            title: check-upper
             detail: $check.keyDetail
             children:
               - text: { text: $check.key, style: title, align: center }
-              - drawing: { name: keyboard, height: strip, yields: 1, label: "The two keys of this check. Tap a key to make it the upper one, or slide along to the one you want", action: { do: check.pickKey }, slide: { do: check.slideKey } }
+              - drawing: { name: keyboard, height: strip, yields: 1, label: check-upper-drawing, action: { do: check.pickKey }, slide: { do: check.slideKey } }
         - panel:
-            title: Interval
+            title: check-interval-title
             grow: 1
             children:
               - choice: { value: $check.interval, style: list, options: $check.intervals, action: { do: check.setInterval } }
       second:
         - panel:
             title: $check.title
-            detail: Strike both keys together
+            detail: check-interval-detail
             grow: 1
             children:
               - row:
                   align: top
                   children:
-                    - stat: { label: Expected, value: $check.expected, grow: 1 }
-                    - stat: { label: Heard, value: $check.heard, tone: $check.heardTone, grow: 1 }
-                    - stat: { label: Sure, value: $check.sure, grow: 1 }
-              - drawing: { name: checkWave, height: fill, grow: 1, label: The shared partial of the two keys beating }
-              - drawing: { name: checkGauge, height: strip, yields: 2, label: Heard beats against expected beats }
+                    - stat: { label: check-expected, value: $check.expected, grow: 1 }
+                    - stat: { label: check-heard, value: $check.heard, tone: $check.heardTone, grow: 1 }
+                    - stat: { label: check-sure, value: $check.sure, grow: 1 }
+              - drawing: { name: checkWave, height: fill, grow: 1, label: check-beating-drawing }
+              - drawing: { name: checkGauge, height: strip, yields: 2, label: check-gauge-drawing }
               - text: { text: $check.verdict, tone: $check.verdictTone, style: detail }
         - panel:
-            title: Checks this visit
+            title: check-visit
             yields: 3
-            detail: Heard against expected
+            detail: check-visit-detail
             children:
-              - drawing: { name: checkChart, height: short, label: Every check of this visit }
+              - drawing: { name: checkChart, height: short, label: check-visit-drawing }

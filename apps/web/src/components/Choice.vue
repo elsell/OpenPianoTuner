@@ -2,16 +2,17 @@
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue';
 import { type ChoiceNode, defaults } from '../generated/contract.ts';
 import { useHeld } from '../held.ts';
-import { act, read } from '../live.ts';
+import { act, optionsOf, read } from '../live.ts';
+import { language, said } from '../words.ts';
 import Icon from './Icon.vue';
 
 const props = defineProps<{ node: ChoiceNode }>();
 const id = useId();
 const style = computed(() => props.node.style ?? defaults.choice.style);
-const options = computed(() => read(props.node.options) ?? []);
+const options = computed(() => optionsOf(props.node.options));
 const { shown, hold } = useHeld(() => read<string>(props.node.value));
 const title = computed(() => (props.node.title ? read(props.node.title) : undefined));
-const label = computed(() => title.value ?? options.value.map(o => o.title).join(' or '));
+const label = computed(() => title.value ?? new Intl.ListFormat(language.value, { type: 'disjunction' }).format(options.value.map(o => o.title)));
 
 /** Where a list has less height than it needs, the picked one is in view. */
 const list = ref<HTMLElement>();
@@ -34,7 +35,7 @@ function pick(e: Event) {
   <label v-if="style === 'menu'" class="choice menu" :class="{ field: title }">
     <span v-if="title" class="name">{{ title }}</span>
     <span class="select">
-      <select :aria-label="title ? undefined : 'Choose'" @change="pick">
+      <select :aria-label="title ? undefined : said('choose')" @change="pick">
         <option v-for="o in options" :key="o.id" :value="o.id" :selected="o.id === shown">{{ o.title }}</option>
       </select>
       <Icon name="down" />
@@ -58,7 +59,7 @@ function pick(e: Event) {
 <style>
 .select { position: relative; display: inline-flex; min-width: 0; align-items: center; }
 .select select { appearance: none; min-width: 0; max-width: 100%; min-height: var(--touch); padding-inline: var(--space-s) calc(var(--space-xl) + var(--space-xs)); border-radius: var(--radius-control); text-overflow: ellipsis; cursor: pointer; }
-.select .icon { position: absolute; right: var(--space-xs); color: var(--text-muted); pointer-events: none; }
+.select .icon { position: absolute; inset-inline-end: var(--space-xs); color: var(--text-muted); pointer-events: none; }
 .select option { background: var(--surface); color: var(--text); }
 .menu:not(.field) select { background: var(--surface); }
 .menu.field select { color: var(--text-secondary); text-align: end; text-align-last: end; }

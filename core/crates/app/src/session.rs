@@ -2,7 +2,8 @@
 
 use crate::curves::key;
 use crate::store::{ClipInfo, Pass, Strike, StringRecord, pack};
-use crate::{Core, wording};
+use crate::Core;
+use crate::words::{self, Say, number, say};
 use opentuner_dsp::{Reason, Segment, Stage, StrikeReading};
 
 /// Keys from C6 up get a longer look at their stiffness.
@@ -27,19 +28,19 @@ pub fn clip(segment: &Segment, rate: f64) -> (Vec<u8>, ClipInfo) {
 }
 
 /// Why a sound wasn't taken, as a tuner would say it.
-pub fn refusal(reason: Reason) -> &'static str {
+pub fn refusal(reason: Reason) -> Say {
     match reason {
-        Reason::NoPartialSeries => "it doesn't sound like a string",
-        Reason::StartedLater => "the note began after this sound",
-        Reason::AlreadyRinging => "the note was already ringing",
-        Reason::NoAttack => "it began too softly for a strike",
-        Reason::TooFewPartials => "too little of a piano in it",
-        Reason::TooShort => "it was cut short",
-        Reason::DiesTooFast => "it died away too fast for a piano",
-        Reason::HeldTone => "it holds instead of fading",
-        Reason::PitchSlides => "its pitch slides, like a voice",
-        Reason::NotAStrike => "it doesn't sound like a piano strike",
-        Reason::NotSure => "not sure that was a piano strike",
+        Reason::NoPartialSeries => say::refused_no_partials(),
+        Reason::StartedLater => say::refused_started_later(),
+        Reason::AlreadyRinging => say::refused_ringing(),
+        Reason::NoAttack => say::refused_no_attack(),
+        Reason::TooFewPartials => say::refused_few_partials(),
+        Reason::TooShort => say::refused_too_short(),
+        Reason::DiesTooFast => say::refused_dies_fast(),
+        Reason::HeldTone => say::refused_held(),
+        Reason::PitchSlides => say::refused_slides(),
+        Reason::NotAStrike => say::refused_no_strike(),
+        Reason::NotSure => say::refused_not_sure(),
     }
 }
 
@@ -116,26 +117,26 @@ impl Unison {
         let s = &r.strings;
         if r.key.number() > Unison::SINGLE && s.share >= Unison::SHARE { s.apart } else { 0.0 }
     }
-    pub fn words(&self) -> String {
+    pub fn words(&self) -> Say {
         match self.state {
-            Steadiness::Unsure => "listening".into(),
-            Steadiness::Clean => "clean".into(),
-            Steadiness::Beating if self.apart > 0.0 => wording::strings_apart(self.apart),
-            Steadiness::Beating if self.rate > 0.0 => format!("beating {}", wording::beats(self.rate)),
-            Steadiness::Beating => "beating slowly".into(),
+            Steadiness::Unsure => say::unison_listening(),
+            Steadiness::Clean => say::unison_clean(),
+            Steadiness::Beating if self.apart > 0.0 => say::strings_apart(number(self.apart, 0)),
+            Steadiness::Beating if self.rate > 0.0 => say::unison_beating(words::beats(self.rate)),
+            Steadiness::Beating => say::unison_beating_slowly(),
         }
     }
 }
 /// The same for one saved strike.
-pub fn unison_words(s: &Strike) -> String {
+pub fn unison_words(s: &Strike) -> Say {
     if s.is_clean() {
-        "clean".into()
+        say::unison_clean()
     } else if s.apart > 0.0 {
-        wording::strings_apart(s.apart)
+        say::strings_apart(number(s.apart, 0))
     } else if s.beat_rate > 0.0 {
-        format!("beating {}", wording::beats(s.beat_rate))
+        say::unison_beating(words::beats(s.beat_rate))
     } else {
-        "beating".into()
+        say::unison_beating_plain()
     }
 }
 

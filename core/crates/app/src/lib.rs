@@ -19,8 +19,10 @@ mod export;
 mod graphs;
 mod last_tuning;
 mod methods;
+mod names;
 mod news;
 mod octaves;
+mod packs;
 mod pianos;
 mod recording;
 mod self_check;
@@ -33,7 +35,7 @@ mod test_piano;
 mod timing;
 mod tune;
 mod which;
-mod wording;
+mod words;
 
 pub use app::Core;
 pub use generated::{Drawing, Screen};
@@ -47,6 +49,8 @@ pub struct Device {
     /// Minutes the local clock is ahead of UTC.
     pub minutes_from_utc: i32,
     pub clock_24_hours: bool,
+    /// The languages the person asks the device for, best first, like "pt-BR".
+    pub languages: Vec<String>,
     /// The app's own address, where a sign-in page sends the person back to.
     pub back: String,
     /// 32 bytes from the device's own source of chance, new at each start. Whatever nobody may guess is made from them.
@@ -122,6 +126,12 @@ pub struct File {
 /// What changed since the last tick.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Tick {
+    /// At the start and when the language changes: `{ language, rightToLeft, texts }`, with every text that screens and the app itself
+    /// show as it is, by name. It belongs before `state`.
+    pub words: Option<String>,
+    /// Newer screens to show in place of the ones the app came with, as a JSON list in the form of its own; an empty one when its own
+    /// count again. An app that can't show them says so with `refuse_screens`. They belong before `state` too.
+    pub screens: Option<String>,
     /// The live state that changed, as a JSON object.
     pub state: Option<String>,
     pub pictures: Vec<Picture>,

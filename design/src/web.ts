@@ -13,15 +13,15 @@ function propType(p: Prop): string {
     case 'screen': return 'ScreenId';
     case 'drawing': return 'DrawingName';
     case 'rows': return 'Bind';
-    case 'options': return 'Bind | Option[]';
+    case 'options': return 'Bind | FixedOption[]';
+    case 'text': return p.code ? 'string' : p.bound ? 'Bind' : 'Wording';
     default: return p.bound ? 'Bind' : `Bind | ${scalar[p.kind]}`;
   }
 }
 
-export function typescript(d: Design): string {
+export function typescript(d: Design, appTexts: string[]): string {
   const words = d.components.flatMap(c => c.props.filter(p => p.kind === 'words'));
   return `${HEAD}
-export const LEVEL = ${d.level};
 export type Tone = ${union(Object.keys(d.tokens.tones))};
 export type Space = ${union(Object.keys(d.tokens.space))};
 export type IconName = ${union(Object.keys(d.tokens.icons))};
@@ -31,6 +31,11 @@ ${words.map(p => `export type ${p.type} = ${union(p.words!)};`).join('\n')}
 
 export type Row = { ${Object.entries(d.rowFields).map(([k, t]) => `${k}: ${scalar[t]}`).join('; ')} };
 export type Option = { id: string; title: string; detail?: string };
+/** The name of a text. What it says in the person's language comes from the core. */
+export type Named = { text: string };
+export type FixedOption = { id: string; title: Named; detail?: Named };
+/** The texts the app itself asks for. */
+export type AppText = ${union(appTexts)};
 
 /** Everything the core can show. */
 export type LiveState = {
@@ -38,6 +43,7 @@ ${d.state.map(s => `  '${s.path}': ${stateType(s.type)};`).join('\n')}
 };
 export type StateKey = keyof LiveState;
 export type Bind = { state: StateKey; not?: boolean };
+export type Wording = Bind | Named;
 
 export type ActionName = ${union(d.actions.map(a => a.name))};
 export type ActionCall = { do: ActionName; [argument: string]: unknown };
@@ -49,10 +55,11 @@ export type ScreenNode = ${d.components.map(c => `${pascal(c.name)}Node`).join('
 export type NodeType = ScreenNode['type'];
 
 export type Screen = {
-  id: ScreenId; title: Bind | string; subtitle?: Bind | string; titleOpens?: ScreenId; layout: 'fixed' | 'scroll' | 'form'; live: boolean; opensAs: 'tab' | 'sheet' | 'halfSheet';
+  id: ScreenId; title: Wording; subtitle?: Wording; titleOpens?: ScreenId; layout: 'fixed' | 'scroll' | 'form'; live: boolean; opensAs: 'tab' | 'sheet' | 'halfSheet';
   toolbar: ButtonNode[]; bar: ScreenNode[]; top: ScreenNode[]; body: ScreenNode[];
 };
-export type Pack = { format: 1; level: number; number: number; hash: string; app: { start: ScreenId; tabs: { screen: ScreenId; title: string; icon: IconName }[] }; screens: Screen[] };
+/** Every screen, as the app came with them. */
+export type Pack = { fits: string; app: { start: ScreenId; tabs: { screen: ScreenId; title: Named; icon: IconName }[] }; screens: Screen[] };
 
 /** What a property is when a screen leaves it out. */
 export const defaults = ${JSON.stringify(Object.fromEntries(d.components.map(c => [c.name, Object.fromEntries(c.props.filter(p => p.fallback !== undefined).map(p => [p.name, p.fallback]))]).filter(([, v]) => Object.keys(v as object).length)), null, 2)} as const;

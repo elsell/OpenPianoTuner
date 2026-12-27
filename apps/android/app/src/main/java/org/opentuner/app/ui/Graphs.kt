@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
@@ -48,8 +49,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import org.opentuner.app.generated.AppText
 import org.opentuner.app.generated.IconName
 import org.opentuner.app.generated.LocalPalette
 import org.opentuner.app.generated.ScreenNode
@@ -79,7 +82,7 @@ fun GraphsView(node: ScreenNode.Graphs, modifier: Modifier) {
     val big = live.bool(node.big)
     val zoomed = live.text(node.zoomed)
     val graphs = node.children.filterIsInstance<ScreenNode.Graph>()
-    val keys = graphs.map { it.name.words() }
+    val keys = graphs.map { it.name }
     val at = keys.indexOf(live.text(node.value)).coerceAtLeast(0)
     val names = if (short) 34.dp else 40.dp
     BoxWithConstraints(modifier.least(if (short) 130.dp else 180.dp).fillMaxSize()) {
@@ -129,8 +132,10 @@ private fun Names(graphs: List<ScreenNode.Graph>, shows: (Int) -> Boolean, first
         modifier.fillMaxWidth().drawWithContent {
             drawContent()
             val edge = 32.dp.toPx()
-            if (row.canScrollForward) drawRect(Brush.horizontalGradient(listOf(p.surface.copy(alpha = 0f), p.surface), size.width - edge, size.width), Offset(size.width - edge, 0f))
-            if (row.canScrollBackward) drawRect(Brush.horizontalGradient(listOf(p.surface, p.surface.copy(alpha = 0f)), 0f, edge / 2), size = Size(edge / 2, size.height))
+            scale(if (layoutDirection == LayoutDirection.Rtl) -1f else 1f, 1f) {
+                if (row.canScrollForward) drawRect(Brush.horizontalGradient(listOf(p.surface.copy(alpha = 0f), p.surface), size.width - edge, size.width), Offset(size.width - edge, 0f))
+                if (row.canScrollBackward) drawRect(Brush.horizontalGradient(listOf(p.surface, p.surface.copy(alpha = 0f)), 0f, edge / 2), size = Size(edge / 2, size.height))
+            }
         },
         row, PaddingValues(end = 32.dp),
     ) {
@@ -149,8 +154,9 @@ private fun Names(graphs: List<ScreenNode.Graph>, shows: (Int) -> Boolean, first
 private fun GraphView(graph: ScreenNode.Graph, all: ScreenNode.Graphs, big: Boolean, alone: Boolean) {
     val act = LocalAct.current
     val p = LocalPalette.current
-    val name = graph.name.words()
+    val name = graph.name
     val title = graph.title.words()
+    val live = LocalLive.current
     val size = { act(all.size.with("value", name)) }
     // A drawing and a button take their own taps. One anywhere else makes the graph larger or smaller.
     Column(Modifier.fillMaxSize().pointerInput(name) { detectTapGestures { size() } }) {
@@ -158,8 +164,8 @@ private fun GraphView(graph: ScreenNode.Graph, all: ScreenNode.Graphs, big: Bool
             // Where only one shows, the row of names says which.
             if (!alone) Words(title, TypeRole.Label, p.text, Modifier.semantics { heading() }, lines = 1)
             Words(graph.detail?.words().orEmpty(), TypeRole.Label, p.textMuted, Modifier.weight(1f), lines = 2)
-            if (LocalZoomed.current) Tool(IconName.Whole, "Show it whole") { act(all.whole) }
-            Tool(if (big) IconName.Smaller else IconName.Larger, "Make $title ${if (big) "smaller" else "larger"}", size)
+            if (LocalZoomed.current) Tool(IconName.Whole, live.words(AppText.Whole)) { act(all.whole) }
+            Tool(if (big) IconName.Smaller else IconName.Larger, live.words(if (big) AppText.Smaller else AppText.Larger, "graph" to title), size)
         }
         Stack(Space.Xs.dp, Modifier.weight(1f)) { Nodes(graph.children) }
     }

@@ -1,39 +1,39 @@
-title: Test piano
+title: shared-test-piano
 layout: form
 opensAs: halfSheet
 body:
   - section:
-      footer: Made-up strikes go through the same path as the microphone.
+      footer: test-piano-why
       children:
-        - choice: { title: Key, value: $test.key, options: $test.keyOptions, action: { do: test.setKey } }
+        - choice: { title: test-piano-key, value: $test.key, options: $test.keyOptions, action: { do: test.setKey } }
         - row:
             children:
-              - button: { title: Strike, role: primary, fill: true, grow: 1, action: { do: test.strike } }
-              - button: { title: Closer, fill: true, grow: 1, action: { do: test.closer } }
-              - button: { title: Next key, fill: true, grow: 1, action: { do: test.next } }
+              - button: { title: test-piano-strike, role: primary, fill: true, grow: 1, action: { do: test.strike } }
+              - button: { title: test-piano-closer, fill: true, grow: 1, action: { do: test.closer } }
+              - button: { title: test-piano-next, fill: true, grow: 1, action: { do: test.next } }
   - section:
-      title: How it is tuned
+      title: test-piano-tuned
       children:
-        - choice: { title: Strings, value: $test.strings, style: segmented, options: [{ id: "1", title: "1" }, { id: "2", title: "2" }, { id: "3", title: "3" }], action: { do: test.setStrings } }
-        - slider: { title: Off by, value: $test.off, shown: $test.offShown, min: -30, max: 30, step: 0.5, action: { do: test.setOff } }
-        - slider: { title: Unison spread, value: $test.spread, shown: $test.spreadShown, min: 0, max: 8, step: 0.1, action: { do: test.setSpread } }
+        - choice: { title: test-piano-strings, value: $test.strings, style: segmented, options: [{ id: "1", title: test-piano-one }, { id: "2", title: test-piano-two }, { id: "3", title: test-piano-three }], action: { do: test.setStrings } }
+        - slider: { title: test-piano-off, value: $test.off, shown: $test.offShown, min: -30, max: 30, step: 0.5, action: { do: test.setOff } }
+        - slider: { title: test-piano-spread, value: $test.spread, shown: $test.spreadShown, min: 0, max: 8, step: 0.1, action: { do: test.setSpread } }
   - section:
-      title: Two keys together
+      title: test-piano-together
       children:
-        - slider: { title: Upper key off by, value: $check.offBy, shown: $check.offByShown, min: -6, max: 6, step: 0.5, action: { do: check.setOffBy } }
-        - button: { title: Strike the check, action: { do: check.strike } }
-        - choice: { title: Octave from, value: $octave.testKey, options: $test.keyOptions, action: { do: octave.setTestKey } }
-        - slider: { title: Octave width, value: $octave.testWidth, shown: $octave.testWidthShown, min: -6, max: 6, step: 0.5, action: { do: octave.setTestWidth } }
-        - button: { title: Strike the octave, action: { do: octave.strike } }
+        - slider: { title: test-piano-upper-off, value: $check.offBy, shown: $check.offByShown, min: -6, max: 6, step: 0.5, action: { do: check.setOffBy } }
+        - button: { title: test-piano-strike-check, action: { do: check.strike } }
+        - choice: { title: test-piano-octave-from, value: $octave.testKey, options: $test.keyOptions, action: { do: octave.setTestKey } }
+        - slider: { title: test-piano-octave-width, value: $octave.testWidth, shown: $octave.testWidthShown, min: -6, max: 6, step: 0.5, action: { do: octave.setTestWidth } }
+        - button: { title: test-piano-strike-octave, action: { do: octave.strike } }
   - section:
-      title: Sounds that aren't a piano
-      footer: The app should ignore all of these.
+      title: test-piano-sounds
+      footer: test-piano-sounds-why
       children:
         - row:
             wrap: true
             children:
-              - button: { title: Hum, action: { do: test.noise, kind: hum } }
-              - button: { title: Whistle, action: { do: test.noise, kind: whistle } }
-              - button: { title: Knock, action: { do: test.noise, kind: knock } }
-              - button: { title: Voice, action: { do: test.noise, kind: voice } }
-        - button: { title: Stop all sound, icon: stop, action: { do: test.stop } }
+              - button: { title: test-piano-hum, action: { do: test.noise, kind: hum } }
+              - button: { title: test-piano-whistle, action: { do: test.noise, kind: whistle } }
+              - button: { title: test-piano-knock, action: { do: test.noise, kind: knock } }
+              - button: { title: test-piano-voice, action: { do: test.noise, kind: voice } }
+        - button: { title: test-piano-quiet, icon: stop, action: { do: test.stop } }

@@ -455,18 +455,16 @@ fn each_string(strings: &[StringStiffness], lowest_plain: Option<Key>) -> Keyboa
     }
 }
 
+// words-ok below: whose idea each is, for whoever reads the code
 choices! {
     /// How stiffness is filled in over the whole keyboard.
     KeyboardFit {
         /// The two lines themselves.
-        TwoLines: "rigaud", "Two smooth lines", "Rigaud, David and Daudet 2013",
-            "Draws one smooth line through the wound strings and one through the plain strings. Works from a few keys, and one bad reading can't bend it far.";
+        TwoLines: "rigaud", "Rigaud, David and Daudet 2013";
         /// The two lines, bent towards the readings.
-        FollowReadings: "section", "Follow the readings", "OpenTuner",
-            "Starts from the two smooth lines, then follows what this piano's own strings show on each side of the break. Best after a full sweep.";
+        FollowReadings: "section", "OpenTuner";
         /// Every measured key as it was read.
-        EachString: "doubling", "Each string its own", "Carpenter (Verituner patent)",
-            "Every key you struck keeps its own reading, and the rest are filled in from their neighbours. A bad reading stays in, so strike with care.";
+        EachString: "doubling", "Carpenter (Verituner patent)";
     }
 }
 

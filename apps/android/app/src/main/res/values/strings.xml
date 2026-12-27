@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OpenTuner</string>
-    <!-- The few words that belong to Android's own frame. Everything else comes from the screens and the core. -->
-    <string name="back">Back</string>
-    <string name="close">Close</string>
-    <string name="more">More</string>
+    <!-- A name, the same in every language. All the words are in words/, and the core sends them. -->
 </resources>

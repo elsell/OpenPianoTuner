@@ -1,26 +1,26 @@
-title: Pitch raise
+title: pitch-raise-title
 subtitle: $piano.name
 layout: form
 opensAs: sheet
 top:
-  - drawing: { name: raiseCurves, height: medium, label: "Where every pitch raise would aim, the one in use heavy, over the targets" }
+  - drawing: { name: raiseCurves, height: medium, label: pitch-raise-drawing }
 body:
   - section:
-      title: Why pull past the target
+      title: pitch-raise-why
       children:
         - text: { text: $plan.raiseGraph, style: detail, tone: secondary }
-        - text: { text: "Each string you pull up adds tension to the whole piano, so the strings you tuned before it sink again. A pitch raise aims each string a little past its target, so that it sinks to the right place.", style: detail, tone: secondary }
+        - text: { text: pitch-raise-why-text, style: detail, tone: secondary }
         - text: { text: $plan.raiseText, style: detail, tone: secondary, visible: $plan.raiseOn }
         - banner: { text: $plan.raiseWarning, tone: near, visible: $plan.hasRaiseWarning }
   - section:
-      title: How to guess how far
-      footer: "Six keys below is a place to start, not a proven best: we know of no published test that compares these. Pick another if it fits how you like to tune. In this order, they come from a CyberTuner patent of 1998, the manuals of TuneLab, Verituner and Accu-Tuner, and a model by Hinrichsen and Wick."
+      title: pitch-raise-guess
+      footer: pitch-raise-guess-why
       children:
         - choice: { value: $plan.raise, style: list, options: $plan.raiseOptions, action: { do: plan.setRaise } }
   - section:
-      title: Limits
+      title: pitch-raise-limits
       visible: $plan.raiseOn
-      footer: "The limit holds for every string, whatever the guess says. Pick the lower one for old or rusty strings, which break more easily."
+      footer: pitch-raise-limits-why
       children:
-        - choice: { title: Largest pull past the target, value: $plan.cap, options: [{ id: usual, title: "20 cents wound, 35 plain" }, { id: gentle, title: "10 cents wound, 20 plain" }], action: { do: plan.setCap } }
-        - choice: { title: Kind of piano, value: $plan.kind, options: [{ id: grand, title: Grand }, { id: upright, title: Upright }], action: { do: plan.setKind } }
+        - choice: { title: pitch-raise-most, value: $plan.cap, options: [{ id: usual, title: pitch-raise-most-usual }, { id: gentle, title: pitch-raise-most-careful }], action: { do: plan.setCap } }
+        - choice: { title: pitch-raise-kind, value: $plan.kind, options: [{ id: grand, title: shared-grand }, { id: upright, title: shared-upright }], action: { do: plan.setKind } }

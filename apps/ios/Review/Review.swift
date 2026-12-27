@@ -30,10 +30,12 @@ import XCTest
         expect(strike, "exists == false", "The test piano didn't close")
 
         app.buttons["Settings"].firstMatch.tap()
-        let deeper = app.buttons["Record for training"].firstMatch
-        XCTAssert(deeper.waitForExistence(timeout: 10), "Settings didn't open")
+        let deeper = app.buttons["Advanced"].firstMatch
+        XCTAssert(app.navigationBars["Settings"].waitForExistence(timeout: 10), "Settings didn't open")
+        if !deeper.isHittable { app.swipeUp() } // it stands further down
+        XCTAssert(deeper.waitForExistence(timeout: 10), "Settings has no training recordings")
         deeper.tap()
-        XCTAssert(app.navigationBars["Training recordings"].waitForExistence(timeout: 10), "Training recordings wasn't pushed")
+        XCTAssert(app.navigationBars["Advanced"].waitForExistence(timeout: 10), "Advanced wasn't pushed")
         keep("touch-pushed")
         app.navigationBars.buttons.firstMatch.tap()
         app.buttons["Close"].firstMatch.tap()

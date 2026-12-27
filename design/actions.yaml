@@ -89,6 +89,8 @@ settings.setA4: { value: number } # what new pianos start with, as the next two
 settings.setCurve: { value: text }
 settings.setTemperament: { value: text }
 settings.setTheme: { value: text }
+settings.setLanguage: { value: text }
+settings.setKeyNames: { value: text }
 settings.setTestPiano: { value: bool }
 settings.setNewDetector: { value: bool }
 settings.setServer: { value: text }

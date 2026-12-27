@@ -11,6 +11,8 @@ pub struct Device {
     pub app: String,
     pub minutes_from_utc: i32,
     pub clock24_hours: bool,
+    /// The languages the person asks the device for, best first, like "pt-BR".
+    pub languages: Vec<String>,
     /// The address of the app itself, where a sign-in page sends the person back to.
     #[uniffi(default = "opentuner://signed-in")]
     pub back: String,
@@ -73,6 +75,10 @@ pub struct Picture {
 }
 #[derive(uniffi::Record)]
 pub struct Tick {
+    /// At the start and when the language changes. It belongs before `state`.
+    pub words: Option<String>,
+    /// Newer screens in place of the app's own ones with the same id, or `[]` when its own count again. They belong before `state` too.
+    pub screens: Option<String>,
     pub state: Option<String>,
     pub pictures: Vec<Picture>,
     pub effects: Vec<Effect>,
@@ -98,12 +104,17 @@ impl Core {
             app: device.app,
             minutes_from_utc: device.minutes_from_utc,
             clock_24_hours: device.clock24_hours,
+            languages: device.languages,
             back: device.back,
             seed,
         })))
     }
     pub fn restore(&self, records: Vec<SavedRecord>) {
         self.core().restore(records.into_iter().map(|r| app::Record { key: r.key, text: r.text, blob: r.blob }).collect());
+    }
+    /// The person changed the device's languages while the app was running.
+    pub fn languages(&self, languages: Vec<String>) {
+        self.core().languages(languages);
     }
     /// Samples as 32-bit floats, little-endian.
     pub fn hear(&self, samples: Vec<u8>, rate: f64) {
@@ -128,6 +139,10 @@ impl Core {
     pub fn came_back(&self, address: String) {
         self.core().came_back(&address);
     }
+    /// The app can't show the screens it was told.
+    pub fn refuse_screens(&self) {
+        self.core().refuse_screens();
+    }
     pub fn act(&self, action: String) {
         self.core().act(&action);
     }
@@ -139,6 +154,8 @@ impl Core {
     pub fn tick(&self, now: f64) -> Tick {
         let t = self.core().tick(now);
         Tick {
+            words: t.words,
+            screens: t.screens,
             state: t.state,
             pictures: t.pictures.into_iter().map(|p| Picture { drawing: p.drawing.word().to_owned(), strokes: bytes(&p.strokes), words: p.words }).collect(),
             effects: t.effects.into_iter().map(effect).collect(),

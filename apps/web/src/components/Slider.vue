@@ -30,6 +30,7 @@ function slide(e: Event) {
 .slider { display: grid; grid-template-columns: 1fr auto; column-gap: var(--space-m); align-items: baseline; }
 .slider output { color: var(--text-secondary); }
 .slider input { --thumb: var(--space-xl); --at: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--share)); grid-column: 1 / -1; appearance: none; width: 100%; height: var(--touch); margin: 0; background: linear-gradient(to right, var(--accent) var(--at), var(--line) var(--at)) center / 100% var(--space-xs) no-repeat; cursor: pointer; touch-action: pan-y; }
+.slider input:dir(rtl) { background-image: linear-gradient(to left, var(--accent) var(--at), var(--line) var(--at)); }
 .slider input::-webkit-slider-thumb { appearance: none; width: var(--thumb); height: var(--thumb); border: 2px solid var(--accent); border-radius: 50%; background: var(--surface); }
 .slider input::-moz-range-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 2px solid var(--accent); border-radius: 50%; background: var(--surface); }
 </style>

@@ -98,3 +98,8 @@ pub fn shift_cents(f: u64, c: i64) -> Option<u64> {
     let y = pow2_frac(u % 17_592_186_044_416);
     Some(((f as u128) * (y as u128) / pow2_whole(73 - whole)) as u64)
 }
+
+/// A product known to stay below 2^64, without the check for it, which is slow in a browser. The proofs show that it does.
+pub fn times(a: u64, b: u64) -> u64 {
+    a.wrapping_mul(b)
+}

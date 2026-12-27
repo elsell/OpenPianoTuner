@@ -3,7 +3,8 @@
 use crate::curves::key;
 use crate::ear::Playing;
 use crate::generated::{CheckState, Choice, Tone};
-use crate::{Core, wording};
+use crate::Core;
+use crate::words::{self, Say, cents, n, number, say};
 use opentuner_dsp::{Interval, IntervalCheck, IntervalReading, IntervalVerdict, KEY_COUNT, interval_checks, read_interval, synthesize};
 use std::collections::VecDeque;
 
@@ -20,16 +21,6 @@ fn id(i: Interval) -> &'static str {
         Interval::MajorSeventeenth => "seventeenth",
         Interval::Fourth => "fourth",
         Interval::Fifth => "fifth",
-    }
-}
-fn title(i: Interval) -> &'static str {
-    match i {
-        Interval::MajorThird => "Major third",
-        Interval::MajorSixth => "Major sixth",
-        Interval::MajorTenth => "Major tenth",
-        Interval::MajorSeventeenth => "Major seventeenth",
-        Interval::Fourth => "Fourth",
-        Interval::Fifth => "Fifth",
     }
 }
 
@@ -116,71 +107,69 @@ impl Core {
     }
 
     pub(crate) fn view_check(&self, s: &mut CheckState) {
-        let name = wording::name(self.check.key);
-        s.key = name.clone();
-        s.key_detail = format!("target {}", wording::cents(self.curves.drawn()[usize::from(self.check.key) - 1]));
+        let upper = self.check.key;
+        s.key = self.words.key(upper);
+        s.key_detail = self.word(say::check_target(cents(self.curves.drawn()[usize::from(upper) - 1])));
         let all = self.checks();
         s.intervals = all
             .iter()
             .map(|c| {
                 let last = self.check.log.iter().rfind(|l| l.key == self.check.key && l.interval == c.interval);
-                let heard = last.map_or(String::new(), |l| format!(", heard {}", if l.heard > 0.0 { format!("{:.1}", l.heard) } else { "none".into() }));
-                Choice { id: id(c.interval).into(), title: title(c.interval).into(), detail: format!("{} with {name}, {}{heard}", c.lower, wording::beats_long(c.expected)) }
+                let (lower, beats) = (n(c.lower), words::beats_long(c.expected));
+                let detail = match last.map(|l| l.heard) {
+                    None => say::check_interval(lower, upper, beats),
+                    Some(heard) if heard > 0.0 => say::check_interval_heard(lower, upper, beats, number(heard, 1)),
+                    Some(_) => say::check_interval_heard_none(lower, upper, beats),
+                };
+                Choice { id: id(c.interval).into(), title: self.word(say::interval(id(c.interval))), detail: self.word(detail) }
             })
             .collect();
         s.off_by = self.check.off_by;
-        s.off_by_shown = wording::cents_long(self.check.off_by);
+        s.off_by_shown = self.word(words::cents_long(self.check.off_by));
         (s.heard, s.sure, s.heard_tone) = ("".into(), "".into(), Tone::Muted);
         let Some(c) = self.current_check() else {
             s.interval = String::new();
-            s.title = "No interval below this key".into();
+            s.title = self.word(say::check_none());
             s.expected = "".into();
-            s.verdict = "Pick a higher key: these checks need another key below it.".into();
+            s.verdict = self.word(say::check_none_why());
             s.verdict_tone = Tone::Secondary;
             return;
         };
         s.interval = id(c.interval).into();
-        let what = title(c.interval).to_lowercase();
-        s.title = format!("{} {} with {name}", title(c.interval), c.lower);
-        s.expected = wording::beats(c.expected);
+        let (what, lower) = (id(c.interval), n(c.lower));
+        s.title = self.word(say::check_title(what, lower, upper));
+        s.expected = self.word(words::beats(c.expected));
         s.verdict_tone = Tone::Secondary;
-        let both = format!("{} and {name}", c.lower);
         if c.expected > MOST {
-            s.verdict = "These beats are too fast to time. Pick another interval.".into();
+            s.verdict = self.word(say::check_too_fast());
             return;
         }
         let Some(result) = &self.check.result else {
-            s.verdict = format!("Strike {both} together and let them ring for 2 seconds.");
+            s.verdict = self.word(say::check_strike(lower, upper));
             return;
         };
         let Some(h) = result else {
-            s.verdict = format!("That was too short to time. Strike {both} again and let them ring.");
+            s.verdict = self.word(say::check_too_short(lower, upper));
             return;
         };
-        s.sure = format!("{:.2}", h.share.min(1.0));
-        s.heard = if h.rate > 0.0 { wording::beats(h.rate) } else { "none".into() };
+        s.sure = self.word(Say::Number(number(h.share.min(1.0), 2)));
+        s.heard = self.word(if h.rate > 0.0 { words::beats(h.rate) } else { say::check_heard_none() });
         // the same difference as cents of the upper key
         let cents = opentuner_dsp::cents(h.frequency + (h.rate - c.expected).abs(), h.frequency);
         let tone = |t: Tone| (t, t);
-        ((s.heard_tone, s.verdict_tone), s.verdict) = match h.verdict {
-            IntervalVerdict::Right => (tone(Tone::Good), format!("Right. The {what} beats as this piano's curve asks.")),
-            IntervalVerdict::TooSlowToTime => (tone(Tone::Good), format!("Too slow to time, and hardly any beat was expected: the {what} is about right.")),
-            IntervalVerdict::NotHeard => (tone(Tone::Near), format!("No clear beat, though {} was expected. Strike both keys again, equally loud.", wording::beats_long(c.expected))),
+        let verdict;
+        ((s.heard_tone, s.verdict_tone), verdict) = match h.verdict {
+            IntervalVerdict::Right => (tone(Tone::Good), say::check_right(what)),
+            IntervalVerdict::TooSlowToTime => (tone(Tone::Good), say::check_too_slow(what)),
+            IntervalVerdict::NotHeard => (tone(Tone::Near), say::check_no_beat(words::beats_long(c.expected))),
             IntervalVerdict::Off { faster, .. } => {
                 let little = (h.rate - c.expected).abs() < 3.0 * h.tolerance;
                 // more beats in an interval that is wide of pure mean that it is wider still
                 let wider = faster == c.is_wide;
-                let text = format!(
-                    "{} {}. The {what} is about {cents:.1} cents {} than this piano's curve.",
-                    if little { "A little" } else { "Too" },
-                    if faster { "fast" } else { "slow" },
-                    if wider { "wider" } else { "narrower" }
-                );
+                let text = say::check_off(if little { "little" } else { "much" }, if faster { "fast" } else { "slow" }, what, number(cents, 1), if wider { "wider" } else { "narrower" });
                 (tone(if little { Tone::Near } else { Tone::Off }), text)
             }
         };
-        if h.is_slow {
-            s.verdict.push_str(" Fewer than two beats fit in the ring, so this is rough.");
-        }
+        s.verdict = self.word(if h.is_slow { say::two_sentences(verdict, say::check_rough()) } else { verdict });
     }
 }

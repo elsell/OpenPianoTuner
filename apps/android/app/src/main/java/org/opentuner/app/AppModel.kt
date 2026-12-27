@@ -2,6 +2,7 @@ package org.opentuner.app
 
 import android.app.Application
 import android.content.Intent
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -28,7 +29,10 @@ sealed interface Ask {
 
 /** What is on screen, and the core behind it. Outlives rotation. */
 class AppModel(app: Application) : AndroidViewModel(app) {
-    val pack: Pack = Pack.from(app.assets.open("screens.json").bufferedReader().use { it.readText() })
+    /** The screens this app came with, and the ones that count now. */
+    private val own = Pack.from(app.assets.open("screens.json").bufferedReader().use { it.readText() })
+    var pack by mutableStateOf(own)
+        private set
     val live = LiveState()
     var ready by mutableStateOf(false)
         private set
@@ -47,6 +51,15 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     val stage = Stage()
     val runner: CoreRunner = CoreRunner(app, object : CoreRunner.Screen {
+        override fun words(json: String) = live.speak(json)
+        override fun screens(json: String) {
+            try {
+                pack = own.with(json)
+            } catch (e: RuntimeException) { // every way a screen can be written wrong
+                Log.e("OpenTuner", "The core sent screens this app can't show", e)
+                refuseScreens()
+            }
+        }
         override fun state(json: String) {
             live.apply(json)
             ready = true
@@ -63,6 +76,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun act(action: ActionCall) = runner.act(action)
+    private fun refuseScreens() = runner.refuseScreens()
 
     fun showTab(screen: ScreenId) {
         if (screen == tab) return
@@ -95,7 +109,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun review(screen: String?, theme: String?, action: String?, pace: Long) {
+    fun review(language: String?, screen: String?, theme: String?, action: String?, pace: Long) {
+        language?.let { runner.languages(listOf(it)) }
         runner.pace = pace
         theme?.let { act(ActionCall(ActionName.SettingsSetTheme).with("value", it)) }
         ScreenId.entries.firstOrNull { it.word == screen }?.let {

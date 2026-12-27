@@ -1,39 +1,22 @@
-title: Settings
+title: shared-settings
 layout: form
 opensAs: sheet
 body:
   - section:
-      title: New pianos start with
-      footer: "A piano you already have keeps its own settings. Tap its name at the top left to see and change them."
       children:
-        - numberField: { title: A4, value: $settings.a4, unit: Hz, min: 400, max: 480, step: 0.1, action: { do: settings.setA4 } }
-        - choice: { title: Tuning curve, value: $settings.curve, options: $methods.curveOptions, action: { do: settings.setCurve } }
-        - choice: { title: Temperament, value: $settings.temperament, options: $settings.temperamentOptions, action: { do: settings.setTemperament } }
+        - link: { title: account-title, detail: $settings.accountTitle, icon: account, opens: account }
   - section:
-      title: Look
+      title: settings-pianos
       children:
-        - choice: { title: Theme, value: $settings.theme, options: [{ id: auto, title: Follow the device }, { id: light, title: Light }, { id: dark, title: Dark }], action: { do: settings.setTheme } }
-        - toggle: { title: Test piano, detail: Plays made-up strikes so you can try the app without a piano, value: $app.testPiano, action: { do: settings.setTestPiano } }
+        - link: { title: settings-this-piano, detail: $piano.name, opens: pianoSettings }
+        - link: { title: settings-new-pianos, detail: $settings.newPianos, opens: newPianos }
   - section:
-      title: $settings.accountTitle
-      footer: $settings.accountText
+      title: settings-look
       children:
-        - textField: { title: Server address, placeholder: tuning.example.com, value: $settings.server, visible: $settings.signedOut, action: { do: settings.setServer } }
-        - button: { title: Sign in, icon: account, visible: $settings.signedOut, enabled: $settings.canSignIn, action: { do: settings.signIn } }
-        - button: { title: Sync now, visible: $settings.signedIn, enabled: $settings.canSync, action: { do: settings.sync } }
-        - button: { title: Sign out, role: destructive, visible: $settings.signedIn, action: { do: settings.signOut } }
+        - choice: { title: settings-theme, value: $settings.theme, options: [{ id: auto, title: settings-theme-device }, { id: light, title: settings-theme-light }, { id: dark, title: settings-theme-dark }], action: { do: settings.setTheme } }
+        - choice: { title: settings-language, value: $settings.language, options: $settings.languageOptions, visible: $settings.hasLanguages, action: { do: settings.setLanguage } }
+        - choice: { title: settings-key-names, value: $settings.keyNames, options: $settings.keyNamesOptions, action: { do: settings.setKeyNames } }
   - section:
-      title: Your data
-      footer: $settings.storage
       children:
-        - link: { title: Record for training, icon: mic, opens: recording }
-  - section:
-      title: Experiments
-      footer: "Off, the app works as it always has. Recordings note which experiments were on."
-      children:
-        - toggle: { title: New strike detector, detail: A small neural network in place of the usual check, value: $settings.newDetector, action: { do: settings.setNewDetector } }
-  - section:
-      title: About
-      footer: $settings.screens
-      children:
-        - link: { title: What's new, detail: $settings.version, icon: info, opens: news }
+        - link: { title: shared-advanced, opens: advanced }
+        - link: { title: settings-news, detail: $settings.version, opens: news }

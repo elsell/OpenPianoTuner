@@ -4,24 +4,24 @@ titleOpens: piano
 layout: fixed # fits the window, never scrolls
 live: true # sealed into the app; never in a downloaded pack
 toolbar:
-  - { title: Test piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
-  - { title: Tuning plan, icon: plan, active: $plan.changed, action: { do: app.open, screen: plan } }
-  - { title: Settings, icon: settings, action: { do: app.open, screen: settings } }
+  - { title: shared-test-piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
+  - { title: shared-tuning-plan, icon: plan, active: $plan.changed, action: { do: app.open, screen: plan } }
+  - { title: shared-settings, icon: settings, action: { do: app.open, screen: settings } }
 bar:
-  - button: { title: Key down, iconOnly: true, icon: previous, action: { do: tune.step, by: -1 } }
+  - button: { title: shared-key-down, iconOnly: true, icon: previous, action: { do: tune.step, by: -1 } }
   - button: { title: $tune.lockTitle, icon: $tune.lockIcon, active: $tune.locked, action: { do: tune.toggleLock }, fill: true }
   - button: { title: $app.micTitle, icon: $app.micIcon, active: $app.micOn, role: primary, action: { do: app.toggleMic }, fill: true }
-  - button: { title: Key up, iconOnly: true, icon: next, action: { do: tune.step, by: 1 } }
+  - button: { title: shared-key-up, iconOnly: true, icon: next, action: { do: tune.step, by: 1 } }
 body:
-  - banner: { text: $app.notice, tone: near, button: OK, action: { do: app.clearNotice }, visible: $app.hasNotice }
-  - banner: { text: $piano.wrongPiano, tone: near, button: Check, action: { do: app.showWrongPiano }, visible: $piano.hasWrongPiano }
+  - banner: { text: $app.notice, tone: near, button: shared-ok, action: { do: app.clearNotice }, visible: $app.hasNotice }
+  - banner: { text: $piano.wrongPiano, tone: near, button: shared-check, action: { do: app.showWrongPiano }, visible: $piano.hasWrongPiano }
   - banner: { text: $tune.banner, tone: $tune.bannerTone, button: $tune.bannerButton, action: { do: tune.banner }, visible: $tune.hasBanner }
   - row:
       visible: $tune.hasStep
       children:
-        - button: { title: Previous step, iconOnly: true, icon: previous, role: quiet, action: { do: tune.previousStep } }
+        - button: { title: tune-previous-step, iconOnly: true, icon: previous, role: quiet, action: { do: tune.previousStep } }
         - button: { title: $tune.step, role: quiet, fill: true, grow: 1, action: { do: app.open, screen: steps } }
-        - button: { title: Next step, iconOnly: true, icon: next, role: quiet, action: { do: tune.nextStep } }
+        - button: { title: tune-next-step, iconOnly: true, icon: next, role: quiet, action: { do: tune.nextStep } }
   - split:
       grow: 1
       share: 0.55
@@ -32,30 +32,30 @@ body:
               - row:
                   children:
                     - status: { word: $tune.word, detail: $tune.why, tone: $tune.tone, progress: $tune.progress, strong: $tune.strong, grow: 1 }
-                    - button: { title: Stop following, iconOnly: true, icon: close, role: quiet, visible: $tune.following, action: { do: tune.stopFollowing } }
+                    - button: { title: tune-stop-following, iconOnly: true, icon: close, role: quiet, visible: $tune.following, action: { do: tune.stopFollowing } }
               - reading: { letter: $tune.letter, accidental: $tune.accidental, octave: $tune.octave, noteTone: $tune.noteTone, cents: $tune.cents, centsTone: $tune.centsTone, detail: $tune.centsDetail }
-              - drawing: { name: meter, height: strip, label: "How far off the note is, from flat on the left to sharp on the right" }
+              - drawing: { name: meter, height: strip, label: tune-dial }
               - row:
                   yields: 1
                   children:
-                    - choice: { value: $tune.wave, style: segmented, action: { do: tune.setWave }, options: [{ id: trace, title: Trace }, { id: beat, title: Beats }] }
+                    - choice: { value: $tune.wave, style: segmented, action: { do: tune.setWave }, options: [{ id: trace, title: tune-show-trace }, { id: beat, title: tune-show-beats }] }
                     - text: { text: $tune.waveDetail, style: label, tone: secondary, grow: 1 }
-              - drawing: { name: trace, height: fill, grow: 1, yields: 2, visible: $tune.isTrace, label: Cents of this key over the last six seconds. Tap to enlarge, action: { do: tune.tapGraph, graph: trace } }
-              - drawing: { name: beatWave, height: fill, grow: 1, yields: 2, visible: $tune.isBeats, label: The strings of this key beating against each other. Tap to enlarge, action: { do: tune.tapGraph, graph: beats } }
+              - drawing: { name: trace, height: fill, grow: 1, yields: 2, visible: $tune.isTrace, label: tune-trace-small, action: { do: tune.tapGraph, graph: trace } }
+              - drawing: { name: beatWave, height: fill, grow: 1, yields: 2, visible: $tune.isBeats, label: tune-beats-small, action: { do: tune.tapGraph, graph: beats } }
               - row:
                   align: top
                   yields: 5
                   children:
-                    - stat: { label: Unison, value: $tune.unison, tone: $tune.unisonTone, grow: 1 }
-                    - stat: { label: Target, value: $tune.target, grow: 1 }
-                    - stat: { label: Ring, value: $tune.ring, grow: 1 }
+                    - stat: { label: tune-unison, value: $tune.unison, tone: $tune.unisonTone, grow: 1 }
+                    - stat: { label: tune-target, value: $tune.target, grow: 1 }
+                    - stat: { label: tune-ring, value: $tune.ring, grow: 1 }
       second:
         - panel:
-            title: This visit
+            title: tune-visit
             yields: 3
             detail: $tune.keysSummary
             children:
-              - drawing: { name: keyboard, height: strip, label: "The keyboard, each key coloured by how close it is. Tap a key to pick it, or slide along to the one you want", action: { do: tune.pickKey }, slide: { do: tune.slideKey } }
+              - drawing: { name: keyboard, height: strip, label: tune-keyboard, action: { do: tune.pickKey }, slide: { do: tune.slideKey } }
         - panel:
             grow: 1
             children:
@@ -70,79 +70,79 @@ body:
                   children:
                     - graph:
                         name: curve
-                        title: Curve
+                        title: tune-graph-curve
                         detail: $tune.curveDetail
                         children:
-                          - drawing: { name: tuneCurve, height: fill, grow: 1, label: "Each key's latest reading against this piano's curve", action: { do: tune.tapGraph, graph: curve }, zoom: { do: tune.zoomGraph, graph: curve } }
+                          - drawing: { name: tuneCurve, height: fill, grow: 1, label: tune-graph-curve-drawing, action: { do: tune.tapGraph, graph: curve }, zoom: { do: tune.zoomGraph, graph: curve } }
                     - graph:
                         name: key
-                        title: Key
+                        title: tune-graph-key
                         detail: $tune.keyDetail
                         children:
-                          - list: { items: $tune.history, grow: 1, action: { do: tune.playStrike }, empty: No strikes of this key yet }
+                          - list: { items: $tune.history, grow: 1, action: { do: tune.playStrike }, empty: tune-graph-key-empty }
                     - graph:
                         name: time
-                        title: Time
+                        title: tune-graph-time
                         detail: $tune.timeDetail
                         children:
-                          - drawing: { name: timeChart, height: fill, grow: 1, label: "How long each key took", action: { do: tune.tapGraph, graph: time }, zoom: { do: tune.zoomGraph, graph: time } }
+                          - drawing: { name: timeChart, height: fill, grow: 1, label: tune-graph-time-drawing, action: { do: tune.tapGraph, graph: time }, zoom: { do: tune.zoomGraph, graph: time } }
                     - graph:
                         name: spectrum
-                        title: Spectrum
+                        title: tune-graph-spectrum
                         detail: $tune.spectrumDetail
                         children:
-                          - drawing: { name: spectrum, height: fill, grow: 1, label: "How loud the sound is at each pitch, with this key's partials marked", action: { do: tune.tapGraph, graph: spectrum }, zoom: { do: tune.zoomGraph, graph: spectrum } }
+                          - drawing: { name: spectrum, height: fill, grow: 1, label: tune-graph-spectrum-drawing, action: { do: tune.tapGraph, graph: spectrum }, zoom: { do: tune.zoomGraph, graph: spectrum } }
                     - graph:
                         name: spectrogram
-                        title: Spectrogram
-                        detail: The last six seconds
+                        title: tune-graph-spectrogram
+                        detail: tune-graph-spectrogram-detail
                         children:
-                          - drawing: { name: spectrogram, height: fill, grow: 1, label: "The sound of the last seconds by pitch, beside a keyboard", action: { do: tune.tapGraph, graph: spectrogram }, zoom: { do: tune.zoomGraph, graph: spectrogram } }
+                          - drawing: { name: spectrogram, height: fill, grow: 1, label: tune-graph-spectrogram-drawing, action: { do: tune.tapGraph, graph: spectrogram }, zoom: { do: tune.zoomGraph, graph: spectrogram } }
                     - graph:
                         name: partials
-                        title: Partials
+                        title: tune-graph-partials
                         detail: $tune.partialsDetail
                         children:
-                          - drawing: { name: partials, height: fill, grow: 1, label: "The last strike's partials: how loud each is, and how far above its harmonic", action: { do: tune.tapGraph, graph: partials }, zoom: { do: tune.zoomGraph, graph: partials } }
+                          - drawing: { name: partials, height: fill, grow: 1, label: tune-graph-partials-drawing, action: { do: tune.tapGraph, graph: partials }, zoom: { do: tune.zoomGraph, graph: partials } }
                     - graph:
                         name: stiffness
-                        title: Stiffness
+                        title: tune-graph-stiffness
                         detail: $tune.stiffnessDetail
                         children:
-                          - drawing: { name: stiffness, height: fill, grow: 1, label: "Stiffness of each string, and in dashes the tuning curve it leads to", action: { do: tune.tapGraph, graph: stiffness }, zoom: { do: tune.zoomGraph, graph: stiffness } }
+                          - drawing: { name: stiffness, height: fill, grow: 1, label: tune-graph-stiffness-drawing, action: { do: tune.tapGraph, graph: stiffness }, zoom: { do: tune.zoomGraph, graph: stiffness } }
                     - graph:
                         name: sound
-                        title: Sound
+                        title: tune-graph-sound
                         detail: $tune.soundDetail
                         children:
-                          - drawing: { name: waveform, height: fill, grow: 1, label: "The sound the microphone hears now", action: { do: tune.tapGraph, graph: sound }, zoom: { do: tune.zoomGraph, graph: sound } }
+                          - drawing: { name: waveform, height: fill, grow: 1, label: tune-graph-sound-drawing, action: { do: tune.tapGraph, graph: sound }, zoom: { do: tune.zoomGraph, graph: sound } }
                     - graph:
                         name: filtered
-                        title: One partial
+                        title: tune-graph-filtered
                         detail: $tune.filteredDetail
                         children:
-                          - drawing: { name: filtered, height: fill, grow: 1, label: "The sound around the partial being read, all else left out", action: { do: tune.tapGraph, graph: filtered }, zoom: { do: tune.zoomGraph, graph: filtered } }
+                          - drawing: { name: filtered, height: fill, grow: 1, label: tune-graph-filtered-drawing, action: { do: tune.tapGraph, graph: filtered }, zoom: { do: tune.zoomGraph, graph: filtered } }
                     - graph:
                         name: rises
-                        title: Strikes
+                        title: tune-graph-rises
                         detail: $tune.risesDetail
                         children:
-                          - drawing: { name: onsets, height: fill, grow: 1, label: "How sharply the sound rises, and in dashes the bar that counts as a strike", action: { do: tune.tapGraph, graph: rises }, zoom: { do: tune.zoomGraph, graph: rises } }
+                          - drawing: { name: onsets, height: fill, grow: 1, label: tune-graph-rises-drawing, action: { do: tune.tapGraph, graph: rises }, zoom: { do: tune.zoomGraph, graph: rises } }
                     - graph:
                         name: decisions
-                        title: Decisions
+                        title: tune-graph-decisions
                         detail: $tune.decisionsDetail
                         children:
-                          - list: { items: $tune.decisions, grow: 1, empty: Nothing decided yet }
+                          - list: { items: $tune.decisions, grow: 1, empty: tune-graph-decisions-empty }
                     - graph:
                         name: trace
-                        title: Trace
+                        title: tune-graph-trace
                         detail: $tune.traceDetail
                         children:
-                          - drawing: { name: traceBig, height: fill, grow: 1, label: "Cents of this key over the last six seconds", action: { do: tune.tapGraph, graph: trace }, zoom: { do: tune.zoomGraph, graph: trace } }
+                          - drawing: { name: traceBig, height: fill, grow: 1, label: tune-graph-trace-drawing, action: { do: tune.tapGraph, graph: trace }, zoom: { do: tune.zoomGraph, graph: trace } }
                     - graph:
                         name: beats
-                        title: Beats
+                        title: tune-graph-beats
                         detail: $tune.beatsDetail
                         children:
-                          - drawing: { name: beatWaveBig, height: fill, grow: 1, label: "The strings of this key beating against each other", action: { do: tune.tapGraph, graph: beats }, zoom: { do: tune.zoomGraph, graph: beats } }
+                          - drawing: { name: beatWaveBig, height: fill, grow: 1, label: tune-graph-beats-drawing, action: { do: tune.tapGraph, graph: beats }, zoom: { do: tune.zoomGraph, graph: beats } }

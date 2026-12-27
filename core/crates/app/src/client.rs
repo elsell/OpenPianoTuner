@@ -4,7 +4,8 @@ use crate::curves::{self, IN_TUNE};
 use crate::ear::Playing;
 use crate::generated::{Choice, ClientState, Icon, Tone};
 use crate::store::{KeyStrikes, Strike};
-use crate::{Core, Effect, wording};
+use crate::words::{Say, cents, exactly, number, say};
+use crate::{Core, Effect};
 use std::collections::VecDeque;
 
 /// Loudest a saved strike is played, and the most it is turned up for that.
@@ -177,59 +178,57 @@ impl Core {
 
     pub(crate) fn view_client(&self, s: &mut ClientState) {
         let piano = self.store.piano();
-        let local = self.local();
         let id = self.client_visit();
         let current = &self.store.visit().id;
         let d = self.difference(&id);
         s.title = piano.name.clone();
         let began = piano.visits.iter().find(|v| v.id == id).map_or(self.now, |v| v.began);
-        s.subtitle = format!("{} {}", if d.has_after { "Tuned" } else { "Heard" }, local.date(began));
+        s.subtitle = self.word(if d.has_after { say::client_tuned(began) } else { say::client_heard(began) });
         s.visits = piano
             .visits
             .iter()
             .rev()
             .map(|v| {
                 let title = match () {
-                    () if v.check => format!("{}, self-check", local.date(v.began)),
-                    () if v.id == *current => format!("{}, this visit", local.date(v.began)),
-                    () => local.date(v.began),
+                    () if v.check => say::client_visit_check(v.began),
+                    () if v.id == *current => say::client_visit_now(v.began),
+                    () => Say::Date(v.began),
                 };
-                Choice { id: v.id.clone(), title, detail: String::new() }
+                Choice { id: v.id.clone(), title: self.word(title), detail: String::new() }
             })
             .collect();
         s.visit = id.clone();
         s.view = self.store.settings.client_view.clone();
         (s.presenting, s.working) = (self.client.presenting, !self.client.presenting);
         (s.has, s.none) = (d.keys > 0, d.keys == 0);
-        s.average_title = "Average distance from the curve".into();
-        s.average = format!("{:.1} cents", d.away.1);
-        s.within = format!("{} of {}", d.in_tune.1, d.keys);
-        s.clean = d.clean.1.to_string();
+        s.average_title = self.word(say::client_average());
+        s.average = self.word(say::cents_size(number(d.away.1, 1)));
+        s.within = self.word(say::part_of(d.in_tune.1, d.keys));
+        s.clean = self.word(Say::Count(d.clean.1));
         if d.has_after {
-            s.average_detail = format!("was {:.1}", d.away.0);
-            s.within_detail = format!("keys within {IN_TUNE} cents, was {}", d.in_tune.0);
-            s.clean_detail = format!("keys with a clean unison, was {}", d.clean.0);
+            s.average_detail = self.word(say::client_average_was(number(d.away.0, 1)));
+            s.within_detail = self.word(say::client_within_was(exactly(IN_TUNE), d.in_tune.0));
+            s.clean_detail = self.word(say::client_clean_was(d.clean.0));
         } else {
-            s.average_detail = "before tuning".into();
-            s.within_detail = format!("keys within {IN_TUNE} cents");
-            s.clean_detail = "keys with a clean unison".into();
+            s.average_detail = self.word(say::client_average_before());
+            s.within_detail = self.word(say::client_within(exactly(IN_TUNE)));
+            s.clean_detail = self.word(say::client_clean());
         }
-        s.play_title = if self.client.all { "Stop".into() } else { "Play all".into() };
+        s.play_title = self.word(if self.client.all { say::client_stop() } else { say::client_play_all() });
         s.play_icon = if self.client.all { Icon::Stop } else { Icon::Play };
-        s.playing = match self.client.heard {
-            None => "Tap a key to hear it".into(),
+        s.playing = self.word(match self.client.heard {
+            None => say::client_tap(),
             Some(n) => {
                 let keys = self.store.by_key(&id);
-                let off = |s: Option<&Strike>| s.map(|s| wording::cents(self.curves.off(s)));
-                let name = wording::name(n);
+                let off = |s: Option<&Strike>| s.map(|s| cents(self.curves.off(s)));
                 match keys.get(&n).map(|k| (off(k.before), off(k.after))) {
-                    Some((Some(b), Some(a))) => format!("{name}: {b} before, {a} after"),
-                    Some((Some(b), None)) => format!("{name}: {b} before"),
-                    Some((None, Some(a))) => format!("{name}: {a} after"),
-                    _ => format!("{name} wasn't recorded"),
+                    Some((Some(b), Some(a))) => say::client_key_both(n, b, a),
+                    Some((Some(b), None)) => say::client_key_before(n, b),
+                    Some((None, Some(a))) => say::client_key_after(n, a),
+                    _ => say::client_key_none(n),
                 }
             }
-        };
+        });
         self.view_self_check(s);
     }
     /// How a key looks on the client's keyboard.

@@ -47,6 +47,8 @@ export function paint(canvas: HTMLCanvasElement, { strokes: s, words }: Picture,
   c.clearRect(0, 0, width, height);
   c.lineJoin = 'round';
   c.lineCap = 'round';
+  // words only: a drawing itself runs from left to right in every language, like the keys of a piano
+  c.direction = document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr';
   let i = 0;
   const next = () => s[i++]!;
   const color = () => { c.fillStyle = c.strokeStyle = colors[next()] ?? 'transparent'; c.globalAlpha = next(); };

@@ -1,20 +1,20 @@
-title: Tuning plan
+title: shared-tuning-plan
 subtitle: $piano.name
 layout: form
 opensAs: sheet
 toolbar:
-  - { title: Usual settings, icon: restart, action: { do: plan.reset }, visible: $plan.changed }
+  - { title: shared-usual-settings, icon: restart, action: { do: plan.reset }, visible: $plan.changed }
 body:
   - section:
       footer: $plan.raiseText
       children:
-        - link: { title: Pitch raise, detail: $plan.raiseName, opens: pitchRaise }
+        - link: { title: plan-pitch-raise, detail: $plan.raiseName, opens: pitchRaise }
         - banner: { text: $plan.raiseWarning, tone: near, visible: $plan.hasRaiseWarning }
   - section:
       footer: $plan.orderText
       children:
-        - choice: { title: Tuning order, value: $plan.order, options: $plan.orderOptions, action: { do: plan.setOrder } }
+        - choice: { title: plan-order, value: $plan.order, options: $plan.orderOptions, action: { do: plan.setOrder } }
   - section:
       footer: $plan.temperamentText
       children:
-        - link: { title: Temperament, detail: $plan.temperamentName, opens: temperament }
+        - link: { title: plan-temperament, detail: $plan.temperamentName, opens: temperament }

@@ -1,18 +1,18 @@
-title: Temperament
+title: temperament-title
 subtitle: $piano.name
 layout: form
 opensAs: sheet
 top:
-  - drawing: { name: temperamentCurves, height: medium, label: "This piano's tuning curve in the temperament in use, over the same curve in Equal" }
+  - drawing: { name: temperamentCurves, height: medium, label: temperament-drawing }
 body:
   - section:
-      title: What it changes
+      title: temperament-what
       children:
         - text: { text: $plan.temperamentGraph, style: detail, tone: secondary }
-        - text: { text: "Twelve pure fifths don't quite fit seven octaves, so some intervals have to give. Equal spreads that evenly. The others keep the plain keys calmer, and give keys with many sharps or flats more edge.", style: detail, tone: secondary }
+        - text: { text: temperament-what-text, style: detail, tone: secondary }
         - text: { text: $plan.temperamentCents, style: detail, tone: secondary }
   - section:
-      title: Temperament
-      footer: "Roughly from the mildest to the strongest. The years are those of the music it suits, not when it was made, and they are a guide: experts disagree about what was used when."
+      title: temperament-title
+      footer: temperament-years
       children:
         - choice: { value: $plan.temperament, style: list, options: $plan.temperamentOptions, action: { do: plan.setTemperament } }

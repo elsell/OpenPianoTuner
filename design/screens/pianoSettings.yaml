@@ -1,24 +1,24 @@
-title: Piano settings
+title: piano-settings-title
 subtitle: $piano.name
 layout: form
 opensAs: sheet
 body:
   - section:
-      title: This piano
+      title: piano-settings-this
       footer: $piano.strings
       children:
-        - textField: { title: Name, value: $piano.rename, action: { do: piano.setName } }
-        - choice: { title: Kind, value: $plan.kind, options: [{ id: grand, title: Grand }, { id: upright, title: Upright }], action: { do: plan.setKind } }
-        - choice: { title: Lowest plain string, value: $piano.plainLow, options: $piano.plainLowOptions, action: { do: piano.setPlainLow } }
+        - textField: { title: piano-settings-name, value: $piano.rename, action: { do: piano.setName } }
+        - choice: { title: piano-settings-kind, value: $plan.kind, options: [{ id: grand, title: shared-grand }, { id: upright, title: shared-upright }], action: { do: plan.setKind } }
+        - choice: { title: piano-settings-lowest-plain, value: $piano.plainLow, options: $piano.plainLowOptions, action: { do: piano.setPlainLow } }
   - section:
-      title: Tuning
+      title: piano-settings-tuning
       children:
-        - numberField: { title: A4, value: $piano.a4, unit: Hz, min: 400, max: 480, step: 0.1, action: { do: piano.setA4 } }
-        - link: { title: Tuning methods, detail: $methods.curveName, icon: methods, opens: methods }
-        - link: { title: Tuning plan, icon: plan, opens: plan }
-        - link: { title: What the last tuner used, icon: history, opens: lastTuning }
+        - numberField: { title: shared-a4, value: $piano.a4, unit: shared-hertz, min: 400, max: 480, step: 0.1, action: { do: piano.setA4 } }
+        - link: { title: piano-settings-methods, detail: $methods.curveName, icon: methods, opens: methods }
+        - link: { title: piano-settings-plan, icon: plan, opens: plan }
+        - link: { title: piano-settings-last-tuning, icon: history, opens: lastTuning }
   - section:
-      title: Its strikes
+      title: piano-settings-strikes
       children:
-        - button: { title: Export this piano, icon: share, action: { do: piano.export } }
-        - link: { title: Move strikes to another piano, opens: moveStrikes }
+        - button: { title: piano-settings-export, icon: share, action: { do: piano.export } }
+        - link: { title: piano-settings-move, opens: moveStrikes }

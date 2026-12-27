@@ -109,12 +109,23 @@ extension ScreenNode {
 
 /// A value the screen wrote down, or the one live state holds now.
 extension LiveState {
-    subscript(_ bind: Bind<String>) -> String { switch bind { case .value(let v): v; case .state(let key): text(key) } }
     subscript(_ bind: Bind<Bool>) -> Bool { switch bind { case .value(let v): v; case .state(let key): bool(key) } }
     subscript(_ bind: Bind<Double>) -> Double { switch bind { case .value(let v): v; case .state(let key): number(key) } }
     subscript(_ bind: Bind<Tone>) -> Tone { switch bind { case .value(let v): v; case .state(let key): tone(key) } }
     subscript(_ bind: Bind<IconName>) -> IconName { switch bind { case .value(let v): v; case .state(let key): icon(key) } }
-    subscript(_ list: Options) -> [Option] { switch list { case .fixed(let v): v; case .state(let key): options(key) } }
+    subscript(_ list: Options) -> [Option] {
+        switch list {
+        case .fixed(let all): all.map { o in Option(id: o.id, title: self[o.title], detail: o.detail.map { self[$0] }) }
+        case .state(let key): options(key)
+        }
+    }
+
+    /// How the core's language writes numbers. The person's own settings count where they are for the same language.
+    var locale: Locale {
+        let spoken = Locale(identifier: language)
+        return Locale.current.language.languageCode == spoken.language.languageCode ? .current : spoken
+    }
+    var direction: LayoutDirection { rightToLeft ? .rightToLeft : .leftToRight }
 }
 
 /// The sizes the tokens leave to each platform. Everything else comes from Generated/Tokens.swift.

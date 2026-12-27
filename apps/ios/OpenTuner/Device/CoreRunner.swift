@@ -35,6 +35,9 @@ enum Log {
     func act(_ action: String) {
         queue.async { [core] in core.act(action: action) }
     }
+    func refuseScreens() {
+        queue.async { [core] in core.refuseScreens() }
+    }
     func place(_ drawing: DrawingName, _ size: CGSize) {
         queue.async { [core] in core.place(drawing: drawing.rawValue, width: Float(size.width), height: Float(size.height)) }
     }
@@ -82,7 +85,7 @@ private extension Device {
     static var here: Device {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         let hours = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .current) ?? ""
-        return Device(app: "OpenTuner \(version)", minutesFromUtc: Int32(TimeZone.current.secondsFromGMT() / 60), clock24Hours: !hours.contains("a"))
+        return Device(app: "OpenTuner \(version)", minutesFromUtc: Int32(TimeZone.current.secondsFromGMT() / 60), clock24Hours: !hours.contains("a"), languages: Locale.preferredLanguages)
     }
 }
 

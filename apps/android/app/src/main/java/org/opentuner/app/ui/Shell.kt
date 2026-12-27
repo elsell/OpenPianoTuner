@@ -83,19 +83,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import org.opentuner.app.AppModel
 import org.opentuner.app.R
 import org.opentuner.app.generated.ActionCall
 import org.opentuner.app.generated.ActionName
+import org.opentuner.app.generated.AppText
 import org.opentuner.app.generated.IconName
 import org.opentuner.app.generated.LocalPalette
 import org.opentuner.app.generated.Radius
@@ -136,7 +138,8 @@ fun Shell(model: AppModel) {
         onDispose { view.keepScreenOn = false }
     }
     OpenTunerTheme(dark) {
-        CompositionLocalProvider(LocalLive provides model.live, LocalAct provides model::act, LocalStage provides model.stage, LocalRoom provides windowRoom()) {
+        CompositionLocalProvider(LocalLive provides model.live, LocalAct provides model::act, LocalStage provides model.stage,
+            LocalLayoutDirection provides if (model.live.rightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr, LocalRoom provides windowRoom()) {
             if (model.ready) {
                 Tabs(model)
                 val beside = LocalRoom.current.sideBySide || model.sheets.lastOrNull()?.let(model::isHalf) == true
@@ -160,7 +163,7 @@ private fun Tabs(model: AppModel) {
                 selected = t.screen == model.tab,
                 onClick = { model.showTab(t.screen) },
                 icon = { Symbol(t.icon) },
-                label = { OneLine(t.title, TypeRole.Label, if (t.screen == model.tab) p.text else p.textSecondary) },
+                label = { OneLine(model.live.words(t.title), TypeRole.Label, if (t.screen == model.tab) p.text else p.textSecondary) },
                 navigationSuiteType = type,
             )
         },
@@ -210,18 +213,24 @@ private fun Page(screen: Screen) {
     }
 }
 
+/** The arrows among the controls go down and up the keyboard, which has its low end on the left in every language. */
+@Composable
+private fun Controls(place: Place, content: @Composable () -> Unit) = CompositionLocalProvider(LocalPlace provides place, LocalLayoutDirection provides LayoutDirection.Ltr, content = content)
+
 /** On a phone on its side there is width to spare and no height, so the controls stand where the right thumb is. */
 @Composable
-private fun SideBar(bar: List<ScreenNode>) = CompositionLocalProvider(LocalPlace provides Place.Side) {
-    Column(Modifier.fillMaxHeight().width(80.dp + Space.L.dp).padding(end = Space.L.dp), verticalArrangement = Arrangement.spacedBy(Space.S.dp, Alignment.CenterVertically)) {
-        for (n in bar) Node(n, Modifier.fillMaxWidth())
+private fun SideBar(bar: List<ScreenNode>) = Box(Modifier.fillMaxHeight().width(80.dp + Space.L.dp).padding(end = Space.L.dp)) {
+    Controls(Place.Side) {
+        Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(Space.S.dp, Alignment.CenterVertically)) {
+            for (n in bar) Node(n, Modifier.fillMaxWidth())
+        }
     }
 }
 
 /** What the thumbs reach for: always at the bottom, and no wider than two hands. */
 @Composable
 private fun ControlBar(bar: List<ScreenNode>) {
-    CompositionLocalProvider(LocalPlace provides Place.Bar) {
+    Controls(Place.Bar) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Row(
                 Modifier.widthIn(max = 640.dp).padding(horizontal = Space.L.dp, vertical = Space.S.dp),
@@ -266,7 +275,7 @@ private fun Tools(screen: Screen) {
     val act = LocalAct.current
     var open by remember { mutableStateOf(false) }
     Box {
-        val more = stringResource(R.string.more)
+        val more = LocalLive.current.words(AppText.More)
         Tip(more) { IconButton({ open = true }) { Symbol(IconName.More, says = more) } }
         DropdownMenu(open, { open = false }, containerColor = LocalPalette.current.surface) {
             for (b in shown.drop(fit)) DropdownMenuItem(
@@ -350,6 +359,7 @@ private fun BottomSheet(model: AppModel, open: Boolean) {
  */
 @Composable
 private fun BesideSheet(model: AppModel, open: Boolean) {
+    val out = outward()
     val side = LocalRoom.current.sideBySide
     var pulled by remember { mutableFloatStateOf(0f) }
     PredictiveBackHandler(open) { moves ->
@@ -364,16 +374,16 @@ private fun BesideSheet(model: AppModel, open: Boolean) {
     }
     Box(Modifier.fillMaxSize()) {
         AnimatedVisibility(open && model.sheets.any { !model.isHalf(it) }, enter = fadeIn(), exit = fadeOut()) {
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f)).clickable(remember { MutableInteractionSource() }, null, onClickLabel = stringResource(R.string.close)) { model.closeSheets() })
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f)).clickable(remember { MutableInteractionSource() }, null, onClickLabel = model.live.words(AppText.Close)) { model.closeSheets() })
         }
         AnimatedVisibility(
             open, Modifier.align(if (side) Alignment.CenterEnd else Alignment.BottomCenter),
-            enter = if (side) slideInHorizontally { it } else slideInVertically { it },
-            exit = if (side) slideOutHorizontally { it } else slideOutVertically { it },
+            enter = if (side) slideInHorizontally { it * out } else slideInVertically { it },
+            exit = if (side) slideOutHorizontally { it * out } else slideOutVertically { it },
         ) {
             Surface(
                 (if (side) Modifier.fillMaxHeight().widthIn(max = 360.dp) else Modifier.fillMaxHeight(0.5f))
-                    .graphicsLayer { if (side) translationX = size.width * 0.12f * pulled else translationY = size.height * 0.12f * pulled },
+                    .graphicsLayer { if (side) translationX = size.width * 0.12f * pulled * out else translationY = size.height * 0.12f * pulled },
                 shape = RoundedCornerShape(topStart = Radius.panel, topEnd = if (side) 0.dp else Radius.panel, bottomStart = if (side) Radius.panel else 0.dp),
                 color = LocalPalette.current.background, shadowElevation = 8.dp, border = BorderStroke(1.dp, LocalPalette.current.line),
             ) {
@@ -385,6 +395,10 @@ private fun BesideSheet(model: AppModel, open: Boolean) {
     }
 }
 
+/** Which way the end of a line is: 1 to the right, -1 to the left. */
+@Composable
+private fun outward() = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+
 /** The open screens, one sliding over another. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -393,10 +407,11 @@ private fun SheetPages(model: AppModel, open: Boolean, insets: WindowInsets) {
     var last by remember { mutableStateOf(1 to model.sheets.lastOrNull()) }
     if (open) model.sheets.lastOrNull()?.let { last = model.sheets.size to it }
     val p = LocalPalette.current
+    val out = outward()
     AnimatedContent(
         last,
         transitionSpec = {
-            val way = if (targetState.first >= initialState.first) 1 else -1
+            val way = if (targetState.first >= initialState.first) out else -out
             (slideInHorizontally { it / 4 * way } + fadeIn()) togetherWith (slideOutHorizontally { -it / 4 * way } + fadeOut())
         },
         label = "sheet",
@@ -408,13 +423,13 @@ private fun SheetPages(model: AppModel, open: Boolean, insets: WindowInsets) {
                 title = { Heading(screen) },
                 navigationIcon = {
                     if (depth > 1) {
-                        val back = stringResource(R.string.back)
+                        val back = model.live.words(AppText.Back)
                         Tip(back) { IconButton(model::back) { Icon(painterResource(R.drawable.symbol_arrow_back), back) } }
                     }
                 },
                 actions = {
                     Tools(screen)
-                    val close = stringResource(R.string.close)
+                    val close = model.live.words(AppText.Close)
                     Tip(close) { IconButton(model::closeSheets) { Icon(painterResource(R.drawable.symbol_close), close) } }
                 },
                 expandedHeight = barHeight(screen),

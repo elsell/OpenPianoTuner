@@ -4,29 +4,29 @@ titleOpens: piano
 layout: fixed
 live: true
 toolbar:
-  - { title: Test piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
-  - { title: Settings, icon: settings, action: { do: app.open, screen: settings } }
+  - { title: shared-test-piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
+  - { title: shared-settings, icon: settings, action: { do: app.open, screen: settings } }
 bar:
   - button: { title: $app.micTitle, icon: $app.micIcon, active: $app.micOn, role: primary, action: { do: app.toggleMic }, fill: true }
 body:
-  - banner: { text: $app.notice, tone: near, button: OK, action: { do: app.clearNotice }, visible: $app.hasNotice }
+  - banner: { text: $app.notice, tone: near, button: shared-ok, action: { do: app.clearNotice }, visible: $app.hasNotice }
   - split: # before the first octave: what this is for, and what to play
       grow: 1
       visible: $octave.none
       first:
         - panel:
-            title: Is an octave wide enough?
+            title: octave-question
             children:
-              - text: { text: "Strike two keys an octave apart, both at once, and let them ring. The app hears which octave it is, so there is nothing to pick first.", tone: secondary }
-              - drawing: { name: octaveKeys, height: short, label: "A keyboard with A3 and A4 lit, an octave to start with" }
-              - text: { text: "A3 with A4 is a good one to start with.", style: detail, tone: secondary }
+              - text: { text: octave-how, tone: secondary }
+              - drawing: { name: octaveKeys, height: short, label: octave-start-drawing }
+              - text: { text: octave-start, style: detail, tone: secondary }
       second:
         - panel:
-            title: What you'll see
+            title: octave-what
             yields: 1
             children:
               - list: { items: $octave.guide }
-        - text: { text: "On Tune it works too: strike an octave there and this page opens by itself.", style: detail, tone: muted, align: center, yields: 2 }
+        - text: { text: octave-on-tune, style: detail, tone: muted, align: center, yields: 2 }
   - split:
       grow: 1
       visible: $octave.has
@@ -37,25 +37,25 @@ body:
                   children:
                     - text: { text: $octave.name, style: title, grow: 1 }
                     - badge: { text: $octave.stage, tone: $octave.stageTone }
-              - stat: { label: Width, value: $octave.width, detail: $octave.widthDetail, tone: $octave.widthTone }
-              - drawing: { name: octaveScale, height: short, label: Where this octave sits between the pure octave types }
+              - stat: { label: octave-width-label, value: $octave.width, detail: $octave.widthDetail, tone: $octave.widthTone }
+              - drawing: { name: octaveScale, height: short, label: octave-types-drawing }
               - text: { text: $octave.verdict, style: detail, tone: secondary }
         - panel:
-            title: Matching partials
+            title: octave-pairs
             yields: 1
             grow: 1
             children:
               - list: { items: $octave.pairs, grow: 1 }
       second:
         - panel:
-            title: Beats
+            title: octave-beats
             yields: 2
             grow: 1
             children:
-              - drawing: { name: octaveWave, height: fill, grow: 1, label: The octave beating }
+              - drawing: { name: octaveWave, height: fill, grow: 1, label: octave-beats-drawing }
         - panel:
-            title: Octaves this session
+            title: octave-session
             yields: 3
             grow: 1
             children:
-              - list: { items: $octave.log, grow: 1, empty: None yet }
+              - list: { items: $octave.log, grow: 1, empty: octave-session-empty }

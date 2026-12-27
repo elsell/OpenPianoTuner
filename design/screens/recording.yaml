@@ -1,4 +1,4 @@
-title: Training recordings
+title: recording-title
 layout: form
 live: true
 opensAs: sheet
@@ -8,11 +8,11 @@ body:
       footer: $recording.total
       visible: $recording.idle
       children:
-        - choice: { title: Piano right now, value: $recording.condition, options: [{ id: unknown, title: Not sure }, { id: untuned, title: Before tuning }, { id: tuned, title: Just tuned }], action: { do: recording.setCondition } }
-        - button: { title: New session, action: { do: recording.newSession } }
-        - button: { title: Export recordings, icon: share, action: { do: recording.export } }
+        - choice: { title: recording-tuned, value: $recording.condition, options: [{ id: unknown, title: recording-tuned-unknown }, { id: untuned, title: recording-tuned-before }, { id: tuned, title: recording-tuned-after }], action: { do: recording.setCondition } }
+        - button: { title: recording-new, action: { do: recording.newSession } }
+        - button: { title: recording-export, icon: share, action: { do: recording.export } }
   - section:
-      title: Parts
+      title: recording-parts
       visible: $recording.idle
       children:
         - list: { items: $recording.parts, action: { do: recording.start } }
@@ -22,12 +22,12 @@ body:
       children:
         - text: { text: $recording.big, style: title, align: center }
         - text: { text: $recording.how, align: center }
-        - drawing: { name: level, height: strip, label: How loud the microphone hears the piano }
+        - drawing: { name: level, height: strip, label: recording-level }
         - text: { text: $recording.message, tone: $recording.messageTone, align: center }
         - button: { title: $app.micTitle, icon: $app.micIcon, active: $app.micOn, role: primary, fill: true, action: { do: app.toggleMic } }
-        - button: { title: Ready, role: primary, fill: true, visible: $recording.needsReady, action: { do: recording.ready } }
-        - button: { title: Done, role: primary, fill: true, visible: $recording.needsDone, action: { do: recording.done } }
+        - button: { title: recording-ready, role: primary, fill: true, visible: $recording.needsReady, action: { do: recording.ready } }
+        - button: { title: shared-done, role: primary, fill: true, visible: $recording.needsDone, action: { do: recording.done } }
         - row:
             children:
-              - button: { title: Skip, fill: true, grow: 1, action: { do: recording.skip } }
-              - button: { title: Pause, fill: true, grow: 1, action: { do: recording.pause } }
+              - button: { title: recording-skip, fill: true, grow: 1, action: { do: recording.skip } }
+              - button: { title: recording-pause, fill: true, grow: 1, action: { do: recording.pause } }

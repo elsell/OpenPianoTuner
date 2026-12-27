@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useFit } from '../fit.ts';
 import type { ButtonNode, Screen } from '../generated/contract.ts';
 import { act, read, visible } from '../live.ts';
+import { said } from '../words.ts';
 import Button from './Button.vue';
 import Icon from './Icon.vue';
 import Node from './Node.vue';
@@ -44,7 +45,7 @@ defineExpose({ shortcut });
     </header>
     <div v-if="screen.top.length" class="pinned"><div class="group"><Node v-for="n in screen.top" :key="n.id" :node="n" /></div></div>
     <div ref="body" class="body"><Node v-for="n in screen.body" :key="n.id" :node="n" /></div>
-    <div v-if="screen.bar.length" class="bar" role="toolbar" aria-label="Controls"><Node v-for="n in screen.bar" :key="n.id" :node="n" /></div>
+    <div v-if="screen.bar.length" class="bar" role="toolbar" :aria-label="said('controls')"><Node v-for="n in screen.bar" :key="n.id" :node="n" /></div>
   </div>
 </template>
 
@@ -82,10 +83,12 @@ defineExpose({ shortcut });
 .form > .body { display: flex; flex-direction: column; gap: var(--space-xl); }
 .scroll > .body > *, .form > .body > * { flex: none; }
 
-.bar { display: flex; justify-content: center; gap: var(--space-s); padding: 0 var(--edge) var(--space-s); }
+/* From left to right in every language: its arrows go down and up the keyboard. */
+.bar { direction: ltr; display: flex; justify-content: center; gap: var(--space-s); padding: 0 var(--edge) var(--space-s); }
 .bar > .button { gap: var(--space-xs); min-height: calc(var(--touch) + var(--space-s)); white-space: nowrap; }
 .bar > .button:not(.primary, .active) { background: var(--surface); }
 .bar > .button.fill { flex: 1 1 0; }
+.bar[data-long] > .button { padding-inline: var(--space-xs); font: var(--type-detail); font-weight: 600; white-space: normal; hyphens: auto; overflow-wrap: anywhere; }
 
 @media (min-width: 700px) {
   .head { padding-block: var(--space-m) var(--space-s); padding-inline-end: calc(var(--edge) - var(--space-s)); }
@@ -101,7 +104,8 @@ defineExpose({ shortcut });
   .tabbed .screen { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
   .tabbed .screen.barred { grid-template-columns: minmax(0, 1fr) auto; }
   .tabbed .head { grid-column: 1 / -1; min-height: var(--touch); padding-block: 0; }
-  .tabbed .bar { flex-direction: column; justify-content: stretch; width: calc(2 * var(--touch) + var(--edge)); padding: var(--space-xs) var(--edge) var(--space-s) 0; }
+  .tabbed .bar { flex-direction: column; justify-content: stretch; width: calc(2 * var(--touch) + var(--edge)); padding-block: var(--space-xs) var(--space-s); padding-inline: 0 var(--edge); }
+  .tabbed .bar:dir(rtl) { padding-inline: var(--edge) 0; }
   .tabbed .bar > .button { flex: 1 1 0; flex-direction: column; gap: var(--space-xs); max-width: none; min-height: 0; padding: var(--space-xs); font: var(--type-label); }
   .tabbed .body { padding-bottom: var(--space-s); }
 }

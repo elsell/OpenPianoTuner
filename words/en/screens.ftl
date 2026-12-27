@@ -1,0 +1,346 @@
+### Every fixed text of the screens in design/screens/, screen by screen. A screen names a text by what stands before the "=".
+### Texts about a drawing are read out by a screen reader instead of the picture.
+
+## The five tabs, which are also those screens' names. Keep them to one short word if you can.
+
+tab-sweep = Sweep
+tab-tune = Tune
+tab-check = Check
+tab-octave = Octave
+tab-client = Client
+
+## On several screens
+
+shared-test-piano = Test piano
+shared-settings = Settings
+shared-tuning-plan = Tuning plan
+shared-key-down = Key down
+shared-key-up = Key up
+# Puts a message away.
+shared-ok = OK
+# Shows where a sound that was left out belongs.
+shared-check = Check
+shared-done = Done
+# Puts every choice on the screen back to what the app starts with.
+shared-usual-settings = Usual settings
+# Leads to what most people never have to change.
+shared-advanced = Advanced
+shared-grand = Grand
+shared-upright = Upright
+# The pitch of the A above middle C. Its number stands beside it.
+shared-a4 = { KEY("A4") }
+shared-hertz = Hz
+
+## Sweep
+
+sweep-methods = Methods
+sweep-restart = Restart
+sweep-skip = Skip key
+sweep-before = Before tuning
+sweep-after = After tuning
+sweep-this-key = Strike this key
+sweep-tries = Tries
+sweep-partials = Partials
+sweep-stiffness-label = Stiffness
+sweep-last-key = Last key
+sweep-level = How loud the microphone hears the room
+sweep-keys = Keys
+sweep-keys-drawing = Keys read in this pass. Tap a key to go to it, or slide along to the one you want
+sweep-time = Time
+sweep-strikes-per-key = Strikes per key
+sweep-redo-weak = Redo weak keys
+sweep-stiffness-title = Stiffness of each string
+sweep-stiffness-drawing = Measured stiffness of each string and the line through them
+sweep-curve = Tuning curve
+sweep-curve-drawing = The tuning curve worked out from this piano so far
+sweep-lock = Lock curve
+sweep-unlock = Unlock
+
+## Tune
+
+tune-previous-step = Previous step
+tune-next-step = Next step
+tune-stop-following = Stop following
+tune-dial = How far off the note is, from flat on the left to sharp on the right
+tune-show-trace = Trace
+tune-show-beats = Beats
+tune-trace-small = Cents of this key over the last six seconds. Tap to enlarge
+tune-beats-small = The strings of this key beating against each other. Tap to enlarge
+tune-unison = Unison
+tune-target = Target
+# How long the note rang.
+tune-ring = Ring
+tune-visit = This visit
+tune-keyboard = The keyboard, each key coloured by how close it is. Tap a key to pick it, or slide along to the one you want
+tune-graph-curve = Curve
+tune-graph-curve-drawing = Each key's latest reading against this piano's curve
+tune-graph-key = Key
+tune-graph-key-empty = No strikes of this key yet
+tune-graph-time = Time
+tune-graph-time-drawing = How long each key took
+tune-graph-spectrum = Spectrum
+tune-graph-spectrum-drawing = How loud the sound is at each pitch, with this key's partials marked
+tune-graph-spectrogram = Spectrogram
+tune-graph-spectrogram-detail = The last six seconds
+tune-graph-spectrogram-drawing = The sound of the last seconds by pitch, beside a keyboard
+tune-graph-partials = Partials
+tune-graph-partials-drawing = The last strike's partials: how loud each is, and how far above its harmonic
+tune-graph-stiffness = Stiffness
+tune-graph-stiffness-drawing = Stiffness of each string, and in dashes the tuning curve it leads to
+tune-graph-sound = Sound
+tune-graph-sound-drawing = The sound the microphone hears now
+tune-graph-filtered = One partial
+tune-graph-filtered-drawing = The sound around the partial being read, all else left out
+tune-graph-rises = Strikes
+tune-graph-rises-drawing = How sharply the sound rises, and in dashes the bar that counts as a strike
+tune-graph-decisions = Decisions
+tune-graph-decisions-empty = Nothing decided yet
+tune-graph-trace = Trace
+tune-graph-trace-drawing = Cents of this key over the last six seconds
+tune-graph-beats = Beats
+tune-graph-beats-drawing = The strings of this key beating against each other
+
+## Check: two keys struck together
+
+check-upper = Upper key
+check-upper-drawing = The two keys of this check. Tap a key to make it the upper one, or slide along to the one you want
+check-interval-title = Interval
+check-interval-detail = Strike both keys together
+check-expected = Expected
+check-heard = Heard
+# How sure the app is of what it heard.
+check-sure = Sure
+check-beating-drawing = The shared partial of the two keys beating
+check-gauge-drawing = Heard beats against expected beats
+check-visit = Checks this visit
+check-visit-detail = Heard against expected
+check-visit-drawing = Every check of this visit
+
+## Octave
+
+octave-question = Is an octave wide enough?
+octave-how = Strike two keys an octave apart, both at once, and let them ring. The app hears which octave it is, so there is nothing to pick first.
+octave-start-drawing = A keyboard with { KEY("A3") } and { KEY("A4") } lit, an octave to start with
+octave-start = { KEY("A3") } with { KEY("A4") } is a good one to start with.
+octave-what = What you'll see
+octave-on-tune = On Tune it works too: strike an octave there and this page opens by itself.
+octave-width-label = Width
+octave-types-drawing = Where this octave sits between the pure octave types
+octave-pairs = Matching partials
+octave-beats = Beats
+octave-beats-drawing = The octave beating
+octave-session = Octaves this session
+octave-session-empty = None yet
+
+## Client: what a tuning did, for the piano's owner
+
+client-self-check = Self-check
+client-show = Show the client
+client-empty = Nothing to show yet
+client-empty-why = Sweep the piano before and after tuning to see the difference here.
+client-before = Before
+client-after = After
+client-both = Both
+client-visit = Visit
+client-curve = Each key against this piano's own curve
+client-curve-drawing = How far each key was from the curve before and after tuning
+client-keyboard = Tap a key to hear it before and after
+client-in-tune = In tune
+client-clean-unisons = Clean unisons
+
+## Self-check: the owner strikes nine keys on their own
+
+self-check-stop = Stop
+self-check-drawing = Where the key is on the piano
+self-check-skip = Skip this key
+self-check-results = Results
+self-check-results-empty = No results
+
+## Pianos
+
+pianos-title = Pianos
+pianos-new = New piano
+pianos-new-visit = Start a new visit
+pianos-new-visit-why = Before and after begin again. The tuning curve carries over.
+pianos-start-visit = Start the visit
+pianos-keep-visit = Keep this visit
+pianos-settings = Piano settings
+pianos-open = Open another piano
+pianos-empty = No other pianos yet
+
+## New piano
+
+new-piano-title = New piano
+new-piano-plain = If you know its lowest plain string, where the bass changes from copper-wound to bare wire, set it in its settings once the piano is open.
+new-piano-name = Name
+new-piano-name-example = Client, room, model
+new-piano-add = Add piano
+
+## Piano settings
+
+piano-settings-title = Piano settings
+piano-settings-this = This piano
+piano-settings-name = Name
+piano-settings-kind = Kind
+piano-settings-lowest-plain = Lowest plain string
+piano-settings-tuning = Tuning
+piano-settings-methods = Tuning methods
+piano-settings-plan = Tuning plan
+piano-settings-last-tuning = What the last tuner used
+piano-settings-strikes = Its strikes
+piano-settings-export = Export this piano
+piano-settings-move = Move strikes to another piano
+
+## Move strikes
+
+move-strikes-title = Move strikes
+move-strikes-empty = Nothing to move
+move-strikes-stay = They belong to this piano
+move-strikes-to = Move them to
+move-strikes-piano = Piano
+move-strikes-move = Move strikes
+
+## Tuning methods
+
+methods-title = Tuning methods
+methods-drawing = Every tuning curve to choose from, the chosen one heavy
+methods-curve = Tuning curve
+methods-curve-why = Where every key should be. The methods all read the same saved strikes, so switching changes no measurement and needs no new sweep.
+methods-show-sweep = Show this sweep
+
+## How stiffness is worked out
+
+stiffness-title = String stiffness
+stiffness-keyboard = Over the keyboard
+stiffness-string = Of one string
+# How a line is laid through the readings.
+stiffness-fit = Fit
+
+## Tuning plan
+
+plan-pitch-raise = Pitch raise
+plan-order = Tuning order
+plan-temperament = Temperament
+steps-empty = Pick a tuning order first, in the tuning plan at the top of Tune
+
+## Pitch raise
+
+pitch-raise-title = Pitch raise
+pitch-raise-drawing = Where every pitch raise would aim, the one in use heavy, over the targets
+pitch-raise-why = Why pull past the target
+pitch-raise-why-text = Each string you pull up adds tension to the whole piano, so the strings you tuned before it sink again. A pitch raise aims each string a little past its target, so that it sinks to the right place.
+pitch-raise-guess = How to guess how far
+pitch-raise-guess-why = Six keys below is a place to start, not a proven best: we know of no published test that compares these. Pick another if it fits how you like to tune. In this order, they come from a CyberTuner patent of 1998, the manuals of TuneLab, Verituner and Accu-Tuner, and a model by Hinrichsen and Wick.
+pitch-raise-limits = Limits
+pitch-raise-limits-why = The limit holds for every string, whatever the guess says. Pick the lower one for old or rusty strings, which break more easily.
+pitch-raise-most = Largest pull past the target
+pitch-raise-most-usual = 20 cents wound, 35 plain
+pitch-raise-most-careful = 10 cents wound, 20 plain
+pitch-raise-kind = Kind of piano
+
+## Temperament
+
+temperament-title = Temperament
+temperament-drawing = This piano's tuning curve in the temperament in use, over the same curve in Equal
+temperament-what = What it changes
+temperament-what-text = Twelve pure fifths don't quite fit seven octaves, so some intervals have to give. Equal spreads that evenly. The others keep the plain keys calmer, and give keys with many sharps or flats more edge.
+temperament-years = Roughly from the mildest to the strongest. The years are those of the music it suits, not when it was made, and they are a guide: experts disagree about what was used when.
+
+## Last tuning
+
+last-tuning-title = Last tuning
+last-tuning-empty = Sweep the piano before you tune it
+last-tuning-empty-why = With 40 or more keys read, the app can tell how the last tuner most likely tuned it.
+last-tuning-drawing = How far each key was from an even, stretched tuning
+last-tuning-likely = How likely each temperament is
+
+## Settings
+
+settings-pianos = Pianos
+# The open piano. Its name stands beside it, and its own settings are behind it.
+settings-this-piano = This piano
+# What a piano starts with when it is added. Also the name of the screen with those settings.
+settings-new-pianos = New pianos
+settings-new-pianos-why = What a piano starts with when you add it. The pianos you already have keep their own settings.
+settings-curve = Tuning curve
+settings-temperament = Temperament
+settings-look = Display
+settings-theme = Theme
+settings-theme-device = Follow the device
+settings-theme-light = Light
+settings-theme-dark = Dark
+settings-language = Language
+# How the keys of the piano are called: C D E, or do re mi.
+settings-key-names = Key names
+settings-news = What's new
+
+## Account
+
+account-title = Account
+account-server = Server address
+account-server-example = tuning.example.com
+account-sign-in = Sign in
+account-sync = Sync now
+# Over how many pianos and strikes there are.
+account-here = On this device
+account-what-goes = An account keeps your pianos, visits, strikes, locked curves and tuning times in step. Settings, the sound of each strike and training recordings stay on this device.
+account-sign-out = Sign out
+account-sign-out-why = Your pianos stay on this device.
+
+## Advanced settings
+
+advanced-detector = New strike detector
+advanced-detector-why = Hears more soft strikes and more of the top keys than the old one, and takes humming for a strike less often. Turn it off if it misses keys on your piano.
+advanced-test-piano-why = Adds a button that plays made-up strikes, so you can try the app without a piano.
+advanced-record = Record for training
+advanced-record-why = Records your piano key by key, to teach the strike detector. You send the recordings yourself.
+advanced-version = Version
+
+## What's new
+
+news-title = What's new
+news-empty = This version was not made by a release, so nobody wrote down what is new in it.
+
+## Training recordings
+
+recording-title = Training recordings
+recording-tuned = Piano right now
+recording-tuned-unknown = Not sure
+recording-tuned-before = Before tuning
+recording-tuned-after = Just tuned
+recording-new = New session
+recording-export = Export recordings
+recording-parts = Parts
+recording-level = How loud the microphone hears the piano
+recording-ready = Ready
+recording-skip = Skip
+recording-pause = Pause
+
+## Test piano: strikes made up by the app, to try it without a piano
+
+test-piano-why = Made-up strikes go through the same path as the microphone.
+test-piano-key = Key
+test-piano-strike = Strike
+# Turns the pin a little, so that the key is nearer its target.
+test-piano-closer = Closer
+test-piano-next = Next key
+test-piano-tuned = How it is tuned
+test-piano-strings = Strings
+test-piano-one = 1
+test-piano-two = 2
+test-piano-three = 3
+test-piano-off = Off by
+test-piano-spread = Unison spread
+test-piano-together = Two keys together
+test-piano-upper-off = Upper key off by
+test-piano-strike-check = Strike the check
+test-piano-octave-from = Octave from
+test-piano-octave-width = Octave width
+test-piano-strike-octave = Strike the octave
+test-piano-sounds = Sounds that aren't a piano
+test-piano-sounds-why = The app should ignore all of these.
+test-piano-hum = Hum
+test-piano-whistle = Whistle
+test-piano-knock = Knock
+test-piano-voice = Voice
+test-piano-quiet = Stop all sound

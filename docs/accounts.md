@@ -154,10 +154,24 @@ gh secret set GOOGLE_PLAY_SERVICE_ACCOUNT_JSON -R elsell/OpenPianoTuner < the-fi
 
 Builds after that go out by themselves.
 
+## Part 3: Newer screens without a new version
+
+Do this once, and most screens and all words can change on people's phones without a new version of the app ([screens.md](screens.md)). It
+costs nothing and needs no account. In your private folder:
+
+```sh
+openssl genpkey -algorithm ed25519 -out screens.pem
+gh secret set SCREENS_SIGNING_KEY -R elsell/OpenPianoTuner < screens.pem
+```
+
+Keep `screens.pem` in your password manager. Apps trust the key from the first version that is built after this. Before the app goes to
+the public App Store, put the sentence from screens.md into the notes for App Review.
+
 ## If a key gets out
 
 Revoke it first, then make a new one: Apple's in App Store Connect under Integrations, the certificate under Certificates, Google's
-under the service account's Keys. A lost Android upload key can be replaced from Play Console.
+under the service account's Keys. A lost Android upload key can be replaced from Play Console. For `SCREENS_SIGNING_KEY`, repeat part 3 and send
+out a new version.
 
 ---
 

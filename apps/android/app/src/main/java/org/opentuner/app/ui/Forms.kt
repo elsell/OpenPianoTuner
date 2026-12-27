@@ -47,6 +47,8 @@ import org.opentuner.app.generated.TypeRole
 import org.opentuner.app.generated.dp
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.text.NumberFormat
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /** A group of settings: a card of rows with a hair of space between them, a heading above and an explanation below. */
@@ -149,10 +151,12 @@ fun NumberFieldView(node: ScreenNode.NumberField, modifier: Modifier) {
     val min = node.min.number()
     val max = node.max.number()
     val step = node.step.number()
-    fun plain(v: Double) = BigDecimal(tidy(v, step).toString()).stripTrailingZeros().toPlainString()
+    val language = LocalLive.current.language
+    val numbers = remember(language) { NumberFormat.getInstance(Locale.forLanguageTag(language)).apply { isGroupingUsed = false; maximumFractionDigits = 3 } }
+    fun plain(v: Double) = numbers.format(tidy(v, step))
     var typing by remember { mutableStateOf<String?>(null) }
     fun finish() {
-        val typed = typing?.trim()?.replace(',', '.')?.toDoubleOrNull()?.takeIf { it.isFinite() }
+        val typed = typing?.let(::typedNumber)?.takeIf { it.isFinite() }
         typing = null
         if (typed != null && typed != value) act(node.action.with("value", tidy(typed.coerceIn(min, max), step)))
     }
@@ -168,6 +172,15 @@ fun NumberFieldView(node: ScreenNode.NumberField, modifier: Modifier) {
         shape = RoundedCornerShape(Radius.control),
     )
 }
+
+/** The keyboard's point or comma is that of the device, which needn't be this language's. */
+private fun typedNumber(typed: String): Double? = typed.mapNotNull {
+    when (it) {
+        ',', '.', '\u066B' -> '.'
+        '-', '\u2212' -> '-'
+        else -> it.digitToIntOrNull()?.digitToChar()
+    }
+}.joinToString("").toDoubleOrNull()
 
 @Composable
 fun TextFieldView(node: ScreenNode.TextField, modifier: Modifier) {

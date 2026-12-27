@@ -39,20 +39,6 @@ impl Table {
     pub fn from_id(id: &str) -> Option<Table> {
         Table::ALL.into_iter().find(|t| t.id() == id)
     }
-    pub fn title(self) -> &'static str {
-        match self {
-            Table::None => "Equal temperament, no stretch",
-            Table::Light => "Light stretch table",
-            Table::Medium => "Medium stretch table",
-        }
-    }
-    pub fn explanation(self) -> &'static str {
-        match self {
-            Table::None => "Every key at its calculated pitch. The same for every piano, whatever its strings.",
-            Table::Light => "Treble 12 cents sharp and bass 8 cents flat at the ends. The same for every piano.",
-            Table::Medium => "Twice the light table. The same for every piano.",
-        }
-    }
     /// A key's place in it, in cents.
     fn cents(self, k: Key) -> f64 {
         let strength = match self {

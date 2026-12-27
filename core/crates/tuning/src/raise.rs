@@ -11,27 +11,22 @@ use crate::keyboard::USUAL_BREAK;
 use crate::math::{PerKey, median, steps};
 use crate::order::Order;
 
+// words-ok below: whose idea each is, for whoever reads the code
 choices! {
     /// How to work out the pull past the target.
     RaiseRule {
         /// No pitch raise.
-        Off: "off", "Off", "",
-            "Tune straight to the target. Fine for a piano within about 10 cents of pitch.";
+        Off: "off", "";
         /// Percent of the mean of the six keys below.
-        SixKeysBelow: "reyburn", "Six keys below", "Reyburn (CyberTuner patent)",
-            "Averages how flat the six keys below were, and aims past by a share of that: about 12% in the bass, up to 38% in the treble.";
+        SixKeysBelow: "reyburn", "Reyburn (CyberTuner patent)";
         /// Percent of a fading mean.
-        LastSeven: "tunelab", "Last seven keys", "TuneLab manual, classic mode",
-            "The same idea, but this key counts too and the nearest count most. It follows sooner where a piano is flat in patches.";
+        LastSeven: "tunelab", "TuneLab manual, classic mode";
         /// Percent of the key's own offset.
-        OwnFlatness: "verituner", "Its own flatness", "Verituner guide",
-            "Goes by this key alone: 10% of how flat it was on wound strings, 30% on plain ones, 36% from F5 up. One bad reading goes straight into the target.";
+        OwnFlatness: "verituner", "Verituner guide";
         /// A share of one key's offset for the next eight.
-        EveryEighth: "sat", "Every eighth key", "Accu-Tuner manual",
-            "One key's flatness serves for it and the next seven: a quarter of it, or a third just above the break. Coarse, as it misses how those keys differ.";
+        EveryEighth: "sat", "Accu-Tuner manual";
         /// How the soundboard gives.
-        BridgeModel: "matrix", "Bridge model", "Hinrichsen and Wick 2016",
-            "Works out how far the strings still to come will press the bridge down, so it aims less far past. Calculated from typical pianos, not measured on yours.";
+        BridgeModel: "matrix", "Hinrichsen and Wick 2016";
     }
 }
 
@@ -47,16 +42,6 @@ impl RaiseRule {
         }
     }
 
-    /// How to tune with it, since each rule counts on what is already done.
-    pub fn tune(self) -> Option<&'static str> {
-        Some(match self.made_for() {
-            Some(Order::UpFromA0) => "from A0 up to C8, unisons as you go",
-            Some(_) => "from the tenor up to C8, then the bass downward",
-            None if self == RaiseRule::Off => return None,
-            None => "in any order",
-        })
-    }
-
     /// Number of the rule in the proven crate.
     fn proven_id(self) -> Option<u8> {
         match self {
@@ -69,15 +54,14 @@ impl RaiseRule {
     }
 }
 
+// words-ok below: whose idea each is, for whoever reads the code
 choices! {
     /// The most any string is pulled past its target.
     RaiseCap {
         /// 20 and 35 cents.
-        Usual: "usual", "Usual", "pianoscope",
-            "Never more than 20 cents past the target on wound strings, or 35 on plain ones.";
+        Usual: "usual", "pianoscope";
         /// 10 and 20 cents.
-        Gentle: "gentle", "Gentle", "",
-            "Never more than 10 cents past the target on wound strings, or 20 on plain ones. For old or rusty strings.";
+        Gentle: "gentle", "";
     }
 }
 
@@ -206,23 +190,6 @@ impl PassAdvice {
             a if a <= 25.0 => PassAdvice::RaiseThenFine,
             a if a <= 50.0 => PassAdvice::RaiseSweepFine,
             _ => PassAdvice::RoughFirst,
-        }
-    }
-
-    /// The advice in words.
-    pub fn text(self) -> &'static str {
-        match self {
-            PassAdvice::CloseToPitch => "Close to pitch. Tune straight to the target.",
-            PassAdvice::OnePass => {
-                "One pass, either straight to the target or with a small pitch raise."
-            }
-            PassAdvice::RaiseThenFine => "One pass with the pitch raise on, then a fine pass.",
-            PassAdvice::RaiseSweepFine => {
-                "One pass with the pitch raise on, then sweep again and fine tune."
-            }
-            PassAdvice::RoughFirst => {
-                "More than 50 cents off. Make a rough pass first, then sweep again and tune. Old or rusty strings can break."
-            }
         }
     }
 }

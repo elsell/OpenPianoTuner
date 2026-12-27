@@ -39,7 +39,7 @@ show tune light -S --ez sample true; sleep 5
 for t in light dark; do for s in tune sweep check octave client; do tab $s $t; shot $s-$t; done; done
 if [ "$kind" = phone ]; then
   tab tune light
-  for s in settings methods plan pitchRaise temperament piano pianoSettings testPiano; do show $s light; shot $s-light; swipe_up; swipe_up; shot $s-light-further; done
+  for s in settings account newPianos advanced methods stiffness plan pitchRaise temperament piano pianoSettings testPiano; do show $s light; shot $s-light; swipe_up; swipe_up; shot $s-light-further; done
   for s in recording lastTuning newPiano; do show $s light; shot $s-light; done
   tab tune dark
   for s in settings testPiano; do show $s dark; shot $s-dark; done
@@ -48,6 +48,18 @@ if [ "$kind" = phone ]; then
   for s in tune sweep check; do tab $s light; shot $s-large-text; done
   show settings light; shot settings-large-text
   adb shell settings put system font_scale 1.0; sleep 3
+
+  # The made-up languages of words/README.md: long words, and right to left.
+  for l in en-XA ar-XB; do
+    for s in tune sweep check octave client; do
+      show $s light --es language $l; case $s in tune) a=test ;; *) a=$s ;; esac
+      case $s in tune | check | octave) show $s light --es language $l --es act "'{\"do\":\"$a.strike\"}'" ;; esac
+      shot language-$l-$s
+    done
+    for s in settings account newPianos advanced methods stiffness plan pitchRaise temperament piano pianoSettings testPiano recording lastTuning; do show $s light --es language $l; shot language-$l-$s; done
+    for g in key rises beats; do show tune light --es language $l --es act "'{\"do\":\"tune.showGraph\",\"value\":\"$g\"}'"; shot language-$l-graph-$g; done
+  done
+  show tune light --es language en-US --es act "'{\"do\":\"tune.showGraph\",\"value\":\"curve\"}'"
 
   # Every graph of Tune, small and large, each reached by a swipe from the one before.
   tab tune light
@@ -64,7 +76,7 @@ if [ "$kind" = phone ]; then
   tab tune light; words tune; see "Cents of this key over the last six seconds. Tap to enlarge"
   tap Beats; shot touch-1-beats; see "The strings of this key beating against each other. Tap to enlarge"
   tap Check; shot touch-2-check-tab; see "Upper key"
-  tap Settings; shot touch-3-settings; see "New pianos start with"
+  tap Settings; shot touch-3-settings; see "This piano"
   tap Close; shot touch-4-closed; see "Upper key"
   tap "Practice piano"; shot touch-5-pianos; see "New piano"
   adb shell input keyevent BACK; sleep 1.5; shot touch-6-back; see "Upper key"
@@ -89,13 +101,15 @@ if [ "$kind" = phone ]; then
   turn 0
 else
   tab tune light
-  for s in settings methods testPiano; do show $s light; shot $s-light; done
+  for s in settings account advanced methods testPiano; do show $s light; shot $s-light; done
   tap Close; words tune; tap Sweep; shot touch-1-sweep-tab; see "Strike this key"
   turn 1
   for s in tune sweep check client; do tab $s light; shot $s-standing; done
   show testPiano dark; shot testPiano-standing
   turn 0
 fi
+show tune light -S --ez sample true --ez signedIn true; sleep 5
+for s in settings account; do show $s light; shot $s-signed-in; done
 adb logcat -d > "$out/logcat.txt"
 grep -A25 -E 'Process: com.jsksell.openpianotuner.app|ANR in com.jsksell.openpianotuner.app' "$out/logcat.txt" | head -80
 adb shell dumpsys gfxinfo com.jsksell.openpianotuner.app | sed -n '/Total frames/,/99th/p'

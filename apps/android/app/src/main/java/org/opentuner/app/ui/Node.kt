@@ -32,6 +32,7 @@ import org.opentuner.app.generated.ScreenNode
 import org.opentuner.app.generated.Space
 import org.opentuner.app.generated.Tone
 import org.opentuner.app.generated.TypeRole
+import org.opentuner.app.generated.Wording
 import org.opentuner.app.generated.dp
 
 val LocalLive = staticCompositionLocalOf<LiveState> { error("no live state") }
@@ -41,12 +42,12 @@ val LocalAct = staticCompositionLocalOf<(ActionCall) -> Unit> { error("nobody to
 enum class Place { Page, Panel, Row, Section, Bar, Side }
 val LocalPlace = compositionLocalOf { Place.Page }
 
-@Composable fun Bind<String>.words(): String = when (this) { is Bind.Value -> value; is Bind.State -> LocalLive.current.text(key) }
+@Composable fun Wording.words(): String = when (this) { is Wording.Fixed -> LocalLive.current.words(named); is Wording.State -> LocalLive.current.text(key) }
 @Composable fun Bind<Boolean>.holds(): Boolean = when (this) { is Bind.Value -> value; is Bind.State -> LocalLive.current.bool(key) }
 @Composable fun Bind<Double>.number(): Double = when (this) { is Bind.Value -> value; is Bind.State -> LocalLive.current.number(key) }
 @Composable fun Bind<Tone>.tone(): Tone = when (this) { is Bind.Value -> value; is Bind.State -> LocalLive.current.tone(key) }
 @Composable fun Bind<IconName>.icon(): IconName = when (this) { is Bind.Value -> value; is Bind.State -> LocalLive.current.icon(key) }
-@Composable fun Options.all(): List<Option> = when (this) { is Options.Fixed -> list; is Options.State -> LocalLive.current.options(key) }
+@Composable fun Options.all(): List<Option> = when (this) { is Options.Fixed -> LocalLive.current.let { live -> list.map { Option(it.id, live.words(it.title), it.detail?.let(live::words)) } }; is Options.State -> LocalLive.current.options(key) }
 @Composable fun ScreenNode.isVisible(): Boolean = visible?.holds(LocalLive.current) ?: true
 
 /** Everything a screen can hold, one case each. There is no `else`, so a new component stops the build until it is drawn here. */

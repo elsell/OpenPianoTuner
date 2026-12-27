@@ -4,7 +4,8 @@
 
 Anything decided twice will one day be decided differently. So each decision has one home:
 
-- **What the app does** is in `core/`: hearing, maths, saved data, wording, rounding, and the live drawings.
+- **What the app does** is in `core/`: hearing, maths, saved data, rounding, and the live drawings.
+- **What the app says** is in `words/`, in every language ([words/README.md](../words/README.md)).
 - **What a screen holds** is in `design/screens/`.
 - **What a component is** is in `design/catalogue.yaml`, and **what it looks like** is in `design/tokens.yaml`.
 - **How a platform draws a component** is in that app, in its own native controls. That is all an app contains, along with the
@@ -16,7 +17,8 @@ Anything decided twice will one day be decided differently. So each decision has
 - There is no way to write a colour, a font size or a margin in a screen.
 - Each app draws components with an exhaustive switch, so one that can't draw a component doesn't compile.
 - The core has to fill every value a screen can show, and handle every action, or it doesn't compile.
-- App code may not name a colour or size itself: `npm run check` looks for it.
+- App code may not name a colour or size itself, and no code may hold words for people: `npm run check` looks for both.
+- A text can only ask for what it is given, in every language.
 - Nothing ships that no screen uses.
 
 ## A frame
@@ -29,6 +31,13 @@ Anything decided twice will one day be decided differently. So each decision has
 
 The core has no clock, files, network or threads. The app stores records by key and gives them all back at the next start.
 
+## Languages
+
+The device says which languages the person wants, and Settings can pick another. The core chooses, and sends the texts of the screens
+and apps with the first tick, and again when that changes. It keeps what it has to say as a text's name and what goes into it
+(`Say`), and words it only when it is shown, so a new language counts at once for everything on screen. How keys are named (C, do, or H
+for B) is a setting beside it. Saved records, sync and exports know keys by number and choices by id, and never change with the language.
+
 ## Accounts and sync
 
 The app is whole without an account. Signing in keeps a tuner's own devices in step, and all of that is in the core too:
@@ -39,7 +48,7 @@ of two versions counts. An app adds four small services:
 - **SignIn**: show this page in the device's own browser and hand back the address it returns to with `came_back`.
 - **SaveSecret** and **DeleteSecret**: keep a text where the device keeps passwords, and give it back at the start with the records.
 
-Settings has the server's address, since anyone can run one ([backend/README.md](../backend/README.md)). An address for everyone would
+Account, in Settings, has the server's address, since anyone can run one ([backend/README.md](../backend/README.md)). An address for everyone would
 go into `SERVER` in `sync.rs`.
 
 What decides where a piano's keys should be (A4, curve, temperament, pitch raise) is in that piano's record. The app's settings hold only
@@ -51,7 +60,8 @@ What a string is off by, and where it should be, comes from `core/crates/math`: 
 code. `core/proofs/README.md` says in plain words what is proven, what isn't, and how to check it again. So nothing in
 `core/crates/math/src` changes, not even a comment, without the proofs.
 
-- `core/crates/find` proposes curves in ordinary decimals. It isn't proven; `math` checks or finishes what it proposes.
+- `core/crates/find` proposes the best-fit curves and says how loud each partial is, in ordinary decimals. It isn't proven; `math` checks
+  or finishes what it proposes, and does the searching for Least roughness and Tightest partials itself.
 - `core/crates/tuning` is the only door to both. It also works out how stiff the strings are, hears octaves and reads the last tuning.
 - `core/crates/dsp` hears strikes and `core/crates/app` is everything a screen shows.
 
@@ -61,9 +71,9 @@ A method that can't be worked out for a piano's strings gives way to the usual o
 
 ## Screens from a server
 
-All screens ship inside the app and work offline from the first launch. The settings, methods, help and report screens can later be
-updated by a downloaded pack that is checked and applied between jobs. Screens marked `live: true` never can: they listen to the
-piano, so they only change with an app release.
+All screens ship inside the app and work offline from the first launch. The words, and the screens without `live: true`, can also
+change later, by a signed pack that the core fetches, checks and applies between jobs ([screens.md](screens.md)). Screens marked
+`live: true` listen to the piano, so their layout only changes with an app release.
 
 ## Layout
 

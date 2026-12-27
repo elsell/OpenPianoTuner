@@ -248,8 +248,14 @@ state:
     temperament: text = "equal"
     temperamentOptions: { type: options, sample: [{ id: equal, title: "Equal (recommended)", detail: "" }] }
     theme: text = "auto"
-    newDetector: bool = false
-    storage: text = "2 pianos and 264 strikes, 38 MB, on this device."
+    language: text = "auto"
+    languageOptions: { type: options, sample: [{ id: auto, title: "Follow the device", detail: "" }, { id: en, title: "English", detail: "" }] }
+    hasLanguages: bool = true # more than one to pick from
+    keyNames: text = "auto"
+    keyNamesOptions: { type: options, sample: [{ id: auto, title: "Follow the language", detail: "" }, { id: letters, title: "C D E F G A B", detail: "" }] }
+    newDetector: bool = true
+    newPianos: text = "440 Hz, Octave blend"
+    storage: text = "2 pianos and 264 strikes, 38 MB"
     version: text = "OpenTuner 0.1.0"
     screens: text = "Screens 1, built in"
     server: text = ""

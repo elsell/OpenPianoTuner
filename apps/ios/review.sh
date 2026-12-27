@@ -1,6 +1,6 @@
 #!/bin/bash
 # Photographs the app on an iPhone or an iPad simulator into build/review, so that it can be looked at without a Mac.
-# review.sh iphone|ipad [pictures|graphs|touches], or all three when it isn't said
+# review.sh iphone|ipad [pictures|graphs|touches|languages], or all of them when it isn't said
 # Run build-core.sh first. Whatever goes wrong on the way, the pictures taken so far stay there.
 set -uo pipefail
 cd "$(dirname "$0")"
@@ -55,10 +55,18 @@ prepare() { # device
   open_app "$1" -screen tune
   sleep 3 # the first start after a boot is slow
 }
-fill() { # device. From then on it has a made-up piano that has been worked on
+fill() { # device, signed-in or nothing. From then on it has a made-up piano that has been worked on
   local sample
   sample="$(xcrun simctl get_app_container "$1" $app data)/tmp/sample.json"
-  cp ../../review/sample-piano.json "$sample"
+  python3 - "${2:-}" > "$sample" << 'P'
+import json, sys, time
+records = json.load(open("../../review/sample-piano.json"))
+if sys.argv[1]:
+    now = time.time() * 1000
+    records.append({"key": "sync", "text": json.dumps({"v": 1, "server": "tuning.example.com", "library": "made-up", "looked": now, "inStep": now})})
+    records.append({"key": "sign-in", "text": json.dumps({"pass": "made-up"})})
+json.dump(records, sys.stdout)
+P
   open_app "$1" -sample "$sample"
   sleep 2
 }
@@ -68,7 +76,7 @@ photograph_all() { # device, its name
   photograph "$device" "$name-check" "${check[@]}"
   photograph "$device" "$name-octave" "${octave[@]}"
   photograph "$device" "$name-tune-graph" -screen tune -act '{"do":"tune.sizeGraph","value":"spectrogram"}'
-  for screen in sweep client piano pianoSettings newPiano settings methods plan pitchRaise temperament lastTuning testPiano recording selfCheck; do
+  for screen in sweep client piano pianoSettings newPiano settings account newPianos advanced methods stiffness plan pitchRaise temperament lastTuning testPiano recording selfCheck; do
     photograph "$device" "$name-$screen" -screen $screen
   done
   photograph "$device" "$name-methods-sweep" -screen methods -act '{"do":"methods.setShowSweep","value":true}'
@@ -81,7 +89,23 @@ photograph_all() { # device, its name
   photograph "$device" "$name-tune-large-text" "${tune[@]}"
   photograph "$device" "$name-settings-large-text" -screen settings
   xcrun simctl ui "$device" content_size large
+  fill "$device" signed-in
+  for screen in settings account; do photograph "$device" "$name-$screen-signed-in" -screen $screen; done
+  fill "$device"
   xcrun simctl terminate "$device" $app
+}
+photograph_languages() { # device, its name. The made-up languages of words/README.md: long words, and right to left
+  local language screen as
+  for language in en-XA ar-XB; do
+    as="$2-language-$language"
+    photograph "$1" "$as-tune" "${tune[@]}" -AppleLanguages "($language)"
+    photograph "$1" "$as-check" "${check[@]}" -AppleLanguages "($language)"
+    photograph "$1" "$as-octave" "${octave[@]}" -AppleLanguages "($language)"
+    for graph in key rises beats; do photograph "$1" "$as-graph-$graph" -screen tune -act '{"do":"tune.showGraph","value":"'$graph'"}' -AppleLanguages "($language)"; done
+    for screen in sweep client piano pianoSettings settings account newPianos advanced methods stiffness plan pitchRaise temperament testPiano recording lastTuning; do
+      photograph "$1" "$as-$screen" -screen $screen -AppleLanguages "($language)"
+    done
+  done
 }
 photograph_graphs() { # device, its name. Every graph of Tune: small, large and, where it zooms, closer
   local device="$1" name="$2" strike='{"do":"test.strike"}' n=0 graph as
@@ -115,11 +139,12 @@ P
 }
 part="${2:-all}" failed=0
 prepare "$device" || exit 1
-if [ "$name" = iphone ] && [ $part != touches ] && [ $part != graphs ]; then # before anything was heard
+if [ "$name" = iphone ] && [ $part != touches ] && [ $part != graphs ] && [ $part != languages ]; then # before anything was heard
   for screen in tune sweep octave; do photograph "$device" "new-$screen" -screen $screen; done
 fi
 fill "$device"
 [[ $part = all || $part = pictures ]] && { photograph_all "$device" "$name" || failed=1; }
+[[ $part = all || $part = languages ]] && { photograph_languages "$device" "$name" || failed=1; }
 [[ $part = all || $part = touches ]] && { touch_it "$device" "$name" "${touches[@]/#/-only-testing:Review/Review/}" || failed=1; }
 [[ $part = all || $part = graphs ]] && { photograph_graphs "$device" "$name" || failed=1; }
 exit $failed

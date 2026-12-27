@@ -11,5 +11,6 @@ defineProps<{ node: BadgeNode }>();
 
 <style>
 .badge { display: flex; }
+.badge > .pill { white-space: normal; }
 .pill { padding: var(--space-xs) var(--space-s); border-radius: var(--radius-control); background: color-mix(in srgb, var(--tone, var(--text)) 12%, transparent); color: var(--tone, var(--text)); white-space: nowrap; }
 </style>

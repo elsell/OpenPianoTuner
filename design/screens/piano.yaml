@@ -1,19 +1,19 @@
-title: Pianos
+title: pianos-title
 layout: form
 opensAs: sheet
 toolbar:
-  - { title: New piano, icon: add, action: { do: app.open, screen: newPiano } }
+  - { title: pianos-new, icon: add, action: { do: app.open, screen: newPiano } }
 body:
   - section: # the open piano first, with what can be done to it
       title: $piano.name
       footer: $piano.visitInfo
       children:
-        - button: { title: Start a new visit, icon: add, visible: "!$piano.askNewVisit", action: { do: piano.askNewVisit } }
-        - text: { text: "Before and after begin again. The tuning curve carries over.", style: detail, visible: $piano.askNewVisit }
-        - button: { title: Start the visit, role: primary, visible: $piano.askNewVisit, action: { do: piano.startVisit } }
-        - button: { title: Keep this visit, visible: $piano.askNewVisit, action: { do: piano.cancelNewVisit } }
-        - link: { title: Piano settings, icon: settings, opens: pianoSettings }
+        - button: { title: pianos-new-visit, icon: add, visible: "!$piano.askNewVisit", action: { do: piano.askNewVisit } }
+        - text: { text: pianos-new-visit-why, style: detail, visible: $piano.askNewVisit }
+        - button: { title: pianos-start-visit, role: primary, visible: $piano.askNewVisit, action: { do: piano.startVisit } }
+        - button: { title: pianos-keep-visit, visible: $piano.askNewVisit, action: { do: piano.cancelNewVisit } }
+        - link: { title: pianos-settings, icon: settings, opens: pianoSettings }
   - section:
-      title: Open another piano
+      title: pianos-open
       children:
-        - list: { items: $piano.list, action: { do: piano.open }, empty: No other pianos yet }
+        - list: { items: $piano.list, action: { do: piano.open }, empty: pianos-empty }

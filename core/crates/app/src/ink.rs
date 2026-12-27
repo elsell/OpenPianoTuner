@@ -17,6 +17,8 @@
 //! | 10 | no longer | |
 
 use crate::generated::{Drawing, Ink, TypeRole};
+use crate::words::{Say, Words};
+use std::sync::Arc;
 
 /// One finished picture.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -61,11 +63,12 @@ pub struct Pen {
     pub area: (f32, f32, f32, f32),
     strokes: Vec<f32>,
     words: Vec<String>,
+    language: Arc<Words>,
     alpha: f32,
 }
 impl Pen {
-    pub fn new(width: f32, height: f32) -> Pen {
-        Pen { width, height, view: View::WHOLE, area: (0.0, 0.0, width, height), strokes: Vec::new(), words: Vec::new(), alpha: 1.0 }
+    pub fn new(width: f32, height: f32, language: Arc<Words>) -> Pen {
+        Pen { width, height, view: View::WHOLE, area: (0.0, 0.0, width, height), strokes: Vec::new(), words: Vec::new(), language, alpha: 1.0 }
     }
     /// How solid the next strokes are, 0 to 1.
     pub fn alpha(&mut self, alpha: f32) -> &mut Pen {
@@ -95,10 +98,14 @@ impl Pen {
     pub fn ring(&mut self, ink: Ink, width: f32, x: f32, y: f32, radius: f32) {
         self.strokes.extend([5.0, ink as u8 as f32, self.alpha, width, x, y, radius]);
     }
+    /// In the person's language, to measure before it is drawn.
+    pub fn word(&self, what: Say) -> String {
+        self.language.say(&what)
+    }
     #[allow(clippy::too_many_arguments)]
-    pub fn words(&mut self, ink: Ink, role: TypeRole, x: f32, y: f32, across: Place, down: Place, words: impl Into<String>) {
+    pub fn words(&mut self, ink: Ink, role: TypeRole, x: f32, y: f32, across: Place, down: Place, words: String) {
         self.strokes.extend([6.0, ink as u8 as f32, self.alpha, role as u8 as f32, role.points(), x, y, across.number(), down.number(), self.words.len() as f32]);
-        self.words.push(words.into());
+        self.words.push(words);
     }
     pub fn shape(&mut self, ink: Ink, points: &[(f32, f32)]) {
         if points.len() < 3 {

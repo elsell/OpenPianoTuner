@@ -51,7 +51,7 @@ impl Phone {
         // a real device takes this from its own source of chance; here it only has to differ at each start
         let mut seed = [0; 32];
         std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut seed)).expect("random bytes");
-        let mut core = Core::new(Device { app: "OpenTuner 0.1.0".into(), minutes_from_utc: 0, clock_24_hours: true, back: BACK.into(), seed });
+        let mut core = Core::new(Device { app: "OpenTuner 0.1.0".into(), minutes_from_utc: 0, clock_24_hours: true, languages: Vec::new(), back: BACK.into(), seed });
         core.restore(records.values().cloned().collect());
         let mut p = Phone { name, core, now, state: Map::new(), kept: records, secrets: Vec::new(), online: true, sent: Vec::new(), lose_next_answer: false, spoil_next_token: false, page: None };
         p.tick(16.0);

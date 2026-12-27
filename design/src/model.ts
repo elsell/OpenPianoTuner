@@ -2,6 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
+import { SCREENS, type Words } from './words.ts';
 
 export type Scalar = 'text' | 'bool' | 'int' | 'number' | 'tone' | 'icon';
 export type StateType = Scalar | 'rows' | 'options';
@@ -10,12 +11,13 @@ export type Prop = {
   kind: Scalar | 'words' | 'space' | 'action' | 'options' | 'screen' | 'drawing' | 'rows';
   words?: string[];
   type?: string; // the enum's name when kind is words
+  code?: boolean; // text only code reads, never shown
   bound: boolean; // must be live state
   bindable: boolean; // may be live state
   optional: boolean;
   fallback?: unknown;
 };
-export type Component = { name: string; since: number; about: string; live: boolean; children: boolean; slots: string[]; props: Prop[] };
+export type Component = { name: string; about: string; live: boolean; children: boolean; slots: string[]; props: Prop[] };
 export type StateKey = { path: string; group: string; field: string; type: StateType; sample: unknown };
 export type ActionDef = { name: string; args: { name: string; type: string }[] };
 export type Bind = { state: string; not?: boolean };
@@ -30,8 +32,8 @@ export type Tokens = {
   icons: Record<string, [string, string, string]>;
 };
 export type Design = {
-  level: number; tokens: Tokens; components: Component[]; drawings: string[]; state: StateKey[]; actions: ActionDef[]; screens: Screen[];
-  app: { start: string; tabs: { screen: string; title: string; icon: string }[] };
+  tokens: Tokens; components: Component[]; drawings: string[]; state: StateKey[]; actions: ActionDef[]; screens: Screen[];
+  app: { start: string; tabs: { screen: string; title: { text: string }; icon: string }[] };
   rowFields: Record<string, string>;
 };
 
@@ -41,15 +43,26 @@ export const camel = (s: string) => { const p = pascal(s); return p[0].toLowerCa
 
 export class DesignError extends Error {}
 
-export function load(root: string): Design {
+/** `words` is what words/ holds, since a screen names its texts and never writes them. */
+export function load(root: string, words: Words): Design {
   const read = (f: string) => parse(readFileSync(join(root, f), 'utf8'));
   const tokens = read('tokens.yaml') as Tokens;
   const cat = read('catalogue.yaml');
   const errors: string[] = [];
   const fail = (where: string, what: string) => { errors.push(`${where}: ${what}`); };
 
+  const usedTexts = new Set<string>();
+  /** A fixed text of a screen: the name of one in words/en/screens.ftl. */
+  const textOf = (where: string, v: unknown): { text: unknown } => {
+    const text = typeof v === 'string' ? words.english.texts.get(v) : undefined;
+    if (!text) fail(where, `${JSON.stringify(v)} isn't a text. Give it a name in words/en/${SCREENS} and use that here`);
+    else if (text.file !== SCREENS) fail(where, `${v} is in words/en/${text.file}, and the texts of screens are in ${SCREENS}`);
+    else usedTexts.add(text.id);
+    return { text: v };
+  };
+
   const components: Component[] = Object.entries<any>(cat.components).map(([name, c]) => ({
-    name, since: c.since, about: c.about, live: !!c.live, children: !!c.children, slots: c.slots ?? [],
+    name, about: c.about, live: !!c.live, children: !!c.children, slots: c.slots ?? [],
     props: Object.entries<string>(c.props ?? {}).map(([prop, text]) => parseProp(name, prop, text)),
   }));
   const byName = new Map(components.map(c => [c.name, c]));
@@ -75,7 +88,7 @@ export function load(root: string): Design {
   const ids = new Set(files.map(f => f.replace('.yaml', '')));
   const app = read('screens/app.yaml');
   const tabs = new Set(app.tabs.map((t: any) => t.screen));
-  for (const t of app.tabs) { if (!ids.has(t.screen)) fail('app.yaml', `no screen ${t.screen}`); if (!tokens.icons[t.icon]) fail('app.yaml', `no icon ${t.icon}`); }
+  for (const t of app.tabs) { if (!ids.has(t.screen)) fail('app.yaml', `no screen ${t.screen}`); if (!tokens.icons[t.icon]) fail('app.yaml', `no icon ${t.icon}`); t.title = textOf('app.yaml', t.title); }
 
   const bindOf = (where: string, v: unknown, want: StateType[]): Bind | undefined => {
     if (typeof v !== 'string') return undefined;
@@ -99,17 +112,17 @@ export function load(root: string): Design {
       if (p.kind === 'options') {
         const b = bindOf(where, v, ['options']); if (b) return b;
         if (!Array.isArray(v)) { fail(where, 'needs a list of options'); return v; }
-        return v.map(o => { if (typeof o.id !== 'string' || typeof o.title !== 'string') fail(where, `option ${JSON.stringify(o)} needs an id and a title, both words`); return { id: o.id, title: o.title, ...(o.detail ? { detail: o.detail } : {}) }; });
+        return v.map(o => { if (typeof o.id !== 'string') fail(where, `option ${JSON.stringify(o)} needs an id`); return { id: o.id, title: textOf(where, o.title), ...(o.detail ? { detail: textOf(where, o.detail) } : {}) }; });
       }
       if (p.kind === 'screen') { if (!ids.has(v as string)) fail(where, `no screen ${v}`); return v; }
       if (p.kind === 'drawing') { if (!cat.drawings.includes(v)) fail(where, `no drawing ${v}`); return v; }
       if (p.kind === 'space') { if (!(String(v) in tokens.space)) fail(where, `no space ${v}`); return v; }
       if (p.kind === 'words') { if (!p.words!.includes(String(v))) fail(where, `"${v}" isn't one of ${p.words!.join(', ')}`); return v; }
+      if (p.code) { if (typeof v !== 'string') fail(where, `${JSON.stringify(v)} isn't a word`); return v; }
       const b = bindOf(where, v, p.kind === 'number' ? ['number', 'int'] : [p.kind]);
       if (b) return b;
       if (p.bound) fail(where, 'must be bound to live state');
-      if (p.kind === 'text' && typeof v !== 'string') fail(where, `${JSON.stringify(v)} isn't words`);
-      if (p.kind === 'text' && typeof v === 'string' && v.startsWith('$')) fail(where, `can't read ${v}`);
+      if (p.kind === 'text') return textOf(where, v);
       if (p.kind === 'bool' && typeof v !== 'boolean') fail(where, `${v} isn't true or false`);
       if ((p.kind === 'number' || p.kind === 'int') && typeof v !== 'number') fail(where, `${v} isn't a number`);
       if (p.kind === 'tone' && !(String(v) in tokens.tones)) fail(where, `no tone ${v}`);
@@ -153,14 +166,14 @@ export function load(root: string): Design {
       return out;
     };
 
-    const words = (k: string) => value(`${id}.${k}`, { name: k, kind: 'text', bound: false, bindable: true, optional: true }, src[k]);
+    const title = (k: string) => value(`${id}.${k}`, { name: k, kind: 'text', bound: false, bindable: true, optional: true }, src[k]);
     const known = ['title', 'subtitle', 'titleOpens', 'layout', 'live', 'opensAs', 'toolbar', 'bar', 'top', 'body'];
     for (const k of Object.keys(src)) if (!known.includes(k)) fail(id, `a screen has no ${k}`);
     if (src.titleOpens && !ids.has(src.titleOpens)) fail(id, `no screen ${src.titleOpens}`);
     if (!['fixed', 'scroll', 'form'].includes(src.layout)) fail(id, 'layout must be fixed, scroll or form');
     if (src.top && src.layout === 'fixed') fail(id, 'nothing scrolls under the top of a fixed screen');
     return {
-      id, title: words('title'), ...(src.subtitle ? { subtitle: words('subtitle') } : {}), ...(src.titleOpens ? { titleOpens: src.titleOpens } : {}),
+      id, title: title('title'), ...(src.subtitle ? { subtitle: title('subtitle') } : {}), ...(src.titleOpens ? { titleOpens: src.titleOpens } : {}),
       layout: src.layout, live, opensAs: tabs.has(id) ? 'tab' : (src.opensAs ?? 'sheet'),
       toolbar: (src.toolbar ?? []).map((b: any) => node(`${id} toolbar`, { button: b })),
       bar: (src.bar ?? []).map((b: any) => node(`${id} bar`, b)),
@@ -185,8 +198,10 @@ export function load(root: string): Design {
   for (const a of actions) if (!usedActions.has(a.name) && !['app.close', 'app.tab'].includes(a.name)) fail('actions', `no screen uses ${a.name}`);
   for (const s of state) if (!usedState.has(s.path) && s.path !== 'settings.theme' && s.path !== 'client.presenting') fail('state', `no screen shows ${s.path}`);
 
+  for (const t of words.english.texts.values()) if (t.file === SCREENS && !usedTexts.has(t.id)) fail(`words/en/${t.file}`, `no screen uses ${t.id}`);
+
   if (errors.length) throw new DesignError(errors.join('\n'));
-  return { level: cat.level, tokens, components, drawings: cat.drawings, state, actions, screens, app, rowFields };
+  return { tokens, components, drawings: cat.drawings, state, actions, screens, app, rowFields };
 
   function parseProp(component: string, name: string, text: string): Prop {
     let s = text.trim(), fallback: unknown;
@@ -195,6 +210,7 @@ export function load(root: string): Design {
     const optional = s.endsWith('?'); if (optional) s = s.slice(0, -1);
     const bound = s.startsWith('bind:'); if (bound) s = s.slice(5);
     if (s.startsWith('[')) return { name, kind: 'words', words: s.slice(1, -1).split(',').map(w => w.trim()), type: pascal(component) + pascal(name), bound: false, bindable: false, optional, fallback };
+    if (s === 'code') return { name, kind: 'text', code: true, bound: false, bindable: false, optional, fallback };
     const kind = s as Prop['kind'];
     return { name, kind, bound, bindable: bound || ['text', 'bool', 'number', 'int', 'tone', 'icon'].includes(kind), optional, fallback };
   }

@@ -15,33 +15,26 @@ use crate::string::Reading;
 use crate::temperament::Temperament;
 
 // in the order of the curves in a Plan
+// words-ok below: whose idea each is, for whoever reads the code
 choices! {
     /// How the targets are worked out.
     CurveMethod {
         /// The default, proven to be worked out exactly.
-        OctaveBlend: "blend", "Octave blend", "Rigaud, David and Daudet 2013",
-            "Works outward from A4 in octaves: 6:3 and wider in the bass, 4:2 in the middle, easing to 2:1 at the top.";
+        OctaveBlend: "blend", "Rigaud, David and Daudet 2013";
         /// Many intervals at once by least squares.
-        IntervalWeighted: "iw", "Many intervals at once", "OpenTuner, after Verituner and PianoMeter",
-            "Finds the best compromise between octaves, twelfths, double octaves, fifths and fourths over the whole piano at once.";
+        IntervalWeighted: "iw", "OpenTuner, after Verituner and PianoMeter";
         /// 3:1 twelfths.
-        PureTwelfths: "p12", "Pure twelfths", "Stopper; the default in CyberTuner",
-            "Makes every octave and a fifth still. Octaves come out slightly wide and the piano sounds open.";
+        PureTwelfths: "p12", "Stopper; the default in CyberTuner";
         /// Weighted mixes outward from a temperament octave.
-        RegisterMix: "verituner", "A mix for each register", "Carpenter (Verituner patent), Koval's 2024 weights",
-            "Sets A3 to A4 first, then each key outward from two or three intervals, with a different mix in the bass, middle and treble.";
+        RegisterMix: "verituner", "Carpenter (Verituner patent), Koval's 2024 weights";
         /// Ladders of partials of the A's.
-        SixAs: "reyburn", "Six A's", "Reyburn (CyberTuner patent)",
-            "Builds the tuning from the A's alone and fills in the keys between them. Quick to measure, but only as good as those few readings.";
+        SixAs: "reyburn", "Reyburn (CyberTuner patent)";
         /// 6:3 at the bottom, 4:1 at the top.
-        TwoIntervals: "two", "Two intervals", "After the TuneLab manuals",
-            "The smoothest curve that keeps 6:3 octaves still at the bottom and double octaves still at the top.";
+        TwoIntervals: "two", "After the TuneLab manuals";
         /// Sensory dissonance.
-        LeastRoughness: "dissonance", "Least roughness", "Giordano 2015",
-            "Makes each octave as wide as sounds smoothest, going by how loud this piano's own partials are.";
+        LeastRoughness: "dissonance", "Giordano 2015";
         /// Entropy of the summed spectrum.
-        LowestEntropy: "entropy", "Tightest partials", "Hinrichsen 2012",
-            "Moves every key by small steps until the partials of the whole piano line up as tightly as they can. Takes a moment to work out.";
+        LowestEntropy: "entropy", "Hinrichsen 2012";
     }
 }
 

@@ -253,8 +253,13 @@ pub struct Settings {
     #[serde(skip_serializing)]
     targets: String,
     pub theme: String,
+    /// Both are "auto" to go by the device and by the language.
+    pub language: String,
+    pub key_names: String,
     pub test_piano: bool,
-    pub new_detector: bool,
+    /// The way strikes were judged before the neural net. Not the `newDetector` of versions up to 0.7: that was off for everyone who
+    /// never touched it, so it can't say who wanted it off.
+    pub old_detector: bool,
     pub wave: String,
     /// The graph in front on Tune.
     pub graph: String,
@@ -277,8 +282,10 @@ impl Default for Settings {
             usual: Aims::default(),
             targets: String::new(),
             theme: s("auto"),
+            language: s("auto"),
+            key_names: s("auto"),
             test_piano: true,
-            new_detector: false,
+            old_detector: false,
             wave: s("trace"),
             graph: s("curve"),
             client_view: s("both"),
@@ -443,6 +450,8 @@ pub struct Store {
     /// Goes up with every change to pianos or strikes, for whatever is worked out from them.
     pub revision: u64,
     outbox: Vec<Effect>,
+    /// What the first piano is called until the person names it.
+    first_piano: String,
     made: u32,
     now: f64,
     bytes: usize,
@@ -528,7 +537,8 @@ impl Store {
         self.revision += 1;
     }
     /// Sets the clock, and makes the first piano when there is none. `mark` tells this device's ids from those of others.
-    pub fn begin(&mut self, now: f64, mark: u64) {
+    pub fn begin(&mut self, now: f64, mark: u64, first_piano: String) {
+        self.first_piano = first_piano;
         self.set_now(now);
         if self.settings.device.is_empty() {
             self.settings.device = base36(mark % 1_679_616);
@@ -537,7 +547,7 @@ impl Store {
         self.renew();
         if self.pianos.is_empty() {
             // saved as it is, with no time of a change
-            let id = self.make_piano("Practice piano", None);
+            let id = self.make_piano(&self.first_piano.clone(), None);
             let p = self.pianos[0].clone();
             self.put(format!("piano/{id}"), &p, Vec::new());
             self.put(format!("visit/{}", p.visits[0].id), &p.visits[0], Vec::new());
@@ -754,7 +764,7 @@ impl Store {
         }
         let open = self.settings.piano.clone();
         if self.pianos.is_empty() {
-            self.make_piano("Practice piano", None);
+            self.make_piano(&self.first_piano.clone(), None);
         }
         self.find_open();
         if self.settings.piano != open {
