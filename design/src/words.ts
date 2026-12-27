@@ -106,7 +106,7 @@ export function loadWords(root: string, fail: (where: string, what: string) => v
   check('en', en.texts);
   for (const t of en.texts.values()) {
     if (t.id.includes('.')) continue; // an attribute need not use all that its text is given
-    for (const a of t.args) if (!needs(en.texts, t.id).has(a.name)) fail(`words/en/${t.file}`, `${t.id} never uses $${a.name}`);
+    for (const a of t.args) if (!needs(en.texts, t.id).has(a.name) && !a.about.endsWith('not needed in English')) fail(`words/en/${t.file}`, `${t.id} never uses $${a.name}`);
   }
 
   for (const t of en.texts.values()) if ([...SHOWN, DEVICE].includes(t.file) && t.args.some(a => a.type !== 'Text')) fail(`words/en/${t.file}`, `${t.id} can only be given Text, since an app fills it in`);
