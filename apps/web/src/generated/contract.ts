@@ -1,6 +1,5 @@
 // Generated from design/. Change it there, then run `npm run generate`.
 
-export const LEVEL = 1;
 export type Tone = 'plain' | 'secondary' | 'muted' | 'accent' | 'good' | 'near' | 'off';
 export type Space = 'none' | 'xs' | 's' | 'm' | 'l' | 'xl';
 export type IconName = 'sweep' | 'tune' | 'check' | 'octave' | 'client' | 'settings' | 'piano' | 'previous' | 'next' | 'mic' | 'micOff' | 'lock' | 'unlock' | 'play' | 'stop' | 'add' | 'share' | 'more' | 'restart' | 'close' | 'down' | 'check_mark' | 'warning' | 'info' | 'methods' | 'plan' | 'history' | 'test' | 'larger' | 'smaller' | 'whole' | 'account';
@@ -316,7 +315,8 @@ export type Screen = {
   id: ScreenId; title: Wording; subtitle?: Wording; titleOpens?: ScreenId; layout: 'fixed' | 'scroll' | 'form'; live: boolean; opensAs: 'tab' | 'sheet' | 'halfSheet';
   toolbar: ButtonNode[]; bar: ScreenNode[]; top: ScreenNode[]; body: ScreenNode[];
 };
-export type Pack = { format: 1; level: number; number: number; hash: string; app: { start: ScreenId; tabs: { screen: ScreenId; title: Named; icon: IconName }[] }; screens: Screen[] };
+/** Every screen, as the app came with them. */
+export type Pack = { fits: string; app: { start: ScreenId; tabs: { screen: ScreenId; title: Named; icon: IconName }[] }; screens: Screen[] };
 
 /** What a property is when a screen leaves it out. */
 export const defaults = {

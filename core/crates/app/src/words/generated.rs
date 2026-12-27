@@ -3,12 +3,13 @@
 //! Every text the core words, as a function that takes what the text needs.
 
 use super::{Language, Number, Say};
+use std::borrow::Cow::Borrowed;
 
 /// Every language there is, English first. Those for tests are only for a device that asks for them.
 pub static LANGUAGES: [Language; 3] = [
-    Language { tag: "en", name: "English", test: false, right_to_left: false, texts: include_str!("../../words/en.ftl") },
-    Language { tag: "en-XA", name: "Test: long words", test: true, right_to_left: false, texts: include_str!("../../words/en-XA.ftl") },
-    Language { tag: "ar-XB", name: "Test: right to left", test: true, right_to_left: true, texts: include_str!("../../words/ar-XB.ftl") },
+    Language { tag: Borrowed("en"), name: Borrowed("English"), test: false, right_to_left: false, texts: Borrowed(include_str!("../../words/en.ftl")) },
+    Language { tag: Borrowed("en-XA"), name: Borrowed("Test: long words"), test: true, right_to_left: false, texts: Borrowed(include_str!("../../words/en-XA.ftl")) },
+    Language { tag: Borrowed("ar-XB"), name: Borrowed("Test: right to left"), test: true, right_to_left: true, texts: Borrowed(include_str!("../../words/ar-XB.ftl")) },
 ];
 
 /// The texts that screens and apps show as they are, with what an app fills in. They get all of them at the start and when the language changes.
@@ -2150,9 +2151,14 @@ pub mod say {
         Say::Message("pianos", vec![("count", Say::Count(count))])
     }
 
-    // Screens 1, built in
-    pub fn settings_screens_info() -> Say {
-        Say::Message("settings-screens-info", vec![])
+    // The screens this version came with.
+    pub fn settings_screens_own() -> Say {
+        Say::Message("settings-screens-own", vec![])
+    }
+
+    // Newer screens, from { $day }.
+    pub fn settings_screens_newer(day: f64) -> Say {
+        Say::Message("settings-screens-newer", vec![("day", Say::Date(day))])
     }
 
     // New

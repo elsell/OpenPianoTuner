@@ -1,0 +1,198 @@
+
+> generate
+> node src/generate.ts
+
+wrote apps/web/src/generated/contract.ts
+wrote apps/web/src/generated/screens.json
+wrote apps/ios/OpenTuner/Generated/Contract.swift
+wrote apps/ios/OpenTuner/Resources/screens.json
+wrote apps/android/app/src/main/java/org/opentuner/app/generated/Contract.kt
+wrote apps/android/app/src/main/assets/screens.json
+wrote core/crates/app/src/generated.rs
+wrote core/crates/app/src/words/generated.rs
+wrote core/crates/app/words/en.ftl
+wrote core/crates/app/words/en-XA.ftl
+wrote core/crates/app/words/ar-XB.ftl
+
+> check
+> node src/generate.ts --check && node src/check-apps.ts && node src/check-words.ts
+
+  Downloaded smallvec v1.16.7
+  Downloaded spki v0.7.3
+  Downloaded static_assertions v1.1.0
+  Downloaded subtle v2.6.1
+  Downloaded synstructure v0.14.0
+  Downloaded thiserror v2.0.24
+  Downloaded thiserror-impl v2.0.24
+  Downloaded toml_datetime v0.7.5+spec-1.1.0
+  Downloaded toml_writer v1.2.0+spec-1.1.0
+  Downloaded type-map v0.5.1
+  Downloaded uniffi v0.31.2
+  Downloaded uniffi_udl v0.31.2
+  Downloaded weedle2 v5.0.0
+  Downloaded writeable v0.6.4
+  Downloaded yoke v0.8.4
+  Downloaded yoke-derive v0.8.4
+  Downloaded zerovec-derive v0.11.7
+  Downloaded fs-err v2.11.0
+  Downloaded getrandom v0.4.4
+  Downloaded icu_time_data v2.4.0
+  Downloaded serde_core v1.0.230
+  Downloaded serde_derive v1.0.230
+  Downloaded tempfile v3.27.0
+  Downloaded tinystr v0.8.5
+  Downloaded toml_parser v1.1.7+spec-1.1.0
+  Downloaded unicode-ident v1.0.27
+  Downloaded uniffi_core v0.31.2
+  Downloaded uniffi_macros v0.31.2
+  Downloaded uniffi_meta v0.31.2
+  Downloaded fluent-bundle v0.16.0
+  Downloaded icu_locale_core v2.4.0
+  Downloaded icu_provider v2.4.0
+  Downloaded icu_time v2.4.0
+  Downloaded log v0.4.35
+  Downloaded proc-macro2 v1.0.109
+  Downloaded serde v1.0.230
+  Downloaded textwrap v0.16.4
+  Downloaded toml v0.9.12+spec-1.1.0
+  Downloaded zerofrom-derive v0.1.8
+  Downloaded unic-langid-impl v0.9.6
+  Downloaded zeroize v1.9.2
+  Downloaded zerotrie v0.2.5
+  Downloaded zmij v1.0.23
+  Downloaded nom v7.1.3
+  Downloaded typenum v1.20.1
+  Downloaded indexmap v2.15.0
+  Downloaded minimal-lexical v0.2.1
+  Downloaded zerovec v0.11.9
+  Downloaded hashbrown v0.17.2
+  Downloaded libm v0.2.16
+  Downloaded serde_json v1.0.157
+  Downloaded winnow v0.7.15
+  Downloaded uniffi_bindgen v0.31.2
+  Downloaded unicode-width v0.2.3
+  Downloaded winnow v1.0.5
+  Downloaded icu_datetime v2.4.0
+  Downloaded syn v2.0.119
+  Downloaded syn v3.0.10
+  Downloaded rustix v1.1.7
+  Downloaded regex-automata v0.4.19
+  Downloaded libc v0.2.192
+  Downloaded icu_datetime_data v2.4.1
+  Downloaded linux-raw-sys v0.12.1
+   Compiling proc-macro2 v1.0.109
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling stable_deref_trait v1.2.1
+   Compiling either v1.19.0
+   Compiling version_check v0.9.5
+   Compiling writeable v0.6.4
+   Compiling icu_locale_fallback_data v2.4.0
+   Compiling litemap v0.8.3
+   Compiling generic-array v0.14.7
+   Compiling libm v0.2.16
+   Compiling typenum v1.20.1
+   Compiling smallvec v1.16.7
+   Compiling icu_calendar_data v2.4.0
+   Compiling syn v3.0.10
+   Compiling semver v1.0.28
+   Compiling rustc_version v0.4.1
+   Compiling icu_time_data v2.4.0
+   Compiling thiserror v2.0.24
+   Compiling block-buffer v0.10.4
+   Compiling core_maths v0.1.1
+   Compiling crypto-common v0.1.7
+   Compiling serde_core v1.0.230
+   Compiling icu_decimal_data v2.4.0
+   Compiling icu_plurals_data v2.4.0
+   Compiling digest v0.10.7
+   Compiling curve25519-dalek v4.1.4
+   Compiling syn v2.0.119
+   Compiling zmij v1.0.23
+   Compiling icu_list_data v2.4.0
+   Compiling ixdtf v0.6.7
+   Compiling icu_datetime_data v2.4.1
+   Compiling cfg-if v1.0.5
+   Compiling rustc-hash v2.1.5
+   Compiling memchr v2.8.4
+   Compiling cpufeatures v0.2.17
+   Compiling type-map v0.5.1
+   Compiling subtle v2.6.1
+   Compiling opentuner-math v0.1.0 (/home/runner/work/OpenPianoTuner/OpenPianoTuner/core/crates/math)
+   Compiling synstructure v0.14.0
+   Compiling signature v2.2.0
+   Compiling zeroize v1.9.2
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling ed25519 v2.2.3
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling displaydoc v0.2.7
+   Compiling zerovec-derive v0.11.7
+   Compiling calendrical_calculations v0.2.4
+   Compiling fixed_decimal v0.7.3
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling zerotrie v0.2.5
+   Compiling zerovec v0.11.9
+   Compiling thiserror-impl v2.0.24
+   Compiling curve25519-dalek-derive v0.1.1
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_locale_core v2.4.0
+   Compiling unic-langid-impl v0.9.6
+   Compiling unic-langid v0.9.6
+   Compiling fluent-syntax v0.12.0
+   Compiling intl_pluralrules v7.0.2
+   Compiling intl-memoizer v0.5.3
+   Compiling icu_provider v2.4.0
+   Compiling fluent-langneg v0.13.1
+   Compiling icu_locale_fallback v2.4.0
+   Compiling icu_pattern v0.5.1
+   Compiling icu_calendar v2.4.0
+   Compiling icu_plurals v2.4.0
+   Compiling icu_decimal v2.4.0
+   Compiling serde_derive v1.0.230
+   Compiling opentuner-find v0.1.0 (/home/runner/work/OpenPianoTuner/OpenPianoTuner/core/crates/find)
+   Compiling icu_time v2.4.0
+   Compiling sha2 v0.10.9
+   Compiling regex-automata v0.4.19
+   Compiling self_cell v1.3.0
+   Compiling opentuner-dsp v0.1.0 (/home/runner/work/OpenPianoTuner/OpenPianoTuner/core/crates/dsp)
+   Compiling itoa v1.0.19
+   Compiling icu_list v2.4.0
+   Compiling fluent-bundle v0.16.0
+   Compiling opentuner-tuning v0.1.0 (/home/runner/work/OpenPianoTuner/OpenPianoTuner/core/crates/tuning)
+   Compiling icu_datetime v2.4.0
+   Compiling ed25519-dalek v2.2.0
+   Compiling opentuner-app v0.1.0 (/home/runner/work/OpenPianoTuner/OpenPianoTuner/core/crates/app)
+    Finished `release` profile [optimized] target(s) in 53.45s
+Pack 1798351268 for c7fd3cfcd05f5583, 78 KB.
+ok    the changed design makes another pack than the app came with
+ok    a new pack is there moments after the start
+ok    with its words
+ok    Settings says so
+ok    What's new says so
+ok    it is there at once after a restart without a connection
+ok    without a connection it looks again after a while, and nothing changes
+ok    a newer app shows its own screens
+ok    without any connection the app's own screens are there
+ok    a pack that comes during a tuning waits
+ok    also when the app is opened again on the way
+ok    and takes over once the job is over
+ok    nothing is asked for while it listens
+WRONG nothing changes under an open sheet
+   Compiling opentuner-app v0.1.0 (/home/runner/work/OpenPianoTuner/OpenPianoTuner/core/crates/app)
+    Finished `release` profile [optimized] target(s) in 23.19s
+     Running unittests src/lib.rs (target/release/build/opentuner-app/24b7aa7bd30bd448/out/opentuner_app-24b7aa7bd30bd448)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests opentuner_app
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
