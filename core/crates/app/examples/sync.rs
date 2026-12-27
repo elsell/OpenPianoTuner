@@ -6,27 +6,26 @@ use openpianotuner_app::{Core, Device, Effect, Mic, Record, Request};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 use std::io::{Read, Write};
-use std::net::TcpStream;
+use std::process::{Command, Stdio};
 use std::time::Duration;
 
 const BACK: &str = "opentuner://signed-in";
 const HOUR: f64 = 3_600_000.0;
 
-/// One plain HTTP question. The address of the page it went to comes back in place of the body when the answer is a redirect.
-fn ask(method: &str, url: &str, headers: &[(String, String)], body: &[u8]) -> Option<(u16, Vec<u8>)> {
-    let (host, path) = url.strip_prefix("http://")?.split_once('/')?;
-    let mut stream = TcpStream::connect(host).ok()?;
-    let headers: String = headers.iter().map(|(k, v)| format!("{k}: {v}\r\n")).collect();
-    // HTTP/1.0, so that the answer comes in one piece and ends with the connection
-    write!(stream, "{method} /{path} HTTP/1.0\r\nHost: {host}\r\nContent-Length: {}\r\n{headers}\r\n", body.len()).ok()?;
-    stream.write_all(body).ok()?;
-    let mut answer = Vec::new();
-    stream.read_to_end(&mut answer).ok()?;
-    let end = answer.windows(4).position(|w| w == b"\r\n\r\n")?;
-    let head = String::from_utf8_lossy(&answer[..end]).into_owned();
-    let status = head.split(' ').nth(1)?.parse().ok()?;
-    let to = head.lines().find_map(|l| l.split_once(": ").filter(|h| h.0.eq_ignore_ascii_case("location")).map(|h| h.1.as_bytes().to_vec()));
-    Some((status, to.filter(|_| (300..400).contains(&status)).unwrap_or_else(|| answer[end + 4..].to_vec())))
+/// One question, asked by curl, which follows no redirects, just as the apps do.
+fn ask(r: &Request) -> Option<(u16, Vec<u8>)> {
+    let mut curl = Command::new("curl");
+    curl.args(["-sS", "--max-time", "60", "-X", &r.method, "--data-binary", "@-", "-w", "%{stderr}%{http_code}", &r.url]);
+    if let Ok(trusted) = std::env::var("SSL_CERT_FILE") {
+        curl.args(["--cacert", &trusted]);
+    }
+    for (name, value) in &r.headers {
+        curl.args(["-H", &format!("{name}: {value}")]);
+    }
+    let mut curl = curl.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().ok()?;
+    curl.stdin.take()?.write_all(&r.body).ok()?;
+    let answer = curl.wait_with_output().ok()?;
+    Some((String::from_utf8(answer.stderr).ok()?.parse().ok()?, answer.stdout))
 }
 
 struct Phone {
@@ -89,7 +88,7 @@ impl Phone {
         if std::mem::take(&mut self.spoil_next_token) {
             r.headers.iter_mut().filter(|h| h.0 == "Authorization").for_each(|h| h.1.push('x'));
         }
-        let answer = if self.online { ask(&r.method, &r.url, &r.headers, &r.body) } else { None };
+        let answer = if self.online { ask(&r) } else { None };
         if r.method == "PUT" && r.url.ends_with("/changes") && std::mem::take(&mut self.lose_next_answer) {
             return;
         }
@@ -148,36 +147,17 @@ impl Phone {
         println!("{}: {}\n{:#}", self.name, self.line(), Value::from(self.pianos()));
         check(what, false);
     }
-    /// What the app does with a sign-in page, with this program filling in the form in place of the person.
+    /// What the app does with a sign-in page, with a script in place of the person.
     fn sign_in(&mut self, server: &str, person: &str) {
         self.set("settings.setServer", server);
         self.go("settings.signIn");
-        let mut at = self.page.take().expect("a page to sign in on");
-        // the sign-in page is at an address of its own, so where a page leads is told from where that page is
-        let next = |at: &str, to: &[u8]| {
-            let to = String::from_utf8_lossy(to).replace("&amp;", "&");
-            let site = at.splitn(4, '/').take(3).collect::<Vec<_>>().join("/");
-            if to.starts_with('/') { format!("{site}{to}") } else { to }
-        };
-        let (mut status, mut body) = ask("GET", &at, &[], &[]).expect("Dex answers");
-        while (300..400).contains(&status) {
-            at = next(&at, &body);
-            (status, body) = ask("GET", &at, &[], &[]).expect("Dex answers");
-        }
-        let html = String::from_utf8_lossy(&body).into_owned();
-        let form = html.split("action=\"").nth(1).and_then(|f| f.split('"').next()).expect("a form").to_owned();
-        let password = std::env::var(person.to_uppercase()).expect("the password from .dev/secrets.env");
-        let kind = [("Content-Type".to_owned(), "application/x-www-form-urlencoded".to_owned())];
-        at = next(&at, form.as_bytes());
-        (_, body) = ask("POST", &at, &kind, format!("login={person}%40openpianotuner.example&password={password}").as_bytes()).expect("Dex answers");
-        while !body.starts_with(BACK.as_bytes()) {
-            at = next(&at, &body);
-            (status, body) = ask("GET", &at, &[], &[]).expect("Dex answers");
-            assert!((300..400).contains(&status), "Dex did not take the sign-in: {status}");
-        }
+        self.tick(16.0);
+        let page = self.page.take().expect("a page to sign in on");
+        let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../backend/trial/browser.py");
+        let back = Command::new("python3").args([script, &page, BACK, person]).output().expect("python3").stdout;
         // on a phone that is short of memory, or in a browser, the app starts afresh meanwhile
         self.restart();
-        self.core.came_back(&String::from_utf8_lossy(&body));
+        self.core.came_back(String::from_utf8_lossy(&back).trim());
         self.tick(16.0);
     }
 
@@ -188,8 +168,19 @@ impl Phone {
         let shared = |k: &str| ["piano/", "visit/", "strike/", "lock/", "times/"].iter().any(|s| k.starts_with(s));
         self.kept.iter().filter(|(k, r)| shared(k) && !r.text.contains("\"deleted\":true")).map(|(k, r)| (k.clone(), r.text.clone())).collect()
     }
+    /// The pianos, each as the app's list words it, the open one too, which the list leaves out.
     fn pianos(&self) -> Vec<Value> {
-        self.state["piano.list"].as_array().cloned().unwrap_or_default()
+        let kept: Vec<(String, Value)> = self.records().into_iter().map(|(k, text)| (k, serde_json::from_str(&text).expect("JSON"))).collect();
+        let of = |kind: &'static str| kept.iter().filter(move |r| r.0.starts_with(kind)).map(|r| &r.1);
+        let mut all = self.state["piano.list"].as_array().cloned().unwrap_or_default();
+        for piano in of("piano/").filter(|p| !all.iter().any(|a| a["id"] == p["id"])).cloned().collect::<Vec<_>>() {
+            let visits: Vec<&Value> = of("visit/").filter(|v| v["piano"] == piano["id"]).map(|v| &v["id"]).collect();
+            let strikes = of("strike/").filter(|s| visits.contains(&&s["visit"])).count();
+            let locked = if of("lock/").any(|l| l["piano"] == piano["id"]) { ", curve locked" } else { "" };
+            let s = |n| if n == 1 { "" } else { "s" };
+            all.push(json!({ "id": piano["id"], "title": piano["name"], "detail": format!("{} visit{}, {strikes} strike{}{locked}", visits.len(), s(visits.len()), s(strikes)) }));
+        }
+        all
     }
     fn names(&self) -> Vec<String> {
         let mut names: Vec<String> = self.pianos().iter().map(|p| p["title"].as_str().unwrap_or("?").to_owned()).collect();
@@ -258,9 +249,9 @@ fn main() {
     });
     check("The untouched piano it started with is gone", !tablet.names().contains(&"Practice piano".to_owned()));
     same("Both store the same, letter by letter", &mut phone, &mut tablet);
-    let pass: Value = serde_json::from_str(&phone.kept["sign-in"].text).expect("JSON");
-    let pass = pass["pass"].as_str().expect("a pass").to_owned();
-    check("The sign-in is only in what is marked secret", phone.secrets.contains(&"sign-in".to_owned()) && !phone.kept.iter().any(|(k, r)| k != "sign-in" && r.text.contains(&pass)));
+    let secret: Value = serde_json::from_str(&phone.kept["sign-in"].text).expect("JSON");
+    let refresh = secret["refresh"].as_str().expect("a token").to_owned();
+    check("The sign-in is only in what is marked secret", phone.secrets.contains(&"sign-in".to_owned()) && !phone.kept.iter().any(|(k, r)| k != "sign-in" && r.text.contains(&refresh)));
 
     println!("-- edits on both while offline --");
     let id = phone.pianos().iter().find(|p| p["title"] == church.as_str()).expect("the piano")["id"].clone();
@@ -349,11 +340,11 @@ fn main() {
     phone.sent.clear();
     phone.spoil_next_token = true;
     phone.sync();
-    check("A token the server refuses is replaced by itself", phone.sent.starts_with(&["GET api/v1/libraries/*/changes", "POST accounts/token"].map(String::from)) && phone.line().starts_with("In step"));
+    check("A token the server refuses is replaced by itself", phone.sent.starts_with(&["GET api/v1/libraries/*/changes", "POST oauth2/token"].map(String::from)) && phone.line().starts_with("In step"));
     phone.sent.clear();
     phone.now += HOUR;
     phone.sync();
-    check("So is one that ran out", phone.sent.starts_with(&["POST accounts/token".to_owned()]));
+    check("So is one that ran out", phone.sent.starts_with(&["POST oauth2/token".to_owned()]));
 
     println!("-- a stranger --");
     let mut ben = Phone::new("Ben's phone", BTreeMap::new(), start);

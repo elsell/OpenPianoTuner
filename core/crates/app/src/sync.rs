@@ -15,7 +15,7 @@ use crate::words::{Say, parts, say};
 use crate::{Core, Effect, Record, Request};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::json;
 use std::collections::HashSet;
 
 /// The server the app offers by itself. Empty: only people who type an address have an account side.
@@ -79,11 +79,14 @@ struct Arrived {
 /// What was asked, so that the answer can be understood.
 #[derive(Clone, Debug, PartialEq)]
 enum Ask {
-    /// Dex's token, for the code of a sign-in.
+    /// Where to sign in.
+    Provider,
+    /// The provider's token, for the code of a sign-in the first time, later for the one before it.
     SignIn,
-    /// The token the service takes, from accounts: for Dex's token the first time, later for this device's own pass.
     Token,
     Library,
+    /// A place of their own on the server, for someone new.
+    Open,
     Send,
     Page,
     Change(String),
@@ -107,11 +110,15 @@ pub struct Sync {
     chance: Chance,
     /// The code a sign-in page came back with.
     code: String,
-    /// Dex's token, good for getting the other one once, and that one with the time it runs out.
-    first: String,
+    /// The person wants to sign in, and the page to do it on.
+    signing_in: bool,
+    sign_in_page: Option<String>,
+    /// The token the server takes, with the time it runs out.
     token: Option<(String, f64)>,
     /// The server knows whose the library is.
     ready: bool,
+    /// The server doesn't know this person yet.
+    is_new: bool,
     sending: Option<Sending>,
     /// Ids of all changes taken in or sent, in the pages they are saved in.
     known: HashSet<String>,
@@ -151,9 +158,11 @@ impl Sync {
             secret: Secret::default(),
             chance: Chance::new(seed),
             code: String::new(),
-            first: String::new(),
+            signing_in: false,
+            sign_in_page: None,
             token: None,
             ready: false,
+            is_new: false,
             sending: None,
             known: HashSet::new(),
             pages: Vec::new(),
@@ -198,7 +207,7 @@ impl Sync {
         }
     }
     pub fn is_signed_in(&self) -> bool {
-        !self.secret.pass.is_empty() || !self.code.is_empty() || !self.first.is_empty()
+        !self.secret.refresh.is_empty() || !self.code.is_empty()
     }
     fn save(&self, store: &mut Store) {
         store.save_record("sync".into(), &self.saved, Vec::new());
@@ -237,7 +246,7 @@ impl Sync {
         self.stop_reading();
         self.asked.clear();
         self.files.stop();
-        (self.code, self.first, self.token, self.ready) = Default::default();
+        (self.code, self.token, self.ready, self.is_new) = Default::default();
         (self.fails, self.wait, self.offline) = Default::default();
     }
     /// Something the person asked for doesn't wait for its turn.
@@ -273,6 +282,9 @@ impl Sync {
     // ---- what to ask next ----
 
     fn next(&mut self, now: f64, due: bool, store: &mut Store) -> Option<Ask> {
+        if self.signing_in && self.asked.is_empty() {
+            return Some(Ask::Provider);
+        }
         if !self.is_signed_in() || now < self.wait {
             return None;
         }
@@ -290,7 +302,7 @@ impl Sync {
             return Some(if self.code.is_empty() { Ask::Token } else { Ask::SignIn });
         }
         if !self.ready {
-            return Some(Ask::Library);
+            return Some(if self.is_new { Ask::Open } else { Ask::Library });
         }
         if !round {
             return None;
@@ -375,18 +387,21 @@ impl Sync {
     fn request(&mut self, ask: &Ask, back: &str) -> Option<Request> {
         let server = server(&self.saved.server)?;
         let changes = format!("{server}/api/v1/libraries/{}/changes", self.saved.library);
-        // words-ok: servers know it by this
-        let bearer = |token: &str| ("Authorization".to_owned(), format!("Bearer {token}"));
         let api = self.bearer();
         let kind = |kind: &str| ("Content-Type".to_owned(), kind.to_owned());
         let (method, url, headers, body) = match ask {
-            Ask::SignIn => ("POST", format!("{server}/dex/token"), vec![kind("application/x-www-form-urlencoded")], self.secret.form(&self.code, back)),
-            Ask::Token => {
-                let pass = if self.first.is_empty() { &self.secret.pass } else { &self.first };
-                ("POST", format!("{server}/accounts/token"), vec![bearer(pass)], String::new())
-            }
+            Ask::Provider => ("GET", format!("{server}/.well-known/openid-configuration"), Vec::new(), String::new()),
+            Ask::SignIn => ("POST", self.secret.tokens.clone(), vec![kind("application/x-www-form-urlencoded")], self.secret.first(&self.code, back)),
+            Ask::Token => ("POST", self.secret.tokens.clone(), vec![kind("application/x-www-form-urlencoded")], self.secret.next()),
             // everyone's library has the same name, so two devices that start at the same moment get the same one
             Ask::Library => ("PUT", format!("{server}/api/v1/libraries"), vec![api, kind("application/json")], json!({ "name": "main" }).to_string()),
+            // the key makes a second try the same as the first
+            Ask::Open => (
+                "POST",
+                format!("{server}/api/v1/stego/my-tenants"),
+                vec![api, kind("application/json"), ("Idempotency-Key".to_owned(), "\"open\"".to_owned())],
+                "{}".to_owned(),
+            ),
             Ask::Send => ("PUT", changes, vec![api, kind("application/json")], self.sending.as_ref()?.body.clone()),
             Ask::Page => {
                 let from = self.page.as_ref().filter(|p| !p.is_empty()).map_or(String::new(), |p| format!("&cursor={}", escape(p)));
@@ -406,8 +421,9 @@ impl Sync {
             self.fails = (self.fails + 1).min(20);
         }
     }
-    fn take(&mut self, ask: Ask, status: Option<u16>, body: &[u8], now: f64, store: &mut Store) {
-        let good = self.read(&ask, status, body, now, store);
+    fn take(&mut self, ask: Ask, status: Option<u16>, body: &[u8], now: f64, store: &mut Store, back: &str) {
+        self.signing_in &= ask != Ask::Provider;
+        let good = self.read(&ask, status, body, now, store, back);
         if good.is_some() {
             // a new token proves nothing yet: the service may still refuse it
             if !matches!(ask, Ask::SignIn | Ask::Token) {
@@ -418,8 +434,17 @@ impl Sync {
         match (&ask, status) {
             // it got there a moment ago, and the server can't read it back yet
             (Ask::Send | Ask::Library, Some(201 | 409)) => return self.later(now, 0.5 * SECOND),
-            (Ask::SignIn, Some(400 | 401)) | (Ask::Token, Some(401)) => {
-                self.sign_in_failed = self.secret.pass.is_empty();
+            // someone new. After a 409 they aren't any more, or never may be again, so each time waits longer
+            (Ask::Library, Some(403)) | (Ask::Open, Some(409)) => {
+                self.is_new = ask == Ask::Library;
+                return self.later(now, 0.5 * SECOND);
+            }
+            (Ask::Provider, _) => {
+                self.sign_in_failed = true;
+                return;
+            }
+            (Ask::SignIn | Ask::Token, Some(400 | 401)) => {
+                self.sign_in_failed = self.secret.refresh.is_empty();
                 self.signed_out_there = !self.sign_in_failed;
                 return self.forget_sign_in(store);
             }
@@ -451,31 +476,33 @@ impl Sync {
         self.later(now, 5.0 * SECOND);
     }
     /// Takes in a good answer. None when it isn't one.
-    fn read(&mut self, ask: &Ask, status: Option<u16>, body: &[u8], now: f64, store: &mut Store) -> Option<()> {
+    fn read(&mut self, ask: &Ask, status: Option<u16>, body: &[u8], now: f64, store: &mut Store, back: &str) -> Option<()> {
         fn json<T: DeserializeOwned>(body: &[u8]) -> Option<T> {
             serde_json::from_slice(body).ok()
         }
         match (ask, status?) {
-            (Ask::SignIn, 200) => {
-                self.first = json::<Tokens>(body)?.access_token;
-                self.code.clear();
+            (Ask::Provider, 200) => {
+                let provider = json(body)?;
+                let secret = Secret::new(&mut self.chance, &provider)?;
+                self.sign_in_page = Some(secret.page(&provider, back));
+                self.keep(secret, store);
             }
-            (Ask::Token, 200) => {
+            (Ask::SignIn | Ask::Token, 200) => {
                 let t: Tokens = json(body)?;
-                self.first.clear();
-                // the pass is renewed now and then
-                if !t.refresh_token.is_empty() {
-                    self.keep(Secret { pass: t.refresh_token, ..Secret::default() }, store);
-                }
+                self.code.clear();
+                // kept before the token is used, because the one before it is worth nothing any more
+                let refresh = if t.refresh_token.is_empty() { self.secret.refresh.clone() } else { t.refresh_token };
+                self.keep(Secret { tokens: self.secret.tokens.clone(), refresh, ..Secret::default() }, store);
                 self.token = Some((t.access_token, now + t.expires_in.max(120.0) * SECOND));
             }
             (Ask::Library, 200) => {
-                let id = json::<Value>(body)?["id"].as_str()?.to_owned();
+                let id = json::<Library>(body)?.id;
                 if id != self.saved.library {
                     self.start_over(id, store);
                 }
                 self.ready = true;
             }
+            (Ask::Open, 200 | 201) => self.is_new = false,
             (Ask::Send, 200 | 201) => {
                 let sent = self.sending.take()?;
                 for (key, changed) in sent.records {
@@ -553,7 +580,7 @@ impl Core {
         }
         let Some(at) = self.sync.asked.iter().position(|a| a.id == id) else { return };
         let ask = self.sync.asked.remove(at).ask;
-        self.sync.take(ask, status, body, self.now, &mut self.store);
+        self.sync.take(ask, status, body, self.now, &mut self.store, &self.device.back);
     }
     /// The address the sign-in page came back to. Empty when the person closed the page.
     pub fn came_back(&mut self, address: &str) {
@@ -602,12 +629,9 @@ impl Core {
         }
     }
     pub(crate) fn sign_in(&mut self) {
-        let Some(server) = server(&self.sync.saved.server).filter(|_| !self.sync.is_signed_in()) else { return };
-        let secret = Secret::new(&mut self.sync.chance);
-        let (page, back) = (secret.page(&server, &self.device.back), self.device.back.clone());
-        self.sync.keep(secret, &mut self.store);
-        (self.sync.sign_in_failed, self.sync.signed_out_there) = (false, false);
-        self.effects.push(Effect::SignIn { page, back });
+        if server(&self.sync.saved.server).is_some() && !self.sync.is_signed_in() {
+            (self.sync.signing_in, self.sync.sign_in_failed, self.sync.signed_out_there) = (true, false, false);
+        }
     }
     /// The pianos stay here. What still waits is sent after the next sign-in to the same account.
     pub(crate) fn sign_out(&mut self) {
@@ -630,6 +654,9 @@ impl Core {
         if let Some(at) = self.sync.asked.iter().position(|a| !(0.0..NO_ANSWER).contains(&(now - a.at))) {
             let id = self.sync.asked[at].id;
             self.answered(id, None, &[]);
+        }
+        if let Some(page) = self.sync.sign_in_page.take() {
+            self.effects.push(Effect::SignIn { page, back: self.device.back.clone() });
         }
         let rested = now - self.sync.round_ended;
         let due = if self.is_at_work() {
@@ -741,6 +768,10 @@ struct Tokens {
     refresh_token: String,
     #[serde(default)]
     expires_in: f64,
+}
+#[derive(Deserialize)]
+struct Library {
+    id: String,
 }
 #[derive(Deserialize)]
 struct Page {
