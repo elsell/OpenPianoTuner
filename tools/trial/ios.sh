@@ -12,10 +12,9 @@ look() { # device, name
 find_device() { xcrun simctl list devices available -j | python3 -c 'import json,re,sys
 f=[(d["name"],d["udid"]) for k in json.load(sys.stdin)["devices"].values() for d in k if re.match(sys.argv[1],d["name"])]; print(max(f)[1])' "$1"; }
 phone=$(find_device 'iPhone \d+ Pro$') pad=$(find_device 'iPad Pro 13-inch')
-for d in $phone $pad; do xcrun simctl bootstatus $d -b > /dev/null; xcrun simctl install $d apps/ios/build/derived/Build/Products/Debug-iphonesimulator/OpenTuner.app; done
-look $phone iphone-1-before
+for d in $pad; do xcrun simctl bootstatus $d -b > /dev/null; xcrun simctl install $d apps/ios/build/derived/Build/Products/Debug-iphonesimulator/OpenTuner.app; done
 tools/trial/publish.sh good trial-screens-ios; sleep 310
-look $phone iphone-2-newer-screens; look $pad ipad-2-newer-screens
-tools/trial/publish.sh undrawable trial-screens-ios; sleep 310
-look $phone iphone-3-with-a-pack-it-cannot-draw
-xcrun simctl spawn $phone log show --last 3m --predicate 'subsystem == "org.opentuner.app"' 2> /dev/null | tail -5
+for i in 1 2 3; do
+  look $pad ipad-$i
+  echo "--- kept after $i"; data=$(xcrun simctl get_app_container $pad $app data); find "$data" -name '*screens*' | head; grep -rlE '"newest"' "$data/Library" 2> /dev/null | head -3 | while read -r f; do head -c 200 "$f"; echo; done
+done
