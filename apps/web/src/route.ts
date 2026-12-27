@@ -88,6 +88,8 @@ addEventListener('popstate', () => {
 // ---- the core knows which screen is open too ----
 let known: { id: ScreenId; sheet: boolean }[] = [];
 let echoes = 0;
+/** Screens the core was told of. It answers by opening them, which may come after they were closed again. */
+let told: ScreenId[] = [];
 let quiet = 0;
 const act = (action: object) => toCore({ do: 'act', action: JSON.stringify(action) });
 
@@ -103,13 +105,15 @@ export function follow() {
     for (const [i, id] of open.entries()) {
       if (i < known.length) continue;
       known.push({ id, sheet: i >= places });
+      told.push(id);
       act({ do: 'app.open', screen: id });
     }
     clearTimeout(quiet);
-    quiet = window.setTimeout(() => (echoes = 0), 400);
+    quiet = window.setTimeout(() => { echoes = 0; told = []; }, 1000);
   }, { immediate: true });
 }
 export function coreOpens(id: ScreenId) {
+  if (told.includes(id)) return void (told = told.filter(t => t !== id));
   open(id);
   if (!isTab(id) && !known.some(k => k.id === id)) known = [...known, { id, sheet: sheets.value.includes(id) }];
 }

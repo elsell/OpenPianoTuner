@@ -324,7 +324,7 @@ const aDay = async () => {
   await page.waitForTimeout(400);
   await expect('tapping a part did not open it', at('/clients/clientInfo/card/visit/part'));
   await page.locator('.segmented').filter({ visible: true }).getByText('Needs work').tap();
-  await page.getByRole('textbox', { name: 'Note' }).filter({ visible: true }).fill('Two are rusty.');
+  await page.getByRole('textbox', { name: 'Note', exact: true }).filter({ visible: true }).fill('Two are rusty.');
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Choose photos' }).filter({ visible: true }).tap()]);
   await chooser.setFiles(fileURLToPath(new URL('../../../review/photos/strings.jpg', import.meta.url)));
   await page.waitForTimeout(1200);

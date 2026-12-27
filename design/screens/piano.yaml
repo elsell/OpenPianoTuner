@@ -17,10 +17,10 @@ body:
         - button: { title: pianos-keep-visit, visible: $piano.askNewVisit, action: { do: piano.cancelNewVisit } }
         - button: { title: pianos-go-on, icon: history, visible: $piano.canGoOn, action: { do: piano.goOn } }
   - section:
+      children:
+        - link: { title: shared-settings, icon: settings, opens: settings }
+  - section:
       title: pianos-open
       children:
         - textField: { title: pianos-find, placeholder: pianos-find-example, kind: search, value: $piano.search, visible: $piano.hasMany, action: { do: piano.setSearch } }
         - list: { items: $piano.list, action: { do: piano.open }, empty: pianos-empty }
-  - section:
-      children:
-        - link: { title: shared-settings, icon: settings, opens: settings }
