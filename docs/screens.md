@@ -19,8 +19,8 @@ that the app has never had.
 ## How to change a screen
 
 Change `design/screens/` or `words/`, run `npm run generate` in `design/`, and push to `main` with a commit as docs/releases.md asks. The
-Deliver workflow sees whether a pack is enough. If so, it signs one and puts it on the branch `screens`, and no app is built. If
-not, everything goes out in a new version, as always.
+Screens workflow signs a pack and puts it on the branch `screens`, a minute or two after the push, for every app it fits. When that is
+all there is to send, the Deliver workflow builds no app. Otherwise everything goes out in a new version too, as always.
 
 Taking a change back is a change too: `git revert`, and push.
 

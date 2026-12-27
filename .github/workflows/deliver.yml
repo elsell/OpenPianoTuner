@@ -2,7 +2,7 @@ name: Deliver
 # Every push to main: works out from the commits whether something changed for the people using the app, and if so which version it
 # makes. That version goes to TestFlight and to Google Play's internal testing, gets its tag and its page under Releases, and
 # TestFlight shows what changed. Each store waits quietly until its secrets are there (docs/accounts.md). Releasing to the public
-# stays a person's decision, in App Store Connect and Play Console. How to word a commit is in docs/releases.md.
+# stays a person's decision, in App Store Connect and Play Console. Newer screens and words go out by themselves, in screens.yml. How to word a commit is in docs/releases.md.
 on:
   push:
     branches: [main]
@@ -23,7 +23,6 @@ jobs:
       page: ${{ steps.plan.outputs.page }}
       news: ${{ steps.plan.outputs.news }}
       screens: ${{ steps.key.outputs.key }}
-      screens-news: ${{ steps.plan.outputs.screens-news }}
       ios: ${{ steps.look.outputs.ios }}
       android: ${{ steps.look.outputs.android }}
     steps:
@@ -44,24 +43,6 @@ jobs:
           echo "ios=$IOS" >> "$GITHUB_OUTPUT"; echo "android=$ANDROID" >> "$GITHUB_OUTPUT"
           [ "$IOS" = true ] || echo "TestFlight: waiting for its six secrets. docs/accounts.md says where each comes from." >> "$GITHUB_STEP_SUMMARY"
           [ "$ANDROID" = true ] || echo "Google Play: waiting for its three secrets. docs/accounts.md says where each comes from." >> "$GITHUB_STEP_SUMMARY"
-  screens: # newer screens and words for the apps people have (docs/screens.md)
-    needs: plan
-    if: needs.plan.outputs.screens != ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: write # for the branch `screens`
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: 24, cache: npm, cache-dependency-path: design/package-lock.json }
-      - run: npm ci
-        working-directory: design
-      - run: tools/release/screens.sh screens
-        env:
-          SCREENS_SIGNING_KEY: ${{ secrets.SCREENS_SIGNING_KEY }}
-          VERSION: ${{ needs.plan.outputs.version }}
-          OPENTUNER_NEWS: ${{ needs.plan.outputs.screens-news }}
   testflight:
     needs: plan
     if: needs.plan.outputs.send == 'true' && needs.plan.outputs.ios == 'true'
