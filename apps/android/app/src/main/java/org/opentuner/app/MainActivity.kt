@@ -23,6 +23,8 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null && reviewing && intent.getBooleanExtra("sample", false)) {
             RecordStore(this).replace(assets.open("sample-piano.json").bufferedReader().use { it.readText() })
         }
+        // Android starts the activity anew when these change.
+        if (savedInstanceState != null) model.runner.languages(resources.configuration.locales.tags())
         installSplashScreen().setKeepOnScreenCondition { !model.ready }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -80,10 +82,10 @@ class MainActivity : ComponentActivity() {
     private val reviewing get() = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
 
     /**
-     * Debug builds can be told what to show, for looking at it: `--es screen settings --es theme dark`. `--es act '{"do":"test.strike"}'` does
+     * Debug builds can be told what to show, for looking at it: `--es screen settings --es theme dark --es language en-XA`. `--es act '{"do":"test.strike"}'` does
      * one thing, `--el pace 400` slows drawings, and `--ez sample true` on a fresh start puts a made-up piano in place of what was saved.
      */
     private fun review(intent: Intent) {
-        if (reviewing) model.review(intent.getStringExtra("screen"), intent.getStringExtra("theme"), intent.getStringExtra("act"), intent.getLongExtra("pace", 16))
+        if (reviewing) model.review(intent.getStringExtra("language"), intent.getStringExtra("screen"), intent.getStringExtra("theme"), intent.getStringExtra("act"), intent.getLongExtra("pace", 16))
     }
 }

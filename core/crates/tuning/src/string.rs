@@ -478,6 +478,7 @@ fn fit_top(found: &[TopPartial], start: f64) -> f64 {
     b
 }
 
+// words-ok below: whose idea each is, for whoever reads the code
 choices! {
     /// How a string's stiffness is worked out from its partials.
     StringFit {

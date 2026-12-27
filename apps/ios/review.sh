@@ -1,6 +1,6 @@
 #!/bin/bash
 # Photographs the app on an iPhone or an iPad simulator into build/review, so that it can be looked at without a Mac.
-# review.sh iphone|ipad [pictures|graphs|touches], or all three when it isn't said
+# review.sh iphone|ipad [pictures|graphs|touches|languages], or all of them when it isn't said
 # Run build-core.sh first. Whatever goes wrong on the way, the pictures taken so far stay there.
 set -uo pipefail
 cd "$(dirname "$0")"
@@ -83,6 +83,19 @@ photograph_all() { # device, its name
   xcrun simctl ui "$device" content_size large
   xcrun simctl terminate "$device" $app
 }
+photograph_languages() { # device, its name. The made-up languages of words/README.md: long words, and right to left
+  local language screen as
+  for language in en-XA ar-XB; do
+    as="$2-language-$language"
+    photograph "$1" "$as-tune" "${tune[@]}" -AppleLanguages "($language)"
+    photograph "$1" "$as-check" "${check[@]}" -AppleLanguages "($language)"
+    photograph "$1" "$as-octave" "${octave[@]}" -AppleLanguages "($language)"
+    for graph in key rises beats; do photograph "$1" "$as-graph-$graph" -screen tune -act '{"do":"tune.showGraph","value":"'$graph'"}' -AppleLanguages "($language)"; done
+    for screen in sweep client piano pianoSettings settings methods plan pitchRaise temperament testPiano recording lastTuning; do
+      photograph "$1" "$as-$screen" -screen $screen -AppleLanguages "($language)"
+    done
+  done
+}
 photograph_graphs() { # device, its name. Every graph of Tune: small, large and, where it zooms, closer
   local device="$1" name="$2" strike='{"do":"test.strike"}' n=0 graph as
   for graph in curve key time spectrum spectrogram partials stiffness sound filtered rises decisions trace beats; do
@@ -115,11 +128,12 @@ P
 }
 part="${2:-all}" failed=0
 prepare "$device" || exit 1
-if [ "$name" = iphone ] && [ $part != touches ] && [ $part != graphs ]; then # before anything was heard
+if [ "$name" = iphone ] && [ $part != touches ] && [ $part != graphs ] && [ $part != languages ]; then # before anything was heard
   for screen in tune sweep octave; do photograph "$device" "new-$screen" -screen $screen; done
 fi
 fill "$device"
 [[ $part = all || $part = pictures ]] && { photograph_all "$device" "$name" || failed=1; }
+[[ $part = all || $part = languages ]] && { photograph_languages "$device" "$name" || failed=1; }
 [[ $part = all || $part = touches ]] && { touch_it "$device" "$name" "${touches[@]/#/-only-testing:Review/Review/}" || failed=1; }
 [[ $part = all || $part = graphs ]] && { photograph_graphs "$device" "$name" || failed=1; }
 exit $failed

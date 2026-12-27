@@ -18,6 +18,7 @@ use std::collections::BTreeMap;
 const RATE: f64 = 32_000.0;
 /// Samples in one saved piece: three seconds.
 const PIECE: usize = 96_000;
+// words-ok: only the export says it
 const WRONG: &str = "not the key asked for";
 /// After another key, this long in milliseconds for the right one to come before the take is given up. People often start from
 /// the key before, or slip and strike again at once.
@@ -92,6 +93,7 @@ fn named(id: &str) -> (Say, Say) {
         _ => (say::recording_pins(), say::recording_pins_about()),
     }
 }
+// words-ok below: the export says these, in English in every language
 fn parts() -> Vec<Part> {
     let one = |act, n: u8, how| Item::new(act, [n, 0], how);
     let ends = (1..=15).chain(76..=88);
@@ -236,12 +238,24 @@ impl Recording {
 }
 
 /// What the texts know a room sound by.
+// words-ok below: as the export has them
 fn noise(how: &str) -> &'static str {
     match how {
         "talk in a normal voice" => "talk",
         "clap your hands twice" => "clap",
         "knock on the case" => "knock",
         _ => "rustle",
+    }
+}
+/// What the texts know the two keys of a pair by.
+// words-ok below: as the export has them
+fn interval(how: &'static str) -> &'static str {
+    match how {
+        "major third" => "third",
+        "major sixth" => "sixth",
+        "major tenth" => "tenth",
+        "major seventeenth" => "seventeenth",
+        same => same,
     }
 }
 fn loudness(sound: &[i16]) -> f64 {
@@ -406,6 +420,7 @@ impl Core {
     }
     /// Writes a take down, and asks for the next item or for the same one again.
     fn finish_take(&mut self, take: Take) {
+        // words-ok: as the export says it in every language
         let (now, source) = (self.now, if self.ear.mic_on { "microphone" } else { "test piano" });
         let Some(r) = &mut self.recording.now else { return };
         r.wrong = None;
@@ -462,6 +477,7 @@ impl Core {
                 let mut take = r.open.take().unwrap_or_default();
                 take.let_go = Some(let_go);
                 if drop < 6.0 {
+                    // words-ok: as the export says it in every language
                     take.why = format!("the dampers were not heard, {drop:.1} dB");
                     take.status = if r.tries < 1 { "again".into() } else { "unsure".into() };
                     r.message = (say::recording_no_dampers(), Tone::Near);
@@ -527,6 +543,7 @@ impl Core {
         let refused = if peak >= 0.98 {
             Some(("clipped", say::recording_too_loud()))
         } else if (good || right) && peak < 0.004 {
+            // words-ok: as the export says it in every language
             Some(("too quiet", say::recording_too_quiet()))
         } else if good || right && tries >= 1 {
             None
@@ -553,6 +570,7 @@ impl Core {
         let Some(r) = &mut self.recording.now else { return };
         if r.wrong.take().is_some() {
             // what came before belongs to the other key
+            // words-ok: as the export says it in every language
             take.why = "another key came first".into();
             r.from = r.from.max((onset - (0.1 * RATE) as i64).max(0) as usize);
         }
@@ -578,7 +596,9 @@ impl Core {
         let protocol: Vec<Value> = parts().iter().map(|p| json!({ "id": p.id, "title": p.title, "items": p.items.iter().map(|i| json!({ "act": format!("{:?}", i.act), "keys": i.keys(), "how": i.how })).collect::<Vec<_>>() })).collect();
         let about = json!({
             "format": "opentuner-recordings", "version": 1, "app": self.device.app, "exported": self.now,
+            // words-ok: for whoever reads the file
             "sound": { "rate": RATE, "samples": "16-bit, low byte first, base64" },
+            // words-ok: the same
             "split": "Takes whose first key leaves 3 when divided by 6 are for testing; of the room, the second half is.",
             "protocol": protocol, "session": session,
         });
@@ -638,20 +658,14 @@ impl Core {
         s.how = self.word(match (item.act, r.phase) {
             (Act::Silence, _) => say::recording_do_quiet(),
             (Act::Talk, _) => say::recording_do_talk(),
-            (Act::Strike, _) if item.how == "one string" => say::recording_do_one_string(key),
+            (Act::Strike, _) if item.how == "one string" => say::recording_do_one_string(key), // words-ok: as the export says it in every language
             (Act::Strike, _) if item.how == "all strings" => say::recording_do_all_strings(key),
             (Act::Strike, _) => say::recording_do_strike(match item.how {
                 "softly" => "softly",
                 "loudly" => "loudly",
                 _ => "medium",
             }),
-            (Act::Pair, _) => say::recording_do_pair(match item.how {
-                "major third" => "third",
-                "major sixth" => "sixth",
-                "major tenth" => "tenth",
-                "major seventeenth" => "seventeenth",
-                same => same,
-            }),
+            (Act::Pair, _) => say::recording_do_pair(interval(item.how)),
             (Act::Release, Phase::Hold) => say::recording_do_hold(),
             (Act::Release, Phase::LetGo) => say::recording_do_let_go(),
             (Act::Release, _) => say::recording_do_release(),

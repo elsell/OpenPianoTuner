@@ -340,6 +340,7 @@ impl Sync {
     fn request(&mut self, ask: &Ask, back: &str) -> Option<Request> {
         let server = server(&self.saved.server)?;
         let changes = format!("{server}/api/v1/libraries/{}/changes", self.saved.library);
+        // words-ok: servers know it by this
         let bearer = |token: &str| ("Authorization".to_owned(), format!("Bearer {token}"));
         let api = bearer(self.token.as_ref().map_or("", |t| &t.0));
         let kind = |kind: &str| ("Content-Type".to_owned(), kind.to_owned());

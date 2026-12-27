@@ -7,6 +7,7 @@ use crate::choice::choices;
 use crate::curve::{BeatPair, Curve};
 use crate::keyboard::USUAL_BREAK;
 
+// words-ok below: whose idea each is, for whoever reads the code
 choices! {
     /// The order to tune the keys in.
     Order {

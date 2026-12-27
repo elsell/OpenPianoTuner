@@ -93,6 +93,8 @@ struct ScreenView: View {
                 }
             }
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            // In every language: its arrows go down and up the keyboard, which has its low end on the left.
+            .environment(\.layoutDirection, .leftToRight)
         }
     }
 }

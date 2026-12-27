@@ -58,6 +58,9 @@ import SwiftUI
     }
 
     private func take(_ tick: Tick) {
+        if let words = tick.words {
+            do { try live.speak(Data(words.utf8)) } catch { assertionFailure("The core sent words this app can't read: \(error)") }
+        }
         if let state = tick.state {
             do { try live.apply(Data(state.utf8)) } catch { assertionFailure("The core sent state this app can't read: \(error)") }
         }

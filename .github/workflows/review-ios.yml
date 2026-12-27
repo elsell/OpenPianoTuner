@@ -14,7 +14,7 @@ jobs:
   review:
     strategy:
       fail-fast: false
-      matrix: { device: [iphone, ipad], part: [pictures, touches], include: [{ device: iphone, part: graphs }] }
+      matrix: { device: [iphone, ipad], part: [pictures, touches], include: [{ device: iphone, part: graphs }, { device: iphone, part: languages }] }
     runs-on: xcode-27
     timeout-minutes: 40
     steps:

@@ -143,6 +143,44 @@ const looks = ['light', 'dark'].map(async colorScheme => {
   await context.close();
 });
 
+// The made-up languages (words/README.md): one with long words and accents, one that runs from right to left.
+const languages = ['en-XA', 'ar-XB'].map(async locale => {
+  const context = await browser.newContext({ locale, deviceScaleFactor: 2 });
+  const page = await context.newPage();
+  await fill(page);
+  page.on('pageerror', e => problems.push(`${locale}: ${e.message}`));
+  await page.goto(`${home}#/tune/testPiano`);
+  await page.waitForSelector('dialog[open] .button.primary');
+  for (const [width, height] of [[390, 844], [820, 1180], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    for (const [name, hash] of [...tabs.map(t => [t, `#/${t}`]), ...sheets.map(s => [`sheet-${s}`, `#/tune/${s}`])]) {
+      if (width === 820 && name.startsWith('sheet')) continue;
+      if (sounds[name]) {
+        await page.evaluate(h => { location.hash = h; }, `${hash}/testPiano`);
+        await page.locator('dialog[open] .button.primary').first().click();
+        await page.waitForTimeout(300);
+      }
+      await page.evaluate(h => { location.hash = h; }, hash);
+      await page.waitForTimeout(sounds[name] ? 2000 : 400);
+      for (const p of await page.evaluate(inspect)) problems.push(`${locale} ${width}x${height} ${name}: ${p}`);
+      await page.screenshot({ path: join(out, `language-${locale}-${name}-${width}x${height}.png`) });
+    }
+  }
+  if (locale === 'ar-XB') { // the graphs turn the other way
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => { location.hash = '#/tune'; });
+    await page.waitForTimeout(500);
+    for (const [i, at] of [5, 12, 0].entries()) {
+      const name = page.locator('.graph-names button').nth(at);
+      await name.click();
+      await page.waitForTimeout(900);
+      if (!(await name.evaluate(e => e.hasAttribute('aria-current')))) problems.push(`${locale}: graph ${at + 1} was picked and didn't come`);
+      await page.screenshot({ path: join(out, `language-${locale}-graphs-${i + 1}.png`) });
+    }
+  }
+  await context.close();
+});
+
 // Fingers on the graphs: a swipe turns the page, a tap makes one larger and smaller, two fingers zoom, and then one moves it.
 const fingersOnGraphs = async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -225,7 +263,7 @@ const fingersOnKeys = async () => {
   await page.screenshot({ path: join(out, 'methods-scrolled.png') });
   await context.close();
 };
-for (const r of await Promise.allSettled([...looks, fingersOnGraphs(), fingersOnKeys()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
+for (const r of await Promise.allSettled([...looks, ...languages, fingersOnGraphs(), fingersOnKeys()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
 
 // Use it: tabs, a choice, sheets, typing, a new window size, and then a start with no network.
 const context = await browser.newContext({ viewport: { width: 1180, height: 820 } });

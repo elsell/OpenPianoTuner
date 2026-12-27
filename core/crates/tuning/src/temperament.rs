@@ -6,6 +6,7 @@ use opentuner_math as proven;
 use crate::choice::choices;
 use crate::math::steps;
 
+// words-ok below: whose idea each is, for whoever reads the code
 choices! {
     /// A temperament. The A's never move, so octaves keep their width.
     Temperament {

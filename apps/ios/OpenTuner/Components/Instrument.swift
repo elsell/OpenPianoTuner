@@ -72,7 +72,10 @@ struct DrawingView: View {
     /// Where the finger landed that is sliding along now.
     @State private var landed: CGPoint?
 
-    var body: some View {
+    /// From left to right in every language, like the keys of a piano.
+    var body: some View { picture.environment(\.layoutDirection, .leftToRight) }
+
+    @ViewBuilder private var picture: some View {
         let height = n.height.range(touched: n.action != nil, in: window)
         let picture = InkView(name: n.name)
             .frame(minHeight: height.least, idealHeight: height.usual, maxHeight: n.height == .fill ? .infinity : height.usual)

@@ -15,7 +15,7 @@ struct OpenTunerApp: App {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .toolbar) {
                 ForEach(Array(model.pack.app.tabs.enumerated()), id: \.element.id) { place, tab in
-                    Button(tab.title, systemImage: tab.icon.symbol) { model.show(tab: tab.screen) }
+                    Button(model.live[tab.title], systemImage: tab.icon.symbol) { model.show(tab: tab.screen) }
                         .keyboardShortcut(KeyEquivalent(Character("\(place + 1)")))
                 }
             }

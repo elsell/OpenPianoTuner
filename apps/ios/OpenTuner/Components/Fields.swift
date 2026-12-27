@@ -143,7 +143,7 @@ struct NumberFieldView: View {
             if typing {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button("Done") { typing = false }
+                    Button(live.words(.done)) { typing = false }
                 }
             }
         }
@@ -151,13 +151,23 @@ struct NumberFieldView: View {
         .onChange(of: typing) { if !typing { keep() } }
         .onDisappear { if typing { keep() } }
     }
-    private func show() { draft = live.number(n.value).formatted(.number.grouping(.never).precision(.fractionLength(0...3))) }
+    private func show() { draft = live.number(n.value).formatted(.number.locale(live.locale).grouping(.never).precision(.fractionLength(0...3))) }
     private func keep() {
-        if let typed = try? Double(draft, format: .number) {
+        if let typed = Self.number(draft) {
             let value = min(live[n.max], max(live[n.min], (typed / live[n.step]).rounded() * live[n.step]))
             if value != live.number(n.value) { model.act(n.action.with("value", .number(value))) }
         }
         show()
+    }
+    /// The number that was typed. The keyboard has the point or comma of the device's region, which needn't be this language's.
+    private static func number(_ typed: String) -> Double? {
+        Double(String(typed.compactMap { c -> Character? in
+            switch c {
+            case ",", ".", "\u{066B}": "."
+            case "-", "\u{2212}": "-"
+            default: c.wholeNumberValue.flatMap { "\($0)".first }
+            }
+        }))
     }
 }
 

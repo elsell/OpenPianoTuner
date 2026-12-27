@@ -13,4 +13,5 @@ defineProps<{ name: keyof typeof icons }>();
 .icon.solid { fill: currentColor; }
 /* Forwards is to the left where words run that way. */
 .icon.turns:dir(rtl) { scale: -1 1; }
+.bar .icon.turns { scale: none !important; }
 </style>

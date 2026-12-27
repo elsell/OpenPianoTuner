@@ -29,7 +29,7 @@ struct GraphsView: View {
         let grid: Grid
         let room: CGSize
     }
-    private func place(of name: String) -> Int { graphs.firstIndex { live[$0.name] == name } ?? 0 }
+    private func place(of name: String) -> Int { graphs.firstIndex { $0.name == name } ?? 0 }
 
     /// Each graph needs about a phone's width, and a drawing two fingers tall.
     private struct Grid: Equatable {
@@ -60,7 +60,7 @@ struct GraphsView: View {
                 HStack(spacing: 0) {
                     ForEach(Array(graphs.enumerated()), id: \.offset) { i, graph in
                         let here = grid.shows(i, from: first)
-                        Button { model.act(n.show.with("value", .text(live[graph.name]))) } label: {
+                        Button { model.act(n.show.with("value", .text(graph.name))) } label: {
                             Text(live[graph.title])
                                 .font(TypeRole.label.font)
                                 .foregroundStyle(here ? Palette.accent : Palette.textMuted)
@@ -107,7 +107,7 @@ struct GraphsView: View {
                             ForEach(column * grid.rows..<(column + 1) * grid.rows, id: \.self) { i in
                                 if graphs.indices.contains(i) {
                                     GraphView(n: graphs[i], big: big, alone: grid.alone, size: n.size, whole: n.whole)
-                                        .environment(\.zoomed, zoomed == live[graphs[i].name])
+                                        .environment(\.zoomed, zoomed == graphs[i].name)
                                 } else {
                                     Color.clear
                                 }
@@ -125,14 +125,14 @@ struct GraphsView: View {
         .scrollPosition($position)
         // While a graph is zoomed in, a finger moves the picture.
         .scrollDisabled(!zoomed.isEmpty)
-        .onScrollGeometryChange(for: Int.self, of: { grid.width > 0 ? max(0, Int((($0.contentOffset.x + $0.contentInsets.leading) / grid.step).rounded())) : 0 }) {
+        .onScrollGeometryChange(for: Int.self, of: { [rightToLeft = live.rightToLeft] in grid.width > 0 ? max(0, Int((from($0, rightToLeft) / grid.step).rounded())) : 0 }) {
             if turned != nil || grid.shows(at, from: $1) { turned = $1 }
         }
         .onScrollPhaseChange { _, phase in
             if phase == .interacting { swiped = true }
             guard phase == .idle else { return }
             if swiped, let turned, !grid.shows(at, from: turned), graphs.indices.contains(turned * grid.rows) {
-                model.act(n.show.with("value", .text(live[graphs[turned * grid.rows].name])))
+                model.act(n.show.with("value", .text(graphs[turned * grid.rows].name)))
             }
             swiped = false
         }
@@ -153,6 +153,10 @@ struct GraphsView: View {
         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
         .onGeometryChange(for: CGSize.self, of: { $0.size }) { room = $0 }
     }
+    /// How far the pages have moved from the first one, which is on the right where words run from right to left.
+    private nonisolated func from(_ g: ScrollGeometry, _ rightToLeft: Bool) -> CGFloat {
+        rightToLeft ? g.contentSize.width - g.containerSize.width - g.contentOffset.x : g.contentOffset.x + g.contentInsets.leading
+    }
     private func go(to column: Int) { if room != .zero { position.scrollTo(id: column, anchor: .leading) } }
 }
 
@@ -172,8 +176,8 @@ private struct GraphView: View {
                 if !alone { Text(live[n.title]).foregroundStyle(Palette.text).layoutPriority(1).accessibilityAddTraits(.isHeader) }
                 if let detail = n.detail { Text(live[detail]).monospacedDigit().foregroundStyle(Palette.textMuted).lineLimit(2).minimumScaleFactor(0.8) }
                 Spacer(minLength: 0)
-                if zoomed { button(.whole, "Show it whole") { model.act(whole) } }
-                button(big ? .smaller : .larger, "Make \(live[n.title]) \(big ? "smaller" : "larger")") { model.act(size.with("value", .text(live[n.name]))) }
+                if zoomed { button(.whole, live.words(.whole)) { model.act(whole) } }
+                button(big ? .smaller : .larger, live.words(big ? .smaller : .larger, ["graph": live[n.title]])) { model.act(size.with("value", .text(n.name))) }
             }
             .font(TypeRole.label.font)
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
@@ -183,7 +187,7 @@ private struct GraphView: View {
         .environment(\.place, .panel)
         // A drawing and a button take their own taps. One anywhere else makes the graph larger or smaller.
         .contentShape(.rect)
-        .onTapGesture { model.act(size.with("value", .text(live[n.name]))) }
+        .onTapGesture { model.act(size.with("value", .text(n.name))) }
     }
     private func button(_ icon: IconName, _ name: String, _ act: @escaping () -> Void) -> some View {
         Button(action: act) {

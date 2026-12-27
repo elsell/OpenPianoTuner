@@ -49,6 +49,18 @@ if [ "$kind" = phone ]; then
   show settings light; shot settings-large-text
   adb shell settings put system font_scale 1.0; sleep 3
 
+  # The made-up languages of words/README.md: long words, and right to left.
+  for l in en-XA ar-XB; do
+    for s in tune sweep check octave client; do
+      show $s light --es language $l; case $s in tune) a=test ;; *) a=$s ;; esac
+      case $s in tune | check | octave) show $s light --es language $l --es act "'{\"do\":\"$a.strike\"}'" ;; esac
+      shot language-$l-$s
+    done
+    for s in settings methods plan pitchRaise temperament piano pianoSettings testPiano recording lastTuning; do show $s light --es language $l; shot language-$l-$s; done
+    for g in key rises beats; do show tune light --es language $l --es act "'{\"do\":\"tune.showGraph\",\"value\":\"$g\"}'"; shot language-$l-graph-$g; done
+  done
+  show tune light --es language en-US
+
   # Every graph of Tune, small and large, each reached by a swipe from the one before.
   tab tune light
   for g in Curve Key Time Spectrum Spectrogram Partials Stiffness Sound "One partial" Strikes Decisions Trace Beats; do

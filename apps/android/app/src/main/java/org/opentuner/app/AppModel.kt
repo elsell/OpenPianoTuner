@@ -47,6 +47,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     val stage = Stage()
     val runner: CoreRunner = CoreRunner(app, object : CoreRunner.Screen {
+        override fun words(json: String) = live.speak(json)
         override fun state(json: String) {
             live.apply(json)
             ready = true
@@ -95,7 +96,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun review(screen: String?, theme: String?, action: String?, pace: Long) {
+    fun review(language: String?, screen: String?, theme: String?, action: String?, pace: Long) {
+        language?.let { runner.languages(listOf(it)) }
         runner.pace = pace
         theme?.let { act(ActionCall(ActionName.SettingsSetTheme).with("value", it)) }
         ScreenId.entries.firstOrNull { it.word == screen }?.let {

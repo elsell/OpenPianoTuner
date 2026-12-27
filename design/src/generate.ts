@@ -25,6 +25,10 @@ try { d = load(design, words); } catch (e) {
 const screens = JSON.stringify(d.screens);
 const pack = JSON.stringify({ format: 1, level: d.level, number: 0, hash: createHash('sha256').update(screens).digest('hex').slice(0, 12), app: d.app, screens: d.screens });
 
+/** The languages people get, without those for tests. */
+const spoken = words.languages.filter(l => !l.test).map(l => l.tag);
+const project = 'apps/ios/OpenTuner.xcodeproj/project.pbxproj';
+
 const files: Record<string, string> = {
   'apps/web/src/generated/contract.ts': typescript(d, appTexts(words)),
   'apps/web/src/generated/tokens.css': css(d),
@@ -36,6 +40,12 @@ const files: Record<string, string> = {
   'apps/android/app/src/main/java/org/opentuner/app/generated/Tokens.kt': kotlinTokens(d),
   'apps/android/app/src/main/assets/screens.json': pack,
   'apps/web/src/generated/words.json': JSON.stringify(deviceWords(words, 'web-')),
+  // What each system reads by itself: which languages there are, and what iPhone says when it asks for the microphone.
+  ...Object.fromEntries(spoken.map(tag => [`apps/ios/OpenTuner/Resources/${tag}.lproj/InfoPlist.strings`, `/* Generated from words/. */\nNSMicrophoneUsageDescription = ${JSON.stringify(deviceWords(words, 'device-')[tag]!['device-microphone'])};\n`])),
+  [project]: readFileSync(join(root, project), 'utf8')
+    .replace(/knownRegions = \([^)]*\)/, `knownRegions = (\n${[...spoken, 'Base'].map(r => `\t\t\t\t${/^\w+$/.test(r) ? r : `"${r}"`},\n`).join('')}\t\t\t)`)
+    .replace(/(NSMicrophoneUsageDescription = )"[^"]*"/g, (_, key) => key + JSON.stringify(deviceWords(words, 'device-')['en']!['device-microphone'])),
+  'apps/android/app/src/main/res/xml/languages.xml': `<?xml version="1.0" encoding="utf-8"?>\n<!-- Generated from words/. -->\n<locale-config xmlns:android="http://schemas.android.com/apk/res/android">\n${spoken.map(l => `    <locale android:name="${l}" />\n`).join('')}</locale-config>\n`,
   'core/crates/app/src/generated.rs': rust(d),
   'core/crates/app/src/words/generated.rs': rustWords(words),
   ...Object.fromEntries(words.languages.map(l => [`core/crates/app/words/${l.tag}.ftl`, l.ftl])),

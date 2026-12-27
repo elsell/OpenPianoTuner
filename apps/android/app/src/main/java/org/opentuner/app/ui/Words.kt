@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -175,7 +176,7 @@ fun StatusView(node: ScreenNode.Status, modifier: Modifier) {
     }
 }
 
-/** The note on the left, how far off it is on the right, both as large as the width allows, but no larger than usual where height is short. */
+/** The note where a line starts, how far off it is where the line ends, both as large as the width allows, but no larger than usual where height is short. */
 @Composable
 fun ReadingView(node: ScreenNode.Reading, modifier: Modifier) {
     val live = LocalLive.current
@@ -234,11 +235,13 @@ private fun DrawScope.draw(r: ReadingParts, most: Float, note: Color, octave: Co
     val line = r.capital + 7f
     scale(scale * density, Offset.Zero) {
         fun put(t: TextLayoutResult, color: Color, x: Float, base: Float) = drawText(t, color, Offset(x, base - t.firstBaseline))
-        put(r.letter, note, 0f, line)
-        val x = r.letter.size.width + ReadingParts.GAP
+        val mirrored = layoutDirection == LayoutDirection.Rtl
+        val start = if (mirrored) room - r.letter.size.width - ReadingParts.GAP - maxOf(r.accidental.size.width, r.octave.size.width) else 0f
+        put(r.letter, note, start, line)
+        val x = start + r.letter.size.width + ReadingParts.GAP
         val small = r.capital * 0.42f
         put(r.accidental, note, x, line - r.capital + small)
         put(r.octave, octave, x, line)
-        put(r.cents, cents, room - r.cents.size.width, line)
+        put(r.cents, cents, if (mirrored) 0f else room - r.cents.size.width, line)
     }
 }

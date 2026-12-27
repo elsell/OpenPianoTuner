@@ -15,6 +15,7 @@ use crate::string::Reading;
 use crate::temperament::Temperament;
 
 // in the order of the curves in a Plan
+// words-ok below: whose idea each is, for whoever reads the code
 choices! {
     /// How the targets are worked out.
     CurveMethod {

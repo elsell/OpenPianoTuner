@@ -455,6 +455,7 @@ fn each_string(strings: &[StringStiffness], lowest_plain: Option<Key>) -> Keyboa
     }
 }
 
+// words-ok below: whose idea each is, for whoever reads the code
 choices! {
     /// How stiffness is filled in over the whole keyboard.
     KeyboardFit {

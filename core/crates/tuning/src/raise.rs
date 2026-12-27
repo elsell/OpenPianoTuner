@@ -11,6 +11,7 @@ use crate::keyboard::USUAL_BREAK;
 use crate::math::{PerKey, median, steps};
 use crate::order::Order;
 
+// words-ok below: whose idea each is, for whoever reads the code
 choices! {
     /// How to work out the pull past the target.
     RaiseRule {
@@ -53,6 +54,7 @@ impl RaiseRule {
     }
 }
 
+// words-ok below: whose idea each is, for whoever reads the code
 choices! {
     /// The most any string is pulled past its target.
     RaiseCap {
