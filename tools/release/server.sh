@@ -1,21 +1,36 @@
 #!/usr/bin/env bash
 # Puts the files for Kubernetes on the branch deploy/server, with one image in them: server.sh <image:tag@digest>
+# The server and the web app are built apart, so each brings its own files and leaves the other's as they are.
 # The branch holds nothing else, so its history is the list of what servers ran. Taking a version back is a revert there.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-branch=deploy/server work=$(mktemp -d) from=$(git rev-parse --short HEAD)
-if git fetch -q --depth 1 origin "$branch" 2>/dev/null; then git worktree add -q --detach "$work" FETCH_HEAD; else
-  git worktree add -q --detach "$work" HEAD && git -C "$work" checkout -q --orphan "$branch"
-fi
-git -C "$work" rm -rqf . 2>/dev/null || true
-mkdir -p "$work/backend/cluster"
-cp -R backend/cluster/base "$work/backend/cluster/"
-cp -R backend/deploy "$work/backend/"
-tagged=${1%@*}
-sed -i "s|^    newTag: latest$|    newTag: \"${tagged##*:}\"\n    digest: ${1##*@}|" "$work/backend/cluster/base/kustomization.yaml"
-${KUSTOMIZE:-kubectl kustomize} "$work/backend/cluster/base" | grep "image: $1$" >/dev/null
-git -C "$work" add -A
-git -C "$work" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-  commit -qm "chore(server): Run $tagged, built from $from"
-git -C "$work" push -q origin "HEAD:refs/heads/$branch"
-git worktree remove --force "$work"
+branch=deploy/server from=$(git rev-parse --short HEAD) tagged=${1%@*} base=backend/cluster/base
+case $tagged in
+  *-web:*) what=web own=(apps/web/cluster) ;;
+  *) what=server own=($base backend/deploy) ;;
+esac
+for try in 1 2 3 4 5; do
+  work=$(mktemp -d)
+  if git fetch -q --depth 1 origin "$branch" 2>/dev/null; then git worktree add -q --detach "$work" FETCH_HEAD; else
+    git worktree add -q --detach "$work" HEAD && git -C "$work" checkout -q --orphan "$branch" && git -C "$work" rm -rqf .
+  fi
+  for part in "${own[@]}"; do
+    rm -rf "${work:?}/$part"
+    mkdir -p "$(dirname "$work/$part")"
+    cp -R "$part" "$work/$part"
+  done
+  sed -i "s|^    newTag: latest$|    newTag: \"${tagged##*:}\"\n    digest: ${1##*@}|" "$work/${own[0]}/kustomization.yaml"
+  # What a cluster will read. Before the server was ever published there are only the web app's own files.
+  [ -d "$work/$base" ] && all=$base || all=${own[0]}
+  ${KUSTOMIZE:-kubectl kustomize} "$work/$all" >"$work.yaml"
+  if [ $all = "${own[0]}" ] || grep -q apps/web/cluster "$work/$base/kustomization.yaml"; then grep -q "image: $1$" "$work.yaml"; fi
+  git -C "$work" add -A
+  git -C "$work" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+    commit -qm "chore($what): Run $tagged, built from $from"
+  if git -C "$work" push -q origin "HEAD:refs/heads/$branch"; then pushed=yes; else pushed=; fi
+  git worktree remove --force "$work"
+  [ -z "$pushed" ] || exit 0
+  sleep $((try * 3)) # the other one put its own there in the meantime
+done
+echo "The branch $branch didn't take it." >&2
+exit 1

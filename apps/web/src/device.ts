@@ -50,6 +50,8 @@ export async function startMic() {
   }
 }
 
+export const isListening = () => !!ears;
+
 function closeEars() {
   if (!ears) return;
   ears.source.disconnect();
