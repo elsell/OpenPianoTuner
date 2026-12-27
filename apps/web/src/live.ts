@@ -62,6 +62,7 @@ function hear(m: FromCore) {
   if (m.do === 'tick') {
     waiting = false;
     if (m.words) speak(m.words);
+    if (m.screens) route.renew(m.screens);
     if (m.state) Object.assign(live, m.state);
     ready.value = true;
     for (const p of m.pictures) showPicture(p);

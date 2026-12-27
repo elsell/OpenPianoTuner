@@ -519,6 +519,9 @@ impl Sync {
 impl Core {
     /// What came back for a `Fetch`: the status and the body, or no status when there was no answer at all.
     pub fn answered(&mut self, id: u64, status: Option<u16>, body: &[u8]) {
+        if id == crate::packs::ID {
+            return self.packs_answered(status, body);
+        }
         let Some(at) = self.sync.asked.iter().position(|a| a.id == id) else { return };
         let ask = self.sync.asked.remove(at).ask;
         self.sync.take(ask, status, body, self.now, &mut self.store);

@@ -19,14 +19,11 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/** The newest component this app can draw. */
-const val CATALOGUE_LEVEL = 2
-
 interface Word { val word: String }
 enum class Tone(override val word: String) : Word { Plain("plain"), Secondary("secondary"), Muted("muted"), Accent("accent"), Good("good"), Near("near"), Off("off") }
 enum class Space(override val word: String) : Word { None("none"), Xs("xs"), S("s"), M("m"), L("l"), Xl("xl") }
 enum class IconName(override val word: String) : Word { Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Mic("mic"), MicOff("micOff"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), Close("close"), Down("down"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), Plan("plan"), History("history"), Test("test"), Larger("larger"), Smaller("smaller"), Whole("whole"), Account("account"), People("people"), Person("person"), Calendar("calendar"), Activity("activity"), Note("note"), Edit("edit"), Money("money"), Invoice("invoice"), Camera("camera"), Photo("photo") }
-enum class ScreenId(override val word: String) : Word { Activity("activity"), Card("card"), Check("check"), Client("client"), ClientEdit("clientEdit"), ClientInfo("clientInfo"), Clients("clients"), Due("due"), Earnings("earnings"), Inspection("inspection"), Invoice("invoice"), InvoiceLine("invoiceLine"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), News("news"), Octave("octave"), Part("part"), Payment("payment"), Photo("photo"), Piano("piano"), PianoSettings("pianoSettings"), PitchRaise("pitchRaise"), Plan("plan"), Price("price"), Recording("recording"), Reminder("reminder"), SelfCheck("selfCheck"), Settings("settings"), Shop("shop"), Steps("steps"), Sweep("sweep"), Temperament("temperament"), TestPiano("testPiano"), Tune("tune"), Visit("visit") }
+enum class ScreenId(override val word: String) : Word { Account("account"), Activity("activity"), Advanced("advanced"), Card("card"), Check("check"), Client("client"), ClientEdit("clientEdit"), ClientInfo("clientInfo"), Clients("clients"), Due("due"), Earnings("earnings"), Inspection("inspection"), Invoice("invoice"), InvoiceLine("invoiceLine"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), NewPianos("newPianos"), News("news"), Octave("octave"), Part("part"), Payment("payment"), Photo("photo"), Piano("piano"), PianoSettings("pianoSettings"), PitchRaise("pitchRaise"), Plan("plan"), Price("price"), Recording("recording"), Reminder("reminder"), SelfCheck("selfCheck"), Settings("settings"), Shop("shop"), Steps("steps"), Stiffness("stiffness"), Sweep("sweep"), Temperament("temperament"), TestPiano("testPiano"), Tune("tune"), Visit("visit") }
 enum class DrawingName(override val word: String) : Word { Meter("meter"), Trace("trace"), BeatWave("beatWave"), TraceBig("traceBig"), BeatWaveBig("beatWaveBig"), Stiffness("stiffness"), Keyboard("keyboard"), TuneCurve("tuneCurve"), TimeChart("timeChart"), SweepKeyboard("sweepKeyboard"), Inharmonicity("inharmonicity"), SweepCurve("sweepCurve"), CheckWave("checkWave"), CheckGauge("checkGauge"), CheckChart("checkChart"), OctaveScale("octaveScale"), OctaveWave("octaveWave"), OctaveKeys("octaveKeys"), ClientPlot("clientPlot"), ClientKeyboard("clientKeyboard"), MethodCurves("methodCurves"), TemperamentCurves("temperamentCurves"), RaiseCurves("raiseCurves"), LastTuning("lastTuning"), Level("level"), Waveform("waveform"), Filtered("filtered"), Spectrum("spectrum"), Spectrogram("spectrogram"), Partials("partials"), Onsets("onsets"), SelfCheckKeyboard("selfCheckKeyboard"), PianoParts("pianoParts"), Earnings("earnings") }
 enum class RowAlign(override val word: String) : Word { Center("center"), Top("top"), Baseline("baseline") }
 enum class TextStyle(override val word: String) : Word { Title("title"), Headline("headline"), Body("body"), Detail("detail"), Label("label") }
@@ -411,6 +408,7 @@ enum class StateKey(override val word: String) : Word {
     SettingsKeyNames("settings.keyNames"),
     SettingsKeyNamesOptions("settings.keyNamesOptions"),
     SettingsNewDetector("settings.newDetector"),
+    SettingsNewPianos("settings.newPianos"),
     SettingsStorage("settings.storage"),
     SettingsVersion("settings.version"),
     SettingsScreens("settings.screens"),
@@ -812,6 +810,7 @@ class LiveState {
     var settingsKeyNames: String by mutableStateOf("")
     var settingsKeyNamesOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var settingsNewDetector: Boolean by mutableStateOf(false)
+    var settingsNewPianos: String by mutableStateOf("")
     var settingsStorage: String by mutableStateOf("")
     var settingsVersion: String by mutableStateOf("")
     var settingsScreens: String by mutableStateOf("")
@@ -1232,6 +1231,7 @@ class LiveState {
             "settings.keyNames" -> settingsKeyNames = v.text()
             "settings.keyNamesOptions" -> settingsKeyNamesOptions = v.jsonArray.map { it.option() }
             "settings.newDetector" -> settingsNewDetector = v.bool()
+            "settings.newPianos" -> settingsNewPianos = v.text()
             "settings.storage" -> settingsStorage = v.text()
             "settings.version" -> settingsVersion = v.text()
             "settings.screens" -> settingsScreens = v.text()
@@ -1473,6 +1473,7 @@ class LiveState {
         StateKey.SettingsTheme -> settingsTheme
         StateKey.SettingsLanguage -> settingsLanguage
         StateKey.SettingsKeyNames -> settingsKeyNames
+        StateKey.SettingsNewPianos -> settingsNewPianos
         StateKey.SettingsStorage -> settingsStorage
         StateKey.SettingsVersion -> settingsVersion
         StateKey.SettingsScreens -> settingsScreens
@@ -2360,25 +2361,28 @@ data class Screen(
     val opensAs: ScreenOpening, val toolbar: List<ScreenNode.Button>, val bar: List<ScreenNode>, val top: List<ScreenNode>, val body: List<ScreenNode>,
 )
 data class AppTab(val screen: ScreenId, val title: Named, val icon: IconName)
-data class Pack(val format: Int, val level: Int, val number: Int, val hash: String, val start: ScreenId, val tabs: List<AppTab>, val screens: List<Screen>) {
-    fun screen(id: ScreenId) = screens.first { it.id == id }
+/** Every screen, as the app came with them or with newer ones in place of some. */
+class Pack private constructor(val start: ScreenId, val tabs: List<AppTab>, private val screens: Map<ScreenId, Screen>) {
+    fun screen(id: ScreenId) = screens.getValue(id)
+    /** Takes the screens the core sends, a JSON list, in place of its own. Strict: anything this app doesn't know is an error. */
+    fun with(newer: String) = Pack(start, tabs, screens + screens(Json.parseToJsonElement(newer).jsonArray))
     companion object {
-        /** Strict: anything it doesn't know is an error, and the whole pack is refused. */
         fun from(json: String): Pack {
             val o = Json.parseToJsonElement(json).jsonObject
             val app = o.need("app").jsonObject
             return Pack(
-                o.need("format").int(), o.need("level").int(), o.need("number").int(), o.need("hash").text(), app.need("start").word(ScreenId.entries),
+                app.need("start").word(ScreenId.entries),
                 app.need("tabs").jsonArray.map { it.jsonObject }.map { AppTab(it.need("screen").word(ScreenId.entries), it.need("title").named(), it.need("icon").word(IconName.entries)) },
-                o.need("screens").jsonArray.map { it.jsonObject }.map { s ->
-                    Screen(
-                        s.need("id").word(ScreenId.entries), Wording.from(s.need("title")), s["subtitle"]?.let(Wording::from), s["titleOpens"]?.word(ScreenId.entries),
-                        s.need("layout").word(ScreenLayout.entries), s.need("live").bool(), s.need("opensAs").word(ScreenOpening.entries),
-                        s.need("toolbar").jsonArray.map { ScreenNode.from(it) as ScreenNode.Button }, s.need("bar").jsonArray.map(ScreenNode::from), s.need("top").jsonArray.map(ScreenNode::from), s.need("body").jsonArray.map(ScreenNode::from),
-                    )
-                },
+                screens(o.need("screens").jsonArray),
             )
         }
+        private fun screens(all: JsonArray) = all.map { it.jsonObject }.map { s ->
+            Screen(
+                s.need("id").word(ScreenId.entries), Wording.from(s.need("title")), s["subtitle"]?.let(Wording::from), s["titleOpens"]?.word(ScreenId.entries),
+                s.need("layout").word(ScreenLayout.entries), s.need("live").bool(), s.need("opensAs").word(ScreenOpening.entries),
+                s.need("toolbar").jsonArray.map { ScreenNode.from(it) as ScreenNode.Button }, s.need("bar").jsonArray.map(ScreenNode::from), s.need("top").jsonArray.map(ScreenNode::from), s.need("body").jsonArray.map(ScreenNode::from),
+            )
+        }.associateBy { it.id }
     }
 }
 

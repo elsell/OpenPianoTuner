@@ -1,4 +1,4 @@
-import type { DrawingName, LiveState, ScreenId } from './generated/contract.ts';
+import type { DrawingName, LiveState, Screen, ScreenId } from './generated/contract.ts';
 import type { Texts } from './words.ts';
 
 /** What the window tells the worker that runs the core. */
@@ -9,6 +9,7 @@ export type ToCore =
   | { do: 'act'; action: string }
   | { do: 'place'; drawing: DrawingName; width: number; height: number }
   | { do: 'frame' }
+  | { do: 'refuseScreens' }
   | { do: 'mic'; mic: 'on' | 'off' | 'refused' }
   | { do: 'sound'; port: MessagePort; rate: number }
   | { do: 'soundEnded' }
@@ -36,7 +37,7 @@ export type Effect =
   | { do: 'signIn'; page: string };
 
 export type FromCore =
-  | { do: 'tick'; words?: Texts; state?: Partial<LiveState>; pictures: Picture[]; effects: Effect[] }
+  | { do: 'tick'; words?: Texts; screens?: Screen[]; state?: Partial<LiveState>; pictures: Picture[]; effects: Effect[] }
   | { do: 'saved'; pictures: boolean }
   | { do: 'trouble'; what: Trouble };
 

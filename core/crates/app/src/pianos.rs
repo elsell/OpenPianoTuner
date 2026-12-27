@@ -3,7 +3,9 @@
 use crate::generated::{Choice, PianoState, SettingsState};
 use crate::Core;
 use crate::words::{KeyNames, Say, number, say};
-use opentuner_tuning::Temperament;
+use crate::curves::Table;
+use crate::names;
+use opentuner_tuning::{CurveMethod, Temperament};
 
 /// Where a piano's lowest plain string can be.
 const PLAIN_LOW: std::ops::RangeInclusive<u8> = 10..=52;
@@ -106,16 +108,18 @@ impl Core {
         let option = |id: &str, title: String| Choice { id: id.into(), title, detail: String::new() };
         s.language = set.language.clone();
         s.language_options = vec![option("auto", self.word(say::language_auto()))];
-        s.language_options.extend(self.words.choice().languages().map(|l| option(l.tag, l.name.into())));
+        s.language_options.extend(self.words.languages().map(|l| option(&l.tag, l.name.to_string())));
         s.has_languages = s.language_options.len() > 2;
         s.key_names = set.key_names.clone();
         s.key_names_options = vec![option("auto", self.word(say::key_names_auto()))];
         s.key_names_options.extend(KeyNames::ALL.map(|k| option(k.id(), self.words.key_names(k))));
-        s.new_detector = set.new_detector;
+        s.new_detector = !set.old_detector;
+        let curve = CurveMethod::from_id(&set.usual.curve).map(names::curve).or(Table::from_id(&set.usual.curve).map(names::table));
+        s.new_pianos = self.word(say::settings_new_pianos_now(number(set.usual.a4, if set.usual.a4.fract() == 0.0 { 0 } else { 1 }), curve.map(|c| c.title).unwrap_or_default()));
         let bytes = self.store.sound_bytes() + self.recording.bytes();
         s.storage = self.word(say::settings_storage(say::pianos(self.store.pianos.len()), say::strikes(self.store.strikes.len()), megabytes(bytes)));
         s.version = self.device.app.clone();
-        s.screens = self.word(say::settings_screens_info());
+        s.screens = self.word(self.packs.words());
         self.view_account(s);
     }
 }

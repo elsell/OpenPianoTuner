@@ -31,6 +31,10 @@ To hear about it before you commit: `git config core.hooksPath tools/hooks`.
 
 ## What happens on main
 
+When only screens that aren't live, or words, changed since the last release, no app is built: the change goes to the apps people have as a
+signed pack ([screens.md](screens.md)). Its notes stand in What's new under the version they have, and in the changelog of the next
+release. Everything else is a release:
+
 `tools/release/plan.mjs` reads the commits since the last tag. If one of them calls for a release, the Deliver workflow
 
 1. builds the apps with the new version and sends them to TestFlight and, once it is set up, Google Play's internal testing,

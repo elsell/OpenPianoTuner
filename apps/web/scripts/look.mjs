@@ -14,9 +14,17 @@ if (!out) {
 }
 mkdirSync(out, { recursive: true });
 
+/** A server for a tuner who is signed in and in step: it takes everything and has nothing new (core/crates/app/src/sync.rs). */
+const account = { '/accounts/token': { access_token: 'made-up', expires_in: 900 }, '/api/v1/libraries': { id: 'made-up' }, '/api/v1/libraries/made-up/changes': { items: [], next: null } };
+const signedIn = () => [
+  { key: 'sync', text: JSON.stringify({ v: 1, server: new URL(home).host, library: 'made-up', looked: Date.now(), inStep: Date.now() }) },
+  { key: 'sign-in', text: JSON.stringify({ pass: 'made-up' }) },
+];
 const dist = resolve(fileURLToPath(new URL('../dist', import.meta.url)));
 const kinds = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = createServer((request, response) => {
+  const answer = account[new URL(request.url, 'http://x').pathname];
+  if (answer) return void response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(answer));
   const path = join(dist, new URL(request.url, 'http://x').pathname.replace(/\/$/, '/index.html'));
   try {
     if (!path.startsWith(dist + sep)) throw new Error('outside');
@@ -31,7 +39,7 @@ const home = `http://localhost:${server.address().port}/`;
 
 const sizes = [[360, 640], [390, 844], [844, 390], [820, 1180], [1180, 820], [1440, 900], [1920, 1080]];
 const tabs = ['sweep', 'tune', 'check', 'octave', 'client'];
-const sheets = ['settings', 'methods', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'moveStrikes', 'news', 'steps', 'clients', 'clientInfo', 'clientEdit', 'card', 'visit', 'inspection', 'part', 'photo', 'earnings', 'invoice', 'invoiceLine', 'payment', 'shop', 'price', 'due', 'reminder', 'activity'];
+const sheets = ['settings', 'account', 'newPianos', 'advanced', 'methods', 'stiffness', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'moveStrikes', 'news', 'steps', 'clients', 'clientInfo', 'clientEdit', 'card', 'visit', 'inspection', 'part', 'photo', 'earnings', 'invoice', 'invoiceLine', 'payment', 'shop', 'price', 'due', 'reminder', 'activity'];
 /** What a button on a tab turns the screen into, and the button that ends it. */
 const modes = [['present', 'client', 'Show the client', 'Done']];
 const problems = [];
@@ -60,7 +68,7 @@ const inspect = () => {
 const browser = await chromium.launch({ args: ['--force-device-scale-factor=2'] });
 const sample = readFileSync(new URL('../../../review/sample-piano.json', import.meta.url), 'utf8');
 /** A made-up piano, already swept and partly tuned, put where the app keeps its records before it starts. */
-async function fill(page) {
+async function fill(page, more = []) {
   await page.goto(`${home}nothing-here`);
   await page.evaluate(records => new Promise((ok, no) => {
     const r = indexedDB.open('opentuner', 1);
@@ -71,7 +79,7 @@ async function fill(page) {
       for (const { key, text = '', jpeg = '' } of JSON.parse(records)) t.objectStore('records').put({ key, text, blob: Uint8Array.from(atob(jpeg), c => c.charCodeAt(0)) });
       t.oncomplete = () => { r.result.close(); ok(); };
     };
-  }), sample);
+  }), JSON.stringify([...JSON.parse(sample), ...more]));
 }
 /** The test piano plays through the same path as the microphone. */
 const sounds = { tune: 'Strike', check: 'Strike the check', octave: 'Strike the octave' };
@@ -347,6 +355,26 @@ const business = async () => {
   await context.close();
 };
 for (const r of await Promise.allSettled([...looks, fingersOnGraphs(), fingersOnKeys(), business()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
+
+// The two screens that look different for someone who is signed in.
+const signedInLooks = async () => {
+  const context = await browser.newContext({ deviceScaleFactor: 2 });
+  const page = await context.newPage();
+  await fill(page, signedIn());
+  await page.goto(`${home}#/tune/settings`);
+  for (const [width, height] of [[390, 844], [820, 1180], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    for (const name of ['settings', 'account']) {
+      await page.evaluate(h => { location.hash = h; }, `#/tune/${name}`);
+      await page.waitForTimeout(1500);
+      for (const p of await page.evaluate(inspect)) problems.push(`signed in ${width}x${height} ${name}: ${p}`);
+      await page.screenshot({ path: join(out, `signed-in-${name}-${width}x${height}.png`) });
+    }
+  }
+  if (!(await page.getByText('In step').count())) problems.push('signed in: it does not say that it is in step');
+  await context.close();
+};
+for (const r of await Promise.allSettled([signedInLooks()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
 
 for (const r of await Promise.allSettled(languages())) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
 

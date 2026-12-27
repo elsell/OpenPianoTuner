@@ -1,10 +1,9 @@
 // Generated from design/. Change it there, then run `npm run generate`.
 
-export const LEVEL = 2;
 export type Tone = 'plain' | 'secondary' | 'muted' | 'accent' | 'good' | 'near' | 'off';
 export type Space = 'none' | 'xs' | 's' | 'm' | 'l' | 'xl';
 export type IconName = 'sweep' | 'tune' | 'check' | 'octave' | 'client' | 'settings' | 'piano' | 'previous' | 'next' | 'mic' | 'micOff' | 'lock' | 'unlock' | 'play' | 'stop' | 'add' | 'share' | 'more' | 'restart' | 'close' | 'down' | 'check_mark' | 'warning' | 'info' | 'methods' | 'plan' | 'history' | 'test' | 'larger' | 'smaller' | 'whole' | 'account' | 'people' | 'person' | 'calendar' | 'activity' | 'note' | 'edit' | 'money' | 'invoice' | 'camera' | 'photo';
-export type ScreenId = 'activity' | 'card' | 'check' | 'client' | 'clientEdit' | 'clientInfo' | 'clients' | 'due' | 'earnings' | 'inspection' | 'invoice' | 'invoiceLine' | 'lastTuning' | 'methods' | 'moveStrikes' | 'newPiano' | 'news' | 'octave' | 'part' | 'payment' | 'photo' | 'piano' | 'pianoSettings' | 'pitchRaise' | 'plan' | 'price' | 'recording' | 'reminder' | 'selfCheck' | 'settings' | 'shop' | 'steps' | 'sweep' | 'temperament' | 'testPiano' | 'tune' | 'visit';
+export type ScreenId = 'account' | 'activity' | 'advanced' | 'card' | 'check' | 'client' | 'clientEdit' | 'clientInfo' | 'clients' | 'due' | 'earnings' | 'inspection' | 'invoice' | 'invoiceLine' | 'lastTuning' | 'methods' | 'moveStrikes' | 'newPiano' | 'newPianos' | 'news' | 'octave' | 'part' | 'payment' | 'photo' | 'piano' | 'pianoSettings' | 'pitchRaise' | 'plan' | 'price' | 'recording' | 'reminder' | 'selfCheck' | 'settings' | 'shop' | 'steps' | 'stiffness' | 'sweep' | 'temperament' | 'testPiano' | 'tune' | 'visit';
 export type DrawingName = 'meter' | 'trace' | 'beatWave' | 'traceBig' | 'beatWaveBig' | 'stiffness' | 'keyboard' | 'tuneCurve' | 'timeChart' | 'sweepKeyboard' | 'inharmonicity' | 'sweepCurve' | 'checkWave' | 'checkGauge' | 'checkChart' | 'octaveScale' | 'octaveWave' | 'octaveKeys' | 'clientPlot' | 'clientKeyboard' | 'methodCurves' | 'temperamentCurves' | 'raiseCurves' | 'lastTuning' | 'level' | 'waveform' | 'filtered' | 'spectrum' | 'spectrogram' | 'partials' | 'onsets' | 'selfCheckKeyboard' | 'pianoParts' | 'earnings';
 export type RowAlign = 'center' | 'top' | 'baseline';
 export type TextStyle = 'title' | 'headline' | 'body' | 'detail' | 'label';
@@ -389,6 +388,7 @@ export type LiveState = {
   'settings.keyNames': string;
   'settings.keyNamesOptions': Option[];
   'settings.newDetector': boolean;
+  'settings.newPianos': string;
   'settings.storage': string;
   'settings.version': string;
   'settings.screens': string;
@@ -484,7 +484,8 @@ export type Screen = {
   id: ScreenId; title: Wording; subtitle?: Wording; titleOpens?: ScreenId; layout: 'fixed' | 'scroll' | 'form'; live: boolean; opensAs: 'tab' | 'sheet' | 'halfSheet';
   toolbar: ButtonNode[]; bar: ScreenNode[]; top: ScreenNode[]; body: ScreenNode[];
 };
-export type Pack = { format: 1; level: number; number: number; hash: string; app: { start: ScreenId; tabs: { screen: ScreenId; title: Named; icon: IconName }[] }; screens: Screen[] };
+/** Every screen, as the app came with them. */
+export type Pack = { fits: string; app: { start: ScreenId; tabs: { screen: ScreenId; title: Named; icon: IconName }[] }; screens: Screen[] };
 
 /** What a property is when a screen leaves it out. */
 export const defaults = {

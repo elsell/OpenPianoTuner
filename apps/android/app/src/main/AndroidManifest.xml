@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- Only for a server the person signed in to. -->
+    <!-- For a server the person signed in to, and for newer screens (docs/screens.md). Everything works without. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- For reminders of clients who are due, when the person turns them on. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

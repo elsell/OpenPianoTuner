@@ -1,0 +1,21 @@
+title: shared-advanced
+layout: form
+opensAs: sheet
+body:
+  - section:
+      footer: advanced-detector-why
+      children:
+        - toggle: { title: advanced-detector, value: $settings.newDetector, action: { do: settings.setNewDetector } }
+  - section:
+      footer: advanced-test-piano-why
+      children:
+        - toggle: { title: shared-test-piano, value: $app.testPiano, action: { do: settings.setTestPiano } }
+  - section:
+      footer: advanced-record-why
+      children:
+        - link: { title: advanced-record, icon: mic, opens: recording }
+  - section:
+      title: advanced-version
+      children:
+        - text: { text: $settings.version }
+        - text: { text: $settings.screens, style: detail, tone: secondary }

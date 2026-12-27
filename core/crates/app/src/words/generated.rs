@@ -3,16 +3,17 @@
 //! Every text the core words, as a function that takes what the text needs.
 
 use super::{Language, Number, Say};
+use std::borrow::Cow::Borrowed;
 
 /// Every language there is, English first. Those for tests are only for a device that asks for them.
 pub static LANGUAGES: [Language; 3] = [
-    Language { tag: "en", name: "English", test: false, right_to_left: false, texts: include_str!("../../words/en.ftl") },
-    Language { tag: "en-XA", name: "Test: long words", test: true, right_to_left: false, texts: include_str!("../../words/en-XA.ftl") },
-    Language { tag: "ar-XB", name: "Test: right to left", test: true, right_to_left: true, texts: include_str!("../../words/ar-XB.ftl") },
+    Language { tag: Borrowed("en"), name: Borrowed("English"), test: false, right_to_left: false, texts: Borrowed(include_str!("../../words/en.ftl")) },
+    Language { tag: Borrowed("en-XA"), name: Borrowed("Test: long words"), test: true, right_to_left: false, texts: Borrowed(include_str!("../../words/en-XA.ftl")) },
+    Language { tag: Borrowed("ar-XB"), name: Borrowed("Test: right to left"), test: true, right_to_left: true, texts: Borrowed(include_str!("../../words/ar-XB.ftl")) },
 ];
 
 /// The texts that screens and apps show as they are, with what an app fills in. They get all of them at the start and when the language changes.
-pub static SHOWN: [(&str, &[&str]); 441] = [
+pub static SHOWN: [(&str, &[&str]); 447] = [
     ("app-back", &[]),
     ("app-close", &[]),
     ("app-done", &[]),
@@ -43,6 +44,7 @@ pub static SHOWN: [(&str, &[&str]); 441] = [
     ("shared-check", &[]),
     ("shared-done", &[]),
     ("shared-usual-settings", &[]),
+    ("shared-advanced", &[]),
     ("shared-grand", &[]),
     ("shared-upright", &[]),
     ("shared-a4", &[]),
@@ -286,9 +288,10 @@ pub static SHOWN: [(&str, &[&str]); 441] = [
     ("methods-curve", &[]),
     ("methods-curve-why", &[]),
     ("methods-show-sweep", &[]),
-    ("methods-keyboard", &[]),
-    ("methods-string", &[]),
-    ("methods-fit", &[]),
+    ("stiffness-title", &[]),
+    ("stiffness-keyboard", &[]),
+    ("stiffness-string", &[]),
+    ("stiffness-fit", &[]),
     ("plan-pitch-raise", &[]),
     ("plan-order", &[]),
     ("plan-temperament", &[]),
@@ -315,6 +318,8 @@ pub static SHOWN: [(&str, &[&str]); 441] = [
     ("last-tuning-empty-why", &[]),
     ("last-tuning-drawing", &[]),
     ("last-tuning-likely", &[]),
+    ("settings-pianos", &[]),
+    ("settings-this-piano", &[]),
     ("settings-new-pianos", &[]),
     ("settings-new-pianos-why", &[]),
     ("settings-curve", &[]),
@@ -326,20 +331,22 @@ pub static SHOWN: [(&str, &[&str]); 441] = [
     ("settings-theme-dark", &[]),
     ("settings-language", &[]),
     ("settings-key-names", &[]),
-    ("settings-test-piano-why", &[]),
-    ("settings-server", &[]),
-    ("settings-server-example", &[]),
-    ("settings-sign-in", &[]),
-    ("settings-sync", &[]),
-    ("settings-sign-out", &[]),
-    ("settings-data", &[]),
-    ("settings-record", &[]),
-    ("settings-experiments", &[]),
-    ("settings-experiments-why", &[]),
-    ("settings-detector", &[]),
-    ("settings-detector-why", &[]),
-    ("settings-about", &[]),
     ("settings-news", &[]),
+    ("account-title", &[]),
+    ("account-server", &[]),
+    ("account-server-example", &[]),
+    ("account-sign-in", &[]),
+    ("account-sync", &[]),
+    ("account-here", &[]),
+    ("account-what-goes", &[]),
+    ("account-sign-out", &[]),
+    ("account-sign-out-why", &[]),
+    ("advanced-detector", &[]),
+    ("advanced-detector-why", &[]),
+    ("advanced-test-piano-why", &[]),
+    ("advanced-record", &[]),
+    ("advanced-record-why", &[]),
+    ("advanced-version", &[]),
     ("news-title", &[]),
     ("news-empty", &[]),
     ("recording-title", &[]),
@@ -3054,9 +3061,14 @@ pub mod say {
         Say::Message("move-new", vec![])
     }
 
-    // { $pianos } and { $strikes }, { $size }, on this device.
+    // { $pianos } and { $strikes }, { $size }
     pub fn settings_storage(pianos: Say, strikes: Say, size: Say) -> Say {
         Say::Message("settings-storage", vec![("pianos", pianos), ("strikes", strikes), ("size", size)])
+    }
+
+    // { $pitch } Hz, { $curve }
+    pub fn settings_new_pianos_now(pitch: Number, curve: Say) -> Say {
+        Say::Message("settings-new-pianos-now", vec![("pitch", Say::Number(pitch)), ("curve", curve)])
     }
 
     // { $count ->
@@ -3067,9 +3079,14 @@ pub mod say {
         Say::Message("pianos", vec![("count", Say::Count(count))])
     }
 
-    // Screens 1, built in
-    pub fn settings_screens_info() -> Say {
-        Say::Message("settings-screens-info", vec![])
+    // The screens this version came with.
+    pub fn settings_screens_own() -> Say {
+        Say::Message("settings-screens-own", vec![])
+    }
+
+    // Newer screens, from { $day }.
+    pub fn settings_screens_newer(day: f64) -> Say {
+        Say::Message("settings-screens-newer", vec![("day", Say::Date(day))])
     }
 
     // New

@@ -35,6 +35,9 @@ enum Log {
     func act(_ action: String) {
         queue.async { [core] in core.act(action: action) }
     }
+    func refuseScreens() {
+        queue.async { [core] in core.refuseScreens() }
+    }
     func place(_ drawing: DrawingName, _ size: CGSize) {
         queue.async { [core] in core.place(drawing: drawing.rawValue, width: Float(size.width), height: Float(size.height)) }
     }

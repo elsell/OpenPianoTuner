@@ -46,13 +46,14 @@ class RecordStore(context: Context) {
     fun readPhoto(key: String, done: (ByteArray?) -> Unit) = background { done(photos.read(key.removePrefix(PhotoFiles.KEY))) }
 
     /** The review's made-up piano, in place of everything saved. Written before it returns, because the core reads it next. */
-    fun replace(json: String) {
+    fun replace(json: String, more: Map<String, String>) {
         folder.deleteRecursively()
         for (r in Json.parseToJsonElement(json).jsonArray.map { it.jsonObject }) {
             val key = r.getValue("key").jsonPrimitive.content
             r["jpeg"]?.let { photos.write(key.removePrefix(PhotoFiles.KEY), Base64.decode(it.jsonPrimitive.content, Base64.DEFAULT)) }
                 ?: write(SavedRecord(key = key, text = r.getValue("text").jsonPrimitive.content, blob = ByteArray(0)))
         }
+        for ((key, text) in more) write(SavedRecord(key, text, ByteArray(0)))
     }
 
     private fun write(record: SavedRecord) {

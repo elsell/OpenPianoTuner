@@ -3,9 +3,6 @@
 import Foundation
 import Observation
 
-/// The newest component this app can draw.
-let catalogueLevel = 2
-
 enum Tone: String, Decodable { case plain; case secondary; case muted; case accent; case good; case near; case off }
 enum Space: String, Decodable { case `none`; case xs; case s; case m; case l; case xl }
 enum IconName: String, Decodable {
@@ -53,7 +50,9 @@ enum IconName: String, Decodable {
     case photo = "photo"
 }
 enum ScreenId: String, Decodable, Identifiable {
+    case account = "account"
     case activity = "activity"
+    case advanced = "advanced"
     case card = "card"
     case check = "check"
     case client = "client"
@@ -69,6 +68,7 @@ enum ScreenId: String, Decodable, Identifiable {
     case methods = "methods"
     case moveStrikes = "moveStrikes"
     case newPiano = "newPiano"
+    case newPianos = "newPianos"
     case news = "news"
     case octave = "octave"
     case part = "part"
@@ -85,6 +85,7 @@ enum ScreenId: String, Decodable, Identifiable {
     case settings = "settings"
     case shop = "shop"
     case steps = "steps"
+    case stiffness = "stiffness"
     case sweep = "sweep"
     case temperament = "temperament"
     case testPiano = "testPiano"
@@ -538,6 +539,7 @@ enum StateKey: String, Decodable {
     case settingsKeyNames = "settings.keyNames"
     case settingsKeyNamesOptions = "settings.keyNamesOptions"
     case settingsNewDetector = "settings.newDetector"
+    case settingsNewPianos = "settings.newPianos"
     case settingsStorage = "settings.storage"
     case settingsVersion = "settings.version"
     case settingsScreens = "settings.screens"
@@ -938,6 +940,7 @@ enum StateKey: String, Decodable {
     var settingsKeyNames: String = ""
     var settingsKeyNamesOptions: [Option] = []
     var settingsNewDetector: Bool = false
+    var settingsNewPianos: String = ""
     var settingsStorage: String = ""
     var settingsVersion: String = ""
     var settingsScreens: String = ""
@@ -1354,6 +1357,7 @@ enum StateKey: String, Decodable {
         if let v = c.settingsKeyNames { settingsKeyNames = v }
         if let v = c.settingsKeyNamesOptions { settingsKeyNamesOptions = v }
         if let v = c.settingsNewDetector { settingsNewDetector = v }
+        if let v = c.settingsNewPianos { settingsNewPianos = v }
         if let v = c.settingsStorage { settingsStorage = v }
         if let v = c.settingsVersion { settingsVersion = v }
         if let v = c.settingsScreens { settingsScreens = v }
@@ -1594,6 +1598,7 @@ enum StateKey: String, Decodable {
         case .settingsTheme: settingsTheme
         case .settingsLanguage: settingsLanguage
         case .settingsKeyNames: settingsKeyNames
+        case .settingsNewPianos: settingsNewPianos
         case .settingsStorage: settingsStorage
         case .settingsVersion: settingsVersion
         case .settingsScreens: settingsScreens
@@ -2185,6 +2190,7 @@ private struct StateChanges: Decodable {
     let settingsKeyNames: String?
     let settingsKeyNamesOptions: [Option]?
     let settingsNewDetector: Bool?
+    let settingsNewPianos: String?
     let settingsStorage: String?
     let settingsVersion: String?
     let settingsScreens: String?
@@ -2582,6 +2588,7 @@ private struct StateChanges: Decodable {
         case settingsKeyNames = "settings.keyNames"
         case settingsKeyNamesOptions = "settings.keyNamesOptions"
         case settingsNewDetector = "settings.newDetector"
+        case settingsNewPianos = "settings.newPianos"
         case settingsStorage = "settings.storage"
         case settingsVersion = "settings.version"
         case settingsScreens = "settings.screens"
@@ -3408,7 +3415,16 @@ struct Screen: Decodable, Identifiable {
 }
 struct AppTab: Decodable, Identifiable { let screen: ScreenId; let title: Named; let icon: IconName; var id: String { screen.rawValue } }
 struct AppMap: Decodable { let start: ScreenId; let tabs: [AppTab] }
+/// Every screen, as the app came with them or with newer ones in place of some.
 struct Pack: Decodable {
-    let format: Int, level: Int, number: Int, hash: String, app: AppMap, screens: [Screen]
+    let app: AppMap
+    private(set) var screens: [Screen]
     func screen(_ id: ScreenId) -> Screen { screens.first { $0.id == id }! }
+    /// Takes the screens the core sends, a JSON list, in place of its own. Strict: anything this app doesn't know is an error.
+    func with(_ newer: String) throws -> Pack {
+        let newer = try JSONDecoder().decode([Screen].self, from: Data(newer.utf8))
+        var all = self
+        all.screens = screens.map { own in newer.first { $0.id == own.id } ?? own }
+        return all
+    }
 }
