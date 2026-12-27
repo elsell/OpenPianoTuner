@@ -37,7 +37,7 @@ cat >"$work/kustomization.yaml" <<EOF
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: opentuner
-resources: [$(realpath --relative-to="$work" base)]
+resources: [$(realpath --relative-to="$work" "$FIRST"), ingress.yaml]
 configMapGenerator:
   - { name: opentuner-sign-in, literals: ["issuer=$idm/oauth2/openid/open-piano-tuner", client=open-piano-tuner] }
 patches:
@@ -47,10 +47,24 @@ patches:
       - { op: add, path: /spec/template/spec/volumes/-, value: { name: sign-in, secret: { secretName: sign-in-certificate, defaultMode: 0440 } } }
       - { op: add, path: /spec/template/spec/containers/0/volumeMounts/-, value: { name: sign-in, mountPath: /run/opentuner/sign-in } }
       - { op: add, path: /spec/template/spec/containers/0/env/-, value: { name: SSL_CERT_FILE, value: /run/opentuner/sign-in/chain.pem } }
-images: [{ name: ghcr.io/elsell/openpianotuner-server, newName: "${image%:*}", newTag: "${image##*:}" }]
+EOF
+cat >"$work/ingress.yaml" <<'EOF'
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: opentuner
+  annotations: { nginx.ingress.kubernetes.io/ssl-redirect: "false" }
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: localhost
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: opentuner-front, port: {number: 80}}}}
 EOF
 kubectl kustomize "$work" >"$work/all.yaml"
-kubectl apply -f "$work/all.yaml"
+grep image: "$work/all.yaml" | sort | uniq -c
+for try in 1 2 3 4 5 6; do kubectl apply --server-side -f "$work/all.yaml" && break; [ $try != 6 ]; sleep 10; done
 
 s wait --for=condition=Available deployment/kanidm --timeout=3m || { s get pods; s logs deployment/kanidm --tail=40; exit 1; }
 s port-forward service/kanidm 8443:8443 >/dev/null &
@@ -66,8 +80,49 @@ if ! k wait --for=condition=Available deployment --all --timeout=4m; then
   exit 1
 fi
 k get pods
-k port-forward service/opentuner-front 8000:80 >/dev/null &
+kubectl -n ingress-nginx port-forward service/ingress-nginx-controller 8000:80 >/dev/null &
 trap 'kill %1 %2; rm -rf "$work"' EXIT
 for _ in $(seq 30); do curl -fsS $at/accounts/healthz && break; sleep 1; done
 SERVER=$at python3 ../end_to_end.py
 SERVER=$at BACK=https://opentuner.example.com/ python3 ../end_to_end.py | tail -1 # the web app's way back
+
+echo "=== The live version is running and holds Anna's pianos. Now the new files."
+db() { k exec opentuner-postgres-1 -c postgres -- psql -qAt -U postgres -d opentuner -c "select table_schema||'.'||table_name||' '||(xpath('/row/n/text()', query_to_xml(format('select count(*) n from %I.%I', table_schema, table_name), false, true, '')))[1]::text from information_schema.tables where table_type='BASE TABLE' and table_schema not in ('pg_catalog','information_schema') order by 1"; }
+db >"$work/before"; cat "$work/before"
+pod() { k get pod opentuner-postgres-1 -o jsonpath='{.metadata.uid} {.status.containerStatuses[0].restartCount}{"\n"}'; }
+was=$(pod)
+old=$PWD/base
+sed -i "s|^resources: .*|resources: [$(realpath --relative-to="$work" base), ingress.yaml]|" "$work/kustomization.yaml"
+echo "images: [{ name: ghcr.io/elsell/openpianotuner-server, newName: \"${image%:*}\", newTag: \"${image##*:}\" }]" >>"$work/kustomization.yaml"
+cat >"$work/ingress.yaml" <<'EOF'
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: opentuner
+  annotations: { nginx.ingress.kubernetes.io/ssl-redirect: "false" }
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: localhost
+      http:
+        paths:
+          - {path: /api, pathType: Prefix, backend: {service: {name: opentuner-front, port: {number: 80}}}}
+          - {path: /accounts, pathType: Prefix, backend: {service: {name: opentuner-front, port: {number: 80}}}}
+          - {path: /dex, pathType: Prefix, backend: {service: {name: opentuner-front, port: {number: 80}}}}
+          - {path: /, pathType: Prefix, backend: {service: {name: open-piano-tuner-web, port: {number: 80}}}}
+EOF
+kubectl kustomize "$work" >"$work/new.yaml"
+(while :; do printf '%s %s\n' "$(date +%s.%N | cut -c1-12)" "$(curl -s -m 2 -o /dev/null -w '%{http_code}' $at/accounts/healthz)/$(curl -s -m 2 -o /dev/null -w '%{http_code}' $at/api/v1/openapi)"; sleep 0.3; done >"$work/answers") & poll=$!
+k delete job --all --wait # Argo CD replaces it, as its annotation says
+kubectl apply --server-side -f "$work/new.yaml" | grep -v unchanged
+for d in $(k get deployment -o name); do k rollout status $d --timeout=4m; done
+sleep 8; kill $poll
+echo "answers during it:"; cut -d' ' -f2 "$work/answers" | sort | uniq -c; awk '$2!="200/200"{if(!a)a=$1;b=$1}END{print "not all there for", b-a, "s"}' "$work/answers"
+db >"$work/after"; diff "$work/before" "$work/after" && echo "ok    Every table has the rows it had"
+[ "$was" = "$(pod)" ] && echo "ok    PostgreSQL never stopped"
+k get pods
+curl -fsS $at/ | grep -o '<div id="app">'; curl -fsSI $at/ | grep -i "content-security\|permissions-policy"
+echo "$(curl -s -o /dev/null -w '%{http_code}' $at/.well-known/openid-configuration) for the new sign-in, which is not there yet"
+echo "$(curl -s -o /dev/null -w '%{http_code}' $at/dex/auth) at /dex/auth, $(curl -s -o /dev/null -w '%{http_code}' $at/api/v1/libraries) at /api without a sign-in"
+SERVER=$at python3 ../end_to_end.py
+cd ../../apps/web && node scripts/beside.mjs $at/

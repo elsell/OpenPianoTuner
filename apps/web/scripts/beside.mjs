@@ -1,0 +1,13 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+const page = await (await browser.newContext({ permissions: ['microphone'], viewport: { width: 390, height: 844 } })).newPage();
+page.on('pageerror', e => console.log('WRONG', String(e)));
+page.on('console', m => { if (m.type() === 'error') console.log('     ', m.text(), m.location().url); });
+await page.goto(`${process.argv[2]}#/sweep`);
+await page.waitForSelector('main .panel', { timeout: 15000 });
+await page.locator('main').getByRole('button', { name: 'Listen', exact: true }).first().click({ timeout: 10000 });
+await page.locator('main').getByRole('button', { name: 'Stop', exact: true }).first().waitFor({ timeout: 10000 });
+console.log('ok    the web app opens beside the server, and listens');
+await page.goto(`${process.argv[2]}#/today/settings/account`); await page.waitForTimeout(1500);
+console.log('account page:', (await page.locator('body').innerText()).split('\n').filter(l => /sign|server/i.test(l)).slice(0, 6).join(' | '), '| server typed:', JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('input')].map(i => i.value).filter(Boolean))));
+await browser.close();
