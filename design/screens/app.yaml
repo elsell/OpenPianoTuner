@@ -1,16 +1,30 @@
 # How the app is put together. Navigation belongs to each platform; this only says what there is.
-# An area is a part of the app with tabs of its own. The core shows a tab of another area when it is time for that one, and the
-# tabs change with it. An area with one tab has no row of tabs.
+#
+# An area is a part of the app with tabs of its own. One area shows at a time, and `leave` is the way out of one that was entered for a
+# while. Today is where the work is, and tuning is a tool that opens from a visit or a piano and leads back to the visit. Someone whose
+# piano is tuned by a technician has an area of their own, and never sees these two. An area with one tab has no row of tabs, and the first
+# tab is the one an area opens with.
+start: today
 areas:
-  tuner:
-    - { screen: sweep, title: tab-sweep, icon: sweep }
-    - { screen: tune, title: tab-tune, icon: tune, start: true }
-    - { screen: check, title: tab-check, icon: check }
-    - { screen: octave, title: tab-octave, icon: octave }
-    - { screen: client, title: tab-client, icon: client }
+  business:
+    tabs:
+      - { screen: today, title: tab-today, icon: home }
+      - { screen: clients, title: clients-title, icon: people }
+      - { screen: pianos, title: pianos-title, icon: piano }
+      - { screen: earnings, title: earnings-title, icon: money }
+  tuning:
+    leave: { title: tuning-leave, icon: previous, action: { do: app.leave }, visible: $client.working }
+    tabs:
+      - { screen: sweep, title: tab-sweep, icon: sweep }
+      - { screen: tune, title: tab-tune, icon: tune }
+      - { screen: check, title: tab-check, icon: check }
+      - { screen: octave, title: tab-octave, icon: octave }
+      - { screen: client, title: tab-client, icon: client }
   owner: # whose piano is tuned by someone else
-    - { screen: home, title: tab-home, icon: home, start: true }
-    - { screen: ownVisits, title: tab-visits, icon: history }
-    - { screen: ownInvoices, title: tab-invoices, icon: invoice }
+    tabs:
+      - { screen: home, title: tab-home, icon: home }
+      - { screen: ownVisits, title: tab-visits, icon: history }
+      - { screen: ownInvoices, title: tab-invoices, icon: invoice }
   welcome: # at the first start
-    - { screen: welcome, title: tab-welcome, icon: piano, start: true }
+    tabs:
+      - { screen: welcome, title: tab-welcome, icon: piano }

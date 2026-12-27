@@ -20,6 +20,7 @@ impl Session {
         let kept = records.into_iter().map(|r| (r.key.clone(), r)).collect();
         let mut s = Session { core, now, state: Map::new(), kept };
         s.tick();
+        s.act("app.tab", json!({ "tab": "tune" }));
         s
     }
     fn tick(&mut self) {
@@ -125,8 +126,7 @@ fn main() {
         s.go("piano.add");
     }
     let list = |s: &Session, key: &str| s.state[key].as_array().cloned().unwrap_or_default();
-    let mut ids: BTreeMap<String, Value> = list(&s, "piano.list").iter().map(|r| (r["title"].as_str().unwrap_or("").to_owned(), r["id"].clone())).collect();
-    let open = s.state["piano.name"].as_str().unwrap_or("").to_owned();
+    let ids: BTreeMap<String, Value> = list(&s, "pianos.list").iter().map(|r| (r["title"].as_str().unwrap_or("").to_owned(), r["id"].clone())).collect();
     for (name, phone, email, address, note, pianos) in CLIENTS {
         s.wait(1.0);
         s.go("clients.new");
@@ -137,9 +137,7 @@ fn main() {
         let title = |r: &Value| r["title"] == name;
         let client = list(&s, "card.clientOptions").into_iter().find(title).map(|r| r["id"].clone()).expect("just added");
         for (piano, tuned) in pianos {
-            // the one that is open isn't in the list
-            let id = ids.entry((*piano).to_owned()).or_insert(json!("open")).clone();
-            if id == "open" || *piano == open { s.act("app.open", json!({ "screen": "card" })) } else { s.act("card.open", json!({ "id": id })) }
+            s.act("card.open", json!({ "id": ids[*piano] }));
             s.set("card.setClient", client.clone());
             s.set("card.setTunedBefore", json!(tuned));
         }

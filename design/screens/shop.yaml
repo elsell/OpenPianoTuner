@@ -1,7 +1,7 @@
 # The business as it stands on an invoice, and what it charges.
 title: shop-title
 layout: form
-opensAs: sheet
+opensAs: page
 body:
   - section:
       title: shop-prices

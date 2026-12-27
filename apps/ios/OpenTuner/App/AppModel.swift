@@ -19,6 +19,8 @@ import UniformTypeIdentifiers
     /// Nothing is drawn until the core has said what there is to show.
     private(set) var ready = false
     private(set) var tab: ScreenId
+    /// The screens opened from the tab that stand in its own place, the newest last.
+    var pages: [ScreenId] = []
     /// The open sheet, and the screens opened from inside it.
     private(set) var sheet: ScreenId?
     /// The half sheet among them. It stays until another sheet opens, so it has something to show while it slides away.
@@ -33,7 +35,7 @@ import UniformTypeIdentifiers
         }
         own = pack
         self.pack = pack
-        tab = pack.areas[0].start
+        tab = pack.app.start
         let core = CoreRunner()
         self.core = core
         sound = Sound { core.pass($0) }
@@ -48,8 +50,12 @@ import UniformTypeIdentifiers
 
     func act(_ action: ActionCall) { core.act(action.json) }
 
+    /// The part of the app that the tab is in: its tabs, and the way out of it.
+    var area: AppArea { pack.app.area(of: tab) }
+
     func show(tab: ScreenId) {
         self.tab = tab
+        pages = []
         act(ActionCall(.appTab, ["tab": .text(tab.rawValue)]))
     }
 
@@ -107,7 +113,8 @@ import UniformTypeIdentifiers
         case .knock: knock.impactOccurred()
         case .open(let screen): if let screen = ScreenId(rawValue: screen) { open(screen) }
         case .close: close()
-        case .back: if path.popLast() == nil { close() }
+        case .back:
+            if sheet == nil { _ = pages.popLast() } else if path.popLast() == nil { close() }
         case .reach(let contact): contact.open()
         case .showTab(let screen):
             close()
@@ -122,6 +129,9 @@ import UniformTypeIdentifiers
         if pack.screen(screen).opensAs == .tab {
             close()
             show(tab: screen)
+        } else if sheet == nil, area.leave == nil, pack.screen(screen).opensAs == .page {
+            // Over an area that one leaves again, the tuning, a page is a sheet too, so that what it was opened from stays.
+            if let place = pages.firstIndex(of: screen) { pages.removeSubrange((place + 1)...) } else { pages.append(screen) }
         } else if sheet == nil {
             path = []
             halfSheet = pack.screen(screen).opensAs == .halfSheet ? screen : nil
@@ -140,9 +150,10 @@ import UniformTypeIdentifiers
 
     #if DEBUG
     /// For looking at the app from a script: `-screen check` opens a screen, `-act '{"do":"check.strike"}'` does one thing on it,
-    /// Several go on lines of their own. `-every 5` does the first again every five seconds, and `-sample records.json` replaces everything saved with what is in that file.
+    /// `-tab tune` goes to a tab first. Several go on lines of their own. `-every 5` does the first again every five seconds, and `-sample records.json` replaces everything saved with what is in that file.
     private func review() async {
         try? await Task.sleep(for: .milliseconds(500)) // a sheet asked for before its window is there may never open
+        if let tab = Self.argument("tab").flatMap({ ScreenId(rawValue: $0) }) { open(tab) }
         if let screen = Self.argument("screen").flatMap({ ScreenId(rawValue: $0) }) {
             // the core says what a sheet is about, as when it is opened by hand
             if pack.screen(screen).opensAs == .tab { open(screen) } else { act(ActionCall(.appOpen, ["screen": .text(screen.rawValue)])) }

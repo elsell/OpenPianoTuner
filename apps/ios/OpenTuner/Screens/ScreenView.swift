@@ -3,20 +3,24 @@ import SwiftUI
 /// One screen of the pack: its title, its toolbar, its control bar and what it holds.
 struct ScreenView: View {
     let screen: Screen
+    /// The way out of the area this is a tab of.
+    var leave: ScreenNode?
+    /// It isn't in a sheet, which is never too wide to read.
+    var fillsWindow = false
     @Environment(AppModel.self) private var model
     @Environment(LiveState.self) private var live
     @Environment(\.window) private var window
-    /// What there is on each side of a page that is wider than words are easy to read across.
-    @State private var beside: CGFloat?
 
     var body: some View {
         content
-            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { beside = $0 > Measure.page + 2 * Space.xl.points ? ($0 - Measure.page) / 2 : nil }
             .background(Palette.background, ignoresSafeAreaEdges: .all)
             .navigationTitle(screen.titleOpens == nil ? live[screen.title] : "")
             .navigationSubtitle(screen.titleOpens == nil ? subtitle : "")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                if let leave, leave.shows(live) {
+                    ToolbarItem(placement: .topBarLeading) { NodeView(node: leave) }
+                }
                 if let opens = screen.titleOpens {
                     ToolbarItem(placement: .topBarLeading) { TitleButton(title: live[screen.title], subtitle: subtitle) { model.act(.opening(opens)) } }
                         .sharedBackgroundVisibility(.hidden)
@@ -28,6 +32,8 @@ struct ScreenView: View {
             .environment(\.place, .toolbar)
     }
 
+    /// What there is on each side of a page that is wider than words are easy to read across.
+    private var beside: CGFloat? { fillsWindow && window.width > Measure.page ? (window.width - Measure.page) / 2 : nil }
     private var startsWithHeading: Bool {
         switch screen.body.first {
         case .section(let first)?: first.title != nil

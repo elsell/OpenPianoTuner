@@ -1,11 +1,15 @@
-# What was done at one visit.
+# One visit: what the work leads from and back to. Tuning, notes, the parts, photos and the invoice all belong to it.
 title: $service.title
 subtitle: $service.subtitle
 layout: form
-opensAs: sheet
+opensAs: page
 body:
   - section:
       footer: $service.struck
+      children:
+        - button: { title: $service.tuneTitle, icon: tune, role: primary, fill: true, visible: $service.canTune, action: { do: service.tune } }
+        - button: { title: $service.client, icon: person, visible: $service.hasClient, action: { do: service.openClient } }
+  - section:
       children:
         - textField: { title: visit-note, placeholder: visit-note-example, long: true, value: $service.note, action: { do: service.setNote } }
         - textField: { title: visit-told, placeholder: visit-told-example, long: true, value: $service.told, visible: $service.shared, action: { do: service.setTold } }

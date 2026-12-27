@@ -55,11 +55,11 @@ fn main() {
     ben.restart();
     check("And asks again when it wasn't answered", ben.tab == "welcome");
     let mut anna = Phone::new("Anna's phone", BTreeMap::new(), start);
-    check("A tuner gets the tuner's app", anna.tab == "tune");
+    check("A tuner gets the tuner's app", anna.tab == "today");
     ben.set("role.choose", "owner");
     check("An owner gets the owner's", ben.tab == "home" && ben.text("mine.title") == "My piano" && ben.state["mine.apart"] == true);
     ben.set("role.choose", "tuner");
-    check("They can still change it", ben.tab == "tune");
+    check("They can still change it", ben.tab == "today");
     ben.set("role.choose", "owner");
     let mut old = ben.kept.clone();
     old.remove("role");

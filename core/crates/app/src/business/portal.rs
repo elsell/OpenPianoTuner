@@ -207,6 +207,44 @@ fn turn(key: &str) -> u8 {
     }
 }
 /// A version that changes whenever the text does.
+/// Whose app this is. The first start asks, and it is saved by its word.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Whose {
+    #[default]
+    Unknown,
+    Tuner,
+    Owner,
+}
+impl Whose {
+    fn from_word(word: &str) -> Option<Whose> {
+        [Whose::Unknown, Whose::Tuner, Whose::Owner].into_iter().find(|w| w.word() == word)
+    }
+    pub(super) fn word(self) -> &'static str {
+        match self {
+            Whose::Unknown => "unknown",
+            Whose::Tuner => "tuner",
+            Whose::Owner => "owner",
+        }
+    }
+    /// Whether this screen is one of their tabs.
+    pub(crate) fn has(self, tab: Screen) -> bool {
+        match tab.area() {
+            Some(Area::Business | Area::Tuning) => self == Whose::Tuner,
+            Some(Area::Owner) => self == Whose::Owner,
+            Some(Area::Welcome) => self == Whose::Unknown,
+            None => false,
+        }
+    }
+    /// The tab their app opens with.
+    pub(crate) fn start(self) -> Screen {
+        match self {
+            Whose::Unknown => Screen::Welcome,
+            Whose::Tuner => Screen::Today,
+            Whose::Owner => Screen::Home,
+        }
+    }
+}
+
 pub(super) fn rev(text: &str) -> String {
     sha256(text.as_bytes())[..10].iter().map(|b| format!("{b:02x}")).collect()
 }
@@ -217,31 +255,31 @@ impl Core {
     /// Whether anything was saved before, which only a tuner's app did until owners had a side of their own.
     pub(crate) fn restore_role(&mut self, records: &[Record]) {
         let said = records.iter().find(|r| r.key == "role").and_then(|r| read_record::<Role>(&r.text));
-        self.side = match said {
-            Some(r) => Area::from_word(&r.role).unwrap_or_default(),
-            None if records.is_empty() => Area::Welcome,
-            None => Area::Tuner,
+        self.whose = match said {
+            Some(r) => Whose::from_word(&r.role).unwrap_or_default(),
+            None if records.is_empty() => Whose::Unknown,
+            None => Whose::Tuner,
         };
     }
     pub(crate) fn keep_role(&mut self) {
-        self.store.save_record("role".into(), &Role { role: self.side.word().into() }, Vec::new());
+        self.store.save_record("role".into(), &Role { role: self.whose.word().into() }, Vec::new());
     }
     pub(crate) fn is_owner(&self) -> bool {
-        self.side == Area::Owner
+        self.whose == Whose::Owner
     }
     /// Nothing was done here yet that belongs to a tuner or to an owner.
     pub(super) fn can_change_role(&self) -> bool {
         self.store.is_blank() && !self.sync.is_signed_in() && self.portal.saved.taken.is_none()
     }
     pub(crate) fn choose_role(&mut self, role: &str) {
-        let Some(role) = Area::from_word(role).filter(|r| *r != Area::Welcome && *r != self.side) else { return };
-        if self.side != Area::Welcome && !self.can_change_role() {
+        let Some(role) = Whose::from_word(role).filter(|r| *r != Whose::Unknown && *r != self.whose) else { return };
+        if self.whose != Whose::Unknown && !self.can_change_role() {
             return;
         }
-        self.side = role;
+        self.whose = role;
         self.keep_role();
         if self.store.is_blank() {
-            let name = self.word(if role == Area::Owner { crate::words::say::own_piano() } else { crate::words::say::piano_practice() });
+            let name = self.word(if role == Whose::Owner { crate::words::say::own_piano() } else { crate::words::say::piano_practice() });
             self.store.name_first(name);
         }
         self.desk_changed();
@@ -271,10 +309,10 @@ impl Core {
         if !between_strikes || busy || now < self.portal.wait || self.portal.asked.is_some() || !self.sync.is_signed_in() {
             return;
         }
-        let has_work = match self.side {
-            Area::Owner => self.portal.saved.taken.is_some(),
-            Area::Tuner => !self.store.books.sharings.is_empty(),
-            Area::Welcome => false,
+        let has_work = match self.whose {
+            Whose::Owner => self.portal.saved.taken.is_some(),
+            Whose::Tuner => !self.store.books.sharings.is_empty(),
+            Whose::Unknown => false,
         };
         if !has_work {
             return;

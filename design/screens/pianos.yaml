@@ -1,0 +1,10 @@
+# Every piano, also those without a client.
+title: pianos-title
+layout: form
+toolbar:
+  - { title: pianos-new, icon: add, action: { do: app.open, screen: newPiano } }
+body:
+  - section:
+      children:
+        - textField: { title: pianos-find, placeholder: pianos-find-example, kind: search, value: $pianos.search, visible: $pianos.hasMany, action: { do: pianos.setSearch } }
+        - list: { items: $pianos.list, action: { do: card.open }, empty: pianos-not-found }

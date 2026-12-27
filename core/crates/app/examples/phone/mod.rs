@@ -57,6 +57,7 @@ impl Phone {
         if is_new {
             p.set("role.choose", "tuner");
         }
+        p.act("app.tab", json!({ "tab": "tune" })); // a technician's app opens on their day, an owner's stays where it is
         p
     }
     pub fn start(name: &'static str, records: BTreeMap<String, Record>, now: f64) -> Phone {

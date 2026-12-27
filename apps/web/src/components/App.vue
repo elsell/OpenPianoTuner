@@ -1,17 +1,20 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watchEffect } from 'vue';
-import { read, ready, takeOver, trouble } from '../live.ts';
-import { link, screens, tab, tabs } from '../route.ts';
+import { computed, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue';
+import { read, ready, takeOver, trouble, visible } from '../live.ts';
+import { area, close, link, pages, screens, tab } from '../route.ts';
 import { said, saidOutside } from '../words.ts';
+import Button from './Button.vue';
 import Icon from './Icon.vue';
 import ScreenView from './ScreenView.vue';
 import Sheets from './Sheets.vue';
 
-const view = ref<InstanceType<typeof ScreenView>>();
-const press = (e: KeyboardEvent) => view.value?.shortcut(e);
+/** The tab's screen, and the pages opened from it, the newest in front. Those behind keep their place. */
+const open = computed(() => [tab.value, ...pages.value]);
+const views = ref<InstanceType<typeof ScreenView>[]>([]);
+const press = (e: KeyboardEvent) => views.value.forEach(v => v.shortcut(e));
 onMounted(() => addEventListener('keydown', press));
 onBeforeUnmount(() => removeEventListener('keydown', press));
-watchEffect(() => { document.title = said('page', { screen: read(tabs.value.find(t => t.screen === tab.value)!.title) }) || 'OpenTuner'; });
+watchEffect(() => { document.title = said('page', { screen: read(screens[open.value.at(-1)!].title) }) || 'OpenTuner'; });
 const again = () => location.reload();
 </script>
 
@@ -28,13 +31,18 @@ const again = () => location.reload();
       <button type="button" class="button primary type-headline" @click="again">{{ saidOutside('web-stopped-button') }}</button>
     </template>
   </div>
-  <div v-else-if="ready" class="app" :class="{ alone: tabs.length < 2 }">
-    <nav v-if="tabs.length > 1" class="tabs" :aria-label="said('screens')">
-      <a v-for="t in tabs" :key="t.screen" :href="link(t.screen)" :aria-current="t.screen === tab ? 'page' : undefined"><Icon :name="t.icon" /><span class="type-label">{{ read(t.title) }}</span></a>
+  <div v-else-if="ready" class="app" :class="{ alone: area.tabs.length < 2 }">
+    <nav v-if="area.tabs.length > 1" class="tabs" :aria-label="said('screens')">
+      <a v-for="t in area.tabs" :key="t.screen" :href="link(t.screen)" :aria-current="t.screen === tab ? 'page' : undefined"><Icon :name="t.icon" /><span class="type-label">{{ read(t.title) }}</span></a>
     </nav>
     <main class="tabbed">
       <p v-if="trouble === 'unsaved'" class="unsaved type-detail" role="alert">{{ saidOutside('web-no-room') }}</p>
-      <ScreenView ref="view" :key="tab" :screen="screens[tab]" heading="h1" />
+      <ScreenView v-for="(id, i) in open" v-show="i === open.length - 1" ref="views" :key="id" :screen="screens[id]" heading="h1">
+        <template #start>
+          <button v-if="i" type="button" class="button quiet bare" :aria-label="said('back')" :title="said('back')" @click="close()"><Icon name="previous" /></button>
+          <Button v-else-if="area.leave && visible(area.leave)" :node="{ ...area.leave, role: 'quiet' }" compact />
+        </template>
+      </ScreenView>
     </main>
     <Sheets />
   </div>
@@ -44,6 +52,8 @@ const again = () => location.reload();
 .app { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 .tabbed { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .tabbed > .screen { flex: 1; height: auto; }
+/* A page of rows stays as wide as it reads well, in the middle of a wide window. */
+.tabbed > .form > :is(.head, .pinned, .body), .tabbed > .scroll > :is(.head, .pinned, .body) { padding-inline: max(var(--edge), (100% - 15 * var(--touch)) / 2); }
 .unsaved { padding: var(--space-s) var(--edge); color: var(--off); }
 .tabs { display: flex; order: 1; padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--line); }
 .tabs a { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: calc(var(--touch) + var(--space-s)); border-radius: var(--radius-control); color: var(--text-muted); text-decoration: none; outline-offset: -3px; }

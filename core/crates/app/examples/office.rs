@@ -1,7 +1,7 @@
 //! Runs a tuner's business without an app and prints what the screens would say: clients, visits, invoices, who is due.
 //! `cargo run -p opentuner-app --example office`
 
-use opentuner_app::{Core, Device, Effect, Record};
+use opentuner_app::{Core, Device, Effect, Mic, Record};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 
@@ -39,7 +39,7 @@ impl Session {
                     }
                 }
                 Effect::Remind(all) => println!("    → {} reminders, first {:?}", all.len(), all.first().map(|r| (((r.at - self.now) / 3_600_000.0).round(), &r.title, &r.text))),
-                Effect::Open(_) | Effect::Close | Effect::Back | Effect::Reach(_) | Effect::TakePhoto { .. } => println!("    → {e:?}"),
+                Effect::ShowTab(_) | Effect::StartMic | Effect::StopMic | Effect::Open(_) | Effect::Close | Effect::Back | Effect::Reach(_) | Effect::TakePhoto { .. } => println!("    → {e:?}"),
                 _ => {}
             }
         }
@@ -88,6 +88,7 @@ fn main() {
     s.act("clients.add", json!({}));
     s.act("clients.addPiano", json!({}));
     s.act("piano.add", json!({}));
+    s.act("card.start", json!({}));
     s.show(&["piano.name", "clients.title", "clients.ways", "clients.pianos", "clients.visits", "clients.list"]);
     s.act("app.open", json!({ "screen": "card" }));
     s.set("card.setTunedBefore", "2025-10-31");
@@ -113,6 +114,22 @@ fn main() {
     s.act("app.open", json!({ "screen": "piano" }));
     s.set("service.setNote", "New hammer shank at F5.\nEased two keys.");
     s.show(&["service.title", "service.subtitle", "service.summary", "service.struck", "service.tuned", "card.due", "due.list", "due.soon", "clients.visits", "activity.list"]);
+    println!("\nLooking something up in the middle of it");
+    s.core.mic(Mic::On);
+    s.act("app.leave", json!({}));
+    s.core.mic(Mic::Off);
+    s.show(&["service.title", "service.tuneTitle", "service.client", "today.visit", "today.struck", "today.pianos", "today.due", "today.lately"]);
+    s.act("service.tune", json!({}));
+    s.act("app.leave", json!({}));
+    s.act("app.tab", json!({ "tab": "tune" }));
+    s.wait(3_600_000.0);
+    println!("closed in the tuning, opened an hour later:");
+    let kept = std::mem::take(&mut s.kept);
+    s = Session::new(kept, s.now);
+    println!("closed at the visit, opened again:");
+    s.act("app.leave", json!({}));
+    let kept = std::mem::take(&mut s.kept);
+    s = Session::new(kept, s.now);
     println!("\nInspection and photos");
     s.act("app.open", json!({ "screen": "visit" }));
     s.show(&["inspection.summary", "inspection.finish", "inspection.measured"]);

@@ -39,8 +39,12 @@ await new Promise(done => server.listen(0, '127.0.0.1', done));
 const home = `http://localhost:${server.address().port}/`;
 
 const sizes = [[360, 640], [390, 844], [844, 390], [820, 1180], [1180, 820], [1440, 900], [1920, 1080]];
-const tabs = ['sweep', 'tune', 'check', 'octave', 'client'];
-const sheets = ['settings', 'account', 'newPianos', 'advanced', 'methods', 'stiffness', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'checks', 'moveStrikes', 'news', 'steps', 'clients', 'clientInfo', 'clientEdit', 'card', 'visit', 'inspection', 'part', 'photo', 'earnings', 'invoice', 'invoiceLine', 'payment', 'shop', 'price', 'due', 'reminder', 'activity'];
+/** The tabs of the tuning, and those of the business around it. */
+const tabs = ['sweep', 'tune', 'check', 'octave', 'client'], business = ['today', 'clients', 'pianos', 'earnings'];
+const sheets = ['settings', 'account', 'newPianos', 'advanced', 'methods', 'stiffness', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'checks', 'moveStrikes', 'news', 'steps'];
+/** What opens from the business tabs: pages in their place, and sheets over them. */
+const fromToday = ['clientInfo', 'card', 'visit', 'inspection', 'invoice', 'shop', 'due', 'activity', 'clientEdit', 'part', 'photo', 'invoiceLine', 'payment', 'price', 'reminder'];
+const places = [...[...business, ...tabs].map(t => [t, `#/${t}`]), ...fromToday.map(s => [`today-${s}`, `#/today/${s}`]), ...sheets.map(s => [`sheet-${s}`, `#/tune/${s}`])];
 /** What a button on a tab turns the screen into, and the button that ends it. */
 const modes = [['present', 'client', 'Show the client', 'Done']];
 const problems = [];
@@ -52,7 +56,7 @@ const graphs = ['Curve', 'Key', 'Time', 'Spectrum', 'Spectrogram', 'Partials', '
 /** Things a picture can hide: words cut off, controls outside the window, a fixed screen that had to scroll. */
 const inspect = () => {
   const found = [];
-  const front = document.querySelector('dialog[open] .screen:not([style*="none"])') ?? document.querySelector('main .screen');
+  const front = document.querySelector('dialog[open] .screen:not([style*="none"])') ?? document.querySelector('main .screen:not([style*="none"])');
   if (front.querySelector(':scope > .body[data-over]')) found.push('has to scroll');
   if (document.documentElement.scrollWidth > innerWidth) found.push('wider than the window');
   for (const e of front.querySelectorAll('button, p, h1, h2, dt, dd, label, .title, .name, .words > *, .pill')) {
@@ -101,7 +105,7 @@ const looks = () => ['light', 'dark'].map(async colorScheme => {
   const go = hash => page.evaluate(h => { location.hash = h; }, hash);
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
-    for (const [name, hash] of [...tabs.map(t => [t, `#/${t}`]), ...sheets.map(s => [`sheet-${s}`, `#/tune/${s}`])]) {
+    for (const [name, hash] of places) {
       if (sounds[name]) {
         await go(`${hash}/testPiano`);
         await page.getByRole('button', { name: sounds[name], exact: true }).click();
@@ -163,8 +167,8 @@ const languages = () => ['en-XA', 'ar-XB'].map(async locale => {
   await page.waitForSelector('dialog[open] .button.primary');
   for (const [width, height] of [[390, 844], [820, 1180], [1440, 900]]) {
     await page.setViewportSize({ width, height });
-    for (const [name, hash] of [...tabs.map(t => [t, `#/${t}`]), ...sheets.map(s => [`sheet-${s}`, `#/tune/${s}`])]) {
-      if (width === 820 && name.startsWith('sheet')) continue;
+    for (const [name, hash] of places) {
+      if (width === 820 && /^(sheet|today)-/.test(name)) continue;
       if (sounds[name]) {
         await page.evaluate(h => { location.hash = h; }, `${hash}/testPiano`);
         await page.locator('dialog[open] .button.primary').first().click();
@@ -274,22 +278,28 @@ const fingersOnKeys = async () => {
   await context.close();
 };
 // A tuner's day, by hand: a new client with a piano, a visit, notes, and back to another piano from the list.
-const business = async () => {
+const aDay = async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const page = await context.newPage();
   page.on('pageerror', e => problems.push(`business: ${e.message}`));
   await fill(page);
-  await page.goto(`${home}#/tune`);
+  await page.goto(home);
   await page.waitForSelector('main .screen');
   let n = 0;
-  const shot = async name => { await page.waitForTimeout(400); await page.screenshot({ path: join(out, `business-${String(++n).padStart(2, '0')}-${name}.png`) }); };
+  const shot = async name => {
+    await page.waitForTimeout(400);
+    for (const p of await page.evaluate(inspect)) problems.push(`business ${name}: ${p}`);
+    await page.screenshot({ path: join(out, `business-${String(++n).padStart(2, '0')}-${name}.png`) });
+  };
   const tap = async name => { await page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true }).first().tap(); await page.waitForTimeout(350); };
+  const goTo = async name => { await page.getByRole('link', { name, exact: true }).tap(); await page.waitForTimeout(350); };
+  const back = async () => { await page.goBack(); await page.waitForTimeout(350); };
   const expect = async (what, truth) => { if (!(await truth)) problems.push(`business: ${what}, at ${page.url().split('#')[1]}`); };
-  // a new piano goes to its sweep, so the same sheets open over another tab
-  const at = path => page.evaluate(p => location.hash.replace(/^#\/\w+/, '') === p, path);
+  const at = path => page.evaluate(p => location.hash === `#${p}`, path);
   const choose = (name, option) => page.locator('label.menu').filter({ has: page.getByText(name, { exact: true }), visible: true }).locator('select').selectOption(option);
-  await tap('Practice piano');
-  await tap(/^Clients/);
+  await expect('the app did not open on Today', page.getByRole('heading', { name: 'Start tuning' }).count());
+  await shot('today');
+  await goTo('Clients');
   await shot('clients');
   await page.getByLabel('Find').filter({ visible: true }).fill('lake');
   await shot('found');
@@ -298,38 +308,38 @@ const business = async () => {
   await page.getByLabel('Phone').fill('555 0190');
   await shot('new-client');
   await tap('Add client');
-  await expect('a new client did not open', at('/piano/clients/clientInfo'));
+  await expect('a new client did not open', at('/clients/clientInfo'));
   await tap('Add a piano');
   await shot('new-piano');
   await tap('Add piano');
-  await expect('adding a piano did not go to its sweep', page.evaluate(() => location.hash === '#/sweep'));
-  await shot('sweep');
-  await tap("Ada Lindqvist's piano");
-  await tap(/^This visit/);
+  await expect('a new piano did not open', at('/clients/clientInfo/card'));
+  await shot('card');
+  await tap('Start a visit without tuning');
+  await expect('the visit did not open', at('/clients/clientInfo/card/visit'));
   await page.getByLabel('Service notes').fill('Two sticking keys.\nRegulated the let-off.');
-  await shot('notes');
+  await shot('visit');
   // a tap on a part's name in the picture of the piano, right side, third from the top
   await page.locator('.drawing.taps').filter({ visible: true }).last().scrollIntoViewIfNeeded();
   await shot('parts');
   await page.locator('.drawing.taps').filter({ visible: true }).last().tap({ position: { x: 300, y: 75 } });
   await page.waitForTimeout(400);
-  await expect('tapping a part did not open it', at('/piano/visit/part'));
+  await expect('tapping a part did not open it', at('/clients/clientInfo/card/visit/part'));
   await page.locator('.segmented').filter({ visible: true }).getByText('Needs work').tap();
-  await page.getByRole('textbox', { name: 'Note' }).filter({ visible: true }).fill('Two are rusty.');
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Choose photos' }).filter({ visible: true }).tap()]);
+  await page.getByRole('textbox', { name: 'Note', exact: true }).filter({ visible: true }).fill('Two are rusty.');
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Choose photos' }).filter({ visible: true }).last().tap()]);
   await chooser.setFiles(fileURLToPath(new URL('../../../review/photos/strings.jpg', import.meta.url)));
   await page.waitForTimeout(1200);
-  await expect('the photo is not there', page.locator('img.photo').filter({ visible: true }).count().then(n => n === 1));
+  await expect('the photo is not there', page.locator('img.photo').filter({ visible: true }).count().then(n => n > 0));
   await shot('part');
-  await page.locator('.photos button').filter({ visible: true }).first().tap();
+  await page.locator('.photos button').filter({ visible: true }).last().tap();
   await page.waitForTimeout(400);
   await shot('photo');
-  await page.goBack();
-  await page.goBack();
+  await tap('Close');
+  await expect('closing the photo did not leave the visit open', at('/clients/clientInfo/card/visit'));
   await tap(/^(Everything|The rest) is fine$/);
   await tap(/^Checklist/);
   await shot('checklist');
-  await page.goBack();
+  await tap('Back');
   await tap('Make an invoice');
   await choose('Add', { index: 1 });
   await page.waitForTimeout(400);
@@ -337,26 +347,51 @@ const business = async () => {
   await tap(/^Piano tuning/);
   await page.getByLabel('Amount').filter({ visible: true }).fill('180');
   await page.getByLabel('Amount').filter({ visible: true }).press('Enter');
-  await page.goBack();
+  await back();
   const [file] = await Promise.all([page.waitForEvent('download'), tap('Share invoice')]);
   await expect(`the invoice is called ${file.suggestedFilename()}`, /^Invoice \d+ Ada Lindqvist\.pdf$/.test(file.suggestedFilename()));
   await choose('Paid by', 'cash');
   await page.waitForTimeout(400);
   await shot('invoice-paid');
-  await page.goBack();
-  await page.goBack();
-  await expect('back did not go to the pianos', at('/piano'));
-  await tap(/^Due for a tuning/);
+  await back();
+  await expect('back did not go to the visit', at('/clients/clientInfo/card/visit'));
+  await tap('Start tuning');
+  await expect('tuning a new piano did not go to its sweep', at('/sweep'));
+  await shot('sweep');
+  await tap("Ada Lindqvist's piano");
+  await shot('piano');
+  await tap(/^This visit/);
+  await expect('the visit is not a sheet over the tuning', at('/sweep/piano/visit'));
+  await expect('the notes are not there', page.getByLabel('Service notes').filter({ visible: true }).inputValue().then(v => v.startsWith('Two sticking')));
+  await tap('Close');
+  await tap('Leave the tuning');
+  await expect('leaving the tuning did not lead to the visit', at('/today/visit'));
+  await tap('Back');
+  await expect('back did not lead to Today', at('/today'));
+  await shot('today-at-work');
+  await tap('Go on tuning');
+  await expect('going on did not lead to the tuning', at('/sweep'));
+  await back();
+  await expect('the browser\'s back did not lead out of the tuning', at('/today'));
+  await tap(/^Everyone who is due/);
   await shot('due');
   await tap(/^Ingrid/);
   await shot('reminder');
   await tap("Open this piano's page");
-  await shot('card');
-  await tap('Start a visit');
-  await expect('starting a visit did not go to its sweep', page.evaluate(() => location.hash === '#/sweep'));
-  await tap('Dance studio');
-  await tap(/^Activity/);
+  await tap('Start tuning');
+  await expect('starting a visit did not go to its sweep', at('/sweep'));
+  await tap('Leave the tuning');
+  await expect('leaving a tuning with nothing in it did not lead to Today', at('/today'));
+  await tap('Everything you did');
   await shot('activity');
+  await goTo('Pianos');
+  await shot('pianos');
+  await tap(/^Dance studio/);
+  await expect('a piano did not open its page', at('/pianos/card'));
+  await goTo('Pianos');
+  await expect('its own tab did not lead back to the list', at('/pianos'));
+  await goTo('Earnings');
+  await shot('earnings');
   await context.close();
 };
 /** The first question, a piano owner's side, and what comes from them in the tuner's app. What an owner does often is at most two taps away. */
@@ -445,14 +480,14 @@ const fromOwners = async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   const page = await context.newPage();
   await fill(page, samples('shared'));
-  await page.goto(`${home}#/tune`);
+  await page.goto(`${home}#/today`);
   await page.waitForSelector('main .screen');
-  for (const sheet of ['clients', 'clientInfo', 'sharing', 'photo']) {
-    await page.evaluate(h => { location.hash = h; }, `#/tune/${sheet}`);
+  for (const [sheet, where] of [['today', ''], ['clients', ''], ['clientInfo', 'clients/'], ['sharing', 'clients/clientInfo/'], ['photo', 'today/visit/']]) {
+    await page.evaluate(h => { location.hash = h; }, `#/${where}${sheet}`);
     await page.waitForTimeout(450);
     await page.screenshot({ path: join(out, `shared-${sheet}.png`) });
   }
-  await page.evaluate(() => { location.hash = '#/tune/clientInfo'; });
+  await page.evaluate(() => { location.hash = '#/clients/clientInfo'; });
   await page.waitForTimeout(450);
   await page.getByRole('button', { name: /^A repair/ }).filter({ visible: true }).first().click();
   await page.waitForTimeout(450);
@@ -479,7 +514,7 @@ const inSpanish = async () => {
   await context.close();
 };
 const only = process.argv[3]; // one part alone
-const parts = only === 'owner' ? [...owner(), fromOwners(), inSpanish()] : [...looks(), fingersOnGraphs(), fingersOnKeys(), business(), ...owner(), fromOwners(), inSpanish()];
+const parts = only === 'owner' ? [...owner(), fromOwners(), inSpanish()] : [...looks(), fingersOnGraphs(), fingersOnKeys(), aDay(), ...owner(), fromOwners(), inSpanish()];
 for (const r of await Promise.allSettled(parts)) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
 
 // The two screens that look different for someone who is signed in.
@@ -513,14 +548,15 @@ page.on('pageerror', e => problems.push(`using it: ${e.message}`));
 const check = async (what, truth) => { if (!(await truth)) problems.push(`using it: ${what}`); };
 await page.goto(home);
 await page.getByRole('button', { name: /^I'm a technician/ }).click(); // a new app asks first
-await check('a technician does not get the tuner', page.waitForFunction(() => location.hash === '#/tune', null, { timeout: 3000 }).then(() => true, () => false));
+await check('a technician does not get the tuner', page.waitForFunction(() => location.hash === '#/today', null, { timeout: 3000 }).then(() => true, () => false));
 await page.setViewportSize({ width: 390, height: 844 });
-for (const t of tabs) {
+for (const t of [...business, ...tabs]) {
   await page.evaluate(h => { location.hash = h; }, `#/${t}`);
   await page.waitForTimeout(400);
   await page.screenshot({ path: join(out, `new-${t}.png`) }); // before anything was heard
 }
 await page.setViewportSize({ width: 1180, height: 820 });
+await page.evaluate(() => { location.hash = '#/tune'; });
 await page.getByRole('link', { name: 'Check' }).click();
 await check('the Check tab did not open', page.evaluate(() => location.hash === '#/check'));
 await page.getByRole('link', { name: 'Tune' }).click();

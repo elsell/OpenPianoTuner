@@ -1,7 +1,7 @@
 # Whose piano is due for a tuning.
 title: due-title
 layout: form
-opensAs: sheet
+opensAs: page
 body:
   - section:
       title: due-wishes

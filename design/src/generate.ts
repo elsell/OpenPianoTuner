@@ -22,7 +22,7 @@ try { d = load(design, words); } catch (e) {
   console.error(e.message); process.exit(1);
 }
 
-const own = fits(d, words), pack = JSON.stringify({ fits: own, areas: d.areas, screens: d.screens });
+const own = fits(d, words), pack = JSON.stringify({ fits: own, app: d.app, screens: d.screens });
 
 /** The languages people get, without those for tests. */
 const spoken = words.languages.filter(l => !l.test).map(l => l.tag);

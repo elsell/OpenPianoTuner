@@ -24,8 +24,10 @@ export type Bind = { state: string; not?: boolean };
 export type Node = { id: string; type: string; visible?: Bind; grow?: number; yields?: number; [prop: string]: unknown };
 export type Screen = {
   id: string; title: unknown; subtitle?: unknown; titleOpens?: string; layout: 'fixed' | 'scroll' | 'form'; live: boolean;
-  opensAs: 'tab' | 'sheet' | 'halfSheet'; toolbar: Node[]; bar: Node[]; top: Node[]; body: Node[];
+  opensAs: 'tab' | 'page' | 'sheet' | 'halfSheet'; toolbar: Node[]; bar: Node[]; top: Node[]; body: Node[];
 };
+/** A part of the app with tabs of its own, and the button that leads out of it again. */
+export type Area = { id: string; leave?: Node; tabs: { screen: string; title: { text: string }; icon: string }[] };
 export type Tokens = {
   colors: Record<string, [string, string]>; tones: Record<string, string>; space: Record<string, number>; radius: Record<string, number>; touch: number;
   type: Record<string, { size: number; weight: number; ios: string; android: string; digits?: boolean; fits?: boolean }>;
@@ -33,8 +35,7 @@ export type Tokens = {
 };
 export type Design = {
   tokens: Tokens; components: Component[]; drawings: string[]; state: StateKey[]; actions: ActionDef[]; screens: Screen[];
-  /** Parts of the app with tabs of their own. The one the app shows is the one that has the tab in front. */
-  areas: { id: string; start: string; tabs: { screen: string; title: { text: string }; icon: string }[] }[];
+  app: { start: string; areas: Area[] };
   rowFields: Record<string, string>;
 };
 
@@ -87,18 +88,16 @@ export function load(root: string, words: Words): Design {
 
   const files = readdirSync(join(root, 'screens')).filter(f => f.endsWith('.yaml') && f !== 'app.yaml').sort();
   const ids = new Set(files.map(f => f.replace('.yaml', '')));
-  const tabs = new Set<string>();
-  const areas: Design['areas'] = Object.entries<any[]>(read('screens/app.yaml').areas).map(([id, all]) => {
-    for (const t of all) {
-      if (!ids.has(t.screen)) fail('app.yaml', `no screen ${t.screen}`);
-      if (tabs.has(t.screen)) fail('app.yaml', `${t.screen} is a tab twice`);
-      if (!tokens.icons[t.icon]) fail('app.yaml', `no icon ${t.icon}`);
-      tabs.add(t.screen);
-    }
-    const start = all.filter(t => t.start);
-    if (start.length !== 1) fail('app.yaml', `${id} needs one tab to start with`);
-    return { id, start: start[0]?.screen, tabs: all.map(t => ({ screen: t.screen, title: textOf('app.yaml', t.title) as { text: string }, icon: t.icon })) };
-  });
+  const app = read('screens/app.yaml');
+  const areas = Object.entries<any>(app.areas), tabs = new Set<string>();
+  for (const [area, a] of areas) for (const t of a.tabs) {
+    if (!ids.has(t.screen)) fail('app.yaml', `no screen ${t.screen}`);
+    if (!tokens.icons[t.icon]) fail('app.yaml', `no icon ${t.icon}`);
+    if (tabs.has(t.screen)) fail(`app.yaml ${area}`, `${t.screen} is a tab already`);
+    tabs.add(t.screen);
+    t.title = textOf('app.yaml', t.title);
+  }
+  if (!tabs.has(app.start)) fail('app.yaml', `the start, ${app.start}, isn't a tab`);
 
   const bindOf = (where: string, v: unknown, want: StateType[]): Bind | undefined => {
     if (typeof v !== 'string') return undefined;
@@ -110,10 +109,8 @@ export function load(root: string, words: Words): Design {
     return m[1] ? { state: m[2], not: true } : { state: m[2] };
   };
 
-  const screens: Screen[] = files.map(file => {
-    const id = file.replace('.yaml', '');
-    const src = read(`screens/${file}`);
-    const live = !!src.live;
+  /** Reads what belongs to one screen. */
+  const reader = (id: string, live: boolean) => {
     let count = 0;
 
     const value = (where: string, p: Prop, v: unknown): unknown => {
@@ -176,11 +173,22 @@ export function load(root: string, words: Words): Design {
       return out;
     };
 
+    return { value, node };
+  };
+
+  const screens: Screen[] = files.map(file => {
+    const id = file.replace('.yaml', '');
+    const src = read(`screens/${file}`);
+    const live = !!src.live;
+    const { value, node } = reader(id, live);
+
     const title = (k: string) => value(`${id}.${k}`, { name: k, kind: 'text', bound: false, bindable: true, optional: true }, src[k]);
     const known = ['title', 'subtitle', 'titleOpens', 'layout', 'live', 'opensAs', 'toolbar', 'bar', 'top', 'body'];
     for (const k of Object.keys(src)) if (!known.includes(k)) fail(id, `a screen has no ${k}`);
     if (src.titleOpens && !ids.has(src.titleOpens)) fail(id, `no screen ${src.titleOpens}`);
     if (!['fixed', 'scroll', 'form'].includes(src.layout)) fail(id, 'layout must be fixed, scroll or form');
+    if (src.opensAs && !['page', 'sheet', 'halfSheet'].includes(src.opensAs)) fail(id, 'opensAs must be page, sheet or halfSheet');
+    if (src.opensAs && tabs.has(id)) fail(id, 'is a tab, so it opens as nothing else');
     if (src.top && src.layout === 'fixed') fail(id, 'nothing scrolls under the top of a fixed screen');
     return {
       id, title: title('title'), ...(src.subtitle ? { subtitle: title('subtitle') } : {}), ...(src.titleOpens ? { titleOpens: src.titleOpens } : {}),
@@ -191,6 +199,11 @@ export function load(root: string, words: Words): Design {
       body: (src.body ?? []).map((b: any) => node(id, b)),
     } as Screen;
   });
+
+  const map: Design['app'] = {
+    start: app.start,
+    areas: areas.map(([id, a]) => ({ id, ...(a.leave ? { leave: reader(`app.${id}`, false).node('app.yaml', { button: a.leave }) } : {}), tabs: a.tabs })),
+  };
 
   // Apple's guideline 2.5.19 and plain tidiness: nothing ships that no screen uses.
   const used = new Set<string>(), usedActions = new Set<string>(), usedDrawings = new Set<string>(), usedState = new Set<string>();
@@ -203,6 +216,7 @@ export function load(root: string, words: Words): Design {
     Object.values(x).forEach(walk);
   };
   screens.forEach(walk);
+  walk(map.areas.map(a => a.leave));
   for (const c of components) if (!used.has(c.name)) fail('catalogue', `no screen uses ${c.name}`);
   for (const d of cat.drawings) if (!usedDrawings.has(d)) fail('catalogue', `no screen uses the drawing ${d}`);
   for (const a of actions) if (!usedActions.has(a.name) && !['app.close', 'app.tab', 'join.open'].includes(a.name)) fail('actions', `no screen uses ${a.name}`);
@@ -211,7 +225,7 @@ export function load(root: string, words: Words): Design {
   for (const t of words.english.texts.values()) if (t.file === SCREENS && !usedTexts.has(t.id)) fail(`words/en/${t.file}`, `no screen uses ${t.id}`);
 
   if (errors.length) throw new DesignError(errors.join('\n'));
-  return { tokens, components, drawings: cat.drawings, state, actions, screens, areas, rowFields };
+  return { tokens, components, drawings: cat.drawings, state, actions, screens, app: map, rowFields };
 
   function parseProp(component: string, name: string, text: string): Prop {
     let s = text.trim(), fallback: unknown;

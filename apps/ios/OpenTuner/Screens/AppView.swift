@@ -37,22 +37,27 @@ struct AppView: View {
     }
 
     @ViewBuilder private var tabs: some View {
-        let area = model.pack.area(of: model.tab)
+        let area = model.area
         if area.tabs.count > 1 {
             TabView(selection: Binding { model.tab } set: { model.show(tab: $0) }) {
                 ForEach(area.tabs) { tab in
-                    Tab(live[tab.title], systemImage: tab.icon.symbol, value: tab.screen) {
-                        NavigationStack { ScreenView(screen: model.pack.screen(tab.screen)) }
-                    }
+                    Tab(live[tab.title], systemImage: tab.icon.symbol, value: tab.screen) { screens(tab.screen, of: area) }
                 }
             }
+            // Another area is another set of tabs, not the same one with other names.
+            .id(area.id)
             .tabViewStyle(.sidebarAdaptable)
             // The instrument gets the iPad's whole width. The sidebar is a button away.
             .defaultAdaptableTabBarPlacement(.tabBar)
-            .id(area.start)
         } else {
             // A part of the app with one tab has nothing to choose from.
-            NavigationStack { ScreenView(screen: model.pack.screen(model.tab)) }
+            screens(model.tab, of: area)
+        }
+    }
+    private func screens(_ tab: ScreenId, of area: AppArea) -> some View {
+        NavigationStack(path: Binding { model.tab == tab ? model.pages : [] } set: { if model.tab == tab { model.pages = $0 } }) {
+            ScreenView(screen: model.pack.screen(tab), leave: area.leave, fillsWindow: true)
+                .navigationDestination(for: ScreenId.self) { ScreenView(screen: model.pack.screen($0), fillsWindow: true) }
         }
     }
     /// The open sheet is a half sheet, and the window is wide enough to show it beside the screen.

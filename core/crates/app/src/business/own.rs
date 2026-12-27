@@ -10,9 +10,9 @@ use super::clients::Way;
 use super::day::Day;
 use super::invoices::Stands;
 use super::pages::records;
-use super::portal::{Mirrored, Saved};
+use super::portal::{Mirrored, Saved, Whose};
 use super::sharing::{CHECK, CheckHead, Invitation, Wish, known_wish};
-use crate::generated::{Area, Choice, JoinState, MineState, Row, Screen, Tone, WishState};
+use crate::generated::{Choice, JoinState, MineState, Row, Screen, Tone, WishState};
 use crate::sounds::Found;
 use crate::store::{Piano, Visit};
 use crate::words::{Say, say};
@@ -95,8 +95,8 @@ impl Core {
 
     /// Someone opened the link their tuner sent. On a tuner's own device it means nothing.
     pub(crate) fn join_open(&mut self, link: String) {
-        if self.side == Area::Welcome {
-            self.choose_role(Area::Owner.word());
+        if self.whose == Whose::Unknown {
+            self.choose_role(Whose::Owner.word());
         }
         if self.is_owner() && self.portal.saved.link.is_empty() {
             self.join_set_link(link);

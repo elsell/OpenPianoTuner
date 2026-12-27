@@ -2,8 +2,8 @@
 
 export type Tone = 'plain' | 'secondary' | 'muted' | 'accent' | 'good' | 'near' | 'off';
 export type Space = 'none' | 'xs' | 's' | 'm' | 'l' | 'xl';
-export type IconName = 'sweep' | 'tune' | 'check' | 'octave' | 'client' | 'settings' | 'piano' | 'previous' | 'next' | 'mic' | 'micOff' | 'lock' | 'unlock' | 'play' | 'stop' | 'add' | 'share' | 'more' | 'restart' | 'close' | 'down' | 'check_mark' | 'warning' | 'info' | 'methods' | 'plan' | 'history' | 'test' | 'larger' | 'smaller' | 'whole' | 'gift' | 'account' | 'people' | 'person' | 'calendar' | 'activity' | 'note' | 'edit' | 'money' | 'invoice' | 'camera' | 'photo' | 'home' | 'call';
-export type ScreenId = 'account' | 'activity' | 'advanced' | 'ask' | 'card' | 'check' | 'checks' | 'client' | 'clientEdit' | 'clientInfo' | 'clients' | 'due' | 'earnings' | 'hear' | 'home' | 'inspection' | 'invoice' | 'invoiceLine' | 'join' | 'lastTuning' | 'letter' | 'methods' | 'moveStrikes' | 'newPiano' | 'newPianos' | 'news' | 'octave' | 'ownInvoice' | 'ownInvoices' | 'ownPhoto' | 'ownSettings' | 'ownVisit' | 'ownVisits' | 'part' | 'payment' | 'photo' | 'piano' | 'pianoSettings' | 'pitchRaise' | 'plan' | 'price' | 'recording' | 'reminder' | 'selfCheck' | 'settings' | 'sharing' | 'shop' | 'steps' | 'stiffness' | 'sweep' | 'temperament' | 'testPiano' | 'tune' | 'visit' | 'welcome';
+export type IconName = 'home' | 'sweep' | 'tune' | 'check' | 'octave' | 'client' | 'settings' | 'piano' | 'previous' | 'next' | 'mic' | 'micOff' | 'lock' | 'unlock' | 'play' | 'stop' | 'add' | 'share' | 'more' | 'restart' | 'close' | 'down' | 'check_mark' | 'warning' | 'info' | 'methods' | 'plan' | 'history' | 'test' | 'larger' | 'smaller' | 'whole' | 'gift' | 'account' | 'people' | 'person' | 'calendar' | 'activity' | 'note' | 'edit' | 'money' | 'invoice' | 'camera' | 'photo' | 'call';
+export type ScreenId = 'account' | 'activity' | 'advanced' | 'ask' | 'card' | 'check' | 'checks' | 'client' | 'clientEdit' | 'clientInfo' | 'clients' | 'due' | 'earnings' | 'hear' | 'home' | 'inspection' | 'invoice' | 'invoiceLine' | 'join' | 'lastTuning' | 'letter' | 'methods' | 'moveStrikes' | 'newPiano' | 'newPianos' | 'news' | 'octave' | 'ownInvoice' | 'ownInvoices' | 'ownPhoto' | 'ownSettings' | 'ownVisit' | 'ownVisits' | 'part' | 'payment' | 'photo' | 'piano' | 'pianoSettings' | 'pianos' | 'pitchRaise' | 'plan' | 'price' | 'recording' | 'reminder' | 'selfCheck' | 'settings' | 'sharing' | 'shop' | 'steps' | 'stiffness' | 'sweep' | 'temperament' | 'testPiano' | 'today' | 'tune' | 'visit' | 'welcome';
 export type DrawingName = 'meter' | 'trace' | 'beatWave' | 'traceBig' | 'beatWaveBig' | 'stiffness' | 'keyboard' | 'tuneCurve' | 'timeChart' | 'sweepKeyboard' | 'inharmonicity' | 'sweepCurve' | 'checkWave' | 'checkGauge' | 'checkChart' | 'octaveScale' | 'octaveWave' | 'octaveKeys' | 'clientPlot' | 'clientKeyboard' | 'methodCurves' | 'temperamentCurves' | 'raiseCurves' | 'lastTuning' | 'level' | 'waveform' | 'filtered' | 'spectrum' | 'spectrogram' | 'partials' | 'onsets' | 'selfCheckKeyboard' | 'pianoParts' | 'earnings';
 export type RowAlign = 'center' | 'top' | 'baseline';
 export type TextStyle = 'title' | 'headline' | 'body' | 'detail' | 'label';
@@ -29,6 +29,19 @@ export type LiveState = {
   'app.notice': string;
   'app.hasNotice': boolean;
   'app.testPiano': boolean;
+  'today.date': string;
+  'today.isWorking': boolean;
+  'today.visit': string;
+  'today.struck': string;
+  'today.pianos': Row[];
+  'today.due': Row[];
+  'today.unpaid': Row[];
+  'today.hasUnpaid': boolean;
+  'today.lately': Row[];
+  'today.hasLately': boolean;
+  'pianos.list': Row[];
+  'pianos.search': string;
+  'pianos.hasMany': boolean;
   'piano.name': string;
   'piano.visit': string;
   'piano.list': Row[];
@@ -52,7 +65,6 @@ export type LiveState = {
   'piano.moveTo': string;
   'piano.moveToOptions': Option[];
   'piano.canMove': boolean;
-  'clients.summary': string;
   'clients.none': boolean;
   'clients.has': boolean;
   'clients.search': string;
@@ -76,6 +88,9 @@ export type LiveState = {
   'card.title': string;
   'card.subtitle': string;
   'card.due': string;
+  'card.startTitle': string;
+  'card.visitTitle': string;
+  'card.canLook': boolean;
   'card.client': string;
   'card.clientOptions': Option[];
   'card.newClient': string;
@@ -95,6 +110,10 @@ export type LiveState = {
   'service.subtitle': string;
   'service.summary': string;
   'service.struck': string;
+  'service.tuneTitle': string;
+  'service.canTune': boolean;
+  'service.client': string;
+  'service.hasClient': boolean;
   'service.note': string;
   'service.tuned': boolean;
   'service.shared': boolean;
@@ -528,7 +547,7 @@ export type StateKey = keyof LiveState;
 export type Bind = { state: StateKey; not?: boolean };
 export type Wording = Bind | Named;
 
-export type ActionName = 'app.open' | 'app.close' | 'app.tab' | 'app.toggleMic' | 'app.showWrongPiano' | 'app.clearNotice' | 'news.toggle' | 'piano.open' | 'piano.setNewName' | 'piano.setNewPlainLow' | 'piano.add' | 'piano.setName' | 'piano.setPlainLow' | 'piano.setA4' | 'piano.export' | 'piano.askNewVisit' | 'piano.cancelNewVisit' | 'piano.startVisit' | 'piano.toggleMoveGroup' | 'piano.setMoveTo' | 'piano.move' | 'piano.setSearch' | 'piano.goOn' | 'piano.keepStrikes' | 'clients.setSearch' | 'clients.open' | 'clients.new' | 'clients.newForPiano' | 'clients.edit' | 'clients.setName' | 'clients.setPhone' | 'clients.setEmail' | 'clients.setAddress' | 'clients.setNote' | 'clients.add' | 'clients.askDelete' | 'clients.keep' | 'clients.delete' | 'clients.reach' | 'clients.addPiano' | 'card.open' | 'card.start' | 'card.look' | 'card.setClient' | 'card.setNewClient' | 'card.openClient' | 'card.setMaker' | 'card.setSerial' | 'card.setYear' | 'card.setPlace' | 'card.setEvery' | 'card.setTunedBefore' | 'card.setNext' | 'service.open' | 'service.setNote' | 'service.setTuned' | 'service.setTold' | 'inspection.pick' | 'inspection.open' | 'inspection.restFine' | 'part.setHow' | 'part.setNote' | 'photo.take' | 'photo.choose' | 'photo.open' | 'photo.setNote' | 'photo.setPart' | 'photo.setShared' | 'photo.askDelete' | 'photo.keep' | 'photo.delete' | 'invoice.ofVisit' | 'invoice.ofClient' | 'invoice.open' | 'invoice.add' | 'invoice.openLine' | 'invoice.share' | 'invoice.pay' | 'invoice.openPayment' | 'invoice.setNumber' | 'invoice.setOn' | 'invoice.setDue' | 'invoice.setNote' | 'invoice.askDelete' | 'invoice.keep' | 'invoice.delete' | 'line.setText' | 'line.setAmount' | 'line.setTaxed' | 'line.keep' | 'line.remove' | 'payment.setAmount' | 'payment.setHow' | 'payment.setOn' | 'payment.remove' | 'earnings.show' | 'earnings.export' | 'shop.setName' | 'shop.setAddress' | 'shop.setPhone' | 'shop.setEmail' | 'shop.setTaxNumber' | 'shop.setTax' | 'shop.setTaxRate' | 'shop.setTerms' | 'shop.setHowToPay' | 'shop.setCurrency' | 'shop.openPrice' | 'shop.addPrice' | 'price.setName' | 'price.setAmount' | 'price.setTaxed' | 'price.remove' | 'due.open' | 'due.setLetter' | 'due.send' | 'due.later' | 'due.openCard' | 'due.setUsual' | 'due.setRemind' | 'activity.ofClient' | 'tune.step' | 'tune.toggleLock' | 'tune.stopFollowing' | 'tune.setWave' | 'tune.skipSweep' | 'tune.sweepFirst' | 'tune.check' | 'tune.pickKey' | 'tune.slideKey' | 'tune.playStrike' | 'tune.banner' | 'tune.nextStep' | 'tune.previousStep' | 'tune.showGraph' | 'tune.sizeGraph' | 'tune.tapGraph' | 'tune.zoomGraph' | 'tune.wholeGraph' | 'sweep.setPass' | 'sweep.pickKey' | 'sweep.slideKey' | 'sweep.restart' | 'sweep.redoWeak' | 'sweep.skip' | 'sweep.lockCurve' | 'sweep.unlockCurve' | 'check.step' | 'check.pickKey' | 'check.slideKey' | 'check.setInterval' | 'check.setOffBy' | 'check.strike' | 'check.play' | 'octave.setTestKey' | 'octave.setTestWidth' | 'octave.strike' | 'client.setVisit' | 'client.setView' | 'client.present' | 'client.stopPresenting' | 'client.pickKey' | 'client.pickPlot' | 'client.playAll' | 'client.startSelfCheck' | 'client.stopSelfCheck' | 'client.skipKey' | 'client.sendSelfCheck' | 'client.openSelfCheck' | 'methods.setCurve' | 'methods.setShowSweep' | 'methods.setKeyboardFit' | 'methods.setStringFit' | 'methods.reset' | 'plan.setTemperament' | 'plan.setRaise' | 'plan.setCap' | 'plan.setKind' | 'plan.setOrder' | 'plan.reset' | 'steps.go' | 'settings.setA4' | 'settings.setCurve' | 'settings.setTemperament' | 'settings.setTheme' | 'settings.setLanguage' | 'settings.setKeyNames' | 'settings.setTestPiano' | 'settings.setNewDetector' | 'settings.setMobileData' | 'settings.setServer' | 'settings.signIn' | 'settings.signOut' | 'settings.sync' | 'test.setKey' | 'test.setStrings' | 'test.setOff' | 'test.setSpread' | 'test.strike' | 'test.closer' | 'test.next' | 'test.noise' | 'test.stop' | 'recording.setCondition' | 'recording.newSession' | 'recording.start' | 'recording.pause' | 'recording.ready' | 'recording.done' | 'recording.skip' | 'recording.export' | 'role.choose' | 'sharing.invite' | 'sharing.askEnd' | 'sharing.keep' | 'sharing.end' | 'letter.open' | 'letter.setDay' | 'letter.answer' | 'letter.done' | 'join.open' | 'join.setLink' | 'join.go' | 'join.askLeave' | 'join.keep' | 'join.leave' | 'mine.setPiano' | 'mine.openVisit' | 'mine.openPhoto' | 'mine.openInvoice' | 'mine.savePdf' | 'mine.reach' | 'wish.setKind' | 'wish.setDay' | 'wish.setText' | 'wish.send';
+export type ActionName = 'app.open' | 'app.close' | 'app.tab' | 'app.leave' | 'app.toggleMic' | 'app.showWrongPiano' | 'app.clearNotice' | 'news.toggle' | 'today.goOn' | 'today.openVisit' | 'pianos.setSearch' | 'piano.open' | 'piano.setNewName' | 'piano.setNewPlainLow' | 'piano.add' | 'piano.setName' | 'piano.setPlainLow' | 'piano.setA4' | 'piano.export' | 'piano.askNewVisit' | 'piano.cancelNewVisit' | 'piano.startVisit' | 'piano.toggleMoveGroup' | 'piano.setMoveTo' | 'piano.move' | 'piano.setSearch' | 'piano.goOn' | 'piano.keepStrikes' | 'clients.setSearch' | 'clients.open' | 'clients.new' | 'clients.newForPiano' | 'clients.edit' | 'clients.setName' | 'clients.setPhone' | 'clients.setEmail' | 'clients.setAddress' | 'clients.setNote' | 'clients.add' | 'clients.askDelete' | 'clients.keep' | 'clients.delete' | 'clients.reach' | 'clients.addPiano' | 'card.open' | 'card.start' | 'card.visit' | 'card.look' | 'card.openSelfCheck' | 'card.setClient' | 'card.setNewClient' | 'card.openClient' | 'card.setMaker' | 'card.setSerial' | 'card.setYear' | 'card.setPlace' | 'card.setEvery' | 'card.setTunedBefore' | 'card.setNext' | 'service.open' | 'service.tune' | 'service.openClient' | 'service.setNote' | 'service.setTuned' | 'service.setTold' | 'inspection.pick' | 'inspection.open' | 'inspection.restFine' | 'part.setHow' | 'part.setNote' | 'photo.take' | 'photo.choose' | 'photo.open' | 'photo.setNote' | 'photo.setPart' | 'photo.setShared' | 'photo.askDelete' | 'photo.keep' | 'photo.delete' | 'invoice.ofVisit' | 'invoice.ofClient' | 'invoice.open' | 'invoice.add' | 'invoice.openLine' | 'invoice.share' | 'invoice.pay' | 'invoice.openPayment' | 'invoice.setNumber' | 'invoice.setOn' | 'invoice.setDue' | 'invoice.setNote' | 'invoice.askDelete' | 'invoice.keep' | 'invoice.delete' | 'line.setText' | 'line.setAmount' | 'line.setTaxed' | 'line.keep' | 'line.remove' | 'payment.setAmount' | 'payment.setHow' | 'payment.setOn' | 'payment.remove' | 'earnings.show' | 'earnings.export' | 'shop.setName' | 'shop.setAddress' | 'shop.setPhone' | 'shop.setEmail' | 'shop.setTaxNumber' | 'shop.setTax' | 'shop.setTaxRate' | 'shop.setTerms' | 'shop.setHowToPay' | 'shop.setCurrency' | 'shop.openPrice' | 'shop.addPrice' | 'price.setName' | 'price.setAmount' | 'price.setTaxed' | 'price.remove' | 'due.open' | 'due.setLetter' | 'due.send' | 'due.later' | 'due.openCard' | 'due.setUsual' | 'due.setRemind' | 'activity.ofClient' | 'tune.step' | 'tune.toggleLock' | 'tune.stopFollowing' | 'tune.setWave' | 'tune.skipSweep' | 'tune.sweepFirst' | 'tune.check' | 'tune.pickKey' | 'tune.slideKey' | 'tune.playStrike' | 'tune.banner' | 'tune.nextStep' | 'tune.previousStep' | 'tune.showGraph' | 'tune.sizeGraph' | 'tune.tapGraph' | 'tune.zoomGraph' | 'tune.wholeGraph' | 'sweep.setPass' | 'sweep.pickKey' | 'sweep.slideKey' | 'sweep.restart' | 'sweep.redoWeak' | 'sweep.skip' | 'sweep.lockCurve' | 'sweep.unlockCurve' | 'check.step' | 'check.pickKey' | 'check.slideKey' | 'check.setInterval' | 'check.setOffBy' | 'check.strike' | 'check.play' | 'octave.setTestKey' | 'octave.setTestWidth' | 'octave.strike' | 'client.setVisit' | 'client.setView' | 'client.present' | 'client.stopPresenting' | 'client.pickKey' | 'client.pickPlot' | 'client.playAll' | 'client.startSelfCheck' | 'client.stopSelfCheck' | 'client.skipKey' | 'client.sendSelfCheck' | 'methods.setCurve' | 'methods.setShowSweep' | 'methods.setKeyboardFit' | 'methods.setStringFit' | 'methods.reset' | 'plan.setTemperament' | 'plan.setRaise' | 'plan.setCap' | 'plan.setKind' | 'plan.setOrder' | 'plan.reset' | 'steps.go' | 'settings.setA4' | 'settings.setCurve' | 'settings.setTemperament' | 'settings.setTheme' | 'settings.setLanguage' | 'settings.setKeyNames' | 'settings.setTestPiano' | 'settings.setNewDetector' | 'settings.setMobileData' | 'settings.setServer' | 'settings.signIn' | 'settings.signOut' | 'settings.sync' | 'test.setKey' | 'test.setStrings' | 'test.setOff' | 'test.setSpread' | 'test.strike' | 'test.closer' | 'test.next' | 'test.noise' | 'test.stop' | 'recording.setCondition' | 'recording.newSession' | 'recording.start' | 'recording.pause' | 'recording.ready' | 'recording.done' | 'recording.skip' | 'recording.export' | 'role.choose' | 'sharing.invite' | 'sharing.askEnd' | 'sharing.keep' | 'sharing.end' | 'letter.open' | 'letter.setDay' | 'letter.answer' | 'letter.done' | 'join.open' | 'join.setLink' | 'join.go' | 'join.askLeave' | 'join.keep' | 'join.leave' | 'mine.setPiano' | 'mine.openVisit' | 'mine.openPhoto' | 'mine.openInvoice' | 'mine.savePdf' | 'mine.reach' | 'wish.setKind' | 'wish.setDay' | 'wish.setText' | 'wish.send';
 export type ActionCall = { do: ActionName; [argument: string]: unknown };
 
 type Base = { id: string; visible?: Bind; grow?: number; yields?: number };
@@ -592,13 +611,13 @@ export type ScreenNode = RowNode | SplitNode | PanelNode | SectionNode | TextNod
 export type NodeType = ScreenNode['type'];
 
 export type Screen = {
-  id: ScreenId; title: Wording; subtitle?: Wording; titleOpens?: ScreenId; layout: 'fixed' | 'scroll' | 'form'; live: boolean; opensAs: 'tab' | 'sheet' | 'halfSheet';
+  id: ScreenId; title: Wording; subtitle?: Wording; titleOpens?: ScreenId; layout: 'fixed' | 'scroll' | 'form'; live: boolean; opensAs: 'tab' | 'page' | 'sheet' | 'halfSheet';
   toolbar: ButtonNode[]; bar: ScreenNode[]; top: ScreenNode[]; body: ScreenNode[];
 };
+/** A part of the app with tabs of its own, and the button that leads out of it again. */
+export type Area = { id: string; leave?: ButtonNode; tabs: { screen: ScreenId; title: Named; icon: IconName }[] };
 /** Every screen, as the app came with them. */
-export type Pack = { fits: string; areas: Area[]; screens: Screen[] };
-/** A part of the app with tabs of its own. The one that shows is the one that has the tab in front. */
-export type Area = { id: string; start: ScreenId; tabs: { screen: ScreenId; title: Named; icon: IconName }[] };
+export type Pack = { fits: string; app: { start: ScreenId; areas: Area[] }; screens: Screen[] };
 
 /** What a property is when a screen leaves it out. */
 export const defaults = {
@@ -654,7 +673,7 @@ export const defaults = {
 } as const;
 
 /** lucide icon names. */
-export const icons: Record<IconName, string> = {"sweep":"piano","tune":"audio-lines","check":"circle-check-big","octave":"move-vertical","client":"contact","settings":"settings","piano":"piano","previous":"chevron-left","next":"chevron-right","mic":"mic","micOff":"mic-off","lock":"lock","unlock":"lock-open","play":"play","stop":"square","add":"plus","share":"share","more":"ellipsis","restart":"rotate-ccw","close":"x","down":"chevron-down","check_mark":"check","warning":"triangle-alert","info":"info","methods":"sliders-horizontal","plan":"list-checks","history":"history","test":"circle-play","larger":"maximize-2","smaller":"minimize-2","whole":"zoom-out","gift":"gift","account":"circle-user","people":"users","person":"user","calendar":"calendar-days","activity":"clipboard-list","note":"notebook-pen","edit":"pencil","money":"banknote","invoice":"receipt-text","camera":"camera","photo":"images","home":"house","call":"phone"};
+export const icons: Record<IconName, string> = {"home":"house","sweep":"piano","tune":"audio-lines","check":"circle-check-big","octave":"move-vertical","client":"contact","settings":"settings","piano":"piano","previous":"chevron-left","next":"chevron-right","mic":"mic","micOff":"mic-off","lock":"lock","unlock":"lock-open","play":"play","stop":"square","add":"plus","share":"share","more":"ellipsis","restart":"rotate-ccw","close":"x","down":"chevron-down","check_mark":"check","warning":"triangle-alert","info":"info","methods":"sliders-horizontal","plan":"list-checks","history":"history","test":"circle-play","larger":"maximize-2","smaller":"minimize-2","whole":"zoom-out","gift":"gift","account":"circle-user","people":"users","person":"user","calendar":"calendar-days","activity":"clipboard-list","note":"notebook-pen","edit":"pencil","money":"banknote","invoice":"receipt-text","camera":"camera","photo":"images","call":"phone"};
 /** Order matters: drawings from the core name colours by position. */
 export const colorNames = ["background","surface","surfaceSunken","line","text","textSecondary","textMuted","accent","onAccent","good","near","off","inverse","scrim","onInverse","heat0","heat1","heat2","heat3","heat4"] as const;
 export const typeNames = ["note","reading","title","headline","value","body","detail","label","chart"] as const;

@@ -131,6 +131,7 @@ impl Phone {
         core.restore(kept.values().filter(|r| !r.key.starts_with("image/") && !r.key.starts_with("sound/")).cloned().collect());
         let mut p = Phone { core, now, state: Map::new(), kept, service: service.clone(), online: true, metered: None, page: String::new(), played: Vec::new(), shared: Vec::new(), asked: 0, coming: Vec::new() };
         p.tick(16.0);
+        p.act("app.tab", json!({ "tab": "tune" }));
         p
     }
     fn restart(&mut self, seed: u8) {

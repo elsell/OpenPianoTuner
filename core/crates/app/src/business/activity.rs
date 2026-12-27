@@ -66,8 +66,8 @@ impl Core {
             _ => return None, // from a newer app
         })
     }
-    pub(super) fn view_activity(&self, s: &mut ActivityState) {
-        let only = self.desk.of_client.then_some(self.desk.client.as_str());
+    /// What was done, for everyone or for one client.
+    pub(super) fn activity_rows(&self, only: Option<&str>, most: usize) -> Vec<Row> {
         let owner = |piano: &str| self.store.books.cards.get(piano).map_or("", |c| c.client.as_str());
         let name = |client: &str| self.store.books.clients.get(client).map_or("", |c| c.name.as_str());
         let mut lines: Vec<(f64, Row)> = Vec::new();
@@ -102,11 +102,13 @@ impl Core {
             lines.push((p.at, Row { id: id.clone(), title: self.word(say::did_pay(&self.billed(i))), detail: self.word(i.currency().say(p.amount)), ..Row::default() }));
         }
         lines.sort_by(|a, b| b.0.total_cmp(&a.0));
-        s.title = match only {
-            Some(c) if !name(c).is_empty() => name(c).into(),
-            _ => self.word(say::activity_everything()),
-        };
-        s.list = lines.into_iter().take(MOST).map(|(at, row)| Row { trailing: self.word(self.near(at)), ..row }).collect();
+        lines.into_iter().take(most).map(|(at, row)| Row { trailing: self.word(self.near(at)), ..row }).collect()
+    }
+    pub(super) fn view_activity(&self, s: &mut ActivityState) {
+        let only = self.desk.of_client.then_some(self.desk.client.as_str());
+        let name = only.and_then(|c| self.store.books.clients.get(c)).map(|c| c.name.clone()).filter(|n| !n.is_empty());
+        s.title = name.unwrap_or_else(|| self.word(say::activity_everything()));
+        s.list = self.activity_rows(only, MOST);
     }
     /// The time for today, the day for this year, and the date before.
     pub(super) fn near(&self, at: f64) -> Say {

@@ -1,6 +1,6 @@
 //! The whole app: takes in sound and touches, and gives back what changed.
 
-use crate::business::{Day, Desk, Own, Portal};
+use crate::business::{Day, Desk, Own, Portal, Whose};
 use crate::charts::Charts;
 use crate::graphs::Graphs;
 use crate::check::Checking;
@@ -8,7 +8,7 @@ use crate::client::Client;
 use crate::curves::Curves;
 use crate::ear::{Ear, Listening, Playing};
 use crate::export::Gathering;
-use crate::generated::{Action, Area, Drawing, Icon, Screen, State};
+use crate::generated::{Action, Drawing, Icon, Screen, State};
 use crate::json::{Args, Object};
 use crate::last_tuning::Last;
 use crate::methods::{Compared, Steps};
@@ -42,7 +42,7 @@ pub struct Core {
     pub(crate) curves: Curves,
     pub(crate) ear: Ear,
     /// Whose app this is: a tuner's, a piano owner's, or nobody has said yet.
-    pub(crate) side: Area,
+    pub(crate) whose: Whose,
     pub(crate) tab: Screen,
     /// A strike that began before this belongs to the screen it was struck on.
     pub(crate) tab_since: f64,
@@ -107,8 +107,8 @@ impl Core {
             store: Store::default(),
             curves: Curves::default(),
             ear: Ear::default(),
-            side: Area::Welcome,
-            tab: Screen::Tune,
+            whose: Whose::Unknown,
+            tab: Screen::Today,
             tab_since: 0.0,
             notice: None,
             tune: Tune::default(),
@@ -336,12 +336,13 @@ impl Core {
     /// Goes to a tab by itself.
     pub(crate) fn show_tab(&mut self, tab: Screen) {
         self.effects.push(Effect::ShowTab(tab));
+        self.packs.closed();
         self.enter_tab(tab);
     }
     fn enter_tab(&mut self, tab: Screen) {
-        // an app starts with the tuner's side, and a link can be an old one
-        if tab.area() != Some(self.side) {
-            self.tab = self.side.start();
+        // the apps start where a technician does, and a link can be an old one
+        if !self.whose.has(tab) {
+            self.tab = self.whose.start();
             return self.effects.push(Effect::ShowTab(self.tab));
         }
         if self.tab == tab {
@@ -350,6 +351,7 @@ impl Core {
         if tab == Screen::Check {
             self.check_key(self.tune.key);
         }
+        let area = self.tab.area();
         self.tab = tab;
         self.tab_since = self.now;
         if tab != Screen::Tune {
@@ -359,10 +361,19 @@ impl Core {
         if tab != Screen::Client {
             self.stop_clips();
             self.self_check_stop(false);
+            self.client.presenting = false;
         }
         self.tune.came_from_octave = false;
         self.test_follows_screen();
         self.tell_wave();
+        match tab {
+            Screen::Clients => self.clients_search(String::new()),
+            Screen::Pianos => self.pianos_search(String::new()),
+            _ => {}
+        }
+        if tab.area() != area {
+            self.area_changed();
+        }
     }
 
     // ---- touches ----
@@ -393,6 +404,7 @@ impl Core {
         use crate::charts::keyboard;
         let on_keyboard = |x: f64, y: f64| keyboard::key_at(x, y);
         match action {
+            Action::AppOpen { screen } if screen.area().is_some() => self.show_tab(screen),
             Action::AppOpen { screen } => {
                 match screen {
                     Screen::Methods | Screen::Stiffness => self.compare_methods(),
@@ -408,8 +420,12 @@ impl Core {
                     }
                     Screen::Hear => self.mine_hear(),
                     Screen::Sharing | Screen::Letter if self.store.books.clients.contains_key(self.desk.client()) => {}
-                    Screen::OwnVisit | Screen::OwnInvoice | Screen::OwnPhoto | Screen::Sharing | Screen::Letter | Screen::Visit | Screen::Inspection | Screen::Part | Screen::Photo | Screen::Invoice | Screen::InvoiceLine | Screen::Payment | Screen::Price | Screen::Card | Screen::ClientInfo | Screen::ClientEdit | Screen::Reminder => self.desk_to_open_piano(),
-                    Screen::Clients => self.clients_search(String::new()),
+                    Screen::OwnVisit | Screen::OwnInvoice | Screen::OwnPhoto | Screen::Sharing | Screen::Letter | Screen::Visit | Screen::Inspection | Screen::Part | Screen::Photo | Screen::Invoice | Screen::InvoiceLine | Screen::Payment | Screen::Price | Screen::Card | Screen::ClientInfo | Screen::ClientEdit | Screen::Reminder => {
+                        self.desk_to_something();
+                        if !self.desk_has(screen) {
+                            return self.effects.push(Effect::Back);
+                        }
+                    }
                     Screen::Activity => self.activity_of_all(),
                     Screen::News => self.read_news(),
                     _ => {}
@@ -427,6 +443,7 @@ impl Core {
                     self.enter_tab(tab);
                 }
             }
+            Action::AppLeave => self.leave_tuning(),
             Action::AppToggleMic => self.effects.push(if self.ear.mic_on { Effect::StopMic } else { Effect::StartMic }),
             Action::AppShowWrongPiano => {
                 self.prepare_move();
@@ -435,8 +452,13 @@ impl Core {
             Action::AppClearNotice => self.notice = None,
             Action::NewsToggle { id } => self.turn_news(id),
 
+            Action::TodayGoOn => self.to_tuning(),
+            Action::TodayOpenVisit => self.today_open_visit(),
+            Action::PianosSetSearch { value } => self.pianos_search(value),
+
             Action::PianoOpen { id } => {
                 self.begin_at(&id);
+                self.to_tuning();
                 self.effects.push(Effect::Close);
             }
             Action::PianoSetNewName { value } => self.piano_form.new_name = value,
@@ -483,7 +505,9 @@ impl Core {
 
             Action::CardOpen { id } => self.card_open(&id),
             Action::CardStart => self.card_go(true),
+            Action::CardVisit => self.card_visit(),
             Action::CardLook => self.card_go(false),
+            Action::CardOpenSelfCheck => self.card_open_self_check(),
             Action::CardSetClient { value } => self.card_client(&value),
             Action::CardSetNewClient { value } => self.new_piano_of(value),
             Action::CardOpenClient => self.card_open_client(),
@@ -496,6 +520,8 @@ impl Core {
             Action::CardSetNext { value } => self.card_set_next(Day::read(&value)),
 
             Action::ServiceOpen { id } => self.service_open(&id),
+            Action::ServiceTune => self.service_tune(),
+            Action::ServiceOpenClient => self.service_open_client(),
             Action::ServiceSetNote { value } => self.service_note(value),
             Action::ServiceSetTuned { value } => self.service_tuned(value),
             Action::ServiceSetTold { value } => self.service_told(value),
@@ -659,7 +685,6 @@ impl Core {
             Action::ClientStopSelfCheck => self.self_check_stop(true),
             Action::ClientSkipKey => self.self_check_skip(),
             Action::ClientSendSelfCheck => self.self_check_send(),
-            Action::ClientOpenSelfCheck => self.effects.push(Effect::PickFile),
 
             Action::MethodsSetCurve { value } => self.set_curve(&value),
             Action::PlanSetTemperament { value } => self.set_temperament(&value),
@@ -799,7 +824,7 @@ impl Core {
         let first_piano = self.word(if self.is_owner() { say::own_piano() } else { say::piano_practice() });
         self.store.begin(self.now, self.sync.mark(), first_piano);
         self.keep_role();
-        self.tab = self.side.start();
+        self.tab = self.whose.start();
         self.recording_begin_list();
         self.sync_begin();
         self.targets_changed();
@@ -807,12 +832,13 @@ impl Core {
         self.sum_times();
         self.check_which_piano();
         self.test_follows_screen();
-        if self.side != Area::Tuner {
+        if self.whose != Whose::Tuner {
             self.effects.push(Effect::ShowTab(self.tab));
         }
         for action in std::mem::take(&mut self.waiting) {
             self.act(&action);
         }
+        self.go_on_where_left();
     }
     fn pass_time(&mut self, dt: f64) {
         let (sound, over) = self.ear.due(self.now);

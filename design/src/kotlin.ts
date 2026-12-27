@@ -77,7 +77,7 @@ ${enumOf('ScreenId', d.screens.map(s => s.id))}
 ${enumOf('DrawingName', d.drawings)}
 ${words.map(p => enumOf(p.type!, p.words!)).join('\n')}
 enum class ScreenLayout(override val word: String) : Word { Fixed("fixed"), Scroll("scroll"), Form("form") }
-enum class ScreenOpening(override val word: String) : Word { Tab("tab"), Sheet("sheet"), HalfSheet("halfSheet") }
+enum class ScreenOpening(override val word: String) : Word { Tab("tab"), Page("page"), Sheet("sheet"), HalfSheet("halfSheet") }
 
 data class Row(${Object.entries(d.rowFields).map(([k, t]) => `val ${k}: ${scalar[t]}`).join(', ')})
 data class Option(val id: String, val title: String, val detail: String?)
@@ -207,20 +207,23 @@ data class Screen(
     val opensAs: ScreenOpening, val toolbar: List<ScreenNode.Button>, val bar: List<ScreenNode>, val top: List<ScreenNode>, val body: List<ScreenNode>,
 )
 data class AppTab(val screen: ScreenId, val title: Named, val icon: IconName)
-/** A part of the app with tabs of its own. The one that shows is the one that has the tab in front. */
-data class Area(val start: ScreenId, val tabs: List<AppTab>)
+/** A part of the app with tabs of its own, and the button that leads out of it again. */
+data class AppArea(val id: String, val leave: ScreenNode.Button?, val tabs: List<AppTab>)
 /** Every screen, as the app came with them or with newer ones in place of some. */
-class Pack private constructor(val areas: List<Area>, private val screens: Map<ScreenId, Screen>) {
-    fun areaOf(tab: ScreenId) = areas.first { area -> area.tabs.any { it.screen == tab } }
+class Pack private constructor(val start: ScreenId, private val areas: List<AppArea>, private val screens: Map<ScreenId, Screen>) {
     fun screen(id: ScreenId) = screens.getValue(id)
+    fun area(tab: ScreenId) = areas.first { a -> a.tabs.any { it.screen == tab } }
     /** Takes the screens the core sends, a JSON list, in place of its own. Strict: anything this app doesn't know is an error. */
-    fun with(newer: String) = Pack(areas, screens + screens(Json.parseToJsonElement(newer).jsonArray))
+    fun with(newer: String) = Pack(start, areas, screens + screens(Json.parseToJsonElement(newer).jsonArray))
     companion object {
         fun from(json: String): Pack {
             val o = Json.parseToJsonElement(json).jsonObject
+            val app = o.need("app").jsonObject
             return Pack(
-                o.need("areas").jsonArray.map { it.jsonObject }.map { area ->
-                    Area(area.need("start").word(ScreenId.entries), area.need("tabs").jsonArray.map { it.jsonObject }.map { AppTab(it.need("screen").word(ScreenId.entries), it.need("title").named(), it.need("icon").word(IconName.entries)) })
+                app.need("start").word(ScreenId.entries),
+                app.need("areas").jsonArray.map { it.jsonObject }.map { a ->
+                    val tabs = a.need("tabs").jsonArray.map { it.jsonObject }.map { AppTab(it.need("screen").word(ScreenId.entries), it.need("title").named(), it.need("icon").word(IconName.entries)) }
+                    AppArea(a.need("id").text(), a["leave"]?.let { ScreenNode.from(it) as ScreenNode.Button }, tabs)
                 },
                 screens(o.need("screens").jsonArray),
             )

@@ -62,6 +62,13 @@ visit-tuned-badge = Tuned
 ## Visits
 
 service-none = No notes yet
+# Buttons on a piano's page and on a visit's page. They open the tuning: a new one, the one under way, or what was tuned then.
+tuning-start = Start tuning
+tuning-go-on = Go on tuning
+tuning-look = See this tuning
+# Two buttons on a piano's page, for a visit where nothing or something else is done: the one going on, or a new one.
+visit-open = This visit
+visit-start = Start a visit without tuning
 # $piano (Text) - Hall upright
 # $client (Text) - Ruth Hale
 piano-and-client = { $piano }, { $client }
