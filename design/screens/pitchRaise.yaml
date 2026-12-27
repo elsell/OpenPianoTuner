@@ -14,7 +14,7 @@ body:
         - banner: { text: $plan.raiseWarning, tone: near, visible: $plan.hasRaiseWarning }
   - section:
       title: How to guess how far
-      footer: "All of them guess the same thing from different readings. We know of no published test that compares them, so pick the one that fits how you like to tune. In this order, they come from a CyberTuner patent, the manuals of TuneLab, Verituner and Accu-Tuner, and a model by Hinrichsen and Wick."
+      footer: "Not sure? Start with Six keys below. It comes from a CyberTuner patent of 1998, which gives a figure for every key. We know of no published test that compares these, so it is a place to start and not a proven best. Pick another if it fits how you like to tune. In this order, the others come from the manuals of TuneLab, Verituner and Accu-Tuner, and a model by Hinrichsen and Wick."
       children:
         - choice: { value: $plan.raise, style: list, options: $plan.raiseOptions, action: { do: plan.setRaise } }
   - section:
