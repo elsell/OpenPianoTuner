@@ -25,10 +25,12 @@ struct Phone {
     server: Option<BTreeMap<String, Vec<u8>>>,
 }
 impl Phone {
-    fn new(app: &'static str, server: Option<BTreeMap<String, Vec<u8>>>, kept: BTreeMap<String, Record>, now: f64) -> Phone {
+    fn new(app: &'static str, server: Option<BTreeMap<String, Vec<u8>>>, mut kept: BTreeMap<String, Record>, now: f64) -> Phone {
+        // a tuner's, who has answered the first question before
+        let role = Record { key: "role".into(), text: json!({ "v": 1, "role": "tuner" }).to_string(), blob: Vec::new() };
+        kept.entry(role.key.clone()).or_insert(role);
         let mut core = Core::new(Device { app: app.into(), minutes_from_utc: 0, clock_24_hours: true, languages: Vec::new(), camera: true, reminds: true, back: String::new(), seed: [7; 32] });
         core.restore(kept.values().cloned().collect());
-        core.act(r#"{"do":"role.choose","value":"tuner"}"#); // a new app asks first
         let mut p = Phone { app, core, now, kept, state: Map::new(), texts: Value::Null, screens: json!([]), asked: Vec::new(), longest: 0.0, server };
         p.wait(1.0);
         p
