@@ -137,7 +137,7 @@ impl Core {
         s.new_detector = !set.old_detector;
         let curve = CurveMethod::from_id(&set.usual.curve).map(names::curve).or(Table::from_id(&set.usual.curve).map(names::table));
         s.new_pianos = self.word(say::settings_new_pianos_now(number(set.usual.a4, if set.usual.a4.fract() == 0.0 { 0 } else { 1 }), curve.map(|c| c.title).unwrap_or_default()));
-        let bytes = self.store.sound_bytes() + self.recording.bytes();
+        let bytes = self.store.sound_bytes();
         s.storage = self.word(say::settings_storage(say::pianos(self.store.pianos.len()), say::strikes(self.store.strikes.len()), megabytes(bytes)));
         s.version = self.device.app.clone();
         s.screens = self.word(self.packs.words());

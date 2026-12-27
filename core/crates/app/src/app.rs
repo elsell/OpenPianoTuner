@@ -7,6 +7,7 @@ use crate::check::Checking;
 use crate::client::Client;
 use crate::curves::Curves;
 use crate::ear::{Ear, Listening, Playing};
+use crate::export::Gathering;
 use crate::generated::{Action, Drawing, Icon, Screen, State};
 use crate::json::{Args, Object};
 use crate::last_tuning::Last;
@@ -63,6 +64,7 @@ pub struct Core {
     pub(crate) steps: Steps,
     pub(crate) last: Last,
     pub(crate) recording: Recording,
+    pub(crate) gathering: Option<Gathering>,
     pub(crate) test: TestPiano,
     pub(crate) piano_form: PianoForm,
     pub(crate) desk: Desk,
@@ -115,6 +117,7 @@ impl Core {
             steps: Steps::default(),
             last: Last::default(),
             recording: Recording::default(),
+            gathering: None,
             test: TestPiano::default(),
             piano_form: PianoForm::default(),
             desk: Desk::default(),
@@ -692,6 +695,7 @@ impl Core {
                 self.store.save_settings();
             }
             Action::PianoExport => self.export_piano(),
+            Action::SettingsSetMobileData { value } => self.set_mobile_data(value),
             Action::SettingsSetServer { value } => self.set_server(value),
             Action::SettingsSignIn => self.sign_in(),
             Action::SettingsSignOut => self.sign_out(),
@@ -748,6 +752,7 @@ impl Core {
         self.packs_begin();
         self.choose_words();
         self.store.begin(self.now, self.sync.mark(), self.words.say(&say::piano_practice()));
+        self.recording_begin_list();
         self.sync_begin();
         self.targets_changed();
         self.sweep_resume();
@@ -774,6 +779,7 @@ impl Core {
         self.client_tick();
         self.recording_tick();
         self.store.settle_old();
+        self.gather_tick();
         self.save_times(false);
         // slow work waits until nobody is playing
         let quiet = self.now - self.last_strike > QUIET;
@@ -781,6 +787,8 @@ impl Core {
         self.sync_tick(quiet && !ringing);
         self.packs_tick(quiet && !ringing);
         if quiet {
+            self.store.pack_old_sound();
+            self.store.forget_unclaimed();
             if !self.curves.live_is_current(&self.store) {
                 self.curves.live(&self.store);
                 self.stale = true;

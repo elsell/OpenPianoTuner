@@ -13,7 +13,7 @@ pub static LANGUAGES: [Language; 3] = [
 ];
 
 /// The texts that screens and apps show as they are, with what an app fills in. They get all of them at the start and when the language changes.
-pub static SHOWN: [(&str, &[&str]); 458] = [
+pub static SHOWN: [(&str, &[&str]); 460] = [
     ("app-back", &[]),
     ("app-close", &[]),
     ("app-waiting", &[]),
@@ -350,6 +350,8 @@ pub static SHOWN: [(&str, &[&str]); 458] = [
     ("account-sync", &[]),
     ("account-here", &[]),
     ("account-what-goes", &[]),
+    ("account-files", &[]),
+    ("account-mobile-data", &[]),
     ("account-sign-out", &[]),
     ("account-sign-out-why", &[]),
     ("advanced-detector", &[]),
@@ -615,6 +617,71 @@ pub mod say {
     //     }
     pub fn sync_refused(count: usize) -> Say {
         Say::Message("sync-refused", vec![("count", Say::Count(count))])
+    }
+
+    // All of them are on the server.
+    pub fn files_all() -> Say {
+        Say::Message("files-all", vec![])
+    }
+
+    // { $count ->
+    //         [one] Sending { $count } to the server.
+    //        *[other] Sending { $count } to the server.
+    //     }
+    pub fn files_sending(count: usize) -> Say {
+        Say::Message("files-sending", vec![("count", Say::Count(count))])
+    }
+
+    // { $count ->
+    //         [one] { $count } waiting to be sent.
+    //        *[other] { $count } waiting to be sent.
+    //     }
+    pub fn files_wait(count: usize) -> Say {
+        Say::Message("files-wait", vec![("count", Say::Count(count))])
+    }
+
+    // { $count ->
+    //         [one] { $count } waiting for Wi-Fi.
+    //        *[other] { $count } waiting for Wi-Fi.
+    //     }
+    pub fn files_wait_for_wifi(count: usize) -> Say {
+        Say::Message("files-wait-for-wifi", vec![("count", Say::Count(count))])
+    }
+
+    // { $count ->
+    //         [one] Your server has no room left for { $count } of them. It is safe on this device.
+    //        *[other] Your server has no room left for { $count } of them. They are safe on this device.
+    //     }
+    pub fn files_full(count: usize) -> Say {
+        Say::Message("files-full", vec![("count", Say::Count(count))])
+    }
+
+    // This server doesn't keep sounds and photos yet. They are safe on this device.
+    pub fn files_not_kept() -> Say {
+        Say::Message("files-not-kept", vec![])
+    }
+
+    // { $count ->
+    //         [one] The server doesn't take { $count } of them. It is safe on this device.
+    //        *[other] The server doesn't take { $count } of them. They are safe on this device.
+    //     }
+    pub fn files_refused(count: usize) -> Say {
+        Say::Message("files-refused", vec![("count", Say::Count(count))])
+    }
+
+    // This sound is on the device that heard it.
+    pub fn sound_elsewhere() -> Say {
+        Say::Message("sound-elsewhere", vec![])
+    }
+
+    // This sound isn't on the server yet. It is on the device that heard it.
+    pub fn sound_not_sent_yet() -> Say {
+        Say::Message("sound-not-sent-yet", vec![])
+    }
+
+    // There is no connection to fetch this sound.
+    pub fn sound_no_connection() -> Say {
+        Say::Message("sound-no-connection", vec![])
     }
 
     // Tuned { $date }
