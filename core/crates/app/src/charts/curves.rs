@@ -2,11 +2,14 @@
 
 use super::plot::{CENT_STEPS, FAINT, Plot, cents_range, few_cents, within, words};
 use super::{Core, ink};
-use crate::curves::{self, CLOSE};
+use crate::curves::{self, CLOSE, key};
 use crate::generated::{Ink, Tone};
 use crate::ink::{Pen, Place};
+use crate::methods::example_pull;
 use crate::store::Strike;
 use crate::sweep::{Quality, stiffness_cents};
+use opentuner_dsp::KEY_COUNT;
+use opentuner_tuning::{RaiseRule, Temperament};
 use std::collections::BTreeMap;
 
 /// Where a dot is, and the strike and key it stands for.
@@ -251,6 +254,50 @@ pub fn methods(pen: &mut Pen, core: &Core) {
         let (color, x) = (ink(curves::tone(off)), p.x(f64::from(n)));
         if p.holds(v) { pen.dot(color, x, p.y(v), size) } else { p.beyond(pen, color, x, v > high) }
     }
+}
+
+/// This piano's curve in the temperament in use, over the same curve in Equal. All of them at once would be a thicket.
+pub fn temperaments(pen: &mut Pen, core: &Core) {
+    let used = core.curves.curve().temperament;
+    let drawn = core.curves.drawn();
+    let equal: [f64; KEY_COUNT] = std::array::from_fn(|i| drawn[i] - used.offset(key(i as u8 + 1)));
+    choices(pen, &[], (used != Temperament::Equal).then_some(&equal), &drawn);
+}
+
+/// Where every pitch raise would aim on this piano, the one in use heavy, over the targets.
+pub fn raises(pen: &mut Pen, core: &Core) {
+    let used = RaiseRule::from_id(&core.store.aims().raise).unwrap_or_default();
+    let target = core.curves.drawn();
+    let rules: Vec<RaiseRule> = RaiseRule::ALL.iter().copied().filter(|r| *r != RaiseRule::Off).collect();
+    let found = core.curves.raise_by(&core.store, &rules);
+    let over = |rule: RaiseRule| -> [f64; KEY_COUNT] {
+        match found.iter().find(|p| p.rule == rule) {
+            Some(plan) => std::array::from_fn(|i| target[i] + plan.over[i]),
+            None => std::array::from_fn(|i| target[i] + example_pull(rule, i as u8 + 1)),
+        }
+    };
+    let others: Vec<_> = rules.iter().filter(|r| **r != used).map(|r| over(*r)).collect();
+    if used == RaiseRule::Off { choices(pen, &others, None, &target) } else { choices(pen, &others, Some(&target), &over(used)) }
+}
+
+/// Curves to choose from, faint, with the chosen one heavy and, where given, the one it starts from thin.
+fn choices(pen: &mut Pen, others: &[[f64; KEY_COUNT]], from: Option<&[f64; KEY_COUNT]>, chosen: &[f64; KEY_COUNT]) {
+    let all = others.iter().chain(from).chain([chosen]).flatten();
+    let (low, high) = cents_range(all.map(|v| v * 1.05), 10.0, 70.0);
+    let p = Plot::over_keys(pen, low, high);
+    p.key_axis(pen);
+    p.value_axis(pen, &CENT_STEPS, few_cents);
+    pen.clip();
+    pen.alpha(0.55);
+    for curve in others {
+        p.curve(pen, Ink::TextMuted, 1.0, 0.0, curve);
+    }
+    pen.alpha(1.0);
+    if let Some(curve) = from {
+        p.curve(pen, Ink::TextSecondary, 1.25, 0.0, curve);
+    }
+    p.curve(pen, Ink::Accent, 2.5, 0.0, chosen);
+    pen.unclip();
 }
 
 /// The keys as they were found, less the stretch and the level the piano drifted to: what is left is temperament and drift.

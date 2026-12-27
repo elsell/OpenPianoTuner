@@ -87,6 +87,8 @@ enum DrawingName: String, Decodable, CaseIterable {
     case clientPlot = "clientPlot"
     case clientKeyboard = "clientKeyboard"
     case methodCurves = "methodCurves"
+    case temperamentCurves = "temperamentCurves"
+    case raiseCurves = "raiseCurves"
     case lastTuning = "lastTuning"
     case level = "level"
     case waveform = "waveform"
@@ -288,11 +290,13 @@ enum StateKey: String, Decodable {
     case planTemperamentOptions = "plan.temperamentOptions"
     case planTemperamentName = "plan.temperamentName"
     case planTemperamentText = "plan.temperamentText"
+    case planTemperamentGraph = "plan.temperamentGraph"
     case planTemperamentCents = "plan.temperamentCents"
     case planRaise = "plan.raise"
     case planRaiseOptions = "plan.raiseOptions"
     case planRaiseName = "plan.raiseName"
     case planRaiseText = "plan.raiseText"
+    case planRaiseGraph = "plan.raiseGraph"
     case planRaiseOn = "plan.raiseOn"
     case planCap = "plan.cap"
     case planKind = "plan.kind"
@@ -518,11 +522,13 @@ enum StateKey: String, Decodable {
     var planTemperamentOptions: [Option] = []
     var planTemperamentName: String = ""
     var planTemperamentText: String = ""
+    var planTemperamentGraph: String = ""
     var planTemperamentCents: String = ""
     var planRaise: String = ""
     var planRaiseOptions: [Option] = []
     var planRaiseName: String = ""
     var planRaiseText: String = ""
+    var planRaiseGraph: String = ""
     var planRaiseOn: Bool = false
     var planCap: String = ""
     var planKind: String = ""
@@ -748,11 +754,13 @@ enum StateKey: String, Decodable {
         if let v = c.planTemperamentOptions { planTemperamentOptions = v }
         if let v = c.planTemperamentName { planTemperamentName = v }
         if let v = c.planTemperamentText { planTemperamentText = v }
+        if let v = c.planTemperamentGraph { planTemperamentGraph = v }
         if let v = c.planTemperamentCents { planTemperamentCents = v }
         if let v = c.planRaise { planRaise = v }
         if let v = c.planRaiseOptions { planRaiseOptions = v }
         if let v = c.planRaiseName { planRaiseName = v }
         if let v = c.planRaiseText { planRaiseText = v }
+        if let v = c.planRaiseGraph { planRaiseGraph = v }
         if let v = c.planRaiseOn { planRaiseOn = v }
         if let v = c.planCap { planCap = v }
         if let v = c.planKind { planKind = v }
@@ -911,10 +919,12 @@ enum StateKey: String, Decodable {
         case .planTemperament: planTemperament
         case .planTemperamentName: planTemperamentName
         case .planTemperamentText: planTemperamentText
+        case .planTemperamentGraph: planTemperamentGraph
         case .planTemperamentCents: planTemperamentCents
         case .planRaise: planRaise
         case .planRaiseName: planRaiseName
         case .planRaiseText: planRaiseText
+        case .planRaiseGraph: planRaiseGraph
         case .planCap: planCap
         case .planKind: planKind
         case .planRaiseWarning: planRaiseWarning
@@ -1238,11 +1248,13 @@ private struct StateChanges: Decodable {
     let planTemperamentOptions: [Option]?
     let planTemperamentName: String?
     let planTemperamentText: String?
+    let planTemperamentGraph: String?
     let planTemperamentCents: String?
     let planRaise: String?
     let planRaiseOptions: [Option]?
     let planRaiseName: String?
     let planRaiseText: String?
+    let planRaiseGraph: String?
     let planRaiseOn: Bool?
     let planCap: String?
     let planKind: String?
@@ -1465,11 +1477,13 @@ private struct StateChanges: Decodable {
         case planTemperamentOptions = "plan.temperamentOptions"
         case planTemperamentName = "plan.temperamentName"
         case planTemperamentText = "plan.temperamentText"
+        case planTemperamentGraph = "plan.temperamentGraph"
         case planTemperamentCents = "plan.temperamentCents"
         case planRaise = "plan.raise"
         case planRaiseOptions = "plan.raiseOptions"
         case planRaiseName = "plan.raiseName"
         case planRaiseText = "plan.raiseText"
+        case planRaiseGraph = "plan.raiseGraph"
         case planRaiseOn = "plan.raiseOn"
         case planCap = "plan.cap"
         case planKind = "plan.kind"

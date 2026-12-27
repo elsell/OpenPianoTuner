@@ -27,7 +27,7 @@ enum class Tone(override val word: String) : Word { Plain("plain"), Secondary("s
 enum class Space(override val word: String) : Word { None("none"), Xs("xs"), S("s"), M("m"), L("l"), Xl("xl") }
 enum class IconName(override val word: String) : Word { Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Mic("mic"), MicOff("micOff"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), Close("close"), Down("down"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), Plan("plan"), History("history"), Test("test"), Larger("larger"), Smaller("smaller"), Whole("whole"), Account("account") }
 enum class ScreenId(override val word: String) : Word { Check("check"), Client("client"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), News("news"), Octave("octave"), Piano("piano"), PianoSettings("pianoSettings"), PitchRaise("pitchRaise"), Plan("plan"), Recording("recording"), SelfCheck("selfCheck"), Settings("settings"), Steps("steps"), Sweep("sweep"), Temperament("temperament"), TestPiano("testPiano"), Tune("tune") }
-enum class DrawingName(override val word: String) : Word { Meter("meter"), Trace("trace"), BeatWave("beatWave"), TraceBig("traceBig"), BeatWaveBig("beatWaveBig"), Stiffness("stiffness"), Keyboard("keyboard"), TuneCurve("tuneCurve"), TimeChart("timeChart"), SweepKeyboard("sweepKeyboard"), Inharmonicity("inharmonicity"), SweepCurve("sweepCurve"), CheckWave("checkWave"), CheckGauge("checkGauge"), CheckChart("checkChart"), OctaveScale("octaveScale"), OctaveWave("octaveWave"), OctaveKeys("octaveKeys"), ClientPlot("clientPlot"), ClientKeyboard("clientKeyboard"), MethodCurves("methodCurves"), LastTuning("lastTuning"), Level("level"), Waveform("waveform"), Filtered("filtered"), Spectrum("spectrum"), Spectrogram("spectrogram"), Partials("partials"), Onsets("onsets"), SelfCheckKeyboard("selfCheckKeyboard") }
+enum class DrawingName(override val word: String) : Word { Meter("meter"), Trace("trace"), BeatWave("beatWave"), TraceBig("traceBig"), BeatWaveBig("beatWaveBig"), Stiffness("stiffness"), Keyboard("keyboard"), TuneCurve("tuneCurve"), TimeChart("timeChart"), SweepKeyboard("sweepKeyboard"), Inharmonicity("inharmonicity"), SweepCurve("sweepCurve"), CheckWave("checkWave"), CheckGauge("checkGauge"), CheckChart("checkChart"), OctaveScale("octaveScale"), OctaveWave("octaveWave"), OctaveKeys("octaveKeys"), ClientPlot("clientPlot"), ClientKeyboard("clientKeyboard"), MethodCurves("methodCurves"), TemperamentCurves("temperamentCurves"), RaiseCurves("raiseCurves"), LastTuning("lastTuning"), Level("level"), Waveform("waveform"), Filtered("filtered"), Spectrum("spectrum"), Spectrogram("spectrogram"), Partials("partials"), Onsets("onsets"), SelfCheckKeyboard("selfCheckKeyboard") }
 enum class RowAlign(override val word: String) : Word { Center("center"), Top("top"), Baseline("baseline") }
 enum class TextStyle(override val word: String) : Word { Title("title"), Headline("headline"), Body("body"), Detail("detail"), Label("label") }
 enum class TextAlign(override val word: String) : Word { Start("start"), Center("center") }
@@ -209,11 +209,13 @@ enum class StateKey(override val word: String) : Word {
     PlanTemperamentOptions("plan.temperamentOptions"),
     PlanTemperamentName("plan.temperamentName"),
     PlanTemperamentText("plan.temperamentText"),
+    PlanTemperamentGraph("plan.temperamentGraph"),
     PlanTemperamentCents("plan.temperamentCents"),
     PlanRaise("plan.raise"),
     PlanRaiseOptions("plan.raiseOptions"),
     PlanRaiseName("plan.raiseName"),
     PlanRaiseText("plan.raiseText"),
+    PlanRaiseGraph("plan.raiseGraph"),
     PlanRaiseOn("plan.raiseOn"),
     PlanCap("plan.cap"),
     PlanKind("plan.kind"),
@@ -440,11 +442,13 @@ class LiveState {
     var planTemperamentOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var planTemperamentName: String by mutableStateOf("")
     var planTemperamentText: String by mutableStateOf("")
+    var planTemperamentGraph: String by mutableStateOf("")
     var planTemperamentCents: String by mutableStateOf("")
     var planRaise: String by mutableStateOf("")
     var planRaiseOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var planRaiseName: String by mutableStateOf("")
     var planRaiseText: String by mutableStateOf("")
+    var planRaiseGraph: String by mutableStateOf("")
     var planRaiseOn: Boolean by mutableStateOf(false)
     var planCap: String by mutableStateOf("")
     var planKind: String by mutableStateOf("")
@@ -673,11 +677,13 @@ class LiveState {
             "plan.temperamentOptions" -> planTemperamentOptions = v.jsonArray.map { it.option() }
             "plan.temperamentName" -> planTemperamentName = v.text()
             "plan.temperamentText" -> planTemperamentText = v.text()
+            "plan.temperamentGraph" -> planTemperamentGraph = v.text()
             "plan.temperamentCents" -> planTemperamentCents = v.text()
             "plan.raise" -> planRaise = v.text()
             "plan.raiseOptions" -> planRaiseOptions = v.jsonArray.map { it.option() }
             "plan.raiseName" -> planRaiseName = v.text()
             "plan.raiseText" -> planRaiseText = v.text()
+            "plan.raiseGraph" -> planRaiseGraph = v.text()
             "plan.raiseOn" -> planRaiseOn = v.bool()
             "plan.cap" -> planCap = v.text()
             "plan.kind" -> planKind = v.text()
@@ -837,10 +843,12 @@ class LiveState {
         StateKey.PlanTemperament -> planTemperament
         StateKey.PlanTemperamentName -> planTemperamentName
         StateKey.PlanTemperamentText -> planTemperamentText
+        StateKey.PlanTemperamentGraph -> planTemperamentGraph
         StateKey.PlanTemperamentCents -> planTemperamentCents
         StateKey.PlanRaise -> planRaise
         StateKey.PlanRaiseName -> planRaiseName
         StateKey.PlanRaiseText -> planRaiseText
+        StateKey.PlanRaiseGraph -> planRaiseGraph
         StateKey.PlanCap -> planCap
         StateKey.PlanKind -> planKind
         StateKey.PlanRaiseWarning -> planRaiseWarning

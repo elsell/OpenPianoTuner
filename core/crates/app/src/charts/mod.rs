@@ -112,6 +112,8 @@ fn stamp(core: &Core, d: Drawing) -> Option<u64> {
         Drawing::OctaveScale => (core.octaves.revision(), targets).hash(&mut h),
         Drawing::ClientPlot | Drawing::ClientKeyboard => (strikes, targets, core.client.revision, core.client_visit(), &set.client_view, core.client.playing_strike()).hash(&mut h),
         Drawing::MethodCurves => (core.compared.revision, targets, set.sweep_on_curves, strikes, core.sweep.pass as u8).hash(&mut h),
+        Drawing::TemperamentCurves => (targets, &core.store.aims().temperament).hash(&mut h),
+        Drawing::RaiseCurves => (strikes, targets, &core.store.aims().raise, &core.store.aims().cap, raise_stamp(core)).hash(&mut h),
         Drawing::LastTuning => core.last.revision.hash(&mut h),
         Drawing::OctaveKeys => {} // always the same
         Drawing::Partials => core.tune.partials.as_ref().map(|p| (p.0, p.1.fundamental.to_bits(), p.1.partials.len())).hash(&mut h),
@@ -148,6 +150,8 @@ fn draw_one(core: &mut Core, d: Drawing, pen: &mut Pen) {
         Drawing::OctaveScale => parts::octave_scale(pen, core),
         Drawing::ClientPlot => core.charts.client_hits = curves::client(pen, core),
         Drawing::MethodCurves => curves::methods(pen, core),
+        Drawing::TemperamentCurves => curves::temperaments(pen, core),
+        Drawing::RaiseCurves => curves::raises(pen, core),
         Drawing::LastTuning => curves::last_tuning(pen, core),
         Drawing::Waveform => signal::waveform(pen, core),
         Drawing::Filtered => signal::filtered(pen, core),

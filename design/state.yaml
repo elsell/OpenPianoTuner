@@ -214,11 +214,13 @@ state:
     temperamentOptions: { type: options, sample: [{ id: equal, title: "Equal", detail: "" }, { id: young, title: "Young", detail: "" }] }
     temperamentName: text = "Equal"
     temperamentText: text = "Every key sounds alike."
+    temperamentGraph: text = "The graph is this piano's tuning curve."
     temperamentCents: text = "In use, Vallotti."
     raise: text = "off"
     raiseOptions: { type: options, sample: [{ id: off, title: "Off", detail: "" }, { id: reyburn, title: "Percent of the raise", detail: "" }] }
     raiseName: text = "Off"
     raiseText: text = "The before pass is 0.8 cents flat on average, so no raise is needed."
+    raiseGraph: text = "The thin line is the target and the heavy one is where to aim."
     raiseOn: bool = false
     cap: text = "usual"
     kind: text = "grand"

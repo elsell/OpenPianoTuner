@@ -2,10 +2,13 @@ title: Pitch raise
 subtitle: $piano.name
 layout: form
 opensAs: sheet
+top:
+  - drawing: { name: raiseCurves, height: medium, label: "Where every pitch raise would aim, the one in use heavy, over the targets" }
 body:
   - section:
       title: Why pull past the target
       children:
+        - text: { text: $plan.raiseGraph, style: detail, tone: secondary }
         - text: { text: "Each string you pull up adds tension to the whole piano, so the strings you tuned before it sink again. A pitch raise aims each string a little past its target, so that it sinks to the right place.", style: detail, tone: secondary }
         - text: { text: $plan.raiseText, style: detail, tone: secondary, visible: $plan.raiseOn }
         - banner: { text: $plan.raiseWarning, tone: near, visible: $plan.hasRaiseWarning }

@@ -47,12 +47,13 @@ pub(crate) fn recommend(options: &mut [Choice], id: &str) {
         o.title.push_str(" (recommended)");
     }
 }
-/// What a rule asks for on a piano that is 40 cents flat all over, with the keys below already tuned.
+/// What a rule asks for at a key of a piano that is 40 cents flat all over, with the keys below already tuned.
+pub(crate) fn example_pull(rule: RaiseRule, n: u8) -> f64 {
+    let options = RaiseOptions { tuned: std::array::from_fn(|k| k + 1 < usize::from(n)), ..RaiseOptions::default() };
+    opentuner_tuning::raise(rule, &[Some(-40.0); KEY_COUNT], &options).map_or(0.0, |p| p.over[usize::from(n) - 1])
+}
 fn example(rule: RaiseRule) -> String {
-    let pull = |n: u8| {
-        let options = RaiseOptions { tuned: std::array::from_fn(|k| k + 1 < usize::from(n)), ..RaiseOptions::default() };
-        opentuner_tuning::raise(rule, &[Some(-40.0); KEY_COUNT], &options).map_or(0.0, |p| p.over[usize::from(n) - 1])
-    };
+    let pull = |n: u8| example_pull(rule, n);
     format!("If all is 40 cents flat: {:.0} cents past at A1, {:.0} at A4, {:.0} at A6.", pull(13), pull(49), pull(73))
 }
 fn pair(p: &BeatPair) -> String {
@@ -312,6 +313,11 @@ impl Core {
             let each: Vec<String> = notes.iter().zip(1u8..).map(|(name, n)| format!("{name} {}", wording::cents(temperament.offset(crate::curves::key(n))))).collect();
             format!("In use: {}. Cents from equal, on top of the curve: {}.", temperament.title(), each.join(", "))
         };
+        s.temperament_graph = if temperament == Temperament::Equal {
+            "The graph is this piano's tuning curve. Pick another temperament to see which notes it moves.".into()
+        } else {
+            format!("The heavy line is this piano's tuning curve in {}, and the thin one is the same curve in Equal.", temperament.title())
+        };
 
         let rule = RaiseRule::from_id(&set.raise).unwrap_or_default();
         let order = Order::from_id(order_id).unwrap_or_default();
@@ -330,6 +336,13 @@ impl Core {
             (None, false) => "You tune straight to the target. Turn it on for a piano more than about 10 cents from pitch.".into(),
         };
         s.raise_text = state;
+        s.raise_graph = match (&self.curves.raise, s.raise_on) {
+            (Some(_), _) => "The thin line is the target and the heavy one is where to aim. The faint ones are the other ways to guess.",
+            (None, true) => "The thin line is the target and the heavy one is where to aim, on a piano 40 cents flat until this visit has a before pass.",
+            (None, false) if self.store.in_visit(&self.store.visit().id).any(|s| s.pass != Pass::After) => "The heavy line is the target. The faint ones are where each way to guess would aim.",
+            (None, false) => "The heavy line is the target. The faint ones are where each way to guess would aim on a piano 40 cents flat, until this visit has a before pass.",
+        }
+        .into();
         s.cap = set.cap.clone();
         s.kind = if self.store.piano().kind == Kind::Upright { "upright".into() } else { "grand".into() };
         let made_for = rule.made_for().filter(|o| order != Order::Free && order != *o);

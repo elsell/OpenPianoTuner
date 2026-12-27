@@ -266,10 +266,10 @@ impl Curves {
     /// How far past its target to pull each key, from how far off the before pass found it.
     pub fn plan_raise(&mut self, store: &Store) {
         let rule = RaiseRule::from_id(&store.aims().raise).unwrap_or_default();
-        self.raise = None;
-        if rule == RaiseRule::Off {
-            return;
-        }
+        self.raise = if rule == RaiseRule::Off { None } else { self.raise_by(store, &[rule]).pop() };
+    }
+    /// What each of these rules asks for, from the before pass of this visit. Empty without one.
+    pub fn raise_by(&self, store: &Store, rules: &[RaiseRule]) -> Vec<RaisePlan> {
         let mut offsets = [None; KEY_COUNT];
         let mut tuned = [false; KEY_COUNT];
         for (k, strikes) in store.by_key(&store.visit().id) {
@@ -287,7 +287,7 @@ impl Curves {
             cap: RaiseCap::from_id(&store.aims().cap).unwrap_or_default(),
             tuned,
         };
-        self.raise = tuning::raise(rule, &offsets, &options);
+        rules.iter().filter_map(|r| tuning::raise(*r, &offsets, &options)).collect()
     }
     /// How far past the target to aim now.
     pub fn aim(&self, n: u8) -> f64 {

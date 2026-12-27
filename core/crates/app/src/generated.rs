@@ -192,6 +192,8 @@ pub enum Drawing {
     ClientPlot,
     ClientKeyboard,
     MethodCurves,
+    TemperamentCurves,
+    RaiseCurves,
     LastTuning,
     Level,
     Waveform,
@@ -203,7 +205,7 @@ pub enum Drawing {
     SelfCheckKeyboard,
 }
 impl Drawing {
-    pub const ALL: [Drawing; 30] = [Drawing::Meter, Drawing::Trace, Drawing::BeatWave, Drawing::TraceBig, Drawing::BeatWaveBig, Drawing::Stiffness, Drawing::Keyboard, Drawing::TuneCurve, Drawing::TimeChart, Drawing::SweepKeyboard, Drawing::Inharmonicity, Drawing::SweepCurve, Drawing::CheckWave, Drawing::CheckGauge, Drawing::CheckChart, Drawing::OctaveScale, Drawing::OctaveWave, Drawing::OctaveKeys, Drawing::ClientPlot, Drawing::ClientKeyboard, Drawing::MethodCurves, Drawing::LastTuning, Drawing::Level, Drawing::Waveform, Drawing::Filtered, Drawing::Spectrum, Drawing::Spectrogram, Drawing::Partials, Drawing::Onsets, Drawing::SelfCheckKeyboard];
+    pub const ALL: [Drawing; 32] = [Drawing::Meter, Drawing::Trace, Drawing::BeatWave, Drawing::TraceBig, Drawing::BeatWaveBig, Drawing::Stiffness, Drawing::Keyboard, Drawing::TuneCurve, Drawing::TimeChart, Drawing::SweepKeyboard, Drawing::Inharmonicity, Drawing::SweepCurve, Drawing::CheckWave, Drawing::CheckGauge, Drawing::CheckChart, Drawing::OctaveScale, Drawing::OctaveWave, Drawing::OctaveKeys, Drawing::ClientPlot, Drawing::ClientKeyboard, Drawing::MethodCurves, Drawing::TemperamentCurves, Drawing::RaiseCurves, Drawing::LastTuning, Drawing::Level, Drawing::Waveform, Drawing::Filtered, Drawing::Spectrum, Drawing::Spectrogram, Drawing::Partials, Drawing::Onsets, Drawing::SelfCheckKeyboard];
     pub fn word(self) -> &'static str {
         match self {
             Drawing::Meter => "meter",
@@ -227,6 +229,8 @@ impl Drawing {
             Drawing::ClientPlot => "clientPlot",
             Drawing::ClientKeyboard => "clientKeyboard",
             Drawing::MethodCurves => "methodCurves",
+            Drawing::TemperamentCurves => "temperamentCurves",
+            Drawing::RaiseCurves => "raiseCurves",
             Drawing::LastTuning => "lastTuning",
             Drawing::Level => "level",
             Drawing::Waveform => "waveform",
@@ -560,11 +564,13 @@ pub struct PlanState {
     pub temperament_options: Vec<Choice>,
     pub temperament_name: String,
     pub temperament_text: String,
+    pub temperament_graph: String,
     pub temperament_cents: String,
     pub raise: String,
     pub raise_options: Vec<Choice>,
     pub raise_name: String,
     pub raise_text: String,
+    pub raise_graph: String,
     pub raise_on: bool,
     pub cap: String,
     pub kind: String,
@@ -828,11 +834,13 @@ impl State {
         if shown.is_none_or(|s| s.plan.temperament_options != self.plan.temperament_options) { write_value(out, "plan.temperamentOptions", &self.plan.temperament_options); }
         if shown.is_none_or(|s| s.plan.temperament_name != self.plan.temperament_name) { write_value(out, "plan.temperamentName", &self.plan.temperament_name); }
         if shown.is_none_or(|s| s.plan.temperament_text != self.plan.temperament_text) { write_value(out, "plan.temperamentText", &self.plan.temperament_text); }
+        if shown.is_none_or(|s| s.plan.temperament_graph != self.plan.temperament_graph) { write_value(out, "plan.temperamentGraph", &self.plan.temperament_graph); }
         if shown.is_none_or(|s| s.plan.temperament_cents != self.plan.temperament_cents) { write_value(out, "plan.temperamentCents", &self.plan.temperament_cents); }
         if shown.is_none_or(|s| s.plan.raise != self.plan.raise) { write_value(out, "plan.raise", &self.plan.raise); }
         if shown.is_none_or(|s| s.plan.raise_options != self.plan.raise_options) { write_value(out, "plan.raiseOptions", &self.plan.raise_options); }
         if shown.is_none_or(|s| s.plan.raise_name != self.plan.raise_name) { write_value(out, "plan.raiseName", &self.plan.raise_name); }
         if shown.is_none_or(|s| s.plan.raise_text != self.plan.raise_text) { write_value(out, "plan.raiseText", &self.plan.raise_text); }
+        if shown.is_none_or(|s| s.plan.raise_graph != self.plan.raise_graph) { write_value(out, "plan.raiseGraph", &self.plan.raise_graph); }
         if shown.is_none_or(|s| s.plan.raise_on != self.plan.raise_on) { write_value(out, "plan.raiseOn", &self.plan.raise_on); }
         if shown.is_none_or(|s| s.plan.cap != self.plan.cap) { write_value(out, "plan.cap", &self.plan.cap); }
         if shown.is_none_or(|s| s.plan.kind != self.plan.kind) { write_value(out, "plan.kind", &self.plan.kind); }

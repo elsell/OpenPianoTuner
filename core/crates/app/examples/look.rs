@@ -75,7 +75,10 @@ fn session() -> Vec<Shot> {
     let mut s = Session { core, now: 1_798_300_000_000.0, state: serde_json::Map::new(), shots: Vec::new() };
     s.tick(1.0);
     use Drawing::*;
-    s.shoot("empty", &[Meter, Trace, BeatWave, Keyboard, TuneCurve, TimeChart, Inharmonicity, SweepCurve, CheckChart, ClientPlot, Level, Partials]);
+    s.shoot("empty", &[Meter, Trace, BeatWave, Keyboard, TuneCurve, TimeChart, Inharmonicity, SweepCurve, CheckChart, ClientPlot, Level, Partials, TemperamentCurves, RaiseCurves]);
+    s.set("plan.setRaise", json!("matrix"));
+    s.shoot("without a sweep", &[RaiseCurves]);
+    s.set("plan.setRaise", json!("off"));
     s.act("app.tab", json!({ "tab": "sweep" }));
     let drift = |n: u8| -9.0 + 4.0 * (f64::from(n) * 0.13).sin() + 3.5 * (f64::from(n) * 2.7).sin();
     for i in 1..=88 {
@@ -95,7 +98,12 @@ fn session() -> Vec<Shot> {
         }
     }
     s.wait(2.0);
-    s.shoot("done", &[SweepKeyboard, Inharmonicity, SweepCurve, LastTuning, MethodCurves]);
+    s.shoot("done", &[SweepKeyboard, Inharmonicity, SweepCurve, LastTuning, MethodCurves, TemperamentCurves, RaiseCurves]);
+    s.set("plan.setTemperament", json!("vallotti"));
+    s.set("plan.setRaise", json!("reyburn"));
+    s.shoot("chosen", &[TemperamentCurves, RaiseCurves]);
+    s.set("plan.setTemperament", json!("equal"));
+    s.set("plan.setRaise", json!("off"));
     s.act("sweep.lockCurve", json!({}));
     s.act("app.tab", json!({ "tab": "tune" }));
     for i in (1..=88).step_by(3) {
