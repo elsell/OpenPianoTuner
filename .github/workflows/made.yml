@@ -1,0 +1,27 @@
+name: Packs made
+on: { push: { branches: [work/packs-made] } }
+permissions: { contents: write }
+concurrency: { group: packs-made, cancel-in-progress: true }
+jobs:
+  make:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: design/package-lock.json }
+      - uses: actions/cache@v4
+        with: { path: "~/.cargo/registry\ncore/target", key: "packs-core-${{ github.run_id }}", restore-keys: packs-core- }
+      - run: |
+          set +e
+          mkdir -p /tmp/log; exec > >(tee /tmp/log/out.txt) 2>&1
+          (cd design && npm ci --silent && npm run generate && npm run check)
+          (cd core && cargo build --release -p opentuner-app -p opentuner-ffi --examples 2>&1 | tail -150)
+          tools/try-screens.sh
+          (cd core && cargo test --release -p opentuner-app 2>&1 | tail -30)
+          true
+      - run: |
+          cp /tmp/log/out.txt made-log.txt
+          git add -f made-log.txt; git add -A . ':!.github'
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm made
+          git push -qf origin HEAD:refs/heads/work/packs-made-out
