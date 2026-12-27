@@ -192,6 +192,11 @@ pub struct Strike {
     pub beat_share: f64,
     /// Cents between its strings where they were heard at different pitches, else 0.
     pub apart: f64,
+    /// The pitches heard in it, as frequencies of the partial read: one for each string at a pitch of its own.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub strings: Vec<f64>,
+    /// Cents the worst of the strings muted for it was still off, else 0.
+    pub waiting: f64,
     pub string: Option<StringRecord>,
     pub clip: Option<ClipInfo>,
     pub changed: f64,
@@ -201,11 +206,11 @@ pub struct Strike {
 }
 impl Strike {
     pub fn is_clean(&self) -> bool {
-        self.beat_depth < 1.5 && self.apart == 0.0
+        self.beat_depth < 1.5 && self.apart == 0.0 && self.waiting == 0.0
     }
-    /// How far the key is from being done: its offset plus a share of the beating.
+    /// How far the key is from being done: its offset plus a share of the beating, and the strings that were muted.
     pub fn score(&self) -> f64 {
-        self.cents.abs() + 1.5 * self.beat_depth
+        self.cents.abs() + 1.5 * self.beat_depth + self.waiting
     }
     pub fn take(&mut self, r: &StrikeReading) {
         self.partial = r.partial as u8;
@@ -219,6 +224,7 @@ impl Strike {
         self.beat_seconds = r.unison.seconds;
         self.beat_share = r.unison.share;
         self.apart = crate::session::Unison::heard_apart(r);
+        self.strings = crate::strings::heard(r);
     }
 }
 

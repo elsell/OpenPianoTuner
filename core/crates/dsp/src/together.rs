@@ -10,7 +10,7 @@ use std::collections::VecDeque;
 use std::f64::consts::{LN_2, PI};
 
 use crate::detector::BLOCK;
-use crate::math::{db, ratio, round};
+use crate::math::{cents, db, ratio, round};
 use crate::others::Watch;
 use crate::spectrum::hann;
 use crate::strings::{Strings, listen};
@@ -678,8 +678,12 @@ pub(crate) fn read_sound(
     together.begin(last, sound);
     let partials = together.found();
     let undisturbed = together.undisturbed.filter(|s| *s > FIND_IN).map_or(sound.len(), |s| (s * sample_rate) as usize);
-    let strings = listen(&sound[..undisturbed.min(sound.len())], sample_rate, together.frame(), &partials);
-    Some((together.read()?, strings))
+    let read = together.read()?;
+    let mut strings = listen(&sound[..undisturbed.min(sound.len())], sample_rate, together.frame(), &partials, partial);
+    if let Some(own) = partials.iter().find(|p| p.0 == partial) {
+        strings.from(cents(own.1, read.frequency));
+    }
+    Some((read, strings))
 }
 
 /// Weighted mean of `(value, weight)` that a few wild ones can't pull away, and the variance around it.

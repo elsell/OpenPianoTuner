@@ -185,6 +185,36 @@ fn main() {
         assert!(s.number("tune.cents").abs() < 1.5, "never got in tune: {}", s.text("tune.cents"));
     }
 
+    println!("\n-- tune: mutes going in and out, with nothing tapped --");
+    s.go("piano.askNewVisit");
+    s.go("piano.startVisit");
+    s.act("app.tab", json!({ "tab": "tune" }));
+    s.go("app.toggleMic");
+    s.core.mic(Mic::On);
+    s.tick();
+    let open = |cents: &[f64]| {
+        let all: Vec<Vec<f32>> = cents.iter().map(|c| other_string(49.0, *c, 6e-4)).collect();
+        (0..all[0].len()).map(|i| all.iter().map(|x| x[i]).sum::<f32>() / all.len() as f32).collect::<Vec<f32>>()
+    };
+    for (cents, says) in [
+        (&[-12.0, -3.0, 5.0][..], "cents"),
+        (&[-3.0], "1 of 3"),
+        (&[5.0], "1 of 3"),
+        (&[0.0], "1 of 3"),
+        (&[-12.0, 0.0], "2 of 3"),
+        (&[-4.0, 0.0], "2 of 3"),
+        (&[0.0, 0.0], "2 of 3"),
+        (&[0.0, 0.0, 5.0], "cents"),
+        (&[0.0, 0.0, 0.0], ""),
+    ] {
+        s.hear(&vec![0.0; 22_050]);
+        s.hear(&open(cents));
+        s.say(&format!("{cents:?}"), &["tune.word", "tune.cents", "tune.unison", "tune.unisonTone", "tune.keysSummary"]);
+        assert!(s.text("tune.unison").contains(says), "{cents:?}: {}", s.text("tune.unison"));
+    }
+    s.core.mic(Mic::Off);
+    s.tick();
+
     println!("\n-- check --");
     s.act("app.tab", json!({ "tab": "check" }));
     s.set("check.setOffBy", json!(2.0));

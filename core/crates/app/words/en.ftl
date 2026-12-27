@@ -1028,6 +1028,7 @@ unison-clean = clean
 unison-beating = beating { $rate }
 unison-beating-slowly = beating slowly
 unison-beating-plain = beating
+unison-open = { $open } of { $all } strings
 target-equal = equal
 target-from-equal = { $cents } from equal
 trace-steady = steady

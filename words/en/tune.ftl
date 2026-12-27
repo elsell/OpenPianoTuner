@@ -74,6 +74,10 @@ unison-clean = clean
 unison-beating = beating { $rate }
 unison-beating-slowly = beating slowly
 unison-beating-plain = beating
+# In place of the above while some of the key's strings are muted.
+# $open (Number) - 1
+# $all (Number) - 3
+unison-open = { $open } of { $all } strings
 target-equal = equal
 # $cents (Number) - +0.4
 target-from-equal = { $cents } from equal

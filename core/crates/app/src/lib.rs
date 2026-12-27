@@ -29,6 +29,7 @@ mod self_check;
 mod session;
 mod sign_in;
 mod store;
+mod strings;
 mod sweep;
 mod sync;
 mod test_piano;

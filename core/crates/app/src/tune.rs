@@ -6,11 +6,12 @@ use crate::curves::{self, IN_TUNE, Table};
 use crate::generated::{Icon, Row, Screen, Tone, TuneState};
 use crate::session::{Steadiness, Unison, clip, refusal, unison_words};
 use crate::store::{Pass, Strike};
+use crate::strings::KeyStrings;
 use crate::words::{self, Number, Say, number, say, signed};
 use crate::{Core, Effect};
 use opentuner_dsp::{FollowEvent, NeedleFrame, Segment, Stage, StrikeReading};
 use opentuner_tuning::CurveMethod;
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 
 /// Milliseconds the small keyboard says which key was picked on it.
 const NAMED_FOR: f64 = 2500.0;
@@ -21,6 +22,8 @@ const HELD_WITHIN: f64 = 3.0;
 const ONE_STRIKE: f64 = 350.0;
 /// How long after a value the pin still counts as followed live, in ms.
 const LIVE_FOR: f64 = 500.0;
+/// Cents the number moves while a key rings when its pin is turned.
+const TURNED: f64 = 1.0;
 const DECISIONS: usize = 12;
 
 /// How far along the value on screen is.
@@ -75,6 +78,9 @@ pub(crate) struct Ringing {
     pub key: u8,
     id: String,
     unison_before: Option<Unison>,
+    strings_before: KeyStrings,
+    /// Cents the pin was turned since.
+    turned: f64,
 }
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Following {
@@ -123,6 +129,10 @@ pub struct Tune {
     pub shown: Shown,
     pub following: Option<Following>,
     pub unison: Option<Unison>,
+    /// The strings of each key, and the visit they were heard on.
+    pub strings: BTreeMap<u8, (String, KeyStrings)>,
+    /// Which of them sound now is known: no new sound came since.
+    strings_sound: bool,
     pub needle: Needle,
     pub trace: Trace,
     taken: Option<Taken>,
@@ -151,6 +161,8 @@ impl Default for Tune {
             shown: Shown::default(),
             following: None,
             unison: None,
+            strings: BTreeMap::new(),
+            strings_sound: false,
             needle: Needle::default(),
             trace: Trace::default(),
             taken: None,
@@ -193,6 +205,7 @@ impl Tune {
     }
     pub fn measure(&mut self, now: f64) {
         self.measuring = Some(Measuring { since: now, unsure: None, decided: false });
+        self.strings_sound = false;
     }
     /// Cents between the strings of the key on the screen, where its last strike showed them so far apart that with the
     /// number on target some are still out of tune. A smaller difference is only told beside "Unison".
@@ -351,6 +364,13 @@ impl Core {
                     self.tune.shown.look = Look::Follow;
                     self.trace_live(l.cents, l.sigma);
                     self.log_time(n, l.cents, true);
+                    if self.tune.strings_sound {
+                        self.string_turned(n, l.cents);
+                        let taken = self.tune.taken.as_ref().and_then(|t| t.shown.cents);
+                        if let (Some(r), Some(c)) = (self.tune.ringing.iter_mut().rfind(|r| r.key == n), taken) {
+                            r.turned = r.turned.max((l.cents - c).abs());
+                        }
+                    }
                 }
             }
             FollowEvent::Back { cents, .. } => {
@@ -488,7 +508,10 @@ impl Core {
                 self.store.add_strike(h.strike, h.sound);
             }
         }
-        let (strike, sound) = self.record(segment, r, sure, Pass::None);
+        let (mut strike, sound) = self.record(segment, r, sure, Pass::None);
+        let strings_before = self.strings_of(n);
+        strike.waiting = self.hear_strings(n, strings_before.clone(), r);
+        self.tune.strings_sound = true;
         let id = strike.id.clone();
         self.tune.partials = strike.string.clone().map(|s| (n, s));
         let used = strike.string.as_ref().map_or(0, |s| s.used);
@@ -497,7 +520,7 @@ impl Core {
         self.tune.unison = Some(Unison::after(unison_before, r));
         let early = segment.info.stage == Stage::Early;
         if early {
-            self.tune.ringing.push(Ringing { onset: segment.info.onset, key: n, id: id.clone(), unison_before });
+            self.tune.ringing.push(Ringing { onset: segment.info.onset, key: n, id: id.clone(), unison_before, strings_before, turned: 0.0 });
         }
         // a number that already follows the pin isn't pulled back to the strike's
         let since = at + 50.0;
@@ -530,13 +553,20 @@ impl Core {
         if let Some(s) = &string {
             self.tune.partials = Some((ringing.key, s.clone()));
         }
+        // where a pin was turned, the string is already remembered where that left it
+        let strings = reading.filter(|r| r.strings.count > 1 || (ringing.turned < TURNED && !r.strings.turned)).map(|r| self.hear_strings(ringing.key, ringing.strings_before, r));
         self.store.change_unsettled(&ringing.id, Some(sound), |s| {
             s.clip = Some(info);
             if string.is_some() {
                 s.string = string;
             }
             if let Some(r) = reading {
+                let first = std::mem::take(&mut s.strings);
                 s.take_unison(r);
+                match strings {
+                    Some(waiting) => s.waiting = waiting,
+                    None => s.strings = first,
+                }
                 // the first look stands unless the whole ring clearly disagrees
                 if (r.cents - s.cents).abs() > 2.0 * s.sigma.unwrap_or(0.3).hypot(r.sigma.unwrap_or(0.3)) {
                     s.take(r);
@@ -716,8 +746,10 @@ impl Core {
         let set = &self.store.settings;
         let shown = &t.shown;
         let unison = t.unison.filter(|u| Some(u.key) == shown.key);
-        s.unison = unison.map_or(String::new(), |u| self.word(u.words()));
+        let open = shown.key.filter(|_| unison.is_some()).and_then(|n| self.strings_of(n).words());
+        s.unison = unison.map_or(String::new(), |u| self.word(open.clone().unwrap_or_else(|| u.words())));
         s.unison_tone = match unison.map(|u| u.state) {
+            _ if open.is_some() => Tone::Muted,
             Some(Steadiness::Clean) => Tone::Good,
             Some(Steadiness::Beating) => Tone::Near,
             _ => Tone::Muted,

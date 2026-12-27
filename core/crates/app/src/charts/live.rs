@@ -74,8 +74,9 @@ impl Needle {
     }
 }
 
-/// How far off the note is, flat on the left and sharp on the right.
-pub fn meter(pen: &mut Pen, tune: &Tune) {
+/// How far off the note is, flat on the left and sharp on the right. Its strings are dots on the scale: full while they sound,
+/// rings while they are muted.
+pub fn meter(pen: &mut Pen, tune: &Tune, strings: &[(f64, bool)]) {
     let (w, h) = (pen.width, pen.height);
     let n = &tune.needle;
     let (middle, half) = (w / 2.0, w / 2.0 - 12.0);
@@ -126,6 +127,11 @@ pub fn meter(pen: &mut Pen, tune: &Tune) {
         pen.shape(color, &[(at + d, y), (at, y - 8.0), (at, y + 8.0)]);
     } else {
         pen.fill(color, at - 2.0, 0.0, 4.0, floor, 2.0);
+    }
+    for (c, sounding) in strings {
+        let (at, y) = (x(*c), floor / 2.0);
+        pen.dot(Ink::Surface, at, y, 6.0);
+        if *sounding { pen.dot(Ink::TextSecondary, at, y, 4.0) } else { pen.ring(Ink::TextSecondary, 1.5, at, y, 3.5) }
     }
 }
 

@@ -132,7 +132,7 @@ fn raise_stamp(core: &Core) -> u64 {
 
 fn draw_one(core: &mut Core, d: Drawing, pen: &mut Pen) {
     match d {
-        Drawing::Meter => live::meter(pen, &core.tune),
+        Drawing::Meter => live::meter(pen, &core.tune, &core.strings_shown()),
         Drawing::Trace | Drawing::TraceBig => live::trace(pen, &mut core.tune.trace, core.now),
         Drawing::BeatWave | Drawing::BeatWaveBig | Drawing::OctaveWave => live::wave(pen, core, None),
         Drawing::CheckWave => {

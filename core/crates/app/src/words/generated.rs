@@ -2933,6 +2933,11 @@ pub mod say {
         Say::Message("unison-beating-plain", vec![])
     }
 
+    // { $open } of { $all } strings
+    pub fn unison_open(open: Number, all: Number) -> Say {
+        Say::Message("unison-open", vec![("open", Say::Number(open)), ("all", Say::Number(all))])
+    }
+
     // equal
     pub fn target_equal() -> Say {
         Say::Message("target-equal", vec![])

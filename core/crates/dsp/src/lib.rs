@@ -44,7 +44,7 @@ pub use strike::{
     Bars, Candidate, Evidence, Judgement, PartialPeak, Reason, StrikeAnalysis, StrikeAnalyzer,
     StrikeModel, StrikeOptions, StrikeReading, Unison,
 };
-pub use strings::Strings;
+pub use strings::{MOST_STRINGS, StringPitch, Strings};
 pub use synth::{DemoNoise, SynthNote, synthesize, synthesize_noise, unison_strings};
 pub use trees::FEATURE_COUNT;
 pub use wave::{BeatWave, WAVE_COLUMNS, WaveColumn};
