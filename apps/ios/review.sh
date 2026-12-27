@@ -55,10 +55,18 @@ prepare() { # device
   open_app "$1" -screen tune
   sleep 3 # the first start after a boot is slow
 }
-fill() { # device. From then on it has a made-up piano that has been worked on
+fill() { # device, signed-in or nothing. From then on it has a made-up piano that has been worked on
   local sample
   sample="$(xcrun simctl get_app_container "$1" $app data)/tmp/sample.json"
-  cp ../../review/sample-piano.json "$sample"
+  python3 - "${2:-}" > "$sample" << 'P'
+import json, sys, time
+records = json.load(open("../../review/sample-piano.json"))
+if sys.argv[1]:
+    now = time.time() * 1000
+    records.append({"key": "sync", "text": json.dumps({"v": 1, "server": "tuning.example.com", "library": "made-up", "looked": now, "inStep": now})})
+    records.append({"key": "sign-in", "text": json.dumps({"pass": "made-up"})})
+json.dump(records, sys.stdout)
+P
   open_app "$1" -sample "$sample"
   sleep 2
 }
@@ -68,7 +76,7 @@ photograph_all() { # device, its name
   photograph "$device" "$name-check" "${check[@]}"
   photograph "$device" "$name-octave" "${octave[@]}"
   photograph "$device" "$name-tune-graph" -screen tune -act '{"do":"tune.sizeGraph","value":"spectrogram"}'
-  for screen in sweep client piano pianoSettings newPiano settings methods plan pitchRaise temperament lastTuning testPiano recording selfCheck; do
+  for screen in sweep client piano pianoSettings newPiano settings account newPianos advanced methods stiffness plan pitchRaise temperament lastTuning testPiano recording selfCheck; do
     photograph "$device" "$name-$screen" -screen $screen
   done
   photograph "$device" "$name-methods-sweep" -screen methods -act '{"do":"methods.setShowSweep","value":true}'
@@ -81,6 +89,9 @@ photograph_all() { # device, its name
   photograph "$device" "$name-tune-large-text" "${tune[@]}"
   photograph "$device" "$name-settings-large-text" -screen settings
   xcrun simctl ui "$device" content_size large
+  fill "$device" signed-in
+  for screen in settings account; do photograph "$device" "$name-$screen-signed-in" -screen $screen; done
+  fill "$device"
   xcrun simctl terminate "$device" $app
 }
 photograph_languages() { # device, its name. The made-up languages of words/README.md: long words, and right to left
@@ -91,7 +102,7 @@ photograph_languages() { # device, its name. The made-up languages of words/READ
     photograph "$1" "$as-check" "${check[@]}" -AppleLanguages "($language)"
     photograph "$1" "$as-octave" "${octave[@]}" -AppleLanguages "($language)"
     for graph in key rises beats; do photograph "$1" "$as-graph-$graph" -screen tune -act '{"do":"tune.showGraph","value":"'$graph'"}' -AppleLanguages "($language)"; done
-    for screen in sweep client piano pianoSettings settings methods plan pitchRaise temperament testPiano recording lastTuning; do
+    for screen in sweep client piano pianoSettings settings account newPianos advanced methods stiffness plan pitchRaise temperament testPiano recording lastTuning; do
       photograph "$1" "$as-$screen" -screen $screen -AppleLanguages "($language)"
     done
   done

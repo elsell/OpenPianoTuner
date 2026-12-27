@@ -116,12 +116,15 @@ impl Icon {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Screen {
     #[default]
+    Account,
+    Advanced,
     Check,
     Client,
     LastTuning,
     Methods,
     MoveStrikes,
     NewPiano,
+    NewPianos,
     News,
     Octave,
     Piano,
@@ -132,21 +135,25 @@ pub enum Screen {
     SelfCheck,
     Settings,
     Steps,
+    Stiffness,
     Sweep,
     Temperament,
     TestPiano,
     Tune,
 }
 impl Screen {
-    pub const ALL: [Screen; 20] = [Screen::Check, Screen::Client, Screen::LastTuning, Screen::Methods, Screen::MoveStrikes, Screen::NewPiano, Screen::News, Screen::Octave, Screen::Piano, Screen::PianoSettings, Screen::PitchRaise, Screen::Plan, Screen::Recording, Screen::SelfCheck, Screen::Settings, Screen::Steps, Screen::Sweep, Screen::Temperament, Screen::TestPiano, Screen::Tune];
+    pub const ALL: [Screen; 24] = [Screen::Account, Screen::Advanced, Screen::Check, Screen::Client, Screen::LastTuning, Screen::Methods, Screen::MoveStrikes, Screen::NewPiano, Screen::NewPianos, Screen::News, Screen::Octave, Screen::Piano, Screen::PianoSettings, Screen::PitchRaise, Screen::Plan, Screen::Recording, Screen::SelfCheck, Screen::Settings, Screen::Steps, Screen::Stiffness, Screen::Sweep, Screen::Temperament, Screen::TestPiano, Screen::Tune];
     pub fn word(self) -> &'static str {
         match self {
+            Screen::Account => "account",
+            Screen::Advanced => "advanced",
             Screen::Check => "check",
             Screen::Client => "client",
             Screen::LastTuning => "lastTuning",
             Screen::Methods => "methods",
             Screen::MoveStrikes => "moveStrikes",
             Screen::NewPiano => "newPiano",
+            Screen::NewPianos => "newPianos",
             Screen::News => "news",
             Screen::Octave => "octave",
             Screen::Piano => "piano",
@@ -157,6 +164,7 @@ impl Screen {
             Screen::SelfCheck => "selfCheck",
             Screen::Settings => "settings",
             Screen::Steps => "steps",
+            Screen::Stiffness => "stiffness",
             Screen::Sweep => "sweep",
             Screen::Temperament => "temperament",
             Screen::TestPiano => "testPiano",
@@ -607,6 +615,7 @@ pub struct SettingsState {
     pub key_names: String,
     pub key_names_options: Vec<Choice>,
     pub new_detector: bool,
+    pub new_pianos: String,
     pub storage: String,
     pub version: String,
     pub screens: String,
@@ -873,6 +882,7 @@ impl State {
         if shown.is_none_or(|s| s.settings.key_names != self.settings.key_names) { write_value(out, "settings.keyNames", &self.settings.key_names); }
         if shown.is_none_or(|s| s.settings.key_names_options != self.settings.key_names_options) { write_value(out, "settings.keyNamesOptions", &self.settings.key_names_options); }
         if shown.is_none_or(|s| s.settings.new_detector != self.settings.new_detector) { write_value(out, "settings.newDetector", &self.settings.new_detector); }
+        if shown.is_none_or(|s| s.settings.new_pianos != self.settings.new_pianos) { write_value(out, "settings.newPianos", &self.settings.new_pianos); }
         if shown.is_none_or(|s| s.settings.storage != self.settings.storage) { write_value(out, "settings.storage", &self.settings.storage); }
         if shown.is_none_or(|s| s.settings.version != self.settings.version) { write_value(out, "settings.version", &self.settings.version); }
         if shown.is_none_or(|s| s.settings.screens != self.settings.screens) { write_value(out, "settings.screens", &self.settings.screens); }

@@ -67,7 +67,11 @@ move-new = A new piano
 # $pianos (Words) - 3 pianos
 # $strikes (Words) - 1,204 strikes
 # $size (Words) - 3.4 MB
-settings-storage = { $pianos } and { $strikes }, { $size }, on this device.
+settings-storage = { $pianos } and { $strikes }, { $size }
+# What a new piano starts with.
+# $pitch (Number) - 440
+# $curve (Words) - Octave blend
+settings-new-pianos-now = { $pitch } Hz, { $curve }
 # $count (Count) - how many
 pianos = { $count ->
     [one] { $count } piano

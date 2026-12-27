@@ -343,16 +343,16 @@ fn main() {
     assert_eq!(s.state["piano.hasWrongPiano"], json!(false));
 
     println!("\n-- the other engine choices --");
-    s.set("settings.setNewDetector", json!(true));
-    s.hear(&other_string(40.0, 6.0, opentuner_dsp::typical_inharmonicity(40.0)));
-    s.say("new detector", &["tune.letter", "tune.octave", "tune.cents", "tune.why"]);
     s.set("settings.setNewDetector", json!(false));
+    s.hear(&other_string(40.0, 6.0, opentuner_dsp::typical_inharmonicity(40.0)));
+    s.say("old detector", &["tune.letter", "tune.octave", "tune.cents", "tune.why"]);
     s.set("piano.setA4", json!(442.0));
     s.set("methods.setCurve", json!("none"));
     s.hear(&other_string(49.0, 0.0, 1e-6));
     s.say("442 Hz", &["tune.letter", "tune.octave", "tune.cents", "tune.target", "piano.a4", "methods.curve"]);
     near(s.number("tune.cents"), -1200.0 * (442.0f64 / 440.0).log2(), 0.3, "A440 against 442");
     s.set("piano.setA4", json!(440.0));
+    s.set("settings.setNewDetector", json!(true));
 
     let first = s.state["piano.list"][1]["id"].clone();
     s.act("piano.open", json!({ "id": first }));

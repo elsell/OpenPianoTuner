@@ -1,0 +1,28 @@
+title: account-title
+layout: form
+opensAs: sheet
+body:
+  - section:
+      title: $settings.accountTitle
+      footer: $settings.accountText
+      visible: $settings.signedOut
+      children:
+        - textField: { title: account-server, placeholder: account-server-example, value: $settings.server, action: { do: settings.setServer } }
+        - button: { title: account-sign-in, icon: account, enabled: $settings.canSignIn, action: { do: settings.signIn } }
+  - section:
+      title: $settings.accountTitle
+      footer: $settings.accountText
+      visible: $settings.signedIn
+      children:
+        - text: { text: $settings.server }
+        - button: { title: account-sync, enabled: $settings.canSync, action: { do: settings.sync } }
+  - section:
+      title: account-here
+      footer: account-what-goes
+      children:
+        - text: { text: $settings.storage }
+  - section: # last, away from what is pressed often
+      footer: account-sign-out-why
+      visible: $settings.signedIn
+      children:
+        - button: { title: account-sign-out, role: destructive, action: { do: settings.signOut } }

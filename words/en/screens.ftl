@@ -23,6 +23,8 @@ shared-check = Check
 shared-done = Done
 # Puts every choice on the screen back to what the app starts with.
 shared-usual-settings = Usual settings
+# Leads to what most people never have to change.
+shared-advanced = Advanced
 shared-grand = Grand
 shared-upright = Upright
 # The pitch of the A above middle C. Its number stands beside it.
@@ -205,10 +207,14 @@ methods-drawing = Every tuning curve to choose from, the chosen one heavy
 methods-curve = Tuning curve
 methods-curve-why = Where every key should be. The methods all read the same saved strikes, so switching changes no measurement and needs no new sweep.
 methods-show-sweep = Show this sweep
-methods-keyboard = Stiffness over the keyboard
-methods-string = Stiffness of one string
+
+## How stiffness is worked out
+
+stiffness-title = String stiffness
+stiffness-keyboard = Over the keyboard
+stiffness-string = Of one string
 # How a line is laid through the readings.
-methods-fit = Fit
+stiffness-fit = Fit
 
 ## Tuning plan
 
@@ -250,11 +256,15 @@ last-tuning-likely = How likely each temperament is
 
 ## Settings
 
-settings-new-pianos = New pianos start with
-settings-new-pianos-why = A piano you already have keeps its own settings. Tap its name at the top left to see and change them.
+settings-pianos = Pianos
+# The open piano. Its name stands beside it, and its own settings are behind it.
+settings-this-piano = This piano
+# What a piano starts with when it is added. Also the name of the screen with those settings.
+settings-new-pianos = New pianos
+settings-new-pianos-why = What a piano starts with when you add it. The pianos you already have keep their own settings.
 settings-curve = Tuning curve
 settings-temperament = Temperament
-settings-look = Look
+settings-look = Display
 settings-theme = Theme
 settings-theme-device = Follow the device
 settings-theme-light = Light
@@ -262,20 +272,29 @@ settings-theme-dark = Dark
 settings-language = Language
 # How the keys of the piano are called: C D E, or do re mi.
 settings-key-names = Key names
-settings-test-piano-why = Plays made-up strikes so you can try the app without a piano
-settings-server = Server address
-settings-server-example = tuning.example.com
-settings-sign-in = Sign in
-settings-sync = Sync now
-settings-sign-out = Sign out
-settings-data = Your data
-settings-record = Record for training
-settings-experiments = Experiments
-settings-experiments-why = Off, the app works as it always has. Recordings note which experiments were on.
-settings-detector = New strike detector
-settings-detector-why = A small neural network in place of the usual check
-settings-about = About
 settings-news = What's new
+
+## Account
+
+account-title = Account
+account-server = Server address
+account-server-example = tuning.example.com
+account-sign-in = Sign in
+account-sync = Sync now
+# Over how many pianos and strikes there are.
+account-here = On this device
+account-what-goes = An account keeps your pianos, visits, strikes, locked curves and tuning times in step. Settings, the sound of each strike and training recordings stay on this device.
+account-sign-out = Sign out
+account-sign-out-why = Your pianos stay on this device.
+
+## Advanced settings
+
+advanced-detector = New strike detector
+advanced-detector-why = Hears more soft strikes and more of the top keys than the old one, and takes humming for a strike less often. Turn it off if it misses keys on your piano.
+advanced-test-piano-why = Adds a button that plays made-up strikes, so you can try the app without a piano.
+advanced-record = Record for training
+advanced-record-why = Records your piano key by key, to teach the strike detector. You send the recordings yourself.
+advanced-version = Version
 
 ## What's new
 
