@@ -454,7 +454,7 @@ const fromOwners = async () => {
   }
   await page.evaluate(() => { location.hash = '#/tune/clientInfo'; });
   await page.waitForTimeout(450);
-  await page.getByRole('button', { name: /^Repair/ }).filter({ visible: true }).first().click();
+  await page.getByRole('button', { name: /^A repair/ }).filter({ visible: true }).first().click();
   await page.waitForTimeout(450);
   await page.screenshot({ path: join(out, 'shared-letter.png') });
   await context.close();
