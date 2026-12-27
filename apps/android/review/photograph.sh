@@ -39,10 +39,10 @@ business() {
   adb shell input keyevent BACK; sleep 1; see "Go on tuning"
   show pay light --es act "'{\"do\":\"pay.setHow\",\"value\":\"venmo\"}'"; shot business-pay-venmo; swipe_up; swipe_up; shot business-pay-venmo-further
   [ "$kind" = phone ] || return
-  show earnings light --es act "'{\"do\":\"pay.quick\"}'"; shot business-pay-quick
   show pay light; tap Cash; shot business-pay-cash; tap "20%"; shot business-pay-tip; see "Tip"
   for s in today clientInfo card visit earnings invoice invoicePage pay; do show $s dark; shot business-$s-dark; done
   for s in today clients pianos clientInfo card visit inspection part earnings report invoice pay paying shop due reminder; do show $s light --es language en-XA; shot business-language-$s; done
+  show earnings light --es language en-US --es act "'{\"do\":\"pay.quick\"}'"; shot business-pay-quick
   show today light --es language ar-XB; shot business-right-to-left
   show card light --es language en-US; swipe_up; swipe_up; tap "Last tuned before this app"; shot business-day; adb shell input keyevent BACK; sleep 1
   show today light; tap "Clients"; shot business-touch-1-clients; tap "Ruth Hale"; shot business-touch-2-client; see "Directions"
