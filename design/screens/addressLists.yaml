@@ -3,8 +3,8 @@ title: address-lists-title
 layout: form
 opensAs: sheet
 body:
+  - text: { text: address-lists-why, style: detail, tone: secondary }
   - section:
-      footer: address-lists-why
+      footer: address-lists-sources
       children:
         - list: { items: $areas.list, action: { do: areas.toggle } }
-  - text: { text: address-lists-sources, style: detail }
