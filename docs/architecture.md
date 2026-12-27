@@ -69,6 +69,22 @@ records too, so nothing is only counted.
 - **Reminders**: `due.rs` says who is due when, and tells the device all of the coming year's reminders with **Remind**. The phone shows
   them by itself. A web page can't once it is closed, so it shows no switch for them.
 
+## Owners
+
+A new app asks who it is for, a technician or a piano's owner, and keeps the answer in `role`. Whoever has records from before is a
+technician and isn't asked. `design/screens/app.yaml` has the tabs of each side, and the core turns an app to its side with **ShowTab**.
+
+An owner's app is the same core with other screens. It holds a copy of what their technician's app hands over, in the same records, so it
+all works without a connection: the drawings, the sound and the PDF are made on their own device.
+
+- **What an owner sees** is decided in one place, `core/crates/app/src/business/pages.rs`: their own details without the note, their
+  pianos, tunings and checks, the note and the photos meant for them, and invoices that were handed over. Service notes, inspections,
+  prices, times, other clients and earnings are never put on a page, and so never leave the technician's devices.
+- **How they connect**: `sharing.rs` makes an invitation, a link with the server, the technician and a code that nobody can guess. The
+  owner takes it up and signs in once (`own.rs`). The technician's app answers only a link with a code it gave out.
+- **What goes back**: a check with its strikes and sounds, and a wish for a visit. Both wait on the owner's device until there is a
+  connection and go by themselves. `portal.rs` is that line between the two, and says what to ask next, at most one thing at a time.
+
 ## The maths
 
 What a string is off by, and where it should be, comes from `core/crates/math`: whole numbers only, and proven in Lean about that very

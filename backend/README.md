@@ -9,7 +9,7 @@ You need Docker, Go 1.26.12 or later, OpenSSL and Python 3, and Rust for the che
 
 ```sh
 ./dev.sh up      # builds and starts everything
-./dev.sh check   # plays two devices of one tuner and a stranger against it, first a script and then the app's real core
+./dev.sh check   # plays two devices of one tuner, an owner and a stranger against it, first with scripts and then with the app's real core
 ./dev.sh logs
 ./dev.sh stop    # keeps the data
 ./dev.sh reset   # deletes the data and the secrets
@@ -71,6 +71,25 @@ and the app asks for their tenant with `POST /stego/my-tenants`. Stego doesn't h
 tenant, as `open_tenant` in `end_to_end.py` does.
 
 The API's OpenAPI document is at `/api/v1/openapi`.
+
+## Where an owner and their technician meet
+
+In the service above everyone has a tenant to themselves, and nothing in one can be seen from another. So what a piano's owner and their
+technician have for each other goes through a second service, `portal/`, at `/portal/v1`. Everyone who signs in with the app is in one tenant
+there, and SpiceDB alone decides who sees what. It never holds a technician's own records.
+
+- **A link** joins two people. The owner makes it, with the technician and the code from the invitation. Both see it, and either ends it.
+- **Pages** are what the technician's app made for this owner: `home`, `strikes/<visit>`, `clip/<strike>` and `image/<photo>`, each with a
+  `rev` to tell whether it changed. Only the technician writes them.
+- **Letters** are what the owner sent: `check/<visit>` with its parts, and `wish/<id>`. Only the owner writes them. The technician's app
+  takes them in and then deletes them.
+
+Both apps look once a minute while they are open. A link is taken as ended when it has been gone for two minutes. Whoever ends one deletes
+what is under it first, because Stego leaves the children of a deleted row.
+
+`portal/meeting.py` plays an owner, a technician and a stranger against it, and the core's `owner` example does the same with two real apps.
+It has its own SpiceDB, since one SpiceDB takes one service's schema. `prepare everyone` opens the tenant and lets everyone who signed in make
+links in it, which Stego has no way to declare. The files for Kubernetes don't have the portal yet.
 
 ## Change it
 

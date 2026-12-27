@@ -273,6 +273,22 @@ What works: `jwt-auth` with `algorithms: [ES256]` takes Kanidm's access tokens a
 - **T5. Going from "everyone in the tenant" to "whoever made it"** is refused for good (ST-GEN-INV33): rows made before would have no owner. That
   is right, but there is no step that gives them one. We went back to a tenant for each person instead.
 
+## Two people of different tenants
+
+A piano's owner should see what their technician hands over, and nothing else. We built it as a second service, `portal/`.
+
+- **O1. Two tenants can't share a row.** Each technician has a tenant to themselves, so there is no row that an owner could reach too.
+  **Instead**: a second service where everyone is in one tenant, by the claim `client_id`, and SpiceDB alone keeps people apart. **Fix**: a
+  link that people of two tenants both reach, and rows under it that each of them may read or write.
+- **O2. Nobody can say "anyone who signed in may make one of these".** `prepare everyone` opens that one tenant and writes
+  `service#anyone@user:*` into SpiceDB itself. **Fix**: a declared tenant that is open from the start, and `public` for one that needs a sign-in.
+- **O3. A relation to another person needs their id in SpiceDB**, which is made from the issuer and the subject. The technician's app builds it
+  from its own token and puts it in the invitation. **Fix**: an invitation as a thing of Stego's: made by one person, taken up once by whoever
+  has it, and it writes the grant. It should work for someone who has no account at the provider yet.
+- **O4. One SpiceDB takes one service's schema**, so a second one runs, with 50 to 70 MB. **Fix**: a prefix for each service's types.
+- **O5. Deleting a row leaves the rows under it**, which can still be read. The app deletes them one by one first. **Fix**: a declared cascade.
+- **O6. A second service in one repository can't be applied** without `--base` and a commit from before the first one.
+
 ## Friction and unclear docs
 
 - **F1. Nothing says how to run it.** The quick start ends at `go build`. We found no page that starts PostgreSQL, SpiceDB and a sign-in

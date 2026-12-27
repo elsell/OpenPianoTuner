@@ -16,6 +16,9 @@ It needs one https address, because the phone apps take nothing else, with two p
 ingress-nginx. The cluster needs CloudNativePG and cert-manager, and people sign in at a provider you have already, such as
 [Kanidm](https://kanidm.com).
 
+The portal, through which a client sees their own piano, runs on your computer with `backend/dev.sh` but isn't in the files for Kubernetes yet
+([backend/README.md](../backend/README.md#where-an-owner-and-their-technician-meet)).
+
 **Our image** is built from `backend/server.Containerfile` by the Server image workflow: with Red Hat's hardened Go, onto an empty image.
 Before it counts, the workflow starts all of this and a Kanidm on a Kubernetes of its own and plays two devices against it
 (`backend/cluster/try.sh`).
