@@ -105,7 +105,7 @@ impl Core {
             store: Store::default(),
             curves: Curves::default(),
             ear: Ear::default(),
-            tab: Screen::Tune,
+            tab: Screen::Today,
             tab_since: 0.0,
             notice: None,
             tune: Tune::default(),
@@ -330,6 +330,7 @@ impl Core {
     /// Goes to a tab by itself.
     pub(crate) fn show_tab(&mut self, tab: Screen) {
         self.effects.push(Effect::ShowTab(tab));
+        self.packs.closed();
         self.enter_tab(tab);
     }
     fn enter_tab(&mut self, tab: Screen) {
@@ -339,6 +340,7 @@ impl Core {
         if tab == Screen::Check {
             self.check_key(self.tune.key);
         }
+        let area = self.tab.area();
         self.tab = tab;
         self.tab_since = self.now;
         if tab != Screen::Tune {
@@ -348,10 +350,19 @@ impl Core {
         if tab != Screen::Client {
             self.stop_clips();
             self.self_check_stop(false);
+            self.client.presenting = false;
         }
         self.tune.came_from_octave = false;
         self.test_follows_screen();
         self.tell_wave();
+        match tab {
+            Screen::Clients => self.clients_search(String::new()),
+            Screen::Pianos => self.pianos_search(String::new()),
+            _ => {}
+        }
+        if tab.area() != area {
+            self.area_changed();
+        }
     }
 
     // ---- touches ----
@@ -382,6 +393,7 @@ impl Core {
         use crate::charts::keyboard;
         let on_keyboard = |x: f64, y: f64| keyboard::key_at(x, y);
         match action {
+            Action::AppOpen { screen } if screen.area().is_some() => self.show_tab(screen),
             Action::AppOpen { screen } => {
                 match screen {
                     Screen::Methods | Screen::Stiffness => self.compare_methods(),
@@ -395,8 +407,12 @@ impl Core {
                         self.pianos_search(String::new());
                         self.desk_to_open_piano();
                     }
-                    Screen::Visit | Screen::Inspection | Screen::Part | Screen::Photo | Screen::Invoice | Screen::InvoiceLine | Screen::Payment | Screen::Price | Screen::Card | Screen::ClientInfo | Screen::ClientEdit | Screen::Reminder => self.desk_to_open_piano(),
-                    Screen::Clients => self.clients_search(String::new()),
+                    Screen::Visit | Screen::Inspection | Screen::Part | Screen::Photo | Screen::Invoice | Screen::InvoiceLine | Screen::Payment | Screen::Price | Screen::Card | Screen::ClientInfo | Screen::ClientEdit | Screen::Reminder => {
+                        self.desk_to_something();
+                        if !self.desk_has(screen) {
+                            return self.effects.push(Effect::Back);
+                        }
+                    }
                     Screen::Activity => self.activity_of_all(),
                     Screen::News => self.read_news(),
                     _ => {}
@@ -414,6 +430,7 @@ impl Core {
                     self.enter_tab(tab);
                 }
             }
+            Action::AppLeave => self.leave_tuning(),
             Action::AppToggleMic => self.effects.push(if self.ear.mic_on { Effect::StopMic } else { Effect::StartMic }),
             Action::AppShowWrongPiano => {
                 self.prepare_move();
@@ -422,8 +439,13 @@ impl Core {
             Action::AppClearNotice => self.notice = None,
             Action::NewsToggle { id } => self.turn_news(id),
 
+            Action::TodayGoOn => self.to_tuning(),
+            Action::TodayOpenVisit => self.today_open_visit(),
+            Action::PianosSetSearch { value } => self.pianos_search(value),
+
             Action::PianoOpen { id } => {
                 self.begin_at(&id);
+                self.to_tuning();
                 self.effects.push(Effect::Close);
             }
             Action::PianoSetNewName { value } => self.piano_form.new_name = value,
@@ -471,7 +493,9 @@ impl Core {
 
             Action::CardOpen { id } => self.card_open(&id),
             Action::CardStart => self.card_go(true),
+            Action::CardVisit => self.card_visit(),
             Action::CardLook => self.card_go(false),
+            Action::CardOpenSelfCheck => self.card_open_self_check(),
             Action::CardSetClient { value } => self.card_client(&value),
             Action::CardSetNewClient { value } => self.new_piano_of(value),
             Action::CardOpenClient => self.card_open_client(),
@@ -484,6 +508,8 @@ impl Core {
             Action::CardSetNext { value } => self.card_set_next(Day::read(&value)),
 
             Action::ServiceOpen { id } => self.service_open(&id),
+            Action::ServiceTune => self.service_tune(),
+            Action::ServiceOpenClient => self.service_open_client(),
             Action::ServiceSetNote { value } => self.service_note(value),
             Action::ServiceSetTuned { value } => self.service_tuned(value),
             Action::InspectionPick { x, y } => self.inspection_pick(x, y),
@@ -647,7 +673,6 @@ impl Core {
             Action::ClientStopSelfCheck => self.self_check_stop(true),
             Action::ClientSkipKey => self.self_check_skip(),
             Action::ClientSendSelfCheck => self.self_check_send(),
-            Action::ClientOpenSelfCheck => self.effects.push(Effect::PickFile),
 
             Action::MethodsSetCurve { value } => self.set_curve(&value),
             Action::PlanSetTemperament { value } => self.set_temperament(&value),
@@ -769,6 +794,7 @@ impl Core {
         for action in std::mem::take(&mut self.waiting) {
             self.act(&action);
         }
+        self.go_on_where_left();
     }
     fn pass_time(&mut self, dt: f64) {
         let (sound, over) = self.ear.due(self.now);

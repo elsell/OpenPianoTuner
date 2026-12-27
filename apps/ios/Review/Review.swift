@@ -11,6 +11,7 @@ import XCTest
     /// What only a finger can show: a choice, a sheet with the screen behind it in use, a screen pushed inside a sheet, a tab.
     func testTouches() {
         XCUIDevice.shared.orientation = .portrait
+        app.launchArguments = ["-screen", "tune"]
         app.launch()
 
         let beats = app.buttons["Beats"].firstMatch, trace = app.buttons["Trace"].firstMatch
@@ -29,7 +30,8 @@ import XCTest
         app.buttons["Close"].firstMatch.tap()
         expect(strike, "exists == false", "The test piano didn't close")
 
-        app.buttons["Settings"].firstMatch.tap()
+        tap("Practice piano")
+        tap("Settings")
         let deeper = app.buttons["Advanced"].firstMatch
         XCTAssert(app.navigationBars["Settings"].waitForExistence(timeout: 10), "Settings didn't open")
         if !deeper.isHittable { app.swipeUp() } // it stands further down
@@ -48,6 +50,40 @@ import XCTest
         keys.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.7)).press(forDuration: 0.1, thenDragTo: keys.coordinate(withNormalizedOffset: CGVector(dx: 0.999, dy: 3)))
         XCTAssert(app.staticTexts["C8"].waitForExistence(timeout: 5), "The key didn't go along with the finger")
         keep("touch-slid")
+    }
+
+    /// From the first screen to a client, a piano and its tuning, and back out to the visit.
+    func testBusiness() {
+        XCUIDevice.shared.orientation = .portrait
+        app.launchArguments = []
+        app.launch()
+        let leave = app.buttons["Leave the tuning"].firstMatch
+        if leave.waitForExistence(timeout: 20) { leave.tap() } // it opened where the last test was
+        app.buttons["Clients"].firstMatch.tap()
+        see("Clients")
+        keep("day-1-clients")
+        tap("Ruth Hale")
+        see("Ruth Hale")
+        keep("day-2-client")
+        app.buttons["Add a piano"].firstMatch.tap()
+        tap("Add piano")
+        see("Ruth Hale's piano")
+        keep("day-3-piano")
+        tap("Start a visit without tuning")
+        XCTAssert(app.buttons["Start tuning"].waitForExistence(timeout: 10), "The visit didn't open")
+        keep("day-4-visit")
+        app.navigationBars.buttons.firstMatch.tap()
+        see("Ruth Hale's piano")
+        tap("Start tuning")
+        XCTAssert(leave.waitForExistence(timeout: 10), "The tuning didn't open")
+        XCTAssert(app.buttons["Octave"].firstMatch.exists, "The tuning has other tabs")
+        keep("day-5-tuning")
+        leave.tap()
+        XCTAssert(app.buttons["Earnings"].firstMatch.waitForExistence(timeout: 10), "Leaving the tuning didn't lead to the business")
+        keep("day-6-left")
+        app.buttons["Pianos"].firstMatch.tap()
+        see("Pianos")
+        keep("day-7-pianos")
     }
 
     /// The graphs of Tune under a finger: a tap makes one larger, two fingers bring it closer, one moves it, and a swipe turns the page.
@@ -120,8 +156,8 @@ import XCTest
     /// simctl can't turn a device, so these pictures are taken here.
     func testSideways() {
         XCUIDevice.shared.orientation = .landscapeLeft
-        for (screen, strike) in [("tune", "test.strike"), ("sweep", ""), ("check", "check.strike"), ("octave", "octave.strike"), ("client", ""), ("testPiano", "test.strike")] {
-            app.launchArguments = ["-screen", screen] + (strike.isEmpty ? [] : ["-act", "{\"do\":\"\(strike)\"}"])
+        for (screen, strike) in [("tune", "test.strike"), ("sweep", ""), ("check", "check.strike"), ("octave", "octave.strike"), ("client", ""), ("today", ""), ("testPiano", "test.strike")] {
+            app.launchArguments = ["-tab", "tune", "-screen", screen] + (strike.isEmpty ? [] : ["-act", "{\"do\":\"\(strike)\"}"])
             app.launch()
             XCTAssert(app.buttons.firstMatch.waitForExistence(timeout: 30), "The app didn't open")
             Thread.sleep(forTimeInterval: 3)
@@ -130,6 +166,14 @@ import XCTest
         XCUIDevice.shared.orientation = .portrait
     }
 
+    private func see(_ title: String) { XCTAssert(app.navigationBars[title].waitForExistence(timeout: 10), "\(title) didn't open") }
+    /// Touches a row, which may stand further down.
+    private func tap(_ words: String) {
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
+        XCTAssert(row.waitForExistence(timeout: 10), "\(words) isn't there")
+        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        row.tap()
+    }
     private func expect(_ element: XCUIElement, _ what: String, _ failure: String) {
         let done = XCTNSPredicateExpectation(predicate: NSPredicate(format: what), object: element)
         XCTAssertEqual(XCTWaiter().wait(for: [done], timeout: 10), .completed, failure)

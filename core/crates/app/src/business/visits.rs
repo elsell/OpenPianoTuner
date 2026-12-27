@@ -18,6 +18,26 @@ impl Core {
         let find = |p| Some((p, Piano::visit_by_id(p, &self.desk.visit)?));
         self.store.pianos.iter().find_map(find).unwrap_or((self.store.piano(), self.store.visit()))
     }
+    /// Goes on tuning at the visit looked at, or shows what was tuned at one that is over.
+    pub(crate) fn service_tune(&mut self) {
+        let (piano, visit) = self.visit_on_desk();
+        let (piano, visit) = (piano.id.clone(), visit.id.clone());
+        if visit == self.store.visit().id {
+            return self.show_tab(if self.needs_sweep() { Screen::Sweep } else { Screen::Tune });
+        }
+        if piano != self.store.piano().id {
+            self.open_piano(&piano);
+        }
+        self.show_tab(Screen::Client);
+        self.client.visit = visit;
+        self.client.heard = None;
+    }
+    pub(crate) fn service_open_client(&mut self) {
+        let piano = self.visit_on_desk().0.id.clone();
+        if let Some(id) = self.owner(&piano).map(|o| o.0.to_owned()) {
+            self.client_open(&id);
+        }
+    }
     fn change_service(&mut self, change: impl FnOnce(&mut Service)) -> bool {
         let id = self.visit_on_desk().1.id.clone();
         self.store.change(&id, change)
@@ -67,20 +87,34 @@ impl Core {
         // the line on the pianos' own sheet is about the visit going on
         let current = of(&self.store.visit().id).note;
         s.summary = if current.trim().is_empty() { self.word(say::service_none()) } else { beginning(current.trim()) };
-        let struck = self.struck(&visit.id);
-        s.struck = self.word(if struck.all == 0 {
-            say::service_not_struck()
-        } else if self.day_at(struck.first) == self.day_at(struck.last) {
-            say::service_struck(say::keys(struck.keys()), struck.first, struck.last)
-        } else {
-            say::service_struck_days(say::keys(struck.keys()), struck.first, struck.last)
+        s.struck = self.word(self.what_was_struck(visit));
+        let is_now = visit.id == self.store.visit().id;
+        s.can_tune = is_now || self.struck(&visit.id).all != 0;
+        s.tune_title = self.word(match (is_now, self.struck(&visit.id).all) {
+            (false, _) => say::tuning_look(),
+            (true, 0) => say::tuning_start(),
+            (true, _) => say::tuning_go_on(),
         });
+        let owner = self.owner(&piano.id);
+        s.has_client = owner.is_some();
+        s.client = owner.map_or(String::new(), |o| o.1.name.clone());
         s.note = service.note;
         s.tuned = self.is_tuning(visit);
         s.photos = self.photo_rows(|p| p.visit == visit.id, true);
         let invoice = self.invoices(|i| i.visit == visit.id).into_iter().next();
         (s.invoiced, s.not_invoiced) = (invoice.is_some(), invoice.is_none());
         s.invoice = invoice.map_or(Vec::new(), |(id, i, _)| vec![self.invoice_row(id, i, false)]);
+    }
+    /// `31 keys struck, from 2:10 PM to 2:42 PM.`
+    pub(super) fn what_was_struck(&self, visit: &Visit) -> Say {
+        let struck = self.struck(&visit.id);
+        if struck.all == 0 {
+            say::service_not_struck()
+        } else if self.day_at(struck.first) == self.day_at(struck.last) {
+            say::service_struck(say::keys(struck.keys()), struck.first, struck.last)
+        } else {
+            say::service_struck_days(say::keys(struck.keys()), struck.first, struck.last)
+        }
     }
     /// A piano's name, with its client's.
     pub(super) fn named(&self, piano: &Piano) -> Say {

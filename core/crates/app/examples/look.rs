@@ -75,6 +75,7 @@ fn session() -> Vec<Shot> {
     let core = Core::new(Device { app: "OpenTuner".into(), minutes_from_utc: 0, clock_24_hours: false, languages: Vec::new(), camera: true, reminds: true, back: "opentuner://signed-in".into(), seed: [7; 32] });
     let mut s = Session { core, now: 1_798_300_000_000.0, state: serde_json::Map::new(), shots: Vec::new() };
     s.tick(1.0);
+    s.act("app.tab", json!({ "tab": "tune" }));
     use Drawing::*;
     s.shoot("empty", &[Meter, Trace, BeatWave, Keyboard, TuneCurve, TimeChart, Inharmonicity, SweepCurve, CheckChart, ClientPlot, Level, Partials, TemperamentCurves, RaiseCurves]);
     s.set("plan.setRaise", json!("matrix"));
@@ -181,6 +182,7 @@ fn graphs() -> Vec<Shot> {
     let mut s = Session { core, now: 1_798_300_000_000.0, state: serde_json::Map::new(), shots: Vec::new() };
     s.tick(1.0);
     s.act("app.tab", json!({ "tab": "tune" }));
+    s.act("app.tab", json!({ "tab": "tune" }));
     use Drawing::*;
     let all = [("curve", TuneCurve), ("time", TimeChart), ("spectrum", Spectrum), ("spectrogram", Spectrogram), ("partials", Partials), ("stiffness", Stiffness), ("sound", Waveform), ("filtered", Filtered), ("rises", Onsets), ("trace", TraceBig), ("beats", BeatWaveBig)];
     s.core.place(Spectrogram, 356.0, 100.0);
@@ -218,6 +220,7 @@ fn business() -> Vec<Shot> {
         core.restore(sample.iter().map(|r| Record { key: word(r, "key"), text: word(r, "text"), blob: Vec::new() }).collect());
         let mut s = Session { core, now: 1_798_300_000_000.0, state: serde_json::Map::new(), shots: Vec::new() };
         s.tick(1.0);
+    s.act("app.tab", json!({ "tab": "tune" }));
         s.act("app.open", json!({ "screen": "visit" }));
         for size in [(328.0, 270.0), (328.0, 220.0), (560.0, 300.0)] {
             s.core.place(Drawing::PianoParts, size.0, size.1);

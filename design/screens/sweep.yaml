@@ -7,7 +7,6 @@ toolbar:
   - { title: shared-tuning-plan, icon: plan, active: $plan.changed, action: { do: app.open, screen: plan } }
   - { title: sweep-methods, icon: methods, action: { do: app.open, screen: methods } }
   - { title: shared-test-piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
-  - { title: shared-settings, icon: settings, action: { do: app.open, screen: settings } }
 bar:
   - button: { title: sweep-restart, icon: restart, action: { do: sweep.restart } }
   - button: { title: sweep-skip, icon: next, action: { do: sweep.skip }, fill: true }

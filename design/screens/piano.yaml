@@ -1,3 +1,4 @@
+# The piano being tuned, and changing to another without leaving the tuning. What the business knows of it is on its card.
 title: pianos-title
 layout: form
 opensAs: sheet
@@ -8,22 +9,16 @@ body:
       title: $piano.name
       footer: $piano.visitInfo
       children:
+        - link: { title: pianos-visit, detail: $service.summary, icon: note, opens: visit }
+        - link: { title: pianos-settings, icon: settings, opens: pianoSettings }
         - button: { title: pianos-new-visit, icon: add, visible: "!$piano.askNewVisit", action: { do: piano.askNewVisit } }
         - text: { text: pianos-new-visit-why, style: detail, visible: $piano.askNewVisit }
         - button: { title: pianos-start-visit, role: primary, visible: $piano.askNewVisit, action: { do: piano.startVisit } }
         - button: { title: pianos-keep-visit, visible: $piano.askNewVisit, action: { do: piano.cancelNewVisit } }
         - button: { title: pianos-go-on, icon: history, visible: $piano.canGoOn, action: { do: piano.goOn } }
-        - link: { title: pianos-visit, detail: $service.summary, icon: note, opens: visit }
-        - link: { title: pianos-card, detail: $card.subtitle, icon: person, opens: card }
-        - button: { title: pianos-self-check, icon: client, action: { do: client.openSelfCheck } }
-        - link: { title: pianos-settings, icon: settings, opens: pianoSettings }
   - section:
-      title: pianos-business
       children:
-        - link: { title: clients-title, detail: $clients.summary, icon: people, opens: clients }
-        - link: { title: due-title, detail: $due.summary, icon: calendar, opens: due }
-        - link: { title: earnings-title, detail: $earnings.summary, icon: money, opens: earnings }
-        - link: { title: activity-title, icon: activity, opens: activity }
+        - link: { title: shared-settings, icon: settings, opens: settings }
   - section:
       title: pianos-open
       children:

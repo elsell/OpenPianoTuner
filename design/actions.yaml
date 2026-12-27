@@ -1,15 +1,20 @@
 # Everything a control can ask for. All of it happens on the device, in the core. `value` is what the control now holds and
 # `id` is the tapped row; a screen can also write a fixed value: { do: tune.setWave, value: beat }.
 
-app.open: { screen: screen } # sheets and pages; tabs switch themselves
+app.open: { screen: screen }
 app.close: {}
-app.tab: { tab: text }
+app.tab: { tab: text } # the person picked one
+app.leave: {} # out of the tuning, to the visit it belongs to
 app.toggleMic: {}
 app.showWrongPiano: {}
 app.clearNotice: {}
 news.toggle: { id: text } # opens or closes the notes of one version
 
-piano.open: { id: text }
+today.goOn: {} # with the tuning
+today.openVisit: {}
+pianos.setSearch: { value: text }
+
+piano.open: { id: text } # for tuning it
 piano.setNewName: { value: text }
 piano.setNewPlainLow: { value: text }
 piano.add: {}
@@ -47,8 +52,10 @@ clients.reach: { id: text } # call, text, email or map
 clients.addPiano: {}
 
 card.open: { id: text } # a piano's own page
-card.start: {} # goes to that piano and begins a visit
+card.start: {} # goes on tuning that piano, with a new visit when the last was another day
+card.visit: {} # the same without the tuning: opens the visit itself
 card.look: {} # goes to it as it was left
+card.openSelfCheck: {} # one a client sent as a file
 card.setClient: { value: text }
 card.setNewClient: { value: text } # whose the piano being added is
 card.openClient: {}
@@ -61,6 +68,8 @@ card.setTunedBefore: { value: text }
 card.setNext: { value: text }
 
 service.open: { id: text }
+service.tune: {} # goes on tuning, or shows what was tuned then
+service.openClient: {}
 service.setNote: { value: text }
 service.setTuned: { value: bool }
 
@@ -188,7 +197,6 @@ client.startSelfCheck: {}
 client.stopSelfCheck: {}
 client.skipKey: {}
 client.sendSelfCheck: {}
-client.openSelfCheck: {} # one a client sent as a file
 
 methods.setCurve: { value: text }
 methods.setShowSweep: { value: bool }

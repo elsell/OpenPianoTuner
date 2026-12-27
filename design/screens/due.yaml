@@ -1,7 +1,7 @@
 # Whose piano is due for a tuning.
 title: due-title
 layout: form
-opensAs: sheet
+opensAs: page
 body:
   - empty: { icon: calendar, title: due-empty, text: due-empty-why, visible: $due.none }
   - section:

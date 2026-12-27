@@ -1,6 +1,6 @@
 title: $activity.title
 layout: form
-opensAs: sheet
+opensAs: page
 body:
   - section:
       children:

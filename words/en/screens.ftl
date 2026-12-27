@@ -1,13 +1,32 @@
 ### Every fixed text of the screens in design/screens/, screen by screen. A screen names a text by what stands before the "=".
 ### Texts about a drawing are read out by a screen reader instead of the picture.
 
-## The five tabs, which are also those screens' names. Keep them to one short word if you can.
+## The tabs, which are also those screens' names. Keep them to one short word if you can. Clients, Pianos and Earnings are tabs too.
 
+tab-today = Today
 tab-sweep = Sweep
 tab-tune = Tune
 tab-check = Check
 tab-octave = Octave
 tab-client = Client
+
+# The way out of the tuning, on an arrow back. It leads to the visit that the tuning is part of.
+tuning-leave = Leave the tuning
+
+## Today
+
+# Goes back to the piano that is being tuned.
+today-go-on = Go on tuning
+# The visit's page, which holds these.
+today-visit = Notes, photos and invoice
+# Above the pianos used last. A tap on one starts a visit there.
+today-start = Start tuning
+today-all-due = Everyone who is due
+# Above the invoices that aren't paid yet.
+today-unpaid = Waiting for payment
+# Above what was done last.
+today-lately = Lately
+today-all-activity = Everything you did
 
 ## On several screens
 
@@ -175,15 +194,14 @@ pianos-keep-visit = Keep this visit
 # Drops the new visit, which has nothing in it yet, and goes back to the one before.
 pianos-go-on = Go on with the last visit instead
 pianos-visit = This visit
-pianos-card = Client and details
 pianos-settings = Piano settings
-pianos-business = Your business
 pianos-find = Find
 pianos-find-example = Piano or client
 # Opens a file that a client sent.
 pianos-self-check = Open a client's self-check
 pianos-open = Open another piano
 pianos-empty = No other pianos yet
+pianos-not-found = No piano by that name
 
 ## New piano
 
@@ -230,7 +248,6 @@ client-edit-keep = Keep
 
 ## One piano, as the business knows it
 
-card-start = Start a visit
 card-look = Open it without a new visit
 card-client = Client
 card-whose = Client
@@ -298,7 +315,7 @@ due-remind = Remind me on this device
 due-remind-why = At 9 in the morning of the day a client is due, also when the app is closed.
 due-remind-refused = OpenTuner isn't allowed to show notifications. Allow them in your device's settings, then turn this on again.
 due-usual = Usual time between tunings
-due-usual-why = Each piano can have its own, under its client and details.
+due-usual-why = A piano can have another time, set on its own page.
 
 ## Reminding a client
 
@@ -394,7 +411,7 @@ last-tuning-likely = How likely each temperament is
 
 settings-pianos = Pianos
 # The open piano. Its name stands beside it, and its own settings are behind it.
-settings-this-piano = This piano
+settings-this-piano = Current piano
 # What a piano starts with when it is added. Also the name of the screen with those settings.
 settings-new-pianos = New pianos
 settings-new-pianos-why = What a piano starts with when you add it. The pianos you already have keep their own settings.
@@ -505,7 +522,7 @@ earnings-export-why = A table of every payment, for a spreadsheet or whoever doe
 invoice-nameless = Your own name and address aren't on it yet.
 invoice-nameless-button = Add them
 invoice-for = For
-invoice-no-client = This piano has no client yet, so the invoice has no name on it. Set one under Client and details.
+invoice-no-client = This piano has no client yet, so the invoice has no name on it. Set one on the piano's page.
 invoice-no-lines = Nothing on it yet
 invoice-add-title = Add
 invoice-before-tax-short = Before tax
