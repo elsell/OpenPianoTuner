@@ -17,8 +17,8 @@ found = [(d["name"], d["udid"]) for kind in json.load(sys.stdin)["devices"].valu
 print(max(found)[1])' "$1"
 }
 case "${1:-iphone}" in
-  iphone) name=iphone model='iPhone \d+ Pro$' touches=(testGraphs testTouches testSideways) ;;
-  ipad) name=ipad model='iPad Pro 13-inch' touches=(testSideways) ;;
+  iphone) name=iphone model='iPhone \d+ Pro$' touches=(testGraphs testTouches testSideways testAddresses) ;;
+  ipad) name=ipad model='iPad Pro 13-inch' touches=(testSideways testAddresses) ;;
 esac
 device="$(find_device "$model")" || { echo "no such simulator" >&2; exit 1; }
 xcrun simctl boot "$device" &
@@ -109,7 +109,7 @@ photograph_languages() { # device, its name. The made-up languages of words/READ
 }
 photograph_business() { # device, its name. Clients, visits and the rest of the business side
   local screen language
-  for screen in piano newPiano clients clientInfo clientEdit card visit inspection part photo earnings invoice invoiceLine payment shop price due reminder activity; do
+  for screen in piano newPiano clients clientInfo clientEdit addressLists card visit inspection part photo earnings invoice invoiceLine payment shop price due reminder activity; do
     photograph "$1" "$2-business-$screen" -screen $screen
     [ "$2" = ipad ] || photograph "$1" "$2-business-language-$screen" -screen $screen -AppleLanguages "(en-XA)"
   done

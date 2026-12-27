@@ -39,7 +39,7 @@ const home = `http://localhost:${server.address().port}/`;
 
 const sizes = [[360, 640], [390, 844], [844, 390], [820, 1180], [1180, 820], [1440, 900], [1920, 1080]];
 const tabs = ['sweep', 'tune', 'check', 'octave', 'client'];
-const sheets = ['settings', 'account', 'newPianos', 'advanced', 'methods', 'stiffness', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'checks', 'moveStrikes', 'news', 'steps', 'clients', 'clientInfo', 'clientEdit', 'card', 'visit', 'inspection', 'part', 'photo', 'earnings', 'invoice', 'invoiceLine', 'payment', 'shop', 'price', 'due', 'reminder', 'activity'];
+const sheets = ['settings', 'account', 'newPianos', 'advanced', 'methods', 'stiffness', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'checks', 'moveStrikes', 'news', 'steps', 'clients', 'clientInfo', 'clientEdit', 'addressLists', 'card', 'visit', 'inspection', 'part', 'photo', 'earnings', 'invoice', 'invoiceLine', 'payment', 'shop', 'price', 'due', 'reminder', 'activity'];
 /** What a button on a tab turns the screen into, and the button that ends it. */
 const modes = [['present', 'client', 'Show the client', 'Done']];
 const problems = [];
@@ -358,7 +358,53 @@ const business = async () => {
   await shot('activity');
   await context.close();
 };
-for (const r of await Promise.allSettled([...looks, fingersOnGraphs(), fingersOnKeys(), business()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
+// An address that is suggested while it is typed, with the list of a small state from where the real app gets it, and then offline.
+const addresses = async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  const told = [];
+  page.on('request', r => { if (!r.url().startsWith(home)) told.push(r.url()); });
+  page.on('pageerror', e => problems.push(`addresses: ${e.message}`));
+  const shot = async name => {
+    await page.waitForTimeout(400);
+    for (const p of await page.evaluate(inspect)) problems.push(`addresses ${name}: ${p}`);
+    await page.screenshot({ path: join(out, `address-${name}.png`) });
+  };
+  const expect = async (what, truth) => { if (!(await truth)) problems.push(`addresses: ${what}`); };
+  const button = name => page.getByRole('button', { name }).filter({ visible: true }).first();
+  await fill(page);
+  await page.goto(`${home}#/tune/clients`);
+  await button('New client').tap();
+  const field = page.getByLabel('Address').filter({ visible: true });
+  await page.getByLabel('Name').filter({ visible: true }).fill('Ada Lindqvist');
+  await field.tap();
+  await page.keyboard.type('12 ch');
+  await shot('1-offer');
+  await button(/^Suggest addresses/).tap();
+  await shot('2-lists');
+  await button(/^Vermont/).tap();
+  await page.locator('.item.selected').filter({ hasText: 'Vermont' }).waitFor({ timeout: 30_000 });
+  await shot('3-list-kept');
+  await page.goBack();
+  await context.setOffline(true);
+  await field.tap();
+  await page.keyboard.press('End');
+  await page.keyboard.type('urch st, burl');
+  await shot('4-suggested');
+  await page.keyboard.press('Tab');
+  await expect('the keyboard does not reach the suggestions', page.evaluate(() => /Burlington, VT/.test(document.activeElement?.textContent ?? '')));
+  await button(/Burlington, VT/).tap();
+  await shot('5-picked');
+  await expect(`it became ${await field.inputValue()}`, field.inputValue().then(v => v === '12 Church St\nBurlington, VT 05401'));
+  await expect('the suggestions stayed', button(/^12 Church/).count().then(n => !n));
+  await field.fill('Farmhouse behind the mill');
+  await expect('an address by hand did not stay', field.inputValue().then(v => v === 'Farmhouse behind the mill'));
+  await button('Add client').tap();
+  await expect('the client has no way to the address', button(/Farmhouse behind the mill/).waitFor({ timeout: 3000 }).then(() => true, () => false));
+  console.log(`while addresses were typed, the app asked for ${told.join(', ') || 'nothing'}`);
+  await context.close();
+};
+for (const r of await Promise.allSettled([...looks, fingersOnGraphs(), fingersOnKeys(), business(), addresses()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
 
 // The two screens that look different for someone who is signed in.
 const signedInLooks = async () => {

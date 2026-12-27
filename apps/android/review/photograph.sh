@@ -29,7 +29,7 @@ turn() { adb shell settings put system user_rotation "$1"; sleep 3; }
 
 # Clients, visits and the rest of the business side.
 business() {
-  for s in piano newPiano clients clientInfo clientEdit card visit inspection part photo earnings invoice invoiceLine payment shop price due reminder activity; do show $s light; shot business-$s; done
+  for s in piano newPiano clients clientInfo clientEdit addressLists card visit inspection part photo earnings invoice invoiceLine payment shop price due reminder activity; do show $s light; shot business-$s; done
   [ "$kind" = phone ] || return
   for s in clientInfo card visit earnings invoice; do show $s dark; shot business-$s-dark; done
   for s in clientInfo card visit inspection part earnings invoice shop due reminder; do show $s light --es language en-XA; shot business-language-$s; done
@@ -37,6 +37,19 @@ business() {
   show piano light; tap "Clients"; tap "Ruth Hale"; shot business-touch-1-client; see "Directions"
   tap "Practice piano"; shot business-touch-2-card; tap "Start a visit"; shot business-touch-3-visit; see "Test piano"
   show visit light; swipe_up; swipe_up; shot business-visit-photos; show part light; tap "Choose photos"; sleep 2; shot business-choose; adb shell input keyevent BACK; sleep 1
+}
+
+# An address that is suggested while it is typed, with the list of a small state from where the real app gets it.
+addresses() {
+  adb shell settings put secure show_ime_with_hard_keyboard 1
+  show clients light --es act "'{\"do\":\"clients.new\"}'"
+  tap Address; adb shell input text '12%sch'; sleep 2; shot address-1-offer
+  tap "Suggest addresses as I type"; shot address-2-lists
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do dump Vermont > /dev/null && break; swipe_up; done
+  tap Vermont; sleep 4; shot address-3-list-kept
+  adb shell input keyevent BACK; sleep 1.5
+  tap Address; adb shell input keyevent MOVE_END; adb shell input text 'urch%sst,%sburl'; sleep 2; shot address-4-suggested; see "Burlington, VT 05401"
+  tap "Burlington, VT 05401"; shot address-5-picked; words "the form with an address"
 }
 
 adb shell settings put global animator_duration_scale 0
@@ -48,8 +61,9 @@ show tune light; sleep 5
 if [ "$kind" = phone ]; then for s in tune sweep check octave client; do show $s light; shot new-$s; done; fi
 show tune light -S --ez sample true; sleep 5
 
-if [ "${ONLY:-}" = business ]; then business; else
+if [ "${ONLY:-}" = addresses ]; then addresses; elif [ "${ONLY:-}" = business ]; then business; else
 business
+addresses
 for t in light dark; do for s in tune sweep check octave client; do tab $s $t; shot $s-$t; done; done
 if [ "$kind" = phone ]; then
   tab tune light

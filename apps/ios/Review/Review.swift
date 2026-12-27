@@ -76,6 +76,43 @@ import XCTest
         keep("finger-3-swiped")
     }
 
+    /// An address that is suggested while it is typed, with the list of a small state from where the real app gets it.
+    func testAddresses() {
+        XCUIDevice.shared.orientation = .portrait
+        app.launchArguments = ["-screen", "clients", "-act", "{\"do\":\"clients.new\"}"]
+        app.launch()
+        let field = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Address' AND (elementType == %d OR elementType == %d)", XCUIElement.ElementType.textView.rawValue, XCUIElement.ElementType.textField.rawValue)).firstMatch
+        XCTAssert(field.waitForExistence(timeout: 30), "The form of a new client didn't open")
+        field.tap()
+        field.typeText("12 ch")
+        let offer = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Suggest addresses'")).firstMatch
+        XCTAssert(offer.waitForExistence(timeout: 10), "Nothing leads to the lists")
+        Thread.sleep(forTimeInterval: 1)
+        keep("address-1-offer")
+        XCTAssert(offer.isHittable, "The way to the lists is under the keyboard")
+        offer.tap()
+        let state = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Vermont'")).firstMatch
+        XCTAssert(app.navigationBars["Address suggestions"].waitForExistence(timeout: 10), "The lists didn't open")
+        keep("address-2-lists")
+        for _ in 0..<12 where !state.isHittable { app.swipeUp() }
+        state.tap()
+        expect(state, "isSelected == true", "The list didn't come")
+        keep("address-3-list-kept")
+        app.navigationBars["Address suggestions"].buttons.firstMatch.tap()
+        XCTAssert(field.waitForExistence(timeout: 10), "The form didn't come back")
+        field.tap()
+        field.typeText("urch st, burl")
+        let found = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Burlington, VT'")).firstMatch
+        XCTAssert(found.waitForExistence(timeout: 10), "Nothing was suggested")
+        Thread.sleep(forTimeInterval: 1)
+        keep("address-4-suggested")
+        XCTAssert(found.isHittable, "The suggestion is under the keyboard")
+        found.tap()
+        expect(found, "exists == false", "The suggestions stayed")
+        XCTAssert((field.value as? String)?.contains("Burlington, VT") == true, "The address wasn't taken: \(field.value ?? "")")
+        keep("address-5-picked")
+    }
+
     /// simctl can't turn a device, so these pictures are taken here.
     func testSideways() {
         XCUIDevice.shared.orientation = .landscapeLeft
