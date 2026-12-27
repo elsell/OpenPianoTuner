@@ -18,8 +18,8 @@ images:
   # One image for the service, the accounts program and prepare. The Server image workflow writes the digest.
   - name: stego.invalid/opentuner
     newName: ghcr.io/elsell/openpianotuner-server
-    newTag: "10"
-    digest: sha256:2352c1171e0aad3127308cc8c090fba0c2e920a4d0e37f236c857b71b018ebf1
+    newTag: "15"
+    digest: sha256:9634caf2d5574820e48a16f8c03b0fe72877e46201d699dd12c3a050d344bd03
 patches:
   - path: service.yaml
   - path: worker.yaml
