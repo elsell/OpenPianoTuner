@@ -40,7 +40,7 @@ These are development settings. [docs/server.md](../docs/server.md) is about a r
 
 The server holds a log and nothing else. A device never edits what is there. It adds a change: "the record `piano/ab12` now looks
 like this", or "it is deleted". Records are the ones the app already saves by key, as the same JSON text: `piano/<id>`,
-`visit/<id>`, `lock/<id>` (a locked curve with its numbers), `times/<visit>`, and `strikes/<change id>` with up to 200 strikes, one a
+`visit/<id>`, `check/<id>`, `lock/<id>` (a locked curve with its numbers), `times/<visit>`, and `strikes/<change id>` with up to 200 strikes, one a
 line. The first lines of `core/crates/app/src/store.rs` list what is shared. Settings, the sound of strikes and recordings for
 training stay on their device.
 

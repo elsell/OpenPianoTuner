@@ -5,7 +5,7 @@ import type { Effect, FromCore, Picture, ToCore } from './messages.ts';
 import * as records from './records.ts';
 
 type Request = { id: number; method: string; url: string; headers: Record<string, string>; body: Uint8Array<ArrayBuffer> };
-type Tick = { words?: string; state?: string; pictures: Picture[]; effects: (Effect | { do: 'save' } & records.Saved | { do: 'delete'; key: string } | { do: 'fetch' } & Request)[] };
+type Tick = { words?: string; screens?: string; state?: string; pictures: Picture[]; effects: (Effect | { do: 'save' } & records.Saved | { do: 'delete'; key: string } | { do: 'load'; key: string } | { do: 'fetch' } & Request)[] };
 
 let core: Core | undefined;
 let lastTick = 0;
@@ -50,35 +50,55 @@ function tick() {
   for (const e of t.effects) {
     if (e.do === 'save') changes.push({ key: e.key, text: e.text, blob: e.blob });
     else if (e.do === 'delete') changes.push({ key: e.key });
+    else if (e.do === 'load') void records.read(e.key).catch(() => undefined).then(r => { if (core) guard(() => core!.loaded(e.key, r?.blob)); });
     else if (e.do === 'fetch') void ask(e);
     else if (e.do === 'signIn') leave = e;
     else effects.push(e);
   }
   if (changes.length) records.write(changes).then(() => {
-    tell({ do: 'saved' });
+    tell({ do: 'saved', pictures: changes.some(c => 'text' in c && c.key.startsWith(records.PICTURES)) });
     // signing in leaves the page, so it waits until what the core needs afterwards is saved
     if (leave) tell({ do: 'tick', pictures: [], effects: [leave] });
   }, e => { console.error(e); tell({ do: 'trouble', what: 'unsaved' }); });
   const pictures = t.pictures.filter(p => !same(sent.get(p.drawing), p));
   for (const p of pictures) sent.set(p.drawing, p);
-  tell({ do: 'tick', words: t.words === undefined ? undefined : JSON.parse(t.words), state: t.state === undefined ? undefined : JSON.parse(t.state), pictures, effects });
+  tell({ do: 'tick', words: t.words === undefined ? undefined : JSON.parse(t.words), screens: t.screens === undefined ? undefined : JSON.parse(t.screens), state: t.state === undefined ? undefined : JSON.parse(t.state), pictures, effects });
 }
 
 async function start(m: ToCore & { do: 'start' }) {
   if (!(await holdPianos(m.takeOver))) return tell({ do: 'trouble', what: 'elsewhere' });
   try {
     const [saved] = await Promise.all([records.readAll(), load()]);
-    core = new Core(m.app, m.minutesFromUtc, m.clock24, m.languages, m.back);
+    core = new Core(m.app, m.minutesFromUtc, m.clock24, m.languages, m.camera, m.back);
     core.restore(saved);
   } catch (e) {
     console.error(e);
     core = undefined;
     return tell({ do: 'trouble', what: 'broken' });
   }
+  tellNetwork();
+  void findHome();
   for (const w of early.splice(0)) take(w);
   tick();
   // A hidden window sends no frames. The core still has to hear and save.
   setInterval(() => { if (performance.now() - lastTick > 200) tick(); }, 250);
+}
+
+/** A server that hands out this app says at the same address where to sign in there. Elsewhere, or without a connection, nothing comes of it. */
+async function findHome() {
+  try {
+    const r = await fetch('/.well-known/openid-configuration', { credentials: 'omit', redirect: 'error', cache: 'no-store' });
+    if (r.ok && (await r.json()).token_endpoint && core) guard(() => core!.atHome(location.host));
+  } catch { /* the app is on its own */ }
+}
+
+/** Only some browsers say what the connection is. The others are left to the person. */
+function tellNetwork() {
+  const line = (navigator as Navigator & { connection?: EventTarget & { type?: string } }).connection;
+  if (!line?.type) return;
+  const tell = () => { if (core) guard(() => core!.metered(line.type === 'cellular')); };
+  line.addEventListener('change', tell);
+  tell();
 }
 
 /** Two windows writing the same pianos would undo each other's work, so only one runs the core. */
@@ -105,10 +125,14 @@ function take(m: ToCore) {
       sent.delete(m.drawing);
       return void guard(() => c.place(m.drawing, m.width, m.height));
     case 'frame': return tick();
+    case 'refuseScreens': return void guard(() => c.refuseScreens());
     case 'mic': return void guard(() => c.mic(m.mic));
     case 'languages': return void guard(() => c.languages(m.languages));
     case 'cameBack': return void guard(() => c.cameBack(m.address));
+    case 'opened': return void guard(() => c.opened(new Uint8Array(m.data)));
     case 'soundEnded': return void guard(() => c.soundEnded());
+    case 'photo': return void guard(() => c.photo(m.jpeg));
+    case 'noPhoto': return void guard(() => c.noPhoto(false));
     case 'sound':
       m.port.onmessage = (e: MessageEvent<Float32Array>) => { if (core) guard(() => core!.hear(e.data, m.rate)); };
   }

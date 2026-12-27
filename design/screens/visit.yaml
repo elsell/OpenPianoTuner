@@ -1,0 +1,34 @@
+# One visit: what the work leads from and back to. Tuning, notes, the parts, photos and the invoice all belong to it.
+title: $service.title
+subtitle: $service.subtitle
+layout: form
+opensAs: page
+body:
+  - section:
+      footer: $service.struck
+      children:
+        - button: { title: $service.tuneTitle, icon: tune, role: primary, fill: true, visible: $service.canTune, action: { do: service.tune } }
+        - button: { title: $service.client, icon: person, visible: $service.hasClient, action: { do: service.openClient } }
+  - section:
+      children:
+        - textField: { title: visit-note, placeholder: visit-note-example, long: true, value: $service.note, action: { do: service.setNote } }
+        - toggle: { title: visit-tuned, detail: visit-tuned-why, value: $service.tuned, action: { do: service.setTuned } }
+  - section:
+      title: visit-invoice
+      children:
+        - button: { title: visit-make-invoice, icon: invoice, visible: $service.notInvoiced, action: { do: invoice.ofVisit } }
+        - list: { items: $service.invoice, visible: $service.invoiced, action: { do: invoice.open } }
+  - section:
+      title: inspection-title
+      footer: visit-parts-why
+      children:
+        - drawing: { name: pianoParts, label: visit-parts-label, height: tall, action: { do: inspection.pick } }
+        - button: { title: $inspection.finish, icon: check_mark, visible: $inspection.canFinish, action: { do: inspection.restFine } }
+        - link: { title: visit-checklist, detail: $inspection.summary, icon: plan, opens: inspection }
+  - section:
+      title: visit-photos
+      children:
+        - photos: { items: $service.photos, action: { do: photo.open }, empty: visit-photos-none }
+        - button: { title: photo-take, icon: camera, visible: $photo.camera, action: { do: photo.take, whole: true } }
+        - button: { title: photo-choose, icon: photo, action: { do: photo.choose, whole: true } }
+        - text: { text: $photo.trouble, tone: near, visible: $photo.hasTrouble }

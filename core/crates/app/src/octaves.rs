@@ -68,7 +68,7 @@ fn partials(t: OctaveType) -> (usize, usize) {
 impl Core {
     /// Takes a strike as an octave if it is one.
     pub(crate) fn octave_strike(&mut self, strike: &opentuner_dsp::Strike) -> bool {
-        if !matches!(self.tab, Screen::Tune | Screen::Octave) || self.tune.lock.is_some() {
+        if !matches!(self.tab, Screen::Tune | Screen::Octave) {
             return false;
         }
         let Some(j) = &strike.analysis.judgement else { return false };
@@ -81,7 +81,14 @@ impl Core {
             heard: j.key,
             frequency: strike.analysis.reading.as_ref().map_or(j.target, |r| r.frequency),
         };
-        let Some(reading) = octave::hear(&sound, Some(&self.curves.curve().inharmonicity)) else { return false };
+        let Some(likely) = octave::likeliest(&sound, Some(&self.curves.curve().inharmonicity)) else { return false };
+        let boost = self.octave_boost(&strike.segment, &likely, &sound);
+        let Some(reading) = likely.confirmed(boost) else { return false };
+        // with a key locked, only one that has it and is beyond doubt: the next strike is most likely that key again
+        let locked = self.tune.lock.filter(|_| self.tab == Screen::Tune || self.tune.came_from_octave);
+        if locked.is_some_and(|n| reading.confidence < SURE || (n != reading.lower.number() as u8 && n != reading.upper.number() as u8)) {
+            return false;
+        }
         let near = (1.5 * self.ear.rate) as i64;
         let same = self.octaves.latest().is_some_and(|o| o.reading.lower == reading.lower && (info.onset - o.onset) < near);
         let first_look = info.stage == Stage::Early;
@@ -110,6 +117,18 @@ impl Core {
             self.tune.came_from_octave = true;
         }
         true
+    }
+    /// How much the upper key adds to what the lower one sounded like by itself in this visit.
+    fn octave_boost(&self, segment: &opentuner_dsp::Segment, likely: &OctaveReading, sound: &octave::Sound) -> Option<f64> {
+        let lower = likely.lower;
+        let keys = self.store.by_key(&self.store.visit().id);
+        let alone = keys.get(&(lower.number() as u8))?.best()?.string.as_ref()?;
+        let frequency = sound.frequency / if sound.heard == lower { 1.0 } else { 2.0 };
+        let known = self.curves.engine().inharmonicity[lower.index()];
+        let now = opentuner_tuning::read_partials(&segment.audio, self.ear.rate, segment.info.pre_roll, lower, Some(frequency), known)?;
+        let now: Vec<_> = now.partials.iter().map(|p| (p.number, p.level)).collect();
+        let alone: Vec<_> = alone.partials.iter().map(|p| (p.0, p.2)).collect();
+        octave::boost(&now, &alone)
     }
     pub(crate) fn octave_play(&mut self) {
         let lower = self.octaves.test_key.min(HIGHEST);
@@ -183,6 +202,7 @@ impl Core {
                     tone: if is_nearest { Tone::Good } else { Tone::Plain },
                     badge: if is_nearest { self.word(say::octave_pair_nearest()) } else { String::new() },
                     selected: is_nearest,
+                    heading: false,
                 }
             })
             .collect();

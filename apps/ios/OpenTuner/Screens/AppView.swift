@@ -37,13 +37,19 @@ struct AppView: View {
     }
 
     private var tabs: some View {
-        TabView(selection: Binding { model.tab } set: { model.show(tab: $0) }) {
-            ForEach(model.pack.app.tabs) { tab in
+        let area = model.area
+        return TabView(selection: Binding { model.tab } set: { model.show(tab: $0) }) {
+            ForEach(area.tabs) { tab in
                 Tab(live[tab.title], systemImage: tab.icon.symbol, value: tab.screen) {
-                    NavigationStack { ScreenView(screen: model.pack.screen(tab.screen)) }
+                    NavigationStack(path: Binding { model.tab == tab.screen ? model.pages : [] } set: { if model.tab == tab.screen { model.pages = $0 } }) {
+                        ScreenView(screen: model.pack.screen(tab.screen), leave: area.leave, fillsWindow: true)
+                            .navigationDestination(for: ScreenId.self) { ScreenView(screen: model.pack.screen($0), fillsWindow: true) }
+                    }
                 }
             }
         }
+        // Another area is another set of tabs, not the same one with other names.
+        .id(area.id)
         .tabViewStyle(.sidebarAdaptable)
         // The instrument gets the iPad's whole width. The sidebar is a button away.
         .defaultAdaptableTabBarPlacement(.tabBar)

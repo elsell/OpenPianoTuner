@@ -3,6 +3,10 @@ import SwiftUI
 /// One screen of the pack: its title, its toolbar, its control bar and what it holds.
 struct ScreenView: View {
     let screen: Screen
+    /// The way out of the area this is a tab of.
+    var leave: ScreenNode?
+    /// It isn't in a sheet, which is never too wide to read.
+    var fillsWindow = false
     @Environment(AppModel.self) private var model
     @Environment(LiveState.self) private var live
     @Environment(\.window) private var window
@@ -14,6 +18,9 @@ struct ScreenView: View {
             .navigationSubtitle(screen.titleOpens == nil ? subtitle : "")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                if let leave, leave.shows(live) {
+                    ToolbarItem(placement: .topBarLeading) { NodeView(node: leave) }
+                }
                 if let opens = screen.titleOpens {
                     ToolbarItem(placement: .topBarLeading) { TitleButton(title: live[screen.title], subtitle: subtitle) { model.act(.opening(opens)) } }
                         .sharedBackgroundVisibility(.hidden)
@@ -26,8 +33,11 @@ struct ScreenView: View {
     }
 
     private var startsWithHeading: Bool {
-        guard case .section(let first)? = screen.body.first else { return true }
-        return first.title != nil
+        switch screen.body.first {
+        case .section(let first)?: first.title != nil
+        case .groupedList?: false
+        default: true
+        }
     }
     private var subtitle: String { screen.subtitle.map { live[$0] } ?? "" }
 
@@ -58,6 +68,7 @@ struct ScreenView: View {
                 .scrollContentBackground(.hidden)
                 // Where no heading comes first, the form would leave a gap for one.
                 .contentMargins(.top, startsWithHeading && screen.top.isEmpty ? nil : Space.s.points, for: .scrollContent)
+                .contentMargins(.horizontal, fillsWindow && window.width > Measure.page ? (window.width - Measure.page) / 2 : nil, for: .scrollContent)
                 .scrollDismissesKeyboard(.interactively)
                 .environment(\.place, .form)
         case .scroll:

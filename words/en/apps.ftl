@@ -4,8 +4,17 @@
 
 app-back = Back
 app-close = Close
+# What a screen reader says of a button with a dot on it.
+app-waiting = Something new
 app-done = Done
 app-choose = Choose
+# In place of a photo that was taken on another device and isn't here yet.
+app-photo-elsewhere = On its way from your other device
+# Takes a day away again.
+app-clear = Clear
+# What a screen reader says of a heading whose rows show, or are folded away.
+app-open = Open
+app-folded = Closed
 # What a screen reader calls the buttons at the bottom of a screen.
 app-controls = Controls
 # What a screen reader calls the row of tabs.

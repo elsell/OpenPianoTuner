@@ -10,7 +10,7 @@ T="$(mktemp -d)"
 bash extract.sh "$T" > "$T/log" || { cat "$T/log"; fail "translation"; }
 diff -q "$T/OpentunerMath.lean" OpentunerMath.lean > /dev/null || fail "OpentunerMath.lean is not what crates/math translates to now: run bash extract.sh and mend the proofs"
 echo "ok  the Lean text matches the Rust code"
-PARTS="Basic Logs Shift Curve Meaning Use Raise Width Span Smooth Octaves Anchors Mix Fit Bridge Lock Orders"
+PARTS="Basic Logs Shift Curve Meaning Use Raise Width Span Smooth Octaves Anchors Mix Fit Bridge Lock Orders Times Rough Pile Steady"
 for m in $PARTS; do # one at a time: some need several GB of memory
   lake --packages="$W/packages.json" build "Tuning.$m" > "$T/build" 2>&1 || { grep -A20 "error" "$T/build" | head -60; fail "a proof in $m"; }
 done

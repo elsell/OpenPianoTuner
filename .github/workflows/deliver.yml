@@ -2,7 +2,7 @@ name: Deliver
 # Every push to main: works out from the commits whether something changed for the people using the app, and if so which version it
 # makes. That version goes to TestFlight and to Google Play's internal testing, gets its tag and its page under Releases, and
 # TestFlight shows what changed. Each store waits quietly until its secrets are there (docs/accounts.md). Releasing to the public
-# stays a person's decision, in App Store Connect and Play Console. How to word a commit is in docs/releases.md.
+# stays a person's decision, in App Store Connect and Play Console. Newer screens and words go out by themselves, in screens.yml. How to word a commit is in docs/releases.md.
 on:
   push:
     branches: [main]
@@ -22,13 +22,19 @@ jobs:
       notes: ${{ steps.plan.outputs.notes }}
       page: ${{ steps.plan.outputs.page }}
       news: ${{ steps.plan.outputs.news }}
+      screens: ${{ steps.key.outputs.key }}
       ios: ${{ steps.look.outputs.ios }}
       android: ${{ steps.look.outputs.android }}
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
+      - id: key # the public half, which every app gets (docs/screens.md)
+        env: { KEY: '${{ secrets.SCREENS_SIGNING_KEY }}' }
+        run: |
+          [ -z "$KEY" ] || echo "key=$(openssl pkey -pubout -outform DER <<< "$KEY" | tail -c 32 | od -An -v -tx1 | tr -d ' \n')" >> "$GITHUB_OUTPUT"
       - id: plan
         run: node tools/release/plan.mjs --github
+        env: { SCREENS_KEY: '${{ steps.key.outputs.key }}' }
       - id: look
         env:
           IOS: ${{ secrets.BUILD_CERTIFICATE_BASE64 != '' && secrets.P12_PASSWORD != '' && secrets.BUILD_PROVISION_PROFILE_BASE64 != '' && secrets.APP_STORE_CONNECT_API_KEY_BASE64 != '' && secrets.APP_STORE_CONNECT_KEY_ID != '' && secrets.APP_STORE_CONNECT_ISSUER_ID != '' }}
@@ -52,6 +58,7 @@ jobs:
         env:
           VERSION: ${{ needs.plan.outputs.version }}
           OPENTUNER_NEWS: ${{ needs.plan.outputs.news }}
+          OPENTUNER_SCREENS_KEY: ${{ needs.plan.outputs.screens }}
           BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
           BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
           P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
@@ -82,6 +89,7 @@ jobs:
           UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
           VERSION: ${{ needs.plan.outputs.version }}
           OPENTUNER_NEWS: ${{ needs.plan.outputs.news }}
+          OPENTUNER_SCREENS_KEY: ${{ needs.plan.outputs.screens }}
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
           export JAVA_HOME=$JAVA_HOME_21_X64 UPLOAD_KEY=$RUNNER_TEMP/upload.p12

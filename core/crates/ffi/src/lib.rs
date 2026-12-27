@@ -13,10 +13,17 @@ pub struct Device {
     pub clock24_hours: bool,
     /// The languages the person asks the device for, best first, like "pt-BR".
     pub languages: Vec<String>,
+    /// Whether there is a camera to take photos with.
+    #[uniffi(default = true)]
+    pub camera: bool,
+    #[uniffi(default = true)]
+    pub reminds: bool,
     /// The address of the app itself, where a sign-in page sends the person back to.
     #[uniffi(default = "opentuner://signed-in")]
     pub back: String,
 }
+/// Records whose key begins with image/ or sound/ are files, only in `blob`: photos (JPEG) and sounds (FLAC). Keep them, show photos
+/// straight from there, and leave them all out of `restore`: thousands of them would fill the memory.
 #[derive(uniffi::Record)]
 pub struct SavedRecord {
     pub key: String,
@@ -41,6 +48,10 @@ pub struct Request {
 pub enum Effect {
     Save { record: SavedRecord },
     Delete { key: String },
+    /// Always answer with `loaded`, also when there is no such record.
+    Load { key: String },
+    /// Show the camera, or the person's own photos to pick some from. Pass each to `photo`.
+    TakePhoto { camera: bool },
     /// Goes into the Keychain or the Keystore and nowhere else, not into a backup either. Give it back in `restore` like a record.
     SaveSecret { key: String, text: String },
     DeleteSecret { key: String },
@@ -55,12 +66,40 @@ pub enum Effect {
     StopSound,
     Knock,
     Open { screen: String },
+    /// Close every open sheet.
     Close,
+    /// Close only the screen in front, and show the one it was opened from.
+    Back,
+    /// Open the device's own app for this, filled in. Never send anything.
+    Reach { contact: Contact },
     ShowTab { screen: String },
+    /// Ask whether the app may show notifications, and answer with `may_remind`.
+    AskToRemind,
+    /// Show these at their times, also with the app closed, and forget all earlier ones. A tap on one opens the app with the action
+    /// `app.open` of the screen `due`.
+    Remind { all: Vec<Reminder> },
     Share { files: Vec<Export> },
+    /// Let the person pick a file, and pass what is in it to `opened`. Do nothing when they pick none.
+    PickFile,
     StayAwake { on: bool },
 }
-/// A finished file for the person, always JSON.
+#[derive(uniffi::Record)]
+pub struct Reminder {
+    /// Milliseconds since 1970.
+    pub at: f64,
+    pub title: String,
+    pub text: String,
+}
+/// A way to reach a client.
+#[derive(uniffi::Enum)]
+pub enum Contact {
+    Call { to: String },
+    Text { to: String, text: String },
+    Email { to: String, subject: String, text: String },
+    /// An address as it was typed.
+    Map { to: String },
+}
+/// A finished file for the person: JSON, PDF or CSV, as the end of its name says.
 #[derive(uniffi::Record)]
 pub struct Export {
     pub name: String,
@@ -77,6 +116,8 @@ pub struct Picture {
 pub struct Tick {
     /// At the start and when the language changes. It belongs before `state`.
     pub words: Option<String>,
+    /// Newer screens in place of the app's own ones with the same id, or `[]` when its own count again. They belong before `state` too.
+    pub screens: Option<String>,
     pub state: Option<String>,
     pub pictures: Vec<Picture>,
     pub effects: Vec<Effect>,
@@ -103,6 +144,8 @@ impl Core {
             minutes_from_utc: device.minutes_from_utc,
             clock_24_hours: device.clock24_hours,
             languages: device.languages,
+            camera: device.camera,
+            reminds: device.reminds,
             back: device.back,
             seed,
         })))
@@ -137,6 +180,34 @@ impl Core {
     pub fn came_back(&self, address: String) {
         self.core().came_back(&address);
     }
+    pub fn may_remind(&self, yes: bool) {
+        self.core().may_remind(yes);
+    }
+    /// The blob of a record asked for with `Load`.
+    pub fn loaded(&self, key: String, blob: Option<Vec<u8>>) {
+        self.core().loaded(&key, blob);
+    }
+    /// A photo the person took or picked: a JPEG of at most 600,000 bytes, no side longer than 1600 points, turned the right way up and
+    /// without the place it was taken at.
+    pub fn photo(&self, jpeg: Vec<u8>) {
+        self.core().photo(jpeg);
+    }
+    /// Whether the way to the internet costs by the amount, like mobile data. At the start and when it changes; never, if that can't be told.
+    pub fn metered(&self, metered: bool) {
+        self.core().metered(metered);
+    }
+    /// The camera isn't allowed, or what was picked can't be opened. Say nothing when the person changed their mind.
+    pub fn no_photo(&self, camera_refused: bool) {
+        self.core().no_photo(camera_refused);
+    }
+    /// The app can't show the screens it was told.
+    pub fn refuse_screens(&self) {
+        self.core().refuse_screens();
+    }
+    /// What is in the file the person picked after a `PickFile`.
+    pub fn opened(&self, data: Vec<u8>) {
+        self.core().opened(&data);
+    }
     pub fn act(&self, action: String) {
         self.core().act(&action);
     }
@@ -149,6 +220,7 @@ impl Core {
         let t = self.core().tick(now);
         Tick {
             words: t.words,
+            screens: t.screens,
             state: t.state,
             pictures: t.pictures.into_iter().map(|p| Picture { drawing: p.drawing.word().to_owned(), strokes: bytes(&p.strokes), words: p.words }).collect(),
             effects: t.effects.into_iter().map(effect).collect(),
@@ -164,6 +236,10 @@ fn effect(e: app::Effect) -> Effect {
     match e {
         app::Effect::Save(r) => Effect::Save { record: SavedRecord { key: r.key, text: r.text, blob: r.blob } },
         app::Effect::Delete { key } => Effect::Delete { key },
+        app::Effect::AskToRemind => Effect::AskToRemind,
+        app::Effect::Remind(all) => Effect::Remind { all: all.into_iter().map(|r| Reminder { at: r.at, title: r.title, text: r.text }).collect() },
+        app::Effect::Load { key } => Effect::Load { key },
+        app::Effect::TakePhoto { camera } => Effect::TakePhoto { camera },
         app::Effect::SaveSecret { key, text } => Effect::SaveSecret { key, text },
         app::Effect::DeleteSecret { key } => Effect::DeleteSecret { key },
         app::Effect::Fetch(r) => Effect::Fetch { request: Request { id: r.id, method: r.method, url: r.url, headers: r.headers.into_iter().collect(), body: r.body } },
@@ -175,8 +251,18 @@ fn effect(e: app::Effect) -> Effect {
         app::Effect::Knock => Effect::Knock,
         app::Effect::Open(s) => Effect::Open { screen: s.word().to_owned() },
         app::Effect::Close => Effect::Close,
+        app::Effect::Back => Effect::Back,
+        app::Effect::Reach(c) => Effect::Reach {
+            contact: match c {
+                app::Contact::Call { to } => Contact::Call { to },
+                app::Contact::Text { to, text } => Contact::Text { to, text },
+                app::Contact::Email { to, subject, text } => Contact::Email { to, subject, text },
+                app::Contact::Map { to } => Contact::Map { to },
+            },
+        },
         app::Effect::ShowTab(s) => Effect::ShowTab { screen: s.word().to_owned() },
         app::Effect::Share(files) => Effect::Share { files: files.into_iter().map(|f| Export { name: f.name, data: f.data }).collect() },
+        app::Effect::PickFile => Effect::PickFile,
         app::Effect::StayAwake(on) => Effect::StayAwake { on },
     }
 }

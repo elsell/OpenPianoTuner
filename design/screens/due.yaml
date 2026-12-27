@@ -1,0 +1,26 @@
+# Whose piano is due for a tuning.
+title: due-title
+layout: form
+opensAs: page
+body:
+  - empty: { icon: calendar, title: due-empty, text: due-empty-why, visible: $due.none }
+  - section:
+      title: due-now
+      visible: $due.has
+      children:
+        - list: { items: $due.list, action: { do: due.open }, empty: due-none-now }
+  - section:
+      title: due-soon
+      visible: $due.has
+      children:
+        - list: { items: $due.soon, action: { do: due.open }, empty: due-none-soon }
+  - section:
+      footer: due-remind-why
+      visible: $due.canRemind
+      children:
+        - toggle: { title: due-remind, value: $due.remind, action: { do: due.setRemind } }
+        - text: { text: due-remind-refused, tone: near, visible: $due.refused }
+  - section:
+      footer: due-usual-why
+      children:
+        - choice: { title: due-usual, value: $due.usual, options: $due.usualOptions, action: { do: due.setUsual } }

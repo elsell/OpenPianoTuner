@@ -24,9 +24,16 @@ final class Records: Sendable {
             }
         }
     }
-    func save(_ record: SavedRecord) {
+    /// `photoKept` is called once the picture of a photo can be looked at.
+    func save(_ record: SavedRecord, photoKept: (@Sendable () -> Void)? = nil) {
         queue.async { [self] in
             do {
+                if let file = Self.file(record.key) {
+                    try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try record.blob.write(to: file, options: .atomic)
+                    if record.key.hasPrefix(PhotoFiles.key) { photoKept?() }
+                    return
+                }
                 let coder = PropertyListEncoder()
                 coder.outputFormat = .binary
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -37,16 +44,28 @@ final class Records: Sendable {
         }
     }
     func delete(_ key: String) {
-        queue.async { [self] in try? FileManager.default.removeItem(at: place(key)) }
+        queue.async { [self] in try? FileManager.default.removeItem(at: Self.file(key) ?? place(key)) }
     }
+    /// Reads a photo or a sound.
+    func read(_ key: String, _ done: @escaping @Sendable (Data?) -> Void) {
+        queue.async { done(Self.file(key).flatMap { try? Data(contentsOf: $0) }) }
+    }
+    /// Where a photo or a sound is kept: a file each, not read at the start, because thousands of them would fill the memory.
+    private static func file(_ key: String) -> URL? {
+        if key.hasPrefix(PhotoFiles.key) { return PhotoFiles.place(String(key.dropFirst(PhotoFiles.key.count))) }
+        guard key.hasPrefix(sound) else { return nil }
+        return sounds.appending(path: "\(key.dropFirst(sound.count)).flac", directoryHint: .notDirectory)
+    }
+    private static let sound = "sound/"
+    private static let sounds = URL.applicationSupportDirectory.appending(path: "sounds", directoryHint: .isDirectory)
     #if DEBUG
     /// Swaps everything saved for made-up records, to look at a piano that has been worked on.
     func replace(with sample: URL) {
-        struct Line: Decodable { let key: String, text: String }
+        struct Line: Decodable { let key: String, text: String?, jpeg: Data? }
         do {
             let lines = try JSONDecoder().decode([Line].self, from: Data(contentsOf: sample))
             queue.async { [self] in try? FileManager.default.removeItem(at: folder) }
-            for line in lines { save(SavedRecord(key: line.key, text: line.text, blob: Data())) }
+            for line in lines { save(SavedRecord(key: line.key, text: line.text ?? "", blob: line.jpeg ?? Data())) }
         } catch {
             Log.app.error("Could not read the sample: \(error)")
         }

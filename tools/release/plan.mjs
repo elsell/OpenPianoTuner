@@ -1,6 +1,7 @@
 // Works out from the commits since the last release what the next version is and what to say about it. docs/releases.md explains it.
 //   node tools/release/plan.mjs                    the next version and its changelog
 //   node tools/release/plan.mjs --github           the same, for the Deliver workflow
+//   node tools/release/plan.mjs --news             what What's new in the app would say, for OPENTUNER_NEWS
 //   node tools/release/plan.mjs --check <base>     whether every commit since <base> is worded so that a release can come of it
 //   node tools/release/plan.mjs --message <file>   the same for one message, which is what tools/hooks/commit-msg asks
 import { execFileSync } from 'node:child_process';
@@ -29,7 +30,7 @@ function read(message) {
   const wrong = !kinds[kind] ? `it has to start with one of ${Object.keys(kinds).join(', ')} and a colon, like "fix: The meter no longer sticks"`
     : bump && !notes.length ? `a ${kind} needs a line "Release notes:" with, right under it, "- " lines that say what changed for someone using the app`
     : undefined;
-  return { subject, bump: breaking || rest.some(l => l.startsWith('BREAKING CHANGE:')) ? 'major' : bump, section, notes, as, wrong };
+  return { subject, kind, bump: breaking || rest.some(l => l.startsWith('BREAKING CHANGE:')) ? 'major' : bump, section, notes, as, wrong };
 }
 /** Commits, the oldest first. A merge says nothing of its own. */
 const commits = range => git('log', '--reverse', '--no-merges', '--format=%h%x01%B%x00', range).split('\0').map(c => c.trim()).filter(Boolean)
@@ -65,25 +66,39 @@ const bumps = all.map(c => (c.bump === 'major' && !before[0] ? 'minor' : c.bump)
 const bump = ['major', 'minor', 'patch'].find(b => bumps.includes(b));
 const [major, minor, patch] = before;
 const next = { major: [major + 1, 0, 0], minor: [major, minor + 1, 0], patch: [major, minor, patch + 1] }[bump] ?? before;
-const version = all.map(c => c.as).findLast(Boolean) ?? next.join('.');
-const release = version !== before.join('.');
+const called = all.map(c => c.as).findLast(Boolean) ?? next.join('.');
+const calls = called !== before.join('.');
+
+/** Whether all that changed since the last release can reach the apps people have as newer screens and words (docs/screens.md). */
+const fits = at => { try { return JSON.parse(git('show', `${at}:apps/web/src/generated/screens.json`)).fits; } catch { return undefined; } };
+const travels = /^(design\/screens\/|words\/(?!.*device\.ftl$)|core\/crates\/app\/(words\/|src\/words\/generated\.rs$|src\/generated\.rs$)|apps\/.*\/screens\.json$)/;
+const screensOnly = calls && !!process.env.SCREENS_KEY && !!last && !!fits(last) && fits(last) === fits('HEAD')
+  && git('diff', '--name-only', last, 'HEAD', '--', 'apps', 'core', 'design', 'words').split('\n').every(f => travels.test(f));
+const release = calls && !screensOnly, version = release ? called : before.join('.');
 
 const sections = Object.values(kinds).map(k => k[1]).filter(Boolean).map(name => [name, [...new Set(all.filter(c => c.section === name).flatMap(c => c.notes))]]).filter(s => s[1].length);
 const plain = sections.map(([name, notes]) => `${name}\n${notes.map(n => `- ${n}`).join('\n')}`).join('\n\n');
 const page = sections.map(([name, notes]) => `### ${name}\n\n${notes.map(n => `- ${n}`).join('\n')}`).join('\n\n')
   + `\n\n${last ? `[Every change since ${last.slice(1)}](${repository}/compare/${last}...v${version})` : `[Every change so far](${repository}/commits/v${version})`}`;
 
-/** For the app's own What's new: a line for each note of the newest versions, with the version and the day. */
-const day = when => new Date(when).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-const told = (name, when, some) => some.flatMap(c => c.notes).map(n => [name, day(when), n].join('\t'));
+/** For the app's own What's new: a line for each note of the newest versions, with the version, the day and the kind of commit, in the order of the changelog. */
+const day = when => new Date(when).toISOString().slice(0, 10);
+const order = Object.keys(kinds);
+const told = (name, when, some) => [...new Set(some.filter(c => c.section).toSorted((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))
+  .flatMap(c => c.notes.map(n => [name, day(when), c.kind, n].join('\t'))))];
 const news = [
   ...(release ? told(version, Date.now(), all) : []),
-  ...tags.slice(0, 12).flatMap((tag, i) => told(tag.slice(1), git('log', '-1', '--format=%cI', tag), commits(`${tags[i + 1] ?? first}..${tag}`))),
+  ...tags.slice(0, 30).flatMap((tag, i) => told(tag.slice(1), git('log', '-1', '--format=%cI', tag), commits(`${tags[i + 1] ?? first}..${tag}`))),
 ].join('\n');
+const screensNews = screensOnly ? told(version, Date.now(), all).join('\n') : '';
 
-if (mode === '--github') {
-  const out = { release, version, notes: plain, page, news };
-  appendFileSync(process.env.GITHUB_OUTPUT, Object.entries(out).map(([k, v]) => `${k}<<END_OF_${k}\n${v}\nEND_OF_${k}\n`).join(''));
-  appendFileSync(process.env.GITHUB_STEP_SUMMARY, release ? `## ${version}\n\n${page}\n` : `Nothing since ${last ?? 'the start'} changes anything for someone using the app, so there is no release.\n`);
+if (mode === '--news') {
+  console.log(news);
+  process.exit();
 }
-console.log(release ? `${version}\n\n${plain}` : `No release: nothing since ${last ?? 'the start'} calls for one.`);
+if (mode === '--github') {
+  const out = { release, version, notes: plain, page, news, 'screens-news': screensNews };
+  appendFileSync(process.env.GITHUB_OUTPUT, Object.entries(out).map(([k, v]) => `${k}<<END_OF_${k}\n${v}\nEND_OF_${k}\n`).join(''));
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY, release ? `## ${version}\n\n${page}\n` : screensOnly ? `## New screens and words for ${version}\n\nNo app has to be built for this.\n\n${plain}\n` : `Nothing since ${last ?? 'the start'} changes anything for someone using the app, so there is no release.\n`);
+}
+console.log(release ? `${version}\n\n${plain}` : screensOnly ? `New screens and words for ${version}, without a new app\n\n${plain}` : `No release: nothing since ${last ?? 'the start'} calls for one.`);

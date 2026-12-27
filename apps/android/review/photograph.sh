@@ -27,20 +27,44 @@ words() { echo "words on $1"; dump; }
 swipe_up() { local s; s=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'); adb shell input swipe $((${s%x*} / 2)) $((${s#*x} * 4 / 5)) $((${s%x*} / 2)) $((${s#*x} * 3 / 5)) 300; sleep 1; }
 turn() { adb shell settings put system user_rotation "$1"; sleep 3; }
 
+# The business side, where the app opens: its tabs, their pages and what opens over them.
+business() {
+  for s in today clients pianos earnings; do show $s light; shot business-$s; done
+  show today light
+  for s in clientInfo card visit inspection invoice shop due activity clientEdit newPiano part photo invoiceLine payment price reminder; do show $s light; shot business-$s; done
+  # leaving the tuning after a strike leads to its visit, and from there to a day with work in it
+  show tune light --es act "'{\"do\":\"test.strike\"}'"; sleep 2; tap "Leave the tuning"; shot business-left-tuning; see "Go on tuning"; see "Service notes"
+  adb shell input keyevent BACK; sleep 1; shot business-at-work; see "Notes, photos and invoice"
+  tap "Go on tuning"; shot business-back-at-work; see "Leave the tuning"
+  adb shell input keyevent BACK; sleep 1; see "Go on tuning"
+  [ "$kind" = phone ] || return
+  for s in today clientInfo card visit earnings invoice; do show $s dark; shot business-$s-dark; done
+  for s in today clients pianos clientInfo card visit inspection part earnings invoice shop due reminder; do show $s light --es language en-XA; shot business-language-$s; done
+  show today light --es language ar-XB; shot business-right-to-left
+  show card light --es language en-US; swipe_up; swipe_up; tap "Last tuned before this app"; shot business-day; adb shell input keyevent BACK; sleep 1
+  show today light; tap "Clients"; shot business-touch-1-clients; tap "Ruth Hale"; shot business-touch-2-client; see "Directions"
+  tap "Practice piano"; shot business-touch-3-card; tap "Go on tuning"; shot business-touch-4-tuning; see "Octave"; see "Leave the tuning"
+  tap "Leave the tuning"; shot business-touch-5-left
+  show today light; tap "Clients"; tap "Ruth Hale"; tap "Practice piano"; tap "Back"; see "Directions"; adb shell input keyevent BACK; sleep 1; see "Find"; adb shell input keyevent BACK; sleep 1; see "Start tuning"
+  show visit light; swipe_up; swipe_up; shot business-visit-photos; show part light; tap "Choose photos"; sleep 2; shot business-choose; adb shell input keyevent BACK; sleep 1
+}
+
 adb shell settings put global animator_duration_scale 0
 adb shell settings put system accelerometer_rotation 0
 adb logcat -c
 
 # Before anything was heard, and then a piano that is already swept and tuned.
 show tune light; sleep 5
-if [ "$kind" = phone ]; then for s in tune sweep check octave client; do show $s light; shot new-$s; done; fi
+if [ "$kind" = phone ]; then for s in today clients pianos tune sweep check octave client; do show $s light; shot new-$s; done; fi
 show tune light -S --ez sample true; sleep 5
 
+if [ "${ONLY:-}" = business ]; then business; else
+business
 for t in light dark; do for s in tune sweep check octave client; do tab $s $t; shot $s-$t; done; done
 if [ "$kind" = phone ]; then
   tab tune light
-  for s in settings methods plan pitchRaise temperament piano pianoSettings testPiano; do show $s light; shot $s-light; swipe_up; swipe_up; shot $s-light-further; done
-  for s in recording lastTuning newPiano; do show $s light; shot $s-light; done
+  for s in settings account newPianos advanced methods stiffness plan pitchRaise temperament piano pianoSettings testPiano; do show $s light; shot $s-light; swipe_up; swipe_up; shot $s-light-further; done
+  for s in recording lastTuning newPiano checks; do show $s light; shot $s-light; done
   tab tune dark
   for s in settings testPiano; do show $s dark; shot $s-dark; done
 
@@ -56,7 +80,7 @@ if [ "$kind" = phone ]; then
       case $s in tune | check | octave) show $s light --es language $l --es act "'{\"do\":\"$a.strike\"}'" ;; esac
       shot language-$l-$s
     done
-    for s in settings methods plan pitchRaise temperament piano pianoSettings testPiano recording lastTuning; do show $s light --es language $l; shot language-$l-$s; done
+    for s in settings account newPianos advanced methods stiffness plan pitchRaise temperament piano pianoSettings testPiano recording lastTuning; do show $s light --es language $l; shot language-$l-$s; done
     for g in key rises beats; do show tune light --es language $l --es act "'{\"do\":\"tune.showGraph\",\"value\":\"$g\"}'"; shot language-$l-graph-$g; done
   done
   show tune light --es language en-US --es act "'{\"do\":\"tune.showGraph\",\"value\":\"curve\"}'"
@@ -76,7 +100,7 @@ if [ "$kind" = phone ]; then
   tab tune light; words tune; see "Cents of this key over the last six seconds. Tap to enlarge"
   tap Beats; shot touch-1-beats; see "The strings of this key beating against each other. Tap to enlarge"
   tap Check; shot touch-2-check-tab; see "Upper key"
-  tap Settings; shot touch-3-settings; see "New pianos start with"
+  tap "Practice piano"; tap Settings; shot touch-3-settings; see "New pianos"
   tap Close; shot touch-4-closed; see "Upper key"
   tap "Practice piano"; shot touch-5-pianos; see "New piano"
   adb shell input keyevent BACK; sleep 1.5; shot touch-6-back; see "Upper key"
@@ -101,12 +125,15 @@ if [ "$kind" = phone ]; then
   turn 0
 else
   tab tune light
-  for s in settings methods testPiano; do show $s light; shot $s-light; done
+  for s in settings account advanced methods testPiano; do show $s light; shot $s-light; done
   tap Close; words tune; tap Sweep; shot touch-1-sweep-tab; see "Strike this key"
   turn 1
   for s in tune sweep check client; do tab $s light; shot $s-standing; done
   show testPiano dark; shot testPiano-standing
   turn 0
+fi
+show tune light -S --ez sample true --ez signedIn true; sleep 5
+for s in settings account; do show $s light; shot $s-signed-in; done
 fi
 adb logcat -d > "$out/logcat.txt"
 grep -A25 -E 'Process: com.jsksell.openpianotuner.app|ANR in com.jsksell.openpianotuner.app' "$out/logcat.txt" | head -80

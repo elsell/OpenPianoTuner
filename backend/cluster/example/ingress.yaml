@@ -1,5 +1,5 @@
-# The address, for ingress-nginx. The apps know this one alone: /api is the service, and the other path is the sign-in provider's own
-# answer to where people sign in, which is all the apps need to know of it.
+# The address, for ingress-nginx. The apps know this one alone: /api is the service, /.well-known/openid-configuration is the sign-in
+# provider's own answer to where people sign in, which is all the apps need to know of it, and the rest is the web app.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -14,6 +14,7 @@ spec:
       http:
         paths:
           - { path: /api, pathType: Prefix, backend: { service: { name: opentuner, port: { number: 8080 } } } }
+          - { path: /, pathType: Prefix, backend: { service: { name: opentuner-web, port: { number: 80 } } } }
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress

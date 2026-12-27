@@ -29,7 +29,8 @@ Anything decided twice will one day be decided differently. So each decision has
 3. The app puts changed values in its live state. Only the controls that read them are drawn again. Pictures are lists of simple
    strokes (`core/crates/app/src/ink.rs`), drawn on the platform's own canvas.
 
-The core has no clock, files, network or threads. The app stores records by key and gives them all back at the next start.
+The core has no clock, files, network or threads. The app stores records by key and gives them all back at the next start, but for
+sounds and photos. Those are files, kept under `sound/` and `image/`, and the core asks for one with **Load** when it needs it.
 
 ## Languages
 
@@ -47,12 +48,70 @@ of two versions counts. An app adds four small services:
 - **Fetch**: ask a server this and hand back the status and body with `answered`, or no status when nothing came back.
 - **SignIn**: show this page in the device's own browser and hand back the address it returns to with `came_back`.
 - **SaveSecret** and **DeleteSecret**: keep a text where the device keeps passwords, and give it back at the start with the records.
+- `metered`: say whether the connection costs by the amount, on devices that can tell.
 
-Settings has the server's address, since anyone can run one ([backend/README.md](../backend/README.md)). An address for everyone would
+Signed in, the server keeps everything a device does. Only what makes no sense elsewhere stays: the sign-in, which piano is open, and what
+this one device may do (`LOCAL` in `store.rs`).
+
+- **Records** go through the log of changes. Each setting is a record of its own, so two devices can each change another one.
+- **Files** don't, because the log never forgets (`files.rs`). Each sound and photo is a row on the server with one file, written once.
+  Deleting a strike or a photo deletes that row, so nothing of it is left there. Files go one by one beside the log, wait for Wi-Fi unless
+  the person lets them use mobile data, and are asked for again whenever an answer got lost.
+- **On another device** photos and the sounds of the open piano's last two visits come by themselves, all others when they are played or
+  exported. So a new phone doesn't have to hold years of sound.
+- **Offline** nothing changes: what a device made or fetched is on it, and what waits has a note of its own that survives a restart.
+- `cargo run --release -p opentuner-app --example storage` in `core/` plays two devices against a made-up server with a bad line.
+
+The server has to offer this for files, below a library. Without it an app keeps them to itself and says so.
+
+| Request | Answer |
+|---|---|
+| `GET files?pageSize=1` | 200 when it keeps files at all, else 404 |
+| `PUT files` with `{"name": "sound/<id>"}` | 200 or 201 with the row, made if there was none: `{"id": …, "content": {"state": "empty" or "ready"}}` |
+| `PUT files/<row>/content` | The file, `audio/flac` or `image/jpeg`. 413 when there is no room left |
+| `GET files/<row>/content` | The file |
+| `DELETE files/<row>` | The row and its file are gone |
+
+Sounds are FLAC (`flac.rs`), which loses nothing: a strike takes about 45 KB, and a recording for training about 1 MB a minute.
+
+Account, in Settings, has the server's address, since anyone can run one ([backend/README.md](../backend/README.md)). An address for everyone would
 go into `SERVER` in `sync.rs`.
 
 What decides where a piano's keys should be (A4, curve, temperament, pitch raise) is in that piano's record. The app's settings hold only
 what new pianos start with, so changing them moves no target.
+
+## How the screens hang together
+
+`design/screens/app.yaml` names the **areas** of the app, each with tabs of its own. One shows at a time.
+
+- **business** is where the app opens: Today, Clients, Pianos and Earnings.
+- **tuning** is a tool inside it, with the tabs Sweep, Tune, Check, Octave and Client. It opens from Today, a piano or a visit. Its
+  `leave` button leads back to the visit that the tuning belongs to, or to Today when nothing was done.
+
+A visit is what everything hangs on: the tuning, the notes, the inspection, photos and the invoice. So its page leads to all of them.
+
+A screen `opensAs` a `page`, which stands in its tab's place with a way back, or a `sheet` over it. A page is a place to be in, such as a
+client or a visit; a sheet is something to finish or put away, such as a form. Over an area with a `leave`, pages open as sheets
+too, so the instrument stays where it is. The apps keep one line of open screens for all tabs, and picking a tab ends it, because the
+core looks at one client, one piano and one visit at a time (`Desk` in `business/mod.rs`).
+
+The core decides where each step leads (`business/today.rs`). Leaving the tuning turns the microphone off, and coming back to the same visit
+soon turns it on again. Whoever closed the app in the middle of a tuning is there again when it opens.
+
+A new part of the app is a new area: name its tabs in `app.yaml`, and let the core show one of them with `show_tab`.
+
+## Clients, visits and money
+
+All of it is in `core/crates/app/src/business/`, one kind of record for each thing: a client, a piano's card, a visit's inspection, a
+photo, an invoice, its lines, a payment. They are shared between a person's devices like pianos are, and the activity log is a list of
+records too, so nothing is only counted.
+
+- **Photos**: the app hands in a small JPEG without the place it was taken at. Its pixels are a file of their own under `image/`.
+- **Money** is whole coins, never a number with a fraction. An invoice keeps the prices and the tax it was made with. The app only keeps
+  track, and moves none.
+- **Invoices** are PDFs that `pdf.rs` writes itself, so all apps make the same one, without a connection.
+- **Reminders**: `due.rs` says who is due when, and tells the device all of the coming year's reminders with **Remind**. The phone shows
+  them by itself. A web page can't once it is closed, so it shows no switch for them.
 
 ## The maths
 
@@ -60,7 +119,8 @@ What a string is off by, and where it should be, comes from `core/crates/math`: 
 code. `core/proofs/README.md` says in plain words what is proven, what isn't, and how to check it again. So nothing in
 `core/crates/math/src` changes, not even a comment, without the proofs.
 
-- `core/crates/find` proposes curves in ordinary decimals. It isn't proven; `math` checks or finishes what it proposes.
+- `core/crates/find` proposes the best-fit curves and says how loud each partial is, in ordinary decimals. It isn't proven; `math` checks
+  or finishes what it proposes, and does the searching for Least roughness and Tightest partials itself.
 - `core/crates/tuning` is the only door to both. It also works out how stiff the strings are, hears octaves and reads the last tuning.
 - `core/crates/dsp` hears strikes and `core/crates/app` is everything a screen shows.
 
@@ -70,9 +130,9 @@ A method that can't be worked out for a piano's strings gives way to the usual o
 
 ## Screens from a server
 
-All screens ship inside the app and work offline from the first launch. The settings, methods, help and report screens can later be
-updated by a downloaded pack that is checked and applied between jobs. Screens marked `live: true` never can: they listen to the
-piano, so they only change with an app release.
+All screens ship inside the app and work offline from the first launch. The words, and the screens without `live: true`, can also
+change later, by a signed pack that the core fetches, checks and applies between jobs ([screens.md](screens.md)). Screens marked
+`live: true` listen to the piano, so their layout only changes with an app release.
 
 ## Layout
 

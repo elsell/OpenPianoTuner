@@ -158,6 +158,7 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				es,
 				Base,
 			);
 			mainGroup = 0A0000000000000000000701;
@@ -267,6 +268,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = OpenTuner;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_NSCameraUsageDescription = "OpenTuner takes photos of a piano and its parts, for your notes on it.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "OpenTuner listens to the piano to hear how each string is tuned.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -286,6 +288,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = OpenTuner;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_NSCameraUsageDescription = "OpenTuner takes photos of a piano and its parts, for your notes on it.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "OpenTuner listens to the piano to hear how each string is tuned.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;

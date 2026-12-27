@@ -14,9 +14,17 @@ if (!out) {
 }
 mkdirSync(out, { recursive: true });
 
+/** A server for a tuner who is signed in and in step: it takes everything and has nothing new (core/crates/app/src/sync.rs). */
+const account = { '/accounts/token': { access_token: 'made-up', expires_in: 900 }, '/api/v1/libraries': { id: 'made-up' }, '/api/v1/libraries/made-up/changes': { items: [], next: null }, '/api/v1/libraries/made-up/files': { id: 'made-up', content: { state: 'ready' } } };
+const signedIn = () => [
+  { key: 'sync', text: JSON.stringify({ v: 1, server: new URL(home).host, library: 'made-up', looked: Date.now(), inStep: Date.now() }) },
+  { key: 'sign-in', text: JSON.stringify({ pass: 'made-up' }) },
+];
 const dist = resolve(fileURLToPath(new URL('../dist', import.meta.url)));
 const kinds = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = createServer((request, response) => {
+  const answer = account[new URL(request.url, 'http://x').pathname];
+  if (answer) return void response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(answer));
   const path = join(dist, new URL(request.url, 'http://x').pathname.replace(/\/$/, '/index.html'));
   try {
     if (!path.startsWith(dist + sep)) throw new Error('outside');
@@ -30,8 +38,12 @@ await new Promise(done => server.listen(0, '127.0.0.1', done));
 const home = `http://localhost:${server.address().port}/`;
 
 const sizes = [[360, 640], [390, 844], [844, 390], [820, 1180], [1180, 820], [1440, 900], [1920, 1080]];
-const tabs = ['sweep', 'tune', 'check', 'octave', 'client'];
-const sheets = ['settings', 'methods', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'moveStrikes', 'news', 'steps'];
+/** The tabs of the tuning, and those of the business around it. */
+const tabs = ['sweep', 'tune', 'check', 'octave', 'client'], business = ['today', 'clients', 'pianos', 'earnings'];
+const sheets = ['settings', 'account', 'newPianos', 'advanced', 'methods', 'stiffness', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'checks', 'moveStrikes', 'news', 'steps'];
+/** What opens from the business tabs: pages in their place, and sheets over them. */
+const fromToday = ['clientInfo', 'card', 'visit', 'inspection', 'invoice', 'shop', 'due', 'activity', 'clientEdit', 'part', 'photo', 'invoiceLine', 'payment', 'price', 'reminder'];
+const places = [...[...business, ...tabs].map(t => [t, `#/${t}`]), ...fromToday.map(s => [`today-${s}`, `#/today/${s}`]), ...sheets.map(s => [`sheet-${s}`, `#/tune/${s}`])];
 /** What a button on a tab turns the screen into, and the button that ends it. */
 const modes = [['present', 'client', 'Show the client', 'Done']];
 const problems = [];
@@ -43,7 +55,7 @@ const graphs = ['Curve', 'Key', 'Time', 'Spectrum', 'Spectrogram', 'Partials', '
 /** Things a picture can hide: words cut off, controls outside the window, a fixed screen that had to scroll. */
 const inspect = () => {
   const found = [];
-  const front = document.querySelector('dialog[open] .screen:not([style*="none"])') ?? document.querySelector('main .screen');
+  const front = document.querySelector('dialog[open] .screen:not([style*="none"])') ?? document.querySelector('main .screen:not([style*="none"])');
   if (front.querySelector(':scope > .body[data-over]')) found.push('has to scroll');
   if (document.documentElement.scrollWidth > innerWidth) found.push('wider than the window');
   for (const e of front.querySelectorAll('button, p, h1, h2, dt, dd, label, .title, .name, .words > *, .pill')) {
@@ -60,7 +72,7 @@ const inspect = () => {
 const browser = await chromium.launch({ args: ['--force-device-scale-factor=2'] });
 const sample = readFileSync(new URL('../../../review/sample-piano.json', import.meta.url), 'utf8');
 /** A made-up piano, already swept and partly tuned, put where the app keeps its records before it starts. */
-async function fill(page) {
+async function fill(page, more = []) {
   await page.goto(`${home}nothing-here`);
   await page.evaluate(records => new Promise((ok, no) => {
     const r = indexedDB.open('opentuner', 1);
@@ -68,10 +80,10 @@ async function fill(page) {
     r.onerror = () => no(r.error);
     r.onsuccess = () => {
       const t = r.result.transaction('records', 'readwrite');
-      for (const { key, text } of JSON.parse(records)) t.objectStore('records').put({ key, text, blob: new Uint8Array() });
+      for (const { key, text = '', jpeg = '' } of JSON.parse(records)) t.objectStore('records').put({ key, text, blob: Uint8Array.from(atob(jpeg), c => c.charCodeAt(0)) });
       t.oncomplete = () => { r.result.close(); ok(); };
     };
-  }), sample);
+  }), JSON.stringify([...JSON.parse(sample), ...more]));
 }
 /** The test piano plays through the same path as the microphone. */
 const sounds = { tune: 'Strike', check: 'Strike the check', octave: 'Strike the octave' };
@@ -92,7 +104,7 @@ const looks = ['light', 'dark'].map(async colorScheme => {
   const go = hash => page.evaluate(h => { location.hash = h; }, hash);
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
-    for (const [name, hash] of [...tabs.map(t => [t, `#/${t}`]), ...sheets.map(s => [`sheet-${s}`, `#/tune/${s}`])]) {
+    for (const [name, hash] of places) {
       if (sounds[name]) {
         await go(`${hash}/testPiano`);
         await page.getByRole('button', { name: sounds[name], exact: true }).click();
@@ -154,8 +166,8 @@ const languages = () => ['en-XA', 'ar-XB'].map(async locale => {
   await page.waitForSelector('dialog[open] .button.primary');
   for (const [width, height] of [[390, 844], [820, 1180], [1440, 900]]) {
     await page.setViewportSize({ width, height });
-    for (const [name, hash] of [...tabs.map(t => [t, `#/${t}`]), ...sheets.map(s => [`sheet-${s}`, `#/tune/${s}`])]) {
-      if (width === 820 && name.startsWith('sheet')) continue;
+    for (const [name, hash] of places) {
+      if (width === 820 && /^(sheet|today)-/.test(name)) continue;
       if (sounds[name]) {
         await page.evaluate(h => { location.hash = h; }, `${hash}/testPiano`);
         await page.locator('dialog[open] .button.primary').first().click();
@@ -264,7 +276,144 @@ const fingersOnKeys = async () => {
   await page.screenshot({ path: join(out, 'methods-scrolled.png') });
   await context.close();
 };
-for (const r of await Promise.allSettled([...looks, fingersOnGraphs(), fingersOnKeys()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
+// A tuner's day, by hand: a new client with a piano, a visit, notes, and back to another piano from the list.
+const aDay = async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  page.on('pageerror', e => problems.push(`business: ${e.message}`));
+  await fill(page);
+  await page.goto(home);
+  await page.waitForSelector('main .screen');
+  let n = 0;
+  const shot = async name => {
+    await page.waitForTimeout(400);
+    for (const p of await page.evaluate(inspect)) problems.push(`business ${name}: ${p}`);
+    await page.screenshot({ path: join(out, `business-${String(++n).padStart(2, '0')}-${name}.png`) });
+  };
+  const tap = async name => { await page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true }).first().tap(); await page.waitForTimeout(350); };
+  const goTo = async name => { await page.getByRole('link', { name, exact: true }).tap(); await page.waitForTimeout(350); };
+  const back = async () => { await page.goBack(); await page.waitForTimeout(350); };
+  const expect = async (what, truth) => { if (!(await truth)) problems.push(`business: ${what}, at ${page.url().split('#')[1]}`); };
+  const at = path => page.evaluate(p => location.hash === `#${p}`, path);
+  const choose = (name, option) => page.locator('label.menu').filter({ has: page.getByText(name, { exact: true }), visible: true }).locator('select').selectOption(option);
+  await expect('the app did not open on Today', page.getByRole('heading', { name: 'Start tuning' }).count());
+  await shot('today');
+  await goTo('Clients');
+  await shot('clients');
+  await page.getByLabel('Find').filter({ visible: true }).fill('lake');
+  await shot('found');
+  await tap('New client');
+  await page.getByLabel('Name').filter({ visible: true }).fill('Ada Lindqvist');
+  await page.getByLabel('Phone').fill('555 0190');
+  await shot('new-client');
+  await tap('Add client');
+  await expect('a new client did not open', at('/clients/clientInfo'));
+  await tap('Add a piano');
+  await shot('new-piano');
+  await tap('Add piano');
+  await expect('a new piano did not open', at('/clients/clientInfo/card'));
+  await shot('card');
+  await tap('Start a visit without tuning');
+  await expect('the visit did not open', at('/clients/clientInfo/card/visit'));
+  await page.getByLabel('Service notes').fill('Two sticking keys.\nRegulated the let-off.');
+  await shot('visit');
+  // a tap on a part's name in the picture of the piano, right side, third from the top
+  await page.locator('.drawing.taps').filter({ visible: true }).last().scrollIntoViewIfNeeded();
+  await shot('parts');
+  await page.locator('.drawing.taps').filter({ visible: true }).last().tap({ position: { x: 300, y: 75 } });
+  await page.waitForTimeout(400);
+  await expect('tapping a part did not open it', at('/clients/clientInfo/card/visit/part'));
+  await page.locator('.segmented').filter({ visible: true }).getByText('Needs work').tap();
+  await page.getByRole('textbox', { name: 'Note', exact: true }).filter({ visible: true }).fill('Two are rusty.');
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Choose photos' }).filter({ visible: true }).last().tap()]);
+  await chooser.setFiles(fileURLToPath(new URL('../../../review/photos/strings.jpg', import.meta.url)));
+  await page.waitForTimeout(1200);
+  await expect('the photo is not there', page.locator('img.photo').filter({ visible: true }).count().then(n => n > 0));
+  await shot('part');
+  await page.locator('.photos button').filter({ visible: true }).last().tap();
+  await page.waitForTimeout(400);
+  await shot('photo');
+  await tap('Close');
+  await expect('closing the photo did not leave the visit open', at('/clients/clientInfo/card/visit'));
+  await tap(/^(Everything|The rest) is fine$/);
+  await tap(/^Checklist/);
+  await shot('checklist');
+  await tap('Back');
+  await tap('Make an invoice');
+  await choose('Add', { index: 1 });
+  await page.waitForTimeout(400);
+  await shot('invoice');
+  await tap(/^Piano tuning/);
+  await page.getByLabel('Amount').filter({ visible: true }).fill('180');
+  await page.getByLabel('Amount').filter({ visible: true }).press('Enter');
+  await back();
+  const [file] = await Promise.all([page.waitForEvent('download'), tap('Share invoice')]);
+  await expect(`the invoice is called ${file.suggestedFilename()}`, /^Invoice \d+ Ada Lindqvist\.pdf$/.test(file.suggestedFilename()));
+  await choose('Paid by', 'cash');
+  await page.waitForTimeout(400);
+  await shot('invoice-paid');
+  await back();
+  await expect('back did not go to the visit', at('/clients/clientInfo/card/visit'));
+  await tap('Start tuning');
+  await expect('tuning a new piano did not go to its sweep', at('/sweep'));
+  await shot('sweep');
+  await tap("Ada Lindqvist's piano");
+  await shot('piano');
+  await tap(/^This visit/);
+  await expect('the visit is not a sheet over the tuning', at('/sweep/piano/visit'));
+  await expect('the notes are not there', page.getByLabel('Service notes').filter({ visible: true }).inputValue().then(v => v.startsWith('Two sticking')));
+  await tap('Close');
+  await tap('Leave the tuning');
+  await expect('leaving the tuning did not lead to the visit', at('/today/visit'));
+  await tap('Back');
+  await expect('back did not lead to Today', at('/today'));
+  await shot('today-at-work');
+  await tap('Go on tuning');
+  await expect('going on did not lead to the tuning', at('/sweep'));
+  await back();
+  await expect('the browser\'s back did not lead out of the tuning', at('/today'));
+  await tap(/^Everyone who is due/);
+  await shot('due');
+  await tap(/^Ingrid/);
+  await shot('reminder');
+  await tap("Open this piano's page");
+  await tap('Start tuning');
+  await expect('starting a visit did not go to its sweep', at('/sweep'));
+  await tap('Leave the tuning');
+  await expect('leaving a tuning with nothing in it did not lead to Today', at('/today'));
+  await tap('Everything you did');
+  await shot('activity');
+  await goTo('Pianos');
+  await shot('pianos');
+  await tap(/^Dance studio/);
+  await expect('a piano did not open its page', at('/pianos/card'));
+  await goTo('Pianos');
+  await expect('its own tab did not lead back to the list', at('/pianos'));
+  await goTo('Earnings');
+  await shot('earnings');
+  await context.close();
+};
+for (const r of await Promise.allSettled([...looks, fingersOnGraphs(), fingersOnKeys(), aDay()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
+
+// The two screens that look different for someone who is signed in.
+const signedInLooks = async () => {
+  const context = await browser.newContext({ deviceScaleFactor: 2 });
+  const page = await context.newPage();
+  await fill(page, signedIn());
+  await page.goto(`${home}#/tune/settings`);
+  for (const [width, height] of [[390, 844], [820, 1180], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    for (const name of ['settings', 'account']) {
+      await page.evaluate(h => { location.hash = h; }, `#/tune/${name}`);
+      await page.waitForTimeout(1500);
+      for (const p of await page.evaluate(inspect)) problems.push(`signed in ${width}x${height} ${name}: ${p}`);
+      await page.screenshot({ path: join(out, `signed-in-${name}-${width}x${height}.png`) });
+    }
+  }
+  if (!(await page.getByText('In step').count())) problems.push('signed in: it does not say that it is in step');
+  await context.close();
+};
+for (const r of await Promise.allSettled([signedInLooks()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
 
 for (const r of await Promise.allSettled(languages())) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
 
@@ -276,15 +425,17 @@ page.on('pageerror', e => problems.push(`using it: ${e.message}`));
 const check = async (what, truth) => { if (!(await truth)) problems.push(`using it: ${what}`); };
 await page.goto(home);
 await page.setViewportSize({ width: 390, height: 844 });
-for (const t of tabs) {
+for (const t of [...business, ...tabs]) {
   await page.evaluate(h => { location.hash = h; }, `#/${t}`);
   await page.waitForTimeout(400);
   await page.screenshot({ path: join(out, `new-${t}.png`) }); // before anything was heard
 }
 await page.setViewportSize({ width: 1180, height: 820 });
+await page.evaluate(() => { location.hash = '#/tune'; });
 await page.getByRole('link', { name: 'Check' }).click();
 await check('the Check tab did not open', page.evaluate(() => location.hash === '#/check'));
 await page.getByRole('link', { name: 'Tune' }).click();
+await page.getByRole('button', { name: 'Tune without it this visit' }).click(); // a new piano is swept first
 await page.locator('.segmented').getByText('Beats', { exact: true }).click();
 await page.waitForTimeout(200);
 await check('Beats was not picked', page.getByRole('radio', { name: 'Beats' }).isChecked());

@@ -4,8 +4,8 @@ titleOpens: piano
 layout: fixed
 live: true
 toolbar:
+  - { title: check-saved, icon: history, action: { do: app.open, screen: checks } }
   - { title: shared-test-piano, icon: test, action: { do: app.open, screen: testPiano }, visible: $app.testPiano }
-  - { title: shared-settings, icon: settings, action: { do: app.open, screen: settings } }
 bar:
   - button: { title: shared-key-down, iconOnly: true, icon: previous, action: { do: check.step, by: -1 } }
   - button: { title: $app.micTitle, icon: $app.micIcon, active: $app.micOn, role: primary, action: { do: app.toggleMic }, fill: true }

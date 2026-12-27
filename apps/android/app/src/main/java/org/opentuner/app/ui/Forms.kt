@@ -11,10 +11,15 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -36,18 +41,24 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import org.opentuner.app.generated.AppText
 import org.opentuner.app.generated.Bind
 import org.opentuner.app.generated.ButtonRole
 import org.opentuner.app.generated.ChoiceStyle
+import org.opentuner.app.generated.IconName
 import org.opentuner.app.generated.LocalPalette
 import org.opentuner.app.generated.Radius
 import org.opentuner.app.generated.ScreenNode
 import org.opentuner.app.generated.Space
+import org.opentuner.app.generated.TextFieldKind
 import org.opentuner.app.generated.TypeRole
 import org.opentuner.app.generated.dp
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -80,7 +91,7 @@ fun SectionView(node: ScreenNode.Section, modifier: Modifier) {
 private val ScreenNode.hasOwnRows get() = this is ScreenNode.List || this is ScreenNode.Choice && style == ChoiceStyle.List
 /** Comes with a row's own margins. */
 private val ScreenNode.isRow
-    get() = this is ScreenNode.Link || this is ScreenNode.Toggle || this is ScreenNode.Choice && style == ChoiceStyle.Menu ||
+    get() = this is ScreenNode.Link || this is ScreenNode.DateField || this is ScreenNode.Toggle || this is ScreenNode.Choice && style == ChoiceStyle.Menu ||
         this is ScreenNode.Button && role != ButtonRole.Primary && fill != Bind.Value(true)
 
 @Composable
@@ -151,8 +162,8 @@ fun NumberFieldView(node: ScreenNode.NumberField, modifier: Modifier) {
     val min = node.min.number()
     val max = node.max.number()
     val step = node.step.number()
-    val language = LocalLive.current.language
-    val numbers = remember(language) { NumberFormat.getInstance(Locale.forLanguageTag(language)).apply { isGroupingUsed = false; maximumFractionDigits = 3 } }
+    val rules = LocalLive.current.rules
+    val numbers = remember(rules) { NumberFormat.getInstance(Locale.forLanguageTag(rules)).apply { isGroupingUsed = false; maximumFractionDigits = 3 } }
     fun plain(v: Double) = numbers.format(tidy(v, step))
     var typing by remember { mutableStateOf<String?>(null) }
     fun finish() {
@@ -198,6 +209,8 @@ fun TextFieldView(node: ScreenNode.TextField, modifier: Modifier) {
             text = value
         }
     }
+    val long = node.long.holds()
+    val search = node.kind == TextFieldKind.Search
     OutlinedTextField(
         value = text,
         onValueChange = {
@@ -210,9 +223,53 @@ fun TextFieldView(node: ScreenNode.TextField, modifier: Modifier) {
         modifier = modifier.fillMaxWidth(),
         label = { Text(node.title.words()) },
         placeholder = node.placeholder?.let { { Text(it.words()) } },
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-        singleLine = true,
+        keyboardOptions = KeyboardOptions(
+            capitalization = when (node.kind) {
+                TextFieldKind.Plain -> KeyboardCapitalization.Sentences
+                TextFieldKind.Name, TextFieldKind.Address -> KeyboardCapitalization.Words
+                TextFieldKind.Code -> KeyboardCapitalization.Characters
+                TextFieldKind.Phone, TextFieldKind.Email, TextFieldKind.Search -> KeyboardCapitalization.None
+            },
+            keyboardType = when (node.kind) {
+                TextFieldKind.Phone -> KeyboardType.Phone
+                TextFieldKind.Email -> KeyboardType.Email
+                else -> KeyboardType.Text
+            },
+            imeAction = if (long) ImeAction.Default else if (search) ImeAction.Search else ImeAction.Done,
+        ),
+        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }, onSearch = { focus.clearFocus() }),
+        singleLine = !long,
+        minLines = if (long) 2 else 1,
+        maxLines = if (long) 12 else 1,
         shape = RoundedCornerShape(Radius.control),
     )
 }
+
+/** A day. Android's own calendar opens over the form, and has the button that takes the day away. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DateFieldView(node: ScreenNode.DateField, modifier: Modifier) {
+    val act = LocalAct.current
+    val live = LocalLive.current
+    val value = live.text(node.value)
+    // The calendar counts in milliseconds of UTC, so that a day is the same one everywhere.
+    val day = remember(value) { runCatching { LocalDate.parse(value) }.getOrNull() }
+    val written = remember(value, live.rules) { day?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.forLanguageTag(live.rules))) }
+    var open by remember { mutableStateOf(false) }
+    Tile(modifier, onClick = { open = true }, role = Role.Button, inset = LocalPlace.current == Place.Section) {
+        Titles(node.title.words(), written ?: node.empty.words(), Modifier.weight(1f))
+        Symbol(IconName.Calendar, tint = LocalPalette.current.textSecondary)
+    }
+    if (!open) return
+    val state = rememberDatePickerState((day ?: LocalDate.now()).toEpochDay() * MILLIS_IN_A_DAY)
+    fun pick(text: String) {
+        open = false
+        act(node.action.with("value", text))
+    }
+    DatePickerDialog(
+        onDismissRequest = { open = false },
+        confirmButton = { TextButton({ state.selectedDateMillis?.let { pick(LocalDate.ofEpochDay(it / MILLIS_IN_A_DAY).toString()) } }) { Text(live.words(AppText.Done)) } },
+        dismissButton = { if (day != null) TextButton({ pick("") }) { Text(live.words(AppText.Clear)) } },
+    ) { DatePicker(state) }
+}
+private const val MILLIS_IN_A_DAY = 86_400_000L

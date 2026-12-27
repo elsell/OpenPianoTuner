@@ -35,11 +35,13 @@ s apply -f ../trial/kanidm.yaml
 made sign-in-certificate --from-file="$work/chain.pem"
 issuer=$idm/oauth2/openid/open-piano-tuner
 sed "s/opentuner.example.com/localhost/; s/externalName: .*/externalName: ${idm:8:18}.cluster.local/; s/idm.example.com/${idm:8:18}/; s/443/8443/; s/^  annotations:/&\n    nginx.ingress.kubernetes.io\/ssl-redirect: \"false\"/" example/ingress.yaml >"$work/ingress.yaml"
+# The web app in a browser goes to the address that Kanidm knows.
+sed "s/^  name: .*/&-web/; s/name: opentuner-sign-in, port/name: opentuner-sign-in-web, port/; s/externalName: .*/externalName: ${idm:8:18}.cluster.local/; s/idm.example.com/${idm:8:18}/; s/443/8443/" example/ingress.yaml >"$work/ingress-web.yaml"
 cat >"$work/kustomization.yaml" <<EOF
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: opentuner
-resources: [$(realpath --relative-to="$work" base), ingress.yaml]
+resources: [$(realpath --relative-to="$work" base), ingress.yaml, ingress-web.yaml]
 configMapGenerator:
   - { name: opentuner-sign-in, literals: ["issuer=$issuer", client=open-piano-tuner, "keys=$issuer/public_key.jwk"] }
   # Only because this Kanidm's certificate is made here. A real one has one that everybody knows.
@@ -49,7 +51,7 @@ patches:
     patch: |
       - { op: add, path: /spec/template/spec/volumes/-, value: { name: sign-in, secret: { secretName: sign-in-certificate, defaultMode: 0440 } } }
       - { op: add, path: /spec/template/spec/containers/0/volumeMounts/-, value: { name: sign-in, mountPath: /run/opentuner/sign-in } }
-images: [{ name: ghcr.io/elsell/openpianotuner-server, newName: "${image%:*}", newTag: "${image##*:}" }]
+images: [{ name: ghcr.io/elsell/openpianotuner-server, newName: "${image%:*}", newTag: "${image##*:}" }, { name: ghcr.io/elsell/openpianotuner-web, newName: web, newTag: try }]
 EOF
 kubectl kustomize "$work" >"$work/all.yaml"
 # ingress-nginx looks at every address first, and may only just have started
@@ -77,3 +79,6 @@ trap 'kill %1 %2; rm -rf "$work"' EXIT
 for _ in $(seq 30); do curl -fsS $at/.well-known/openid-configuration >/dev/null && curl -fsS $at/api/v1/openapi >/dev/null && break; sleep 1; done
 SERVER=$at python3 ../end_to_end.py
 SERVER=$at BACK=https://opentuner.example.com/ python3 ../end_to_end.py | tail -1 # the web app's way back
+kubectl -n ingress-nginx port-forward service/ingress-nginx-controller 8444:443 >/dev/null &
+sleep 2
+(cd ../../apps/web && ANNA=$ANNA node scripts/together.mjs "$HOME/together")

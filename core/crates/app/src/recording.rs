@@ -4,7 +4,7 @@
 //! The app asks for a key, and a take counts only when it reads as that key better than as its neighbours. Refused takes are
 //! kept too, marked with the reason. Every sixth key is only for testing, in every part.
 
-use crate::export::{base64, file_name};
+use crate::export::{Export, file_name};
 use crate::generated::{RecordingState, Row, Tone};
 use crate::store::read_record;
 use crate::words::{Say, number, say};
@@ -145,7 +145,8 @@ struct Take {
 struct PartState {
     next: usize,
     samples: usize,
-    pieces: usize,
+    /// The recording itself, one piece after another: the id of each sound, and its samples.
+    sounds: Vec<(String, usize)>,
     takes: Vec<Take>,
 }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -162,17 +163,21 @@ struct Session {
     parts: BTreeMap<String, PartState>,
     changed: f64,
 }
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+impl Session {
+    fn sounds(&self) -> Vec<String> {
+        self.parts.values().flat_map(|p| &p.sounds).map(|s| s.0.clone()).collect()
+    }
+}
+/// A piece as versions before files were shared saved it: a record of its own with the sound in it. The session holds the list now, and the sounds are
+/// files like all others (sounds.rs).
+#[derive(Clone, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 struct Piece {
     session: String,
     part: String,
     number: usize,
-    from: usize,
-    rate: f64,
-    changed: f64,
     #[serde(skip)]
-    sound: Vec<u8>,
+    samples: usize,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -211,7 +216,7 @@ struct Running {
 #[derive(Default)]
 pub struct Recording {
     sessions: Vec<Session>,
-    pieces: Vec<Piece>,
+    old: Vec<Piece>,
     now: Option<Running>,
 }
 impl Recording {
@@ -223,16 +228,13 @@ impl Recording {
         let r = self.now.as_ref()?;
         r.part.items.get(r.at)?.keys().first().copied()
     }
-    pub fn bytes(&self) -> usize {
-        self.pieces.iter().map(|p| p.sound.len()).sum()
-    }
-    pub fn restore(&mut self, r: &mut Record) {
+    pub fn restore(&mut self, r: &Record) {
         if r.key.starts_with("session/") {
             self.sessions.extend(read_record::<Session>(&r.text));
         } else if r.key.starts_with("piece/")
             && let Some(p) = read_record::<Piece>(&r.text)
         {
-            self.pieces.push(Piece { sound: std::mem::take(&mut r.blob), ..p });
+            self.old.push(Piece { samples: r.blob.len() / 2, ..p });
         }
     }
 }
@@ -264,6 +266,37 @@ fn loudness(sound: &[i16]) -> f64 {
 }
 
 impl Core {
+    /// Puts the pieces of an earlier version into the lists of their sessions.
+    pub(crate) fn recording_begin_list(&mut self) {
+        let mut old = std::mem::take(&mut self.recording.old);
+        old.sort_by_key(|p| p.number);
+        let mut changed = std::collections::BTreeSet::new();
+        for p in old {
+            let id = format!("{}.{}.{}", p.session, p.part, p.number);
+            let Some(state) = self.recording.sessions.iter_mut().find(|s| s.id == p.session).and_then(|s| s.parts.get_mut(&p.part)) else { continue };
+            if !state.sounds.iter().any(|s| s.0 == id) {
+                state.sounds.push((id, p.samples));
+                changed.insert(p.session);
+            }
+        }
+        for id in changed {
+            self.save_session_by_id(&id);
+        }
+    }
+    /// Another device may have gone on with a session.
+    pub(crate) fn recordings_changed(&mut self) {
+        let mut all: Vec<Session> = self.store.others("session").filter_map(read_record).collect();
+        all.sort_by(|a, b| a.began.total_cmp(&b.began));
+        self.recording.sessions = all;
+    }
+    fn save_session_by_id(&mut self, id: &str) {
+        let key = format!("session/{id}");
+        let now = self.store.stamp(&key);
+        let Some(session) = self.recording.sessions.iter_mut().find(|s| s.id == id) else { return };
+        session.changed = now;
+        let session = session.clone();
+        self.store.save_record(key, &session, Vec::new());
+    }
     fn session(&mut self) -> &mut Session {
         let piano = self.store.piano().id.clone();
         let at = self.recording.sessions.iter().rposition(|s| s.piano == piano).unwrap_or_else(|| {
@@ -287,18 +320,15 @@ impl Core {
             app: self.device.app.clone(),
             a4: self.store.aims().a4,
             targets: crate::curves::Table::from_id(&self.store.aims().curve).map_or("measured", |t| t.id()).into(),
-            new_detector: set.new_detector,
+            new_detector: !set.old_detector,
             ..Session::default()
         };
         self.recording.sessions.push(session);
         self.save_session();
     }
     fn save_session(&mut self) {
-        let now = self.now;
-        let session = self.session();
-        session.changed = now;
-        let session = session.clone();
-        self.store.save_record(format!("session/{}", session.id), &session, Vec::new());
+        let id = self.session().id.clone();
+        self.save_session_by_id(&id);
     }
     pub(crate) fn recording_condition(&mut self, value: String) {
         self.session().condition = value;
@@ -343,20 +373,17 @@ impl Core {
         self.save_session();
     }
     fn write_piece(&mut self) {
-        let now = self.now;
         let Some(r) = &mut self.recording.now else { return };
         if r.written.is_empty() {
             return;
         }
         let sound: Vec<u8> = r.written.drain(..).flat_map(i16::to_le_bytes).collect();
         let (id, n) = (r.part.id.to_owned(), sound.len() / 2);
-        let session = self.session();
-        let state = session.parts.entry(id.clone()).or_default();
-        let piece = Piece { session: session.id.clone(), part: id, number: state.pieces, from: state.samples, rate: RATE, changed: now, sound };
-        state.pieces += 1;
+        let piece = self.store.new_id();
+        self.store.keep_sound(&piece, &sound, RATE);
+        let state = self.session().parts.entry(id).or_default();
+        state.sounds.push((piece, n));
         state.samples += n;
-        self.store.save_record(format!("piece/{}/{}/{}", piece.session, piece.part, piece.number), &piece, piece.sound.clone());
-        self.recording.pieces.push(piece);
         self.save_session();
     }
     /// Records sound, just before the engine hears it.
@@ -585,14 +612,20 @@ impl Core {
 
     pub(crate) fn recording_export(&mut self) {
         self.write_piece();
+        let Some(session) = self.known_session() else { return };
+        let ids = session.sounds();
+        self.gather(Export::Recording, ids);
+    }
+    pub(crate) fn hand_over_recording(&mut self) {
         let Some(session) = self.known_session().cloned() else { return };
-        let sound: Vec<Value> = self
-            .recording
-            .pieces
-            .iter()
-            .filter(|p| p.session == session.id)
-            .map(|p| json!({ "part": p.part, "number": p.number, "from": p.from, "samples": base64(&p.sound) }))
-            .collect();
+        let mut sound = Vec::new();
+        for (part, state) in &session.parts {
+            let mut from = 0;
+            for (number, (id, samples)) in state.sounds.iter().enumerate() {
+                sound.push(json!({ "part": part, "number": number, "from": from, "samples": self.gathered(id) }));
+                from += samples;
+            }
+        }
         let protocol: Vec<Value> = parts().iter().map(|p| json!({ "id": p.id, "title": p.title, "items": p.items.iter().map(|i| json!({ "act": format!("{:?}", i.act), "keys": i.keys(), "how": i.how })).collect::<Vec<_>>() })).collect();
         let about = json!({
             "format": "opentuner-recordings", "version": 1, "app": self.device.app, "exported": self.now,
@@ -631,12 +664,17 @@ impl Core {
                     tone: if n >= of { Tone::Good } else { Tone::Plain },
                     badge: if n >= of { self.word(say::recording_part_done()) } else { String::new() },
                     selected: false,
+                    heading: false,
                 }
             })
             .collect();
         let takes = session.map_or(0, |x| x.parts.values().map(|p| p.takes.len()).sum());
-        let bytes = session.map_or(0, |x| self.recording.pieces.iter().filter(|p| p.session == x.id).map(|p| p.sound.len()).sum());
-        s.total = self.word(if takes == 0 { say::recording_start() } else { say::two_facts(say::takes(takes), crate::pianos::megabytes(bytes)) });
+        let bytes = session.and_then(|x| self.store.sound_bytes_of(&x.sounds()));
+        s.total = self.word(match bytes {
+            _ if takes == 0 => say::recording_start(),
+            Some(bytes) => say::two_facts(say::takes(takes), crate::pianos::megabytes(bytes)),
+            None => say::takes(takes), // recorded on another device
+        });
         let r = self.recording.now.as_ref();
         (s.running, s.idle) = (r.is_some(), r.is_none());
         let Some((r, item)) = r.and_then(|r| Some((r, r.part.items.get(r.at)?))) else {

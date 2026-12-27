@@ -1,0 +1,12 @@
+title: price-title
+layout: form
+opensAs: sheet
+body:
+  - section:
+      children:
+        - textField: { title: line-text, placeholder: line-text-example, value: $shop.priceName, action: { do: price.setName } }
+        - numberField: { title: line-amount, value: $shop.priceAmount, unit: $shop.priceUnit, min: -1000000, max: 10000000, step: $shop.priceStep, action: { do: price.setAmount } }
+        - toggle: { title: line-taxed, value: $shop.priceTaxed, visible: $shop.hasTax, action: { do: price.setTaxed } }
+  - section:
+      children:
+        - button: { title: price-remove, role: destructive, action: { do: price.remove } }

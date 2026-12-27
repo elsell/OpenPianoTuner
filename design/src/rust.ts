@@ -22,7 +22,7 @@ ${w.map(x => `            ${name}::${pascal(x)} => "${x}",`).join('\n')}
     }
 }`;
 
-export function rust(d: Design): string {
+export function rust(d: Design, fits: string, hash: string): string {
   const groups = [...new Set(d.state.map(s => s.group))];
   const of = (g: string) => d.state.filter(s => s.group === g);
   const argType: Record<string, string> = { text: 'String', number: 'f64', int: 'i64', bool: 'bool', screen: 'Screen' };
@@ -35,7 +35,32 @@ use crate::json::{Args, Object, write_value};
 
 ${wordEnum('Tone', 'What a value means, which is the only way to give it a colour.', Object.keys(d.tokens.tones))}
 ${wordEnum('Icon', 'The icons a control can carry.', Object.keys(d.tokens.icons))}
+${wordEnum('Area', 'The parts of the app, each with tabs of its own.', d.app.areas.map(a => a.id))}
 ${wordEnum('Screen', 'Every screen.', d.screens.map(s => s.id))}
+impl Screen {
+    /// Which part of the app it is a tab of, if it is one.
+    pub fn area(self) -> Option<Area> {
+        match self {
+${d.app.areas.map(a => `            ${a.tabs.map(t => `Screen::${pascal(t.screen)}`).join(' | ')} => Some(Area::${pascal(a.id)}),`).join('\n')}
+            _ => None,
+        }
+    }
+    /// It opens over what is there, to be closed again.
+    pub fn is_sheet(self) -> bool {
+        matches!(self, ${d.screens.filter(s => s.opensAs === 'sheet' || s.opensAs === 'halfSheet').map(s => `Screen::${pascal(s.id)}`).join(' | ')})
+    }
+    /// It listens to the piano, so it only ever changes with the app.
+    pub fn is_live(self) -> bool {
+        matches!(self, ${d.screens.filter(s => s.live).map(s => `Screen::${pascal(s.id)}`).join(' | ')})
+    }
+}
+/// What a pack of newer screens has to say to be for this app, and what the screens and words are that it came with (design/src/pack.ts).
+pub const FITS: &str = "${fits}";
+pub const HASH: &str = "${hash}";
+/// What a screen can name: components, actions and live values, by the field that names them.
+pub const NAMES: [(&str, &[&str]); 3] = [
+${([['type', d.components.map(c => c.name)], ['do', d.actions.map(a => a.name)], ['state', d.state.map(s => s.path)]] as [string, string[]][]).map(([k, all]) => `    ("${k}", &[${all.map(n => `"${n}"`).join(', ')}]),`).join('\n')}
+];
 ${wordEnum('Drawing', 'Every picture the core draws.', d.drawings)}
 ${wordEnum('Ink', 'The colours a drawing can use, in the order the apps know them by.', Object.keys(d.tokens.colors))}
 ${wordEnum('TypeRole', 'The text roles a drawing can use, in the order the apps know them by.', Object.keys(d.tokens.type))}

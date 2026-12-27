@@ -3,6 +3,7 @@
 use crate::curves::{self, IN_TUNE};
 use crate::ear::Playing;
 use crate::generated::{Choice, ClientState, Icon, Tone};
+use crate::sounds::Found;
 use crate::store::{KeyStrikes, Strike};
 use crate::words::{Say, cents, exactly, number, say};
 use crate::{Core, Effect};
@@ -11,6 +12,8 @@ use std::collections::VecDeque;
 /// Loudest a saved strike is played, and the most it is turned up for that.
 const LOUD: f32 = 0.7;
 const MOST_GAIN: f32 = 8.0;
+/// Milliseconds a sound may take to come from the server.
+const LONGEST_WAIT: f64 = 15_000.0;
 
 enum Next {
     Strike { id: String, key: u8 },
@@ -25,6 +28,8 @@ pub struct Client {
     queue: VecDeque<Next>,
     playing: Option<(String, u8)>,
     all: bool,
+    /// Since when the next one's sound has been on its way, from the device or the server.
+    coming: Option<f64>,
     /// When the next one starts, after a rest.
     rest_until: Option<f64>,
     /// The key heard last, whose numbers stay on screen.
@@ -84,7 +89,8 @@ impl Core {
         self.play_next();
     }
     pub(crate) fn play_strike(&mut self, id: &str) {
-        let Some(key) = self.store.strike(id).map(|s| s.key) else { return };
+        let check = || self.store.checks.iter().find(|c| c.id == id).map(|c| c.upper);
+        let Some(key) = self.store.strike(id).map(|s| s.key).or_else(check) else { return };
         if self.client.playing_strike() == Some(id) {
             return self.stop_clips();
         }
@@ -106,7 +112,16 @@ impl Core {
                     return;
                 }
                 Some(Next::Strike { id, key }) => {
-                    let Some((mut samples, rate)) = self.store.clip(&id).filter(|c| !c.0.is_empty()) else { continue };
+                    let (mut samples, rate) = match self.store.clip(&id) {
+                        Found::Here(clip) if !clip.0.is_empty() => clip,
+                        Found::Coming => return self.play_later(id, key),
+                        Found::Missing if self.clip_on_its_way(&id) => return self.play_later(id, key),
+                        _ => {
+                            self.client.coming = None;
+                            continue;
+                        }
+                    };
+                    self.client.coming = None;
                     let peak = samples.iter().fold(0f32, |p, v| p.max(v.abs()));
                     let gain = if peak > 0.0 { (LOUD / peak).min(MOST_GAIN) } else { 1.0 };
                     samples.iter_mut().for_each(|v| *v *= gain);
@@ -117,6 +132,22 @@ impl Core {
                 }
             }
         }
+    }
+    /// The sound isn't in hand yet: `client_tick` looks again.
+    fn play_later(&mut self, id: String, key: u8) {
+        self.client.queue.push_front(Next::Strike { id, key });
+        self.client.playing = None;
+        self.client.coming.get_or_insert(self.now);
+    }
+    /// Asks the server for a sound that isn't on this device. False once it can't come, which is said unless many are played in a row.
+    fn clip_on_its_way(&mut self, id: &str) -> bool {
+        let waited = self.client.coming.map_or(0.0, |since| self.now - since);
+        let why = self.fetch_now(&format!("sound/{id}")).err().or((waited > LONGEST_WAIT).then(say::sound_no_connection));
+        if let Some(why) = why.clone().filter(|_| !self.client.all) {
+            self.notice = Some(why);
+            self.stale = true;
+        }
+        why.is_none()
     }
     /// A clip is over: on to the next.
     pub(crate) fn clip_ended(&mut self) {
@@ -129,11 +160,15 @@ impl Core {
             self.play_next();
             self.stale = true;
         }
+        if self.client.coming.is_some() {
+            self.play_next();
+        }
     }
     pub(crate) fn stop_clips(&mut self) {
         self.client.queue.clear();
         self.client.all = false;
         self.client.rest_until = None;
+        self.client.coming = None;
         self.client.revision += 1;
         if self.client.playing.take().is_some() && self.ear.playing() == Some(Playing::Clip) {
             self.ear.stop(self.now);

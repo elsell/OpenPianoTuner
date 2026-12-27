@@ -1,0 +1,31 @@
+# The business as it stands on an invoice, and what it charges.
+title: shop-title
+layout: form
+opensAs: page
+body:
+  - section:
+      title: shop-prices
+      children:
+        - list: { items: $shop.prices, action: { do: shop.openPrice }, empty: shop-no-prices }
+        - button: { title: shop-add-price, icon: add, action: { do: shop.addPrice } }
+        - choice: { title: shop-currency, value: $shop.currency, options: $shop.currencyOptions, action: { do: shop.setCurrency } }
+  - section:
+      title: shop-you
+      footer: shop-you-why
+      children:
+        - textField: { title: shop-name, kind: name, value: $shop.name, action: { do: shop.setName } }
+        - textField: { title: shop-address, kind: address, long: true, value: $shop.address, action: { do: shop.setAddress } }
+        - textField: { title: shop-phone, kind: phone, value: $shop.phone, action: { do: shop.setPhone } }
+        - textField: { title: shop-email, kind: email, value: $shop.email, action: { do: shop.setEmail } }
+  - section:
+      title: shop-paying
+      children:
+        - choice: { title: shop-terms, value: $shop.terms, options: $shop.termsOptions, action: { do: shop.setTerms } }
+        - textField: { title: shop-how-to-pay, placeholder: shop-how-to-pay-example, long: true, value: $shop.howToPay, action: { do: shop.setHowToPay } }
+  - section:
+      title: shop-tax
+      footer: shop-tax-why
+      children:
+        - numberField: { title: shop-tax-rate, value: $shop.taxRate, unit: shop-percent, min: 0, max: 100, step: 0.001, action: { do: shop.setTaxRate } }
+        - textField: { title: shop-tax-name, placeholder: shop-tax-name-example, visible: $shop.hasTax, value: $shop.tax, action: { do: shop.setTax } }
+        - textField: { title: shop-tax-number, kind: code, value: $shop.taxNumber, action: { do: shop.setTaxNumber } }

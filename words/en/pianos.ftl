@@ -19,7 +19,12 @@ visits = { $count ->
     [one] { $count } visit
    *[other] { $count } visits
 }
+# A client's piano that has no name of its own. It is saved as it is here.
+# $client (Text) - the client's name
+piano-of-client = { $client }'s piano
 piano-plain-low-auto = Find it
+# For a new piano: the person doesn't know its lowest plain string.
+piano-plain-low-unknown = Not sure
 # $n (Count) - which visit
 # $day (Day) - when it began
 # $strikes (Words) - 88 strikes
@@ -67,14 +72,35 @@ move-new = A new piano
 # $pianos (Words) - 3 pianos
 # $strikes (Words) - 1,204 strikes
 # $size (Words) - 3.4 MB
-settings-storage = { $pianos } and { $strikes }, { $size }, on this device.
+settings-storage = { $pianos } and { $strikes }, { $size }
+# What a new piano starts with.
+# $pitch (Number) - 440
+# $curve (Words) - Octave blend
+settings-new-pianos-now = { $pitch } Hz, { $curve }
 # $count (Count) - how many
 pianos = { $count ->
     [one] { $count } piano
    *[other] { $count } pianos
 }
-settings-screens-info = Screens 1, built in
+# Under About in Settings. A screen's layout and words can be renewed without a new version of the app
+settings-screens-own = The screens this version came with.
+# $day (Date) - the day they were made, Dec 28, 2026
+settings-screens-newer = Newer screens, from { $day }.
 news-new = New
+# A heading in What's new.
+# $version (Text) - 0.12.0
+news-version = Version { $version }
+# Under that heading.
+# $day (Day) - when that version came out
+# $n (Count) - how many changes it brought
+news-about = { $n ->
+    [one] { $day }, { $n } change
+   *[other] { $day }, { $n } changes
+}
+# Small headings within a version, over what was mended, what became quicker, and what was undone again.
+news-fixed = Fixed
+news-faster = Faster
+news-taken-back = Taken back
 
 ## The app
 

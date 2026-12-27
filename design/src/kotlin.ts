@@ -69,9 +69,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/** The newest component this app can draw. */
-const val CATALOGUE_LEVEL = ${d.level}
-
 interface Word { val word: String }
 ${enumOf('Tone', Object.keys(d.tokens.tones))}
 ${enumOf('Space', Object.keys(d.tokens.space))}
@@ -80,7 +77,7 @@ ${enumOf('ScreenId', d.screens.map(s => s.id))}
 ${enumOf('DrawingName', d.drawings)}
 ${words.map(p => enumOf(p.type!, p.words!)).join('\n')}
 enum class ScreenLayout(override val word: String) : Word { Fixed("fixed"), Scroll("scroll"), Form("form") }
-enum class ScreenOpening(override val word: String) : Word { Tab("tab"), Sheet("sheet"), HalfSheet("halfSheet") }
+enum class ScreenOpening(override val word: String) : Word { Tab("tab"), Page("page"), Sheet("sheet"), HalfSheet("halfSheet") }
 
 data class Row(${Object.entries(d.rowFields).map(([k, t]) => `val ${k}: ${scalar[t]}`).join(', ')})
 data class Option(val id: String, val title: String, val detail: String?)
@@ -101,6 +98,9 @@ ${d.state.map(s => `    var ${camel(s.path)}: ${stateType(s.type)} by mutableSta
     /** The language everything is worded in, which way it runs, and the texts of screens and apps in it. */
     var language by mutableStateOf("en")
         private set
+    /** Whose rules numbers and dates follow, like es-US. */
+    var rules by mutableStateOf("en")
+        private set
     var rightToLeft by mutableStateOf(false)
         private set
     private var texts by mutableStateOf(emptyMap<String, String>())
@@ -108,6 +108,7 @@ ${d.state.map(s => `    var ${camel(s.path)}: ${stateType(s.type)} by mutableSta
     fun speak(json: String) {
         val o = Json.parseToJsonElement(json).jsonObject
         language = o.need("language").text()
+        rules = o.need("rules").text()
         rightToLeft = o.need("rightToLeft").bool()
         texts = o.need("texts").jsonObject.mapValues { it.value.text() }
     }
@@ -206,25 +207,34 @@ data class Screen(
     val opensAs: ScreenOpening, val toolbar: List<ScreenNode.Button>, val bar: List<ScreenNode>, val top: List<ScreenNode>, val body: List<ScreenNode>,
 )
 data class AppTab(val screen: ScreenId, val title: Named, val icon: IconName)
-data class Pack(val format: Int, val level: Int, val number: Int, val hash: String, val start: ScreenId, val tabs: List<AppTab>, val screens: List<Screen>) {
-    fun screen(id: ScreenId) = screens.first { it.id == id }
+/** A part of the app with tabs of its own, and the button that leads out of it again. */
+data class AppArea(val id: String, val leave: ScreenNode.Button?, val tabs: List<AppTab>)
+/** Every screen, as the app came with them or with newer ones in place of some. */
+class Pack private constructor(val start: ScreenId, private val areas: List<AppArea>, private val screens: Map<ScreenId, Screen>) {
+    fun screen(id: ScreenId) = screens.getValue(id)
+    fun area(tab: ScreenId) = areas.first { a -> a.tabs.any { it.screen == tab } }
+    /** Takes the screens the core sends, a JSON list, in place of its own. Strict: anything this app doesn't know is an error. */
+    fun with(newer: String) = Pack(start, areas, screens + screens(Json.parseToJsonElement(newer).jsonArray))
     companion object {
-        /** Strict: anything it doesn't know is an error, and the whole pack is refused. */
         fun from(json: String): Pack {
             val o = Json.parseToJsonElement(json).jsonObject
             val app = o.need("app").jsonObject
             return Pack(
-                o.need("format").int(), o.need("level").int(), o.need("number").int(), o.need("hash").text(), app.need("start").word(ScreenId.entries),
-                app.need("tabs").jsonArray.map { it.jsonObject }.map { AppTab(it.need("screen").word(ScreenId.entries), it.need("title").named(), it.need("icon").word(IconName.entries)) },
-                o.need("screens").jsonArray.map { it.jsonObject }.map { s ->
-                    Screen(
-                        s.need("id").word(ScreenId.entries), Wording.from(s.need("title")), s["subtitle"]?.let(Wording::from), s["titleOpens"]?.word(ScreenId.entries),
-                        s.need("layout").word(ScreenLayout.entries), s.need("live").bool(), s.need("opensAs").word(ScreenOpening.entries),
-                        s.need("toolbar").jsonArray.map { ScreenNode.from(it) as ScreenNode.Button }, s.need("bar").jsonArray.map(ScreenNode::from), s.need("top").jsonArray.map(ScreenNode::from), s.need("body").jsonArray.map(ScreenNode::from),
-                    )
+                app.need("start").word(ScreenId.entries),
+                app.need("areas").jsonArray.map { it.jsonObject }.map { a ->
+                    val tabs = a.need("tabs").jsonArray.map { it.jsonObject }.map { AppTab(it.need("screen").word(ScreenId.entries), it.need("title").named(), it.need("icon").word(IconName.entries)) }
+                    AppArea(a.need("id").text(), a["leave"]?.let { ScreenNode.from(it) as ScreenNode.Button }, tabs)
                 },
+                screens(o.need("screens").jsonArray),
             )
         }
+        private fun screens(all: JsonArray) = all.map { it.jsonObject }.map { s ->
+            Screen(
+                s.need("id").word(ScreenId.entries), Wording.from(s.need("title")), s["subtitle"]?.let(Wording::from), s["titleOpens"]?.word(ScreenId.entries),
+                s.need("layout").word(ScreenLayout.entries), s.need("live").bool(), s.need("opensAs").word(ScreenOpening.entries),
+                s.need("toolbar").jsonArray.map { ScreenNode.from(it) as ScreenNode.Button }, s.need("bar").jsonArray.map(ScreenNode::from), s.need("top").jsonArray.map(ScreenNode::from), s.need("body").jsonArray.map(ScreenNode::from),
+            )
+        }.associateBy { it.id }
     }
 }
 

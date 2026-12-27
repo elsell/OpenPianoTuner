@@ -22,7 +22,6 @@ function propType(p: Prop): string {
 export function typescript(d: Design, appTexts: string[]): string {
   const words = d.components.flatMap(c => c.props.filter(p => p.kind === 'words'));
   return `${HEAD}
-export const LEVEL = ${d.level};
 export type Tone = ${union(Object.keys(d.tokens.tones))};
 export type Space = ${union(Object.keys(d.tokens.space))};
 export type IconName = ${union(Object.keys(d.tokens.icons))};
@@ -56,10 +55,13 @@ export type ScreenNode = ${d.components.map(c => `${pascal(c.name)}Node`).join('
 export type NodeType = ScreenNode['type'];
 
 export type Screen = {
-  id: ScreenId; title: Wording; subtitle?: Wording; titleOpens?: ScreenId; layout: 'fixed' | 'scroll' | 'form'; live: boolean; opensAs: 'tab' | 'sheet' | 'halfSheet';
+  id: ScreenId; title: Wording; subtitle?: Wording; titleOpens?: ScreenId; layout: 'fixed' | 'scroll' | 'form'; live: boolean; opensAs: 'tab' | 'page' | 'sheet' | 'halfSheet';
   toolbar: ButtonNode[]; bar: ScreenNode[]; top: ScreenNode[]; body: ScreenNode[];
 };
-export type Pack = { format: 1; level: number; number: number; hash: string; app: { start: ScreenId; tabs: { screen: ScreenId; title: Named; icon: IconName }[] }; screens: Screen[] };
+/** A part of the app with tabs of its own, and the button that leads out of it again. */
+export type Area = { id: string; leave?: ButtonNode; tabs: { screen: ScreenId; title: Named; icon: IconName }[] };
+/** Every screen, as the app came with them. */
+export type Pack = { fits: string; app: { start: ScreenId; areas: Area[] }; screens: Screen[] };
 
 /** What a property is when a screen leaves it out. */
 export const defaults = ${JSON.stringify(Object.fromEntries(d.components.map(c => [c.name, Object.fromEntries(c.props.filter(p => p.fallback !== undefined).map(p => [p.name, p.fallback]))]).filter(([, v]) => Object.keys(v as object).length)), null, 2)} as const;

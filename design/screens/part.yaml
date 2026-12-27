@@ -1,0 +1,18 @@
+# One part of a piano at one visit, with every photo there is of it.
+title: $part.title
+subtitle: $part.subtitle
+layout: form
+opensAs: sheet
+body:
+  - section:
+      children:
+        - text: { text: $part.against, tone: near, visible: $part.hasAgainst }
+        - choice: { value: $part.how, options: $part.howOptions, style: segmented, action: { do: part.setHow } }
+        - textField: { title: part-note, placeholder: part-note-example, long: true, value: $part.note, action: { do: part.setNote } }
+  - section:
+      title: part-photos
+      children:
+        - photos: { items: $part.photos, action: { do: photo.open }, empty: part-photos-none }
+        - button: { title: photo-take, icon: camera, visible: $photo.camera, action: { do: photo.take, whole: false } }
+        - button: { title: photo-choose, icon: photo, action: { do: photo.choose, whole: false } }
+        - text: { text: $photo.trouble, tone: near, visible: $photo.hasTrouble }

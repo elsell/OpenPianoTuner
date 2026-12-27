@@ -1,8 +1,20 @@
 # How the app is put together. Navigation belongs to each platform; this only says what there is.
-start: tune
-tabs:
-  - { screen: sweep, title: tab-sweep, icon: sweep }
-  - { screen: tune, title: tab-tune, icon: tune }
-  - { screen: check, title: tab-check, icon: check }
-  - { screen: octave, title: tab-octave, icon: octave }
-  - { screen: client, title: tab-client, icon: client }
+#
+# An area is a part of the app with tabs of its own. One area shows at a time, and `leave` is the way out of one that was entered for a
+# while. Today is where the work is, and tuning is a tool that opens from a visit or a piano and leads back to the visit.
+start: today
+areas:
+  business:
+    tabs:
+      - { screen: today, title: tab-today, icon: home }
+      - { screen: clients, title: clients-title, icon: people }
+      - { screen: pianos, title: pianos-title, icon: piano }
+      - { screen: earnings, title: earnings-title, icon: money }
+  tuning:
+    leave: { title: tuning-leave, icon: previous, action: { do: app.leave }, visible: $client.working }
+    tabs:
+      - { screen: sweep, title: tab-sweep, icon: sweep }
+      - { screen: tune, title: tab-tune, icon: tune }
+      - { screen: check, title: tab-check, icon: check }
+      - { screen: octave, title: tab-octave, icon: octave }
+      - { screen: client, title: tab-client, icon: client }

@@ -19,7 +19,7 @@ struct Session {
 }
 impl Session {
     fn new(records: Vec<Record>, now: f64) -> Session {
-        let mut core = Core::new(Device { app: "OpenTuner 0.1.0".into(), minutes_from_utc: -300, clock_24_hours: false, languages: Vec::new(), back: "opentuner://signed-in".into(), seed: [7; 32] });
+        let mut core = Core::new(Device { app: "OpenTuner 0.1.0".into(), minutes_from_utc: -300, clock_24_hours: false, languages: Vec::new(), camera: true, reminds: true, back: "opentuner://signed-in".into(), seed: [7; 32] });
         core.restore(records.clone());
         let kept = records.into_iter().map(|r| (r.key.clone(), r)).collect();
         let mut s = Session { core, now, state: Map::new(), kept, effects: Vec::new(), slowest: Duration::ZERO, ticks: 0, busy: Duration::ZERO };
@@ -27,6 +27,7 @@ impl Session {
             s.core.place(d, 360.0, 120.0);
         }
         s.tick();
+        s.act("app.tab", json!({ "tab": "tune" }));
         s
     }
     fn tick(&mut self) {
@@ -45,6 +46,10 @@ impl Session {
             match e {
                 Effect::Save(r) => drop(self.kept.insert(r.key.clone(), r)),
                 Effect::Delete { key } => drop(self.kept.remove(&key)),
+                Effect::Load { key } => {
+                    let file = self.kept.get(&key).map(|r| r.blob.clone());
+                    self.core.loaded(&key, file);
+                }
                 Effect::Play { samples, rate } => self.effects.push(format!("play {:.1} s", samples.len() as f64 / rate)),
                 Effect::Share(files) => self.effects.extend(files.iter().map(|f| format!("share {}, {} bytes", f.name, f.data.len()))),
                 e => self.effects.push(format!("{e:?}")),
@@ -110,6 +115,7 @@ fn main() {
     let start = 1_798_300_000_000.0;
     let mut s = Session::new(Vec::new(), start);
     s.say("start", &["piano.name", "piano.visit", "tune.word", "tune.why", "tune.banner"]);
+    s.go("tune.skipSweep");
 
     println!("\n-- tune: strings 8 cents off --");
     for (key, off) in [(49, 8.0), (28, -6.0), (64, 3.0), (16, 8.0), (76, -8.0)] {
@@ -184,6 +190,36 @@ fn main() {
         s.say("after", &["tune.word", "tune.why", "tune.cents", "tune.unison"]);
         assert!(s.number("tune.cents").abs() < 1.5, "never got in tune: {}", s.text("tune.cents"));
     }
+
+    println!("\n-- tune: mutes going in and out, with nothing tapped --");
+    s.go("piano.askNewVisit");
+    s.go("piano.startVisit");
+    s.act("app.tab", json!({ "tab": "tune" }));
+    s.go("app.toggleMic");
+    s.core.mic(Mic::On);
+    s.tick();
+    let open = |cents: &[f64]| {
+        let all: Vec<Vec<f32>> = cents.iter().map(|c| other_string(49.0, *c, 6e-4)).collect();
+        (0..all[0].len()).map(|i| all.iter().map(|x| x[i]).sum::<f32>() / all.len() as f32).collect::<Vec<f32>>()
+    };
+    for (cents, says) in [
+        (&[-12.0, -3.0, 5.0][..], "cents"),
+        (&[-3.0], "1 of 3"),
+        (&[5.0], "1 of 3"),
+        (&[0.0], "1 of 3"),
+        (&[-12.0, 0.0], "2 of 3"),
+        (&[-4.0, 0.0], "2 of 3"),
+        (&[0.0, 0.0], "2 of 3"),
+        (&[0.0, 0.0, 5.0], "cents"),
+        (&[0.0, 0.0, 0.0], ""),
+    ] {
+        s.hear(&vec![0.0; 22_050]);
+        s.hear(&open(cents));
+        s.say(&format!("{cents:?}"), &["tune.word", "tune.cents", "tune.unison", "tune.unisonTone", "tune.keysSummary"]);
+        assert!(s.text("tune.unison").contains(says), "{cents:?}: {}", s.text("tune.unison"));
+    }
+    s.core.mic(Mic::Off);
+    s.tick();
 
     println!("\n-- check --");
     s.act("app.tab", json!({ "tab": "check" }));
@@ -315,6 +351,7 @@ fn main() {
     s.say("", &["recording.session", "recording.total", "recording.parts"]);
     s.effects.clear();
     s.go("recording.export");
+    s.wait(1.0);
     println!("{:?}", s.effects);
     assert!(s.effects.iter().any(|e| e.starts_with("share")));
 
@@ -343,16 +380,16 @@ fn main() {
     assert_eq!(s.state["piano.hasWrongPiano"], json!(false));
 
     println!("\n-- the other engine choices --");
-    s.set("settings.setNewDetector", json!(true));
-    s.hear(&other_string(40.0, 6.0, opentuner_dsp::typical_inharmonicity(40.0)));
-    s.say("new detector", &["tune.letter", "tune.octave", "tune.cents", "tune.why"]);
     s.set("settings.setNewDetector", json!(false));
+    s.hear(&other_string(40.0, 6.0, opentuner_dsp::typical_inharmonicity(40.0)));
+    s.say("old detector", &["tune.letter", "tune.octave", "tune.cents", "tune.why"]);
     s.set("piano.setA4", json!(442.0));
     s.set("methods.setCurve", json!("none"));
     s.hear(&other_string(49.0, 0.0, 1e-6));
     s.say("442 Hz", &["tune.letter", "tune.octave", "tune.cents", "tune.target", "piano.a4", "methods.curve"]);
     near(s.number("tune.cents"), -1200.0 * (442.0f64 / 440.0).log2(), 0.3, "A440 against 442");
     s.set("piano.setA4", json!(440.0));
+    s.set("settings.setNewDetector", json!(true));
 
     let first = s.state["piano.list"][1]["id"].clone();
     s.act("piano.open", json!({ "id": first }));

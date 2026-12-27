@@ -70,7 +70,7 @@ impl ToJson for Icon {
 impl ToJson for Vec<Row> {
     fn to_json(&self) -> Value {
         self.iter()
-            .map(|r| json!({ "id": r.id, "title": r.title, "detail": r.detail, "trailing": r.trailing, "tone": r.tone.word(), "badge": r.badge, "selected": r.selected }))
+            .map(|r| json!({ "id": r.id, "title": r.title, "detail": r.detail, "trailing": r.trailing, "tone": r.tone.word(), "badge": r.badge, "selected": r.selected, "heading": r.heading }))
             .collect()
     }
 }

@@ -1,0 +1,28 @@
+# What came in, what is still open, and the invoices.
+title: earnings-title
+layout: form
+toolbar:
+  - { title: shop-title, icon: settings, action: { do: app.open, screen: shop } }
+body:
+  - empty: { icon: money, title: earnings-empty, text: earnings-empty-why, visible: $earnings.none }
+  - section:
+      visible: $earnings.has
+      children:
+        - row:
+            align: top
+            children:
+              - stat: { label: earnings-month, value: $earnings.month, grow: 1 }
+              - stat: { label: $earnings.yearTitle, value: $earnings.year, detail: $earnings.yearDetail, grow: 1 }
+              - stat: { label: earnings-owed-now, value: $earnings.owed, grow: 1 }
+        - drawing: { name: earnings, label: earnings-chart, height: medium }
+  - section:
+      title: earnings-invoices
+      visible: $earnings.has
+      children:
+        - choice: { value: $earnings.show, style: segmented, options: [{ id: open, title: earnings-open }, { id: all, title: earnings-all }], action: { do: earnings.show } }
+        - list: { items: $earnings.list, action: { do: invoice.open }, empty: earnings-none-open }
+  - section:
+      footer: earnings-export-why
+      visible: $earnings.canExport
+      children:
+        - button: { title: earnings-export, icon: share, action: { do: earnings.export } }

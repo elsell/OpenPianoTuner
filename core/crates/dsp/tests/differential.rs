@@ -4,7 +4,7 @@
 //! the final cents have no answers there: `steady.rs` tests those. What is compared is the one partial read by itself.
 //!
 //! It didn't ask whether a sound was struck or held either. Where the engine refuses one for that, the prototype has to have
-//! been unsure too; the one it took, a soft strike under a loud hum with the net, is left out.
+//! been unsure too; the ones it took, soft strikes under a loud hum with the net, are left out.
 //!
 //! `tests/fixture.txt` holds the prototype's answers to a fixed set of sounds, written by `tools/make_reference.mjs`. The
 //! sounds are recipes, rebuilt here with the engine's own test piano. To compare everything on the prototype's own
@@ -337,7 +337,7 @@ fn check_case(case: &Case, folder: Option<&PathBuf>) -> Report {
                 Some(num(l[2])),
             ),
             "strike" | "reasons" | "judged" | "candidates" | "features" | "read"
-                if case.name == "hum-over-net" && index() > 1 => {}
+                if case.name == "hum-over-net" && index() > 0 => {}
             "strike" | "reasons" | "judged" | "candidates" | "features" | "read" => {
                 if let Some(strike) = strikes.get(index()) {
                     check_strike(strike, l, &place(), r);

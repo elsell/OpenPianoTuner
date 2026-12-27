@@ -3,20 +3,27 @@
 //! Every text the core words, as a function that takes what the text needs.
 
 use super::{Language, Number, Say};
+use std::borrow::Cow::Borrowed;
 
 /// Every language there is, English first. Those for tests are only for a device that asks for them.
-pub static LANGUAGES: [Language; 3] = [
-    Language { tag: "en", name: "English", test: false, right_to_left: false, texts: include_str!("../../words/en.ftl") },
-    Language { tag: "en-XA", name: "Test: long words", test: true, right_to_left: false, texts: include_str!("../../words/en-XA.ftl") },
-    Language { tag: "ar-XB", name: "Test: right to left", test: true, right_to_left: true, texts: include_str!("../../words/ar-XB.ftl") },
+pub static LANGUAGES: [Language; 4] = [
+    Language { tag: Borrowed("en"), name: Borrowed("English"), test: false, right_to_left: false, texts: Borrowed(include_str!("../../words/en.ftl")) },
+    Language { tag: Borrowed("es"), name: Borrowed("Español"), test: false, right_to_left: false, texts: Borrowed(include_str!("../../words/es.ftl")) },
+    Language { tag: Borrowed("en-XA"), name: Borrowed("Test: long words"), test: true, right_to_left: false, texts: Borrowed(include_str!("../../words/en-XA.ftl")) },
+    Language { tag: Borrowed("ar-XB"), name: Borrowed("Test: right to left"), test: true, right_to_left: true, texts: Borrowed(include_str!("../../words/ar-XB.ftl")) },
 ];
 
 /// The texts that screens and apps show as they are, with what an app fills in. They get all of them at the start and when the language changes.
-pub static SHOWN: [(&str, &[&str]); 267] = [
+pub static SHOWN: [(&str, &[&str]); 467] = [
     ("app-back", &[]),
     ("app-close", &[]),
+    ("app-waiting", &[]),
     ("app-done", &[]),
     ("app-choose", &[]),
+    ("app-photo-elsewhere", &[]),
+    ("app-clear", &[]),
+    ("app-open", &[]),
+    ("app-folded", &[]),
     ("app-controls", &[]),
     ("app-screens", &[]),
     ("app-more", &[]),
@@ -27,11 +34,20 @@ pub static SHOWN: [(&str, &[&str]); 267] = [
     ("app-smaller-short", &[]),
     ("app-graphs", &[]),
     ("app-page", &["screen"]),
+    ("tab-today", &[]),
     ("tab-sweep", &[]),
     ("tab-tune", &[]),
     ("tab-check", &[]),
     ("tab-octave", &[]),
     ("tab-client", &[]),
+    ("tuning-leave", &[]),
+    ("today-go-on", &[]),
+    ("today-visit", &[]),
+    ("today-start", &[]),
+    ("today-all-due", &[]),
+    ("today-unpaid", &[]),
+    ("today-lately", &[]),
+    ("today-all-activity", &[]),
     ("shared-test-piano", &[]),
     ("shared-settings", &[]),
     ("shared-tuning-plan", &[]),
@@ -41,6 +57,7 @@ pub static SHOWN: [(&str, &[&str]); 267] = [
     ("shared-check", &[]),
     ("shared-done", &[]),
     ("shared-usual-settings", &[]),
+    ("shared-advanced", &[]),
     ("shared-grand", &[]),
     ("shared-upright", &[]),
     ("shared-a4", &[]),
@@ -67,6 +84,8 @@ pub static SHOWN: [(&str, &[&str]); 267] = [
     ("sweep-curve-drawing", &[]),
     ("sweep-lock", &[]),
     ("sweep-unlock", &[]),
+    ("tune-sweep-first", &[]),
+    ("tune-skip-sweep", &[]),
     ("tune-previous-step", &[]),
     ("tune-next-step", &[]),
     ("tune-stop-following", &[]),
@@ -119,6 +138,9 @@ pub static SHOWN: [(&str, &[&str]); 267] = [
     ("check-visit", &[]),
     ("check-visit-detail", &[]),
     ("check-visit-drawing", &[]),
+    ("check-saved", &[]),
+    ("check-saved-why", &[]),
+    ("check-saved-empty", &[]),
     ("octave-question", &[]),
     ("octave-how", &[]),
     ("octave-start-drawing", &[]),
@@ -150,20 +172,118 @@ pub static SHOWN: [(&str, &[&str]); 267] = [
     ("self-check-skip", &[]),
     ("self-check-results", &[]),
     ("self-check-results-empty", &[]),
+    ("self-check-send", &[]),
+    ("self-check-send-why", &[]),
     ("pianos-title", &[]),
     ("pianos-new", &[]),
     ("pianos-new-visit", &[]),
     ("pianos-new-visit-why", &[]),
     ("pianos-start-visit", &[]),
     ("pianos-keep-visit", &[]),
+    ("pianos-go-on", &[]),
+    ("pianos-visit", &[]),
     ("pianos-settings", &[]),
+    ("pianos-find", &[]),
+    ("pianos-find-example", &[]),
+    ("pianos-self-check", &[]),
     ("pianos-open", &[]),
     ("pianos-empty", &[]),
+    ("pianos-not-found", &[]),
     ("new-piano-title", &[]),
     ("new-piano-plain", &[]),
     ("new-piano-name", &[]),
     ("new-piano-name-example", &[]),
+    ("new-piano-client", &[]),
     ("new-piano-add", &[]),
+    ("clients-title", &[]),
+    ("clients-new", &[]),
+    ("clients-empty", &[]),
+    ("clients-empty-why", &[]),
+    ("clients-find", &[]),
+    ("clients-find-example", &[]),
+    ("clients-not-found", &[]),
+    ("client-info-edit", &[]),
+    ("client-info-no-ways", &[]),
+    ("client-info-pianos", &[]),
+    ("client-info-no-pianos", &[]),
+    ("client-info-add-piano", &[]),
+    ("client-info-visits", &[]),
+    ("client-info-no-visits", &[]),
+    ("client-edit-name", &[]),
+    ("client-edit-phone", &[]),
+    ("client-edit-email", &[]),
+    ("client-edit-address", &[]),
+    ("client-edit-note", &[]),
+    ("client-edit-note-example", &[]),
+    ("client-edit-add", &[]),
+    ("client-edit-delete", &[]),
+    ("client-edit-delete-why", &[]),
+    ("client-edit-delete-yes", &[]),
+    ("client-edit-keep", &[]),
+    ("card-look", &[]),
+    ("card-client", &[]),
+    ("card-whose", &[]),
+    ("card-open-client", &[]),
+    ("card-new-client", &[]),
+    ("card-visits", &[]),
+    ("card-photos", &[]),
+    ("card-next", &[]),
+    ("card-next-why", &[]),
+    ("card-every", &[]),
+    ("card-tuned-before", &[]),
+    ("card-no-day", &[]),
+    ("card-next-day", &[]),
+    ("card-next-by-months", &[]),
+    ("card-piano", &[]),
+    ("card-maker", &[]),
+    ("card-maker-example", &[]),
+    ("card-serial", &[]),
+    ("card-year", &[]),
+    ("card-place", &[]),
+    ("card-place-example", &[]),
+    ("visit-note", &[]),
+    ("visit-note-example", &[]),
+    ("visit-tuned", &[]),
+    ("visit-tuned-why", &[]),
+    ("visit-parts-label", &[]),
+    ("visit-parts-why", &[]),
+    ("visit-checklist", &[]),
+    ("visit-photos", &[]),
+    ("visit-photos-none", &[]),
+    ("inspection-title", &[]),
+    ("inspection-measured", &[]),
+    ("inspection-measured-none", &[]),
+    ("inspection-parts", &[]),
+    ("part-note", &[]),
+    ("part-note-example", &[]),
+    ("part-photos", &[]),
+    ("part-photos-none", &[]),
+    ("photo-take", &[]),
+    ("photo-choose", &[]),
+    ("photo-of", &[]),
+    ("photo-note", &[]),
+    ("photo-delete", &[]),
+    ("photo-delete-why", &[]),
+    ("photo-delete-yes", &[]),
+    ("photo-keep", &[]),
+    ("due-title", &[]),
+    ("due-empty", &[]),
+    ("due-empty-why", &[]),
+    ("due-now", &[]),
+    ("due-none-now", &[]),
+    ("due-soon", &[]),
+    ("due-none-soon", &[]),
+    ("due-remind", &[]),
+    ("due-remind-why", &[]),
+    ("due-remind-refused", &[]),
+    ("due-usual", &[]),
+    ("due-usual-why", &[]),
+    ("reminder-letter", &[]),
+    ("reminder-no-ways", &[]),
+    ("reminder-later", &[]),
+    ("reminder-card", &[]),
+    ("activity-title", &[]),
+    ("activity-empty", &[]),
     ("piano-settings-title", &[]),
     ("piano-settings-this", &[]),
     ("piano-settings-name", &[]),
@@ -187,9 +307,10 @@ pub static SHOWN: [(&str, &[&str]); 267] = [
     ("methods-curve", &[]),
     ("methods-curve-why", &[]),
     ("methods-show-sweep", &[]),
-    ("methods-keyboard", &[]),
-    ("methods-string", &[]),
-    ("methods-fit", &[]),
+    ("stiffness-title", &[]),
+    ("stiffness-keyboard", &[]),
+    ("stiffness-string", &[]),
+    ("stiffness-fit", &[]),
     ("plan-pitch-raise", &[]),
     ("plan-order", &[]),
     ("plan-temperament", &[]),
@@ -216,6 +337,8 @@ pub static SHOWN: [(&str, &[&str]); 267] = [
     ("last-tuning-empty-why", &[]),
     ("last-tuning-drawing", &[]),
     ("last-tuning-likely", &[]),
+    ("settings-pianos", &[]),
+    ("settings-this-piano", &[]),
     ("settings-new-pianos", &[]),
     ("settings-new-pianos-why", &[]),
     ("settings-curve", &[]),
@@ -227,20 +350,24 @@ pub static SHOWN: [(&str, &[&str]); 267] = [
     ("settings-theme-dark", &[]),
     ("settings-language", &[]),
     ("settings-key-names", &[]),
-    ("settings-test-piano-why", &[]),
-    ("settings-server", &[]),
-    ("settings-server-example", &[]),
-    ("settings-sign-in", &[]),
-    ("settings-sync", &[]),
-    ("settings-sign-out", &[]),
-    ("settings-data", &[]),
-    ("settings-record", &[]),
-    ("settings-experiments", &[]),
-    ("settings-experiments-why", &[]),
-    ("settings-detector", &[]),
-    ("settings-detector-why", &[]),
-    ("settings-about", &[]),
     ("settings-news", &[]),
+    ("account-title", &[]),
+    ("account-server", &[]),
+    ("account-server-example", &[]),
+    ("account-sign-in", &[]),
+    ("account-sync", &[]),
+    ("account-here", &[]),
+    ("account-what-goes", &[]),
+    ("account-files", &[]),
+    ("account-mobile-data", &[]),
+    ("account-sign-out", &[]),
+    ("account-sign-out-why", &[]),
+    ("advanced-detector", &[]),
+    ("advanced-detector-why", &[]),
+    ("advanced-test-piano-why", &[]),
+    ("advanced-record", &[]),
+    ("advanced-record-why", &[]),
+    ("advanced-version", &[]),
     ("news-title", &[]),
     ("news-empty", &[]),
     ("recording-title", &[]),
@@ -280,6 +407,81 @@ pub static SHOWN: [(&str, &[&str]); 267] = [
     ("test-piano-knock", &[]),
     ("test-piano-voice", &[]),
     ("test-piano-quiet", &[]),
+    ("client-info-invoices", &[]),
+    ("client-info-no-invoices", &[]),
+    ("client-info-new-invoice", &[]),
+    ("visit-invoice", &[]),
+    ("visit-make-invoice", &[]),
+    ("earnings-title", &[]),
+    ("earnings-empty", &[]),
+    ("earnings-empty-why", &[]),
+    ("earnings-month", &[]),
+    ("earnings-owed-now", &[]),
+    ("earnings-chart", &[]),
+    ("earnings-invoices", &[]),
+    ("earnings-open", &[]),
+    ("earnings-all", &[]),
+    ("earnings-none-open", &[]),
+    ("earnings-export", &[]),
+    ("earnings-export-why", &[]),
+    ("invoice-nameless", &[]),
+    ("invoice-nameless-button", &[]),
+    ("invoice-for", &[]),
+    ("invoice-no-client", &[]),
+    ("invoice-no-lines", &[]),
+    ("invoice-add-title", &[]),
+    ("invoice-before-tax-short", &[]),
+    ("invoice-total-short", &[]),
+    ("invoice-left-short", &[]),
+    ("invoice-share", &[]),
+    ("invoice-paid-title", &[]),
+    ("invoice-paid-why", &[]),
+    ("invoice-pay", &[]),
+    ("invoice-details", &[]),
+    ("invoice-number-title", &[]),
+    ("invoice-on", &[]),
+    ("invoice-due-title", &[]),
+    ("invoice-no-day", &[]),
+    ("invoice-note-title", &[]),
+    ("invoice-note-example", &[]),
+    ("invoice-delete", &[]),
+    ("invoice-delete-why", &[]),
+    ("invoice-delete-yes", &[]),
+    ("invoice-keep", &[]),
+    ("line-title", &[]),
+    ("line-text", &[]),
+    ("line-text-example", &[]),
+    ("line-amount", &[]),
+    ("line-taxed", &[]),
+    ("line-keep", &[]),
+    ("line-remove", &[]),
+    ("payment-title", &[]),
+    ("payment-why", &[]),
+    ("payment-remove", &[]),
+    ("shop-title", &[]),
+    ("shop-prices", &[]),
+    ("shop-no-prices", &[]),
+    ("shop-add-price", &[]),
+    ("shop-currency", &[]),
+    ("shop-you", &[]),
+    ("shop-you-why", &[]),
+    ("shop-name", &[]),
+    ("shop-address", &[]),
+    ("shop-phone", &[]),
+    ("shop-email", &[]),
+    ("shop-paying", &[]),
+    ("shop-terms", &[]),
+    ("shop-how-to-pay", &[]),
+    ("shop-how-to-pay-example", &[]),
+    ("shop-tax", &[]),
+    ("shop-tax-why", &[]),
+    ("shop-tax-rate", &[]),
+    ("shop-percent", &[]),
+    ("shop-tax-name", &[]),
+    ("shop-tax-name-example", &[]),
+    ("shop-tax-number", &[]),
+    ("price-title", &[]),
+    ("price-remove", &[]),
 ];
 
 fn one_of(word: &'static str, words: &[&str]) -> &'static str {
@@ -425,6 +627,834 @@ pub mod say {
         Say::Message("sync-refused", vec![("count", Say::Count(count))])
     }
 
+    // All of them are on the server.
+    pub fn files_all() -> Say {
+        Say::Message("files-all", vec![])
+    }
+
+    // { $count ->
+    //         [one] Sending { $count } to the server.
+    //        *[other] Sending { $count } to the server.
+    //     }
+    pub fn files_sending(count: usize) -> Say {
+        Say::Message("files-sending", vec![("count", Say::Count(count))])
+    }
+
+    // { $count ->
+    //         [one] { $count } waiting to be sent.
+    //        *[other] { $count } waiting to be sent.
+    //     }
+    pub fn files_wait(count: usize) -> Say {
+        Say::Message("files-wait", vec![("count", Say::Count(count))])
+    }
+
+    // { $count ->
+    //         [one] { $count } waiting for Wi-Fi.
+    //        *[other] { $count } waiting for Wi-Fi.
+    //     }
+    pub fn files_wait_for_wifi(count: usize) -> Say {
+        Say::Message("files-wait-for-wifi", vec![("count", Say::Count(count))])
+    }
+
+    // { $count ->
+    //         [one] Your server has no room left for { $count } of them. It is safe on this device.
+    //        *[other] Your server has no room left for { $count } of them. They are safe on this device.
+    //     }
+    pub fn files_full(count: usize) -> Say {
+        Say::Message("files-full", vec![("count", Say::Count(count))])
+    }
+
+    // This server doesn't keep sounds and photos yet. They are safe on this device.
+    pub fn files_not_kept() -> Say {
+        Say::Message("files-not-kept", vec![])
+    }
+
+    // { $count ->
+    //         [one] The server doesn't take { $count } of them. It is safe on this device.
+    //        *[other] The server doesn't take { $count } of them. They are safe on this device.
+    //     }
+    pub fn files_refused(count: usize) -> Say {
+        Say::Message("files-refused", vec![("count", Say::Count(count))])
+    }
+
+    // This sound is on the device that heard it.
+    pub fn sound_elsewhere() -> Say {
+        Say::Message("sound-elsewhere", vec![])
+    }
+
+    // This sound isn't on the server yet. It is on the device that heard it.
+    pub fn sound_not_sent_yet() -> Say {
+        Say::Message("sound-not-sent-yet", vec![])
+    }
+
+    // There is no connection to fetch this sound.
+    pub fn sound_no_connection() -> Say {
+        Say::Message("sound-no-connection", vec![])
+    }
+
+    // Tuned { $date }
+    pub fn tuned_on(date: f64) -> Say {
+        Say::Message("tuned-on", vec![("date", Say::Date(date))])
+    }
+
+    // Not tuned yet
+    pub fn never_tuned() -> Say {
+        Say::Message("never-tuned", vec![])
+    }
+
+    // Tuned { $date }. Due again on { $due }.
+    pub fn tuned_and_due(date: f64, due: f64) -> Say {
+        Say::Message("tuned-and-due", vec![("date", Say::Date(date)), ("due", Say::Date(due))])
+    }
+
+    // Tuned { $date }. Due since { $due }.
+    pub fn tuned_and_overdue(date: f64, due: f64) -> Say {
+        Say::Message("tuned-and-overdue", vec![("date", Say::Date(date)), ("due", Say::Date(due))])
+    }
+
+    // Tuned { $date }. You turned reminders off for this piano.
+    pub fn tuned_no_next(date: f64) -> Say {
+        Say::Message("tuned-no-next", vec![("date", Say::Date(date))])
+    }
+
+    // The next tuning is on { $due }.
+    pub fn first_due(due: f64) -> Say {
+        Say::Message("first-due", vec![("due", Say::Date(due))])
+    }
+
+    // { $n ->
+    //         [one] Every month
+    //        *[other] Every { $n } months
+    //     }
+    pub fn every_months(n: usize) -> Say {
+        Say::Message("every-months", vec![("n", Say::Count(n))])
+    }
+
+    // { $n ->
+    //         [one] As usual, every month
+    //        *[other] As usual, every { $n } months
+    //     }
+    pub fn every_usual(n: usize) -> Say {
+        Say::Message("every-usual", vec![("n", Say::Count(n))])
+    }
+
+    // Don't remind me
+    pub fn every_never() -> Say {
+        Say::Message("every-never", vec![])
+    }
+
+    // { $n ->
+    //         [one] { $n } month
+    //        *[other] { $n } months
+    //     }
+    pub fn months(n: usize) -> Say {
+        Say::Message("months", vec![("n", Say::Count(n))])
+    }
+
+    // No client
+    pub fn client_none() -> Say {
+        Say::Message("client-none", vec![])
+    }
+
+    // { $pianos }. { $tuned }.
+    pub fn client_line(pianos: Say, tuned: Say) -> Say {
+        Say::Message("client-line", vec![("pianos", pianos), ("tuned", tuned)])
+    }
+
+    // { $piano }. { $tuned }.
+    pub fn client_line_one(piano: &str, tuned: Say) -> Say {
+        Say::Message("client-line-one", vec![("piano", Say::Text(piano.to_owned())), ("tuned", tuned)])
+    }
+
+    // No pianos yet
+    pub fn client_line_none() -> Say {
+        Say::Message("client-line-none", vec![])
+    }
+
+    // Due
+    pub fn client_due() -> Say {
+        Say::Message("client-due", vec![])
+    }
+
+    // Call
+    pub fn client_call() -> Say {
+        Say::Message("client-call", vec![])
+    }
+
+    // Text
+    pub fn client_text() -> Say {
+        Say::Message("client-text", vec![])
+    }
+
+    // Email
+    pub fn client_email() -> Say {
+        Say::Message("client-email", vec![])
+    }
+
+    // Directions
+    pub fn client_map() -> Say {
+        Say::Message("client-map", vec![])
+    }
+
+    // New client
+    pub fn client_form_new() -> Say {
+        Say::Message("client-form-new", vec![])
+    }
+
+    // Client details
+    pub fn client_form_edit() -> Say {
+        Say::Message("client-form-edit", vec![])
+    }
+
+    // { $client }. { $tuned }.
+    pub fn piano_line(client: &str, tuned: Say) -> Say {
+        Say::Message("piano-line", vec![("client", Say::Text(client.to_owned())), ("tuned", tuned)])
+    }
+
+    // { $piano }. { $what }
+    pub fn piano_and_more(piano: &str, what: Say) -> Say {
+        Say::Message("piano-and-more", vec![("piano", Say::Text(piano.to_owned())), ("what", what)])
+    }
+
+    // Tuned
+    pub fn visit_tuned_badge() -> Say {
+        Say::Message("visit-tuned-badge", vec![])
+    }
+
+    // No notes yet
+    pub fn service_none() -> Say {
+        Say::Message("service-none", vec![])
+    }
+
+    // Start tuning
+    pub fn tuning_start() -> Say {
+        Say::Message("tuning-start", vec![])
+    }
+
+    // Go on tuning
+    pub fn tuning_go_on() -> Say {
+        Say::Message("tuning-go-on", vec![])
+    }
+
+    // See this tuning
+    pub fn tuning_look() -> Say {
+        Say::Message("tuning-look", vec![])
+    }
+
+    // This visit
+    pub fn visit_open() -> Say {
+        Say::Message("visit-open", vec![])
+    }
+
+    // Start a visit without tuning
+    pub fn visit_start() -> Say {
+        Say::Message("visit-start", vec![])
+    }
+
+    // { $piano }, { $client }
+    pub fn piano_and_client(piano: &str, client: &str) -> Say {
+        Say::Message("piano-and-client", vec![("piano", Say::Text(piano.to_owned())), ("client", Say::Text(client.to_owned()))])
+    }
+
+    // { $keys } struck, from { $from } to { $to }.
+    pub fn service_struck(keys: Say, from: f64, to: f64) -> Say {
+        Say::Message("service-struck", vec![("keys", keys), ("from", Say::Time(from)), ("to", Say::Time(to))])
+    }
+
+    // { $keys } struck, from { $from } to { $to }.
+    pub fn service_struck_days(keys: Say, from: f64, to: f64) -> Say {
+        Say::Message("service-struck-days", vec![("keys", keys), ("from", Say::Date(from)), ("to", Say::Date(to))])
+    }
+
+    // No keys struck at this visit.
+    pub fn service_not_struck() -> Say {
+        Say::Message("service-not-struck", vec![])
+    }
+
+    // { $part ->
+    //         [case] Case and finish
+    //         [keys] Keys
+    //         [action] Action
+    //         [hammers] Hammers
+    //         [dampers] Dampers
+    //         [strings] Strings
+    //         [pins] Tuning pins
+    //         [bridges] Bridges
+    //         [soundboard] Soundboard
+    //         [plate] Plate
+    //         [pedals] Pedals
+    //         [legs] Legs and casters
+    //         [room] Room and humidity
+    //        *[whole] The whole piano
+    //     }
+    pub fn part_name(part: &'static str) -> Say {
+        Say::Message("part-name", vec![("part", Say::Word(one_of(part, &["case", "keys", "action", "hammers", "dampers", "strings", "pins", "bridges", "soundboard", "plate", "pedals", "legs", "room", "whole"])))])
+    }
+
+    // { $part ->
+    //         [case] Case
+    //         [keys] Keys
+    //         [action] Action
+    //         [hammers] Hammers
+    //         [dampers] Dampers
+    //         [strings] Strings
+    //         [pins] Pins
+    //         [bridges] Bridges
+    //         [soundboard] Soundboard
+    //         [plate] Plate
+    //         [pedals] Pedals
+    //         [legs] Legs
+    //         [room] Room
+    //        *[whole] Piano
+    //     }
+    pub fn part_short(part: &'static str) -> Say {
+        Say::Message("part-short", vec![("part", Say::Word(one_of(part, &["case", "keys", "action", "hammers", "dampers", "strings", "pins", "bridges", "soundboard", "plate", "pedals", "legs", "room", "whole"])))])
+    }
+
+    // { $part } ({ $n })
+    pub fn part_name_photos(part: &str, n: usize) -> Say {
+        Say::Message("part-name-photos", vec![("part", Say::Text(part.to_owned())), ("n", Say::Count(n))])
+    }
+
+    // { $how ->
+    //         [fine] Fine
+    //         [needs] Needs work
+    //        *[done] Done
+    //     }
+    pub fn part_how(how: &'static str) -> Say {
+        Say::Message("part-how", vec![("how", Say::Word(one_of(how, &["fine", "needs", "done"])))])
+    }
+
+    // Take a look
+    pub fn part_look() -> Say {
+        Say::Message("part-look", vec![])
+    }
+
+    // Needed work on { $date }.
+    pub fn part_last_needs(date: f64) -> Say {
+        Say::Message("part-last-needs", vec![("date", Say::Date(date))])
+    }
+
+    // Needed work on { $date }: { $note }
+    pub fn part_last_needs_note(date: f64, note: &str) -> Say {
+        Say::Message("part-last-needs-note", vec![("date", Say::Date(date)), ("note", Say::Text(note.to_owned()))])
+    }
+
+    // { $n ->
+    //         [one] { $n } photo
+    //        *[other] { $n } photos
+    //     }
+    pub fn photos(n: usize) -> Say {
+        Say::Message("photos", vec![("n", Say::Count(n))])
+    }
+
+    // OpenTuner isn't allowed to use the camera. You can change that in your device's settings.
+    pub fn photo_no_camera() -> Say {
+        Say::Message("photo-no-camera", vec![])
+    }
+
+    // That file can't be opened as a photo here. One saved as JPEG or PNG works everywhere.
+    pub fn photo_unreadable() -> Say {
+        Say::Message("photo-unreadable", vec![])
+    }
+
+    // Not started
+    pub fn inspection_none() -> Say {
+        Say::Message("inspection-none", vec![])
+    }
+
+    // { $n ->
+    //         [one] { $n } part needs work
+    //        *[other] { $n } parts need work
+    //     }
+    pub fn inspection_needs(n: usize) -> Say {
+        Say::Message("inspection-needs", vec![("n", Say::Count(n))])
+    }
+
+    // { $n ->
+    //         [one] { $n } part to go
+    //        *[other] { $n } parts to go
+    //     }
+    pub fn inspection_open(n: usize) -> Say {
+        Say::Message("inspection-open", vec![("n", Say::Count(n))])
+    }
+
+    // Everything is in order
+    pub fn inspection_fine() -> Say {
+        Say::Message("inspection-fine", vec![])
+    }
+
+    // Everything is fine
+    pub fn inspection_all_fine() -> Say {
+        Say::Message("inspection-all-fine", vec![])
+    }
+
+    // The rest is fine
+    pub fn inspection_rest_fine() -> Say {
+        Say::Message("inspection-rest-fine", vec![])
+    }
+
+    // Pitch
+    pub fn measured_pitch() -> Say {
+        Say::Message("measured-pitch", vec![])
+    }
+
+    // { $way ->
+    //         [flat] { $cents } cents flat before tuning
+    //         [sharp] { $cents } cents sharp before tuning
+    //        *[level] On pitch before tuning
+    //     }
+    pub fn measured_pitch_is(cents: Number, way: &'static str) -> Say {
+        Say::Message("measured-pitch-is", vec![("cents", Say::Number(cents)), ("way", Say::Word(one_of(way, &["level", "flat", "sharp"])))])
+    }
+
+    // In tune now
+    pub fn measured_in_tune() -> Say {
+        Say::Message("measured-in-tune", vec![])
+    }
+
+    // { $keys } of { $all } keys are within { $cents } cents
+    pub fn measured_in_tune_are(keys: usize, all: usize, cents: Number) -> Say {
+        Say::Message("measured-in-tune-are", vec![("keys", Say::Count(keys)), ("all", Say::Count(all)), ("cents", Say::Number(cents))])
+    }
+
+    // Unisons
+    pub fn measured_unisons() -> Say {
+        Say::Message("measured-unisons", vec![])
+    }
+
+    // No beating heard
+    pub fn measured_unisons_clean() -> Say {
+        Say::Message("measured-unisons-clean", vec![])
+    }
+
+    // Beating at { $keys }
+    pub fn measured_unisons_beat(keys: Vec<Say>) -> Say {
+        Say::Message("measured-unisons-beat", vec![("keys", Say::List(keys))])
+    }
+
+    // Pins hold
+    pub fn measured_held() -> Say {
+        Say::Message("measured-held", vec![])
+    }
+
+    // Every key stayed where you left it
+    pub fn measured_held_all() -> Say {
+        Say::Message("measured-held-all", vec![])
+    }
+
+    // Moved more than { $cents } cents after you left them: { $keys }
+    pub fn measured_held_not(cents: Number, keys: Vec<Say>) -> Say {
+        Say::Message("measured-held-not", vec![("cents", Say::Number(cents)), ("keys", Say::List(keys))])
+    }
+
+    // Took long
+    pub fn measured_slow() -> Say {
+        Say::Message("measured-slow", vec![])
+    }
+
+    // { $keys }
+    pub fn measured_slow_are(keys: Vec<Say>) -> Say {
+        Say::Message("measured-slow-are", vec![("keys", Say::List(keys))])
+    }
+
+    // { $sign }{ $amount }
+    pub fn money(sign: &str, amount: Say, currency: &'static str) -> Say {
+        Say::Message("money", vec![("sign", Say::Text(sign.to_owned())), ("amount", amount), ("currency", Say::Word(one_of(currency, &["USD", "EUR", "GBP", "CAD", "AUD", "NZD", "CHF", "SEK", "NOK", "DKK", "ISK", "PLN", "CZK", "HUF", "RON", "JPY", "KRW", "CNY", "TWD", "HKD", "SGD", "INR", "BRL", "MXN", "ZAR", "ILS", "TRY"])))])
+    }
+
+    // −{ $money }
+    pub fn money_below(money: Say) -> Say {
+        Say::Message("money-below", vec![("money", money)])
+    }
+
+    // Piano tuning
+    pub fn invoice_tuning() -> Say {
+        Say::Message("invoice-tuning", vec![])
+    }
+
+    // Invoice { $number }
+    pub fn invoice_number(number: &str) -> Say {
+        Say::Message("invoice-number", vec![("number", Say::Text(number.to_owned()))])
+    }
+
+    // Not sent
+    pub fn invoice_not_sent() -> Say {
+        Say::Message("invoice-not-sent", vec![])
+    }
+
+    // Due { $date }
+    pub fn invoice_due(date: f64) -> Say {
+        Say::Message("invoice-due", vec![("date", Say::Date(date))])
+    }
+
+    // Late since { $date }
+    pub fn invoice_late(date: f64) -> Say {
+        Say::Message("invoice-late", vec![("date", Say::Date(date))])
+    }
+
+    // { $money } paid. The rest is due { $date }.
+    pub fn invoice_part_paid(money: Say, date: f64) -> Say {
+        Say::Message("invoice-part-paid", vec![("money", money), ("date", Say::Date(date))])
+    }
+
+    // Paid
+    pub fn invoice_paid() -> Say {
+        Say::Message("invoice-paid", vec![])
+    }
+
+    // Paid { $date }
+    pub fn invoice_paid_on(date: f64) -> Say {
+        Say::Message("invoice-paid-on", vec![("date", Say::Date(date))])
+    }
+
+    // Something without a name
+    pub fn invoice_line_empty() -> Say {
+        Say::Message("invoice-line-empty", vec![])
+    }
+
+    // Pick something
+    pub fn invoice_add() -> Say {
+        Say::Message("invoice-add", vec![])
+    }
+
+    // Something else
+    pub fn invoice_add_own() -> Say {
+        Say::Message("invoice-add-own", vec![])
+    }
+
+    // { $name }, { $money }
+    pub fn price_and_amount(name: &str, money: Say) -> Say {
+        Say::Message("price-and-amount", vec![("name", Say::Text(name.to_owned())), ("money", money)])
+    }
+
+    // Not yet
+    pub fn pay_not_yet() -> Say {
+        Say::Message("pay-not-yet", vec![])
+    }
+
+    // { $how ->
+    //         [cash] Cash
+    //         [check] Check
+    //         [card] Card
+    //         [transfer] Bank transfer
+    //        *[other] Another way
+    //     }
+    pub fn paid_how(how: &'static str) -> Say {
+        Say::Message("paid-how", vec![("how", Say::Word(one_of(how, &["cash", "check", "card", "transfer", "other"])))])
+    }
+
+    // At once
+    pub fn terms_at_once() -> Say {
+        Say::Message("terms-at-once", vec![])
+    }
+
+    // { $n ->
+    //         [one] { $n } day
+    //        *[other] { $n } days
+    //     }
+    pub fn terms_days(n: usize) -> Say {
+        Say::Message("terms-days", vec![("n", Say::Count(n))])
+    }
+
+    // { $year }
+    pub fn earnings_year(year: &str) -> Say {
+        Say::Message("earnings-year", vec![("year", Say::Text(year.to_owned()))])
+    }
+
+    // { $money } of it is tax
+    pub fn earnings_of_which_tax(money: Say) -> Say {
+        Say::Message("earnings-of-which-tax", vec![("money", money)])
+    }
+
+    // { $money } unpaid
+    pub fn earnings_owed(money: Say) -> Say {
+        Say::Message("earnings-owed", vec![("money", money)])
+    }
+
+    // Invoice
+    pub fn invoice_word() -> Say {
+        Say::Message("invoice-word", vec![])
+    }
+
+    // Number
+    pub fn invoice_fact_number() -> Say {
+        Say::Message("invoice-fact-number", vec![])
+    }
+
+    // Date
+    pub fn invoice_fact_date() -> Say {
+        Say::Message("invoice-fact-date", vec![])
+    }
+
+    // Pay by
+    pub fn invoice_fact_due() -> Say {
+        Say::Message("invoice-fact-due", vec![])
+    }
+
+    // For
+    pub fn invoice_to() -> Say {
+        Say::Message("invoice-to", vec![])
+    }
+
+    // Piano
+    pub fn invoice_piano() -> Say {
+        Say::Message("invoice-piano", vec![])
+    }
+
+    // Serial number { $serial }
+    pub fn invoice_serial(serial: &str) -> Say {
+        Say::Message("invoice-serial", vec![("serial", Say::Text(serial.to_owned()))])
+    }
+
+    // What
+    pub fn invoice_what() -> Say {
+        Say::Message("invoice-what", vec![])
+    }
+
+    // Amount
+    pub fn invoice_amount() -> Say {
+        Say::Message("invoice-amount", vec![])
+    }
+
+    // Before tax
+    pub fn invoice_before_tax() -> Say {
+        Say::Message("invoice-before-tax", vec![])
+    }
+
+    // Tax, { $rate }
+    pub fn invoice_tax(rate: Say) -> Say {
+        Say::Message("invoice-tax", vec![("rate", rate)])
+    }
+
+    // Total
+    pub fn invoice_total() -> Say {
+        Say::Message("invoice-total", vec![])
+    }
+
+    // Paid
+    pub fn invoice_paid_so_far() -> Say {
+        Say::Message("invoice-paid-so-far", vec![])
+    }
+
+    // Still to pay
+    pub fn invoice_left() -> Say {
+        Say::Message("invoice-left", vec![])
+    }
+
+    // How to pay
+    pub fn invoice_how_to_pay() -> Say {
+        Say::Message("invoice-how-to-pay", vec![])
+    }
+
+    // Note
+    pub fn invoice_note() -> Say {
+        Say::Message("invoice-note", vec![])
+    }
+
+    // Invoice { $number } { $client }
+    pub fn invoice_file(number: &str, client: &str) -> Say {
+        Say::Message("invoice-file", vec![("number", Say::Text(number.to_owned())), ("client", Say::Text(client.to_owned()))])
+    }
+
+    // Date
+    pub fn csv_day() -> Say {
+        Say::Message("csv-day", vec![])
+    }
+
+    // Invoice
+    pub fn csv_invoice() -> Say {
+        Say::Message("csv-invoice", vec![])
+    }
+
+    // Client
+    pub fn csv_client() -> Say {
+        Say::Message("csv-client", vec![])
+    }
+
+    // Paid by
+    pub fn csv_how() -> Say {
+        Say::Message("csv-how", vec![])
+    }
+
+    // Amount
+    pub fn csv_amount() -> Say {
+        Say::Message("csv-amount", vec![])
+    }
+
+    // Tax in it
+    pub fn csv_tax() -> Say {
+        Say::Message("csv-tax", vec![])
+    }
+
+    // Currency
+    pub fn csv_currency() -> Say {
+        Say::Message("csv-currency", vec![])
+    }
+
+    // Payments until { $day }
+    pub fn csv_file(day: &str) -> Say {
+        Say::Message("csv-file", vec![("day", Say::Text(day.to_owned()))])
+    }
+
+    // { $piano }. Tuned { $date }.
+    pub fn due_line(piano: &str, date: f64) -> Say {
+        Say::Message("due-line", vec![("piano", Say::Text(piano.to_owned())), ("date", Say::Date(date))])
+    }
+
+    // Hello { $name }, your piano was last tuned on { $date }, so it's due again. Would you like to set a time?
+    pub fn due_letter(name: &str, date: f64) -> Say {
+        Say::Message("due-letter", vec![("name", Say::Text(name.to_owned())), ("date", Say::Date(date))])
+    }
+
+    // Hello { $name }, your piano is due for a tuning. Would you like to set a time?
+    pub fn due_letter_no_date(name: &str) -> Say {
+        Say::Message("due-letter-no-date", vec![("name", Say::Text(name.to_owned()))])
+    }
+
+    // Due for a tuning
+    pub fn due_reminder() -> Say {
+        Say::Message("due-reminder", vec![])
+    }
+
+    // Your piano is due for a tuning
+    pub fn due_subject() -> Say {
+        Say::Message("due-subject", vec![])
+    }
+
+    // Send as a text
+    pub fn due_send_text() -> Say {
+        Say::Message("due-send-text", vec![])
+    }
+
+    // Send as an email
+    pub fn due_send_email() -> Say {
+        Say::Message("due-send-email", vec![])
+    }
+
+    // { $due } You wrote on { $asked }.
+    pub fn due_asked(due: Say, asked: f64) -> Say {
+        Say::Message("due-asked", vec![("due", due), ("asked", Say::Date(asked))])
+    }
+
+    // Written to
+    pub fn due_asked_badge() -> Say {
+        Say::Message("due-asked-badge", vec![])
+    }
+
+    // No
+    pub fn due_not_later() -> Say {
+        Say::Message("due-not-later", vec![])
+    }
+
+    // { $n ->
+    //         [one] In a month
+    //        *[other] In { $n } months
+    //     }
+    pub fn due_in_months(n: usize) -> Say {
+        Say::Message("due-in-months", vec![("n", Say::Count(n))])
+    }
+
+    // Activity
+    pub fn activity_everything() -> Say {
+        Say::Message("activity-everything", vec![])
+    }
+
+    // Tuned { $piano }
+    pub fn did_tune(piano: &str) -> Say {
+        Say::Message("did-tune", vec![("piano", Say::Text(piano.to_owned()))])
+    }
+
+    // Visited { $piano }
+    pub fn did_visit(piano: &str) -> Say {
+        Say::Message("did-visit", vec![("piano", Say::Text(piano.to_owned()))])
+    }
+
+    // Self-check of { $piano }
+    pub fn did_self_check(piano: &str) -> Say {
+        Say::Message("did-self-check", vec![("piano", Say::Text(piano.to_owned()))])
+    }
+
+    // Added { $client }
+    pub fn did_client_added(client: &str) -> Say {
+        Say::Message("did-client-added", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // Changed { $client }'s details
+    pub fn did_client_changed(client: &str) -> Say {
+        Say::Message("did-client-changed", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // Deleted a client
+    pub fn did_client_deleted() -> Say {
+        Say::Message("did-client-deleted", vec![])
+    }
+
+    // Added { $piano }
+    pub fn did_piano_added(piano: &str) -> Say {
+        Say::Message("did-piano-added", vec![("piano", Say::Text(piano.to_owned()))])
+    }
+
+    // { $piano } is now { $client }'s
+    pub fn did_piano_filed(piano: &str, client: &str) -> Say {
+        Say::Message("did-piano-filed", vec![("piano", Say::Text(piano.to_owned())), ("client", Say::Text(client.to_owned()))])
+    }
+
+    // Changed the details of { $piano }
+    pub fn did_piano_changed(piano: &str) -> Say {
+        Say::Message("did-piano-changed", vec![("piano", Say::Text(piano.to_owned()))])
+    }
+
+    // Wrote service notes for { $piano }
+    pub fn did_note(piano: &str) -> Say {
+        Say::Message("did-note", vec![("piano", Say::Text(piano.to_owned()))])
+    }
+
+    // Called { $client }
+    pub fn did_call(client: &str) -> Say {
+        Say::Message("did-call", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // Wrote to { $client }
+    pub fn did_write(client: &str) -> Say {
+        Say::Message("did-write", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // Reminded { $client } of a tuning
+    pub fn did_remind(client: &str) -> Say {
+        Say::Message("did-remind", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // Put off the reminder for { $piano }
+    pub fn did_put_off(piano: &str) -> Say {
+        Say::Message("did-put-off", vec![("piano", Say::Text(piano.to_owned()))])
+    }
+
+    // Sent an invoice to { $client }
+    pub fn did_invoice(client: &str) -> Say {
+        Say::Message("did-invoice", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // { $client } paid
+    pub fn did_pay(client: &str) -> Say {
+        Say::Message("did-pay", vec![("client", Say::Text(client.to_owned()))])
+    }
+
+    // Looked over { $piano }
+    pub fn did_inspect(piano: &str) -> Say {
+        Say::Message("did-inspect", vec![("piano", Say::Text(piano.to_owned()))])
+    }
+
+    // Took photos of { $piano }
+    pub fn did_photo(piano: &str) -> Say {
+        Say::Message("did-photo", vec![("piano", Say::Text(piano.to_owned()))])
+    }
+
+    // a deleted client
+    pub fn someone_deleted() -> Say {
+        Say::Message("someone-deleted", vec![])
+    }
+
     // { $interval ->
     //         [third] Major third
     //         [sixth] Major sixth
@@ -513,6 +1543,26 @@ pub mod say {
     //     }. The { interval-inside } is about { $cents } cents { check-width } than this piano's curve.
     pub fn check_off(much: &'static str, speed: &'static str, interval: &'static str, cents: Number, width: &'static str) -> Say {
         Say::Message("check-off", vec![("much", Say::Word(one_of(much, &["little", "much"]))), ("speed", Say::Word(one_of(speed, &["fast", "slow"]))), ("interval", Say::Word(one_of(interval, &["third", "sixth", "tenth", "seventeenth", "fourth", "fifth"]))), ("cents", Say::Number(cents)), ("width", Say::Word(one_of(width, &["wider", "narrower"])))])
+    }
+
+    // { $verdict ->
+    //         [right] Right
+    //         [fast] Fast
+    //         [slow] Slow
+    //        *[none] No beat
+    //     }
+    pub fn check_verdict(verdict: &'static str) -> Say {
+        Say::Message("check-verdict", vec![("verdict", Say::Word(one_of(verdict, &["right", "fast", "slow", "none"])))])
+    }
+
+    // { $lower } with { $upper }
+    pub fn check_pair(lower: u8, upper: u8) -> Say {
+        Say::Message("check-pair", vec![("lower", Say::Key(lower)), ("upper", Say::Key(upper))])
+    }
+
+    // { interval }, { $at }, { $heard } heard, { $expected } expected
+    pub fn check_saved_detail(interval: &'static str, at: f64, heard: Say, expected: Say) -> Say {
+        Say::Message("check-saved-detail", vec![("interval", Say::Word(one_of(interval, &["third", "sixth", "tenth", "seventeenth", "fourth", "fifth"]))), ("at", Say::Time(at)), ("heard", heard), ("expected", expected)])
     }
 
     // Fewer than two beats fit in the ring, so this is rough.
@@ -823,6 +1873,21 @@ pub mod say {
         Say::Message("self-check-moved-badge", vec![])
     }
 
+    // Your client's self-check from { $day }: { $near } of { $of } keys are within { $cents } cents.
+    pub fn self_check_opened(day: f64, near: usize, of: usize, cents: Number) -> Say {
+        Say::Message("self-check-opened", vec![("day", Say::Day(day)), ("near", Say::Count(near)), ("of", Say::Count(of)), ("cents", Say::Number(cents))])
+    }
+
+    // That self-check is here already.
+    pub fn self_check_here_already() -> Say {
+        Say::Message("self-check-here-already", vec![])
+    }
+
+    // That file isn't a self-check. Ask for the one the app makes when the last key is done.
+    pub fn self_check_no_file() -> Say {
+        Say::Message("self-check-no-file", vec![])
+    }
+
     // flat
     pub fn drawing_flat() -> Say {
         Say::Message("drawing-flat", vec![])
@@ -921,6 +1986,11 @@ pub mod say {
     // The time each key takes shows up here as you tune
     pub fn drawing_time_empty() -> Say {
         Say::Message("drawing-time-empty", vec![])
+    }
+
+    // Payments show up here, month by month
+    pub fn drawing_earnings_empty() -> Say {
+        Say::Message("drawing-earnings-empty", vec![])
     }
 
     // No checks yet
@@ -2042,9 +3112,19 @@ pub mod say {
         Say::Message("visits", vec![("count", Say::Count(count))])
     }
 
+    // { $client }'s piano
+    pub fn piano_of_client(client: &str) -> Say {
+        Say::Message("piano-of-client", vec![("client", Say::Text(client.to_owned()))])
+    }
+
     // Find it
     pub fn piano_plain_low_auto() -> Say {
         Say::Message("piano-plain-low-auto", vec![])
+    }
+
+    // Not sure
+    pub fn piano_plain_low_unknown() -> Say {
+        Say::Message("piano-plain-low-unknown", vec![])
     }
 
     // Visit { $n } began on { $day } and has { $strikes }.
@@ -2137,9 +3217,14 @@ pub mod say {
         Say::Message("move-new", vec![])
     }
 
-    // { $pianos } and { $strikes }, { $size }, on this device.
+    // { $pianos } and { $strikes }, { $size }
     pub fn settings_storage(pianos: Say, strikes: Say, size: Say) -> Say {
         Say::Message("settings-storage", vec![("pianos", pianos), ("strikes", strikes), ("size", size)])
+    }
+
+    // { $pitch } Hz, { $curve }
+    pub fn settings_new_pianos_now(pitch: Number, curve: Say) -> Say {
+        Say::Message("settings-new-pianos-now", vec![("pitch", Say::Number(pitch)), ("curve", curve)])
     }
 
     // { $count ->
@@ -2150,14 +3235,47 @@ pub mod say {
         Say::Message("pianos", vec![("count", Say::Count(count))])
     }
 
-    // Screens 1, built in
-    pub fn settings_screens_info() -> Say {
-        Say::Message("settings-screens-info", vec![])
+    // The screens this version came with.
+    pub fn settings_screens_own() -> Say {
+        Say::Message("settings-screens-own", vec![])
+    }
+
+    // Newer screens, from { $day }.
+    pub fn settings_screens_newer(day: f64) -> Say {
+        Say::Message("settings-screens-newer", vec![("day", Say::Date(day))])
     }
 
     // New
     pub fn news_new() -> Say {
         Say::Message("news-new", vec![])
+    }
+
+    // Version { $version }
+    pub fn news_version(version: &str) -> Say {
+        Say::Message("news-version", vec![("version", Say::Text(version.to_owned()))])
+    }
+
+    // { $n ->
+    //         [one] { $day }, { $n } change
+    //        *[other] { $day }, { $n } changes
+    //     }
+    pub fn news_about(day: f64, n: usize) -> Say {
+        Say::Message("news-about", vec![("day", Say::Day(day)), ("n", Say::Count(n))])
+    }
+
+    // Fixed
+    pub fn news_fixed() -> Say {
+        Say::Message("news-fixed", vec![])
+    }
+
+    // Faster
+    pub fn news_faster() -> Say {
+        Say::Message("news-faster", vec![])
+    }
+
+    // Taken back
+    pub fn news_taken_back() -> Say {
+        Say::Message("news-taken-back", vec![])
     }
 
     // Stop
@@ -2686,6 +3804,26 @@ pub mod say {
         Say::Message("sweep-lock-state-none", vec![])
     }
 
+    // No two pianos have the same strings. The app measures yours first and works out from them where each key belongs. That takes about four minutes.
+    pub fn tune_sweep_why() -> Say {
+        Say::Message("tune-sweep-why", vec![])
+    }
+
+    // { $keys } measured so far. Go on until the curve has settled, then lock it, and the targets here come from it.
+    pub fn tune_sweep_why_some(keys: Say) -> Say {
+        Say::Message("tune-sweep-why-some", vec![("keys", keys)])
+    }
+
+    // Start the sweep
+    pub fn tune_sweep_start() -> Say {
+        Say::Message("tune-sweep-start", vec![])
+    }
+
+    // Go on with the sweep
+    pub fn tune_sweep_go_on() -> Say {
+        Say::Message("tune-sweep-go-on", vec![])
+    }
+
     // Ready
     pub fn tune_ready() -> Say {
         Say::Message("tune-ready", vec![])
@@ -2806,6 +3944,65 @@ pub mod say {
         Say::Message("tune-following-strike", vec![("cents", Say::Number(cents)), ("give", give), ("seconds", Say::Number(seconds))])
     }
 
+    // { $key } took { $times }× as long as most last time
+    pub fn slow_times(key: u8, times: Number) -> Say {
+        Say::Message("slow-times", vec![("key", Say::Key(key)), ("times", Say::Number(times))])
+    }
+
+    // { $times ->
+    //         [one] went back to { $key } once last time
+    //        *[other] went back to { $key } { $times } times last time
+    //     }
+    pub fn slow_goes(key: u8, times: usize) -> Say {
+        Say::Message("slow-goes", vec![("key", Say::Key(key)), ("times", Say::Count(times))])
+    }
+
+    // { $key } was left { $off } last time
+    pub fn slow_left(key: u8, off: Say) -> Say {
+        Say::Message("slow-left", vec![("key", Say::Key(key)), ("off", off)])
+    }
+
+    // Check with { $key }
+    pub fn tune_check_with(key: u8) -> Say {
+        Say::Message("tune-check-with", vec![("key", Say::Key(key))])
+    }
+
+    // Checking
+    pub fn tune_checking() -> Say {
+        Say::Message("tune-checking", vec![])
+    }
+
+    // { $lower } with { $upper }, let them ring
+    pub fn tune_checking_why(lower: u8, upper: u8) -> Say {
+        Say::Message("tune-checking-why", vec![("lower", Say::Key(lower)), ("upper", Say::Key(upper))])
+    }
+
+    // { $verdict ->
+    //         [right] Right with { $key }
+    //         [fast] Fast with { $key }
+    //         [slow] Slow with { $key }
+    //         [none] No beat with { $key }
+    //        *[short] Too short
+    //     }
+    pub fn tune_checked(key: u8, verdict: &'static str) -> Say {
+        Say::Message("tune-checked", vec![("key", Say::Key(key)), ("verdict", Say::Word(one_of(verdict, &["right", "fast", "slow", "none", "short"])))])
+    }
+
+    // { interval-inside } beats { $heard }, { $expected } expected
+    pub fn tune_checked_why(interval: &'static str, heard: Say, expected: Say) -> Say {
+        Say::Message("tune-checked-why", vec![("interval", Say::Word(one_of(interval, &["third", "sixth", "tenth", "seventeenth", "fourth", "fifth"]))), ("heard", heard), ("expected", expected)])
+    }
+
+    // the { interval-inside } hardly beats, and hardly any beat was expected
+    pub fn tune_checked_slow(interval: &'static str) -> Say {
+        Say::Message("tune-checked-slow", vec![("interval", Say::Word(one_of(interval, &["third", "sixth", "tenth", "seventeenth", "fourth", "fifth"])))])
+    }
+
+    // strike both again, equally loud, and let them ring
+    pub fn tune_checked_again() -> Say {
+        Say::Message("tune-checked-again", vec![])
+    }
+
     // Probably { $key }, { $sure }% sure. Strike it again.
     pub fn tune_probably(key: u8, sure: Number) -> Say {
         Say::Message("tune-probably", vec![("key", Say::Key(key)), ("sure", Say::Number(sure))])
@@ -2914,6 +4111,11 @@ pub mod say {
     // beating
     pub fn unison_beating_plain() -> Say {
         Say::Message("unison-beating-plain", vec![])
+    }
+
+    // { $open } of { $all } strings
+    pub fn unison_open(open: Number, all: Number) -> Say {
+        Say::Message("unison-open", vec![("open", Say::Number(open)), ("all", Say::Number(all))])
     }
 
     // equal

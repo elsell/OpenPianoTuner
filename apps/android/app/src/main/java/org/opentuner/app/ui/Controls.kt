@@ -21,6 +21,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -43,6 +45,7 @@ import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -58,10 +62,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import org.opentuner.app.R
+import org.opentuner.app.generated.AppText
 import org.opentuner.app.generated.ButtonRole
 import org.opentuner.app.generated.ChoiceStyle
 import org.opentuner.app.generated.IconName
@@ -174,13 +181,17 @@ fun ToolButton(node: ScreenNode.Button) {
     val p = LocalPalette.current
     val active = node.active.holds()
     val icon = node.icon?.icon() ?: return FullButton(node, null, tall = false, Modifier)
+    val waiting = if (node.dot.holds()) LocalLive.current.words(AppText.Waiting) else null
     Tip(node.title.words()) {
         IconButton(
             onClick = { act(node.action) },
-            modifier = Modifier.semantics { if (active) selected = true },
+            modifier = Modifier.semantics {
+                if (active) selected = true
+                if (waiting != null) stateDescription = waiting
+            },
             enabled = node.enabled.holds(),
             colors = IconButtonDefaults.iconButtonColors(containerColor = if (active) p.accent.wash(p.surface) else Color.Transparent, contentColor = if (active) p.accent else p.textSecondary),
-        ) { Symbol(icon, says = node.title.words()) }
+        ) { BadgedBox(badge = { if (waiting != null) Badge(containerColor = p.off) }) { Symbol(icon, says = node.title.words()) } }
     }
 }
 
@@ -395,6 +406,51 @@ private fun RowTile(row: Row, node: ScreenNode.List, section: Boolean) {
         if (row.trailing.isNotEmpty()) Words(row.trailing, TypeRole.Value, if (row.tone == Tone.Plain) p.textSecondary else row.tone.color(p))
         if (row.badge.isNotEmpty()) Pill(row.badge, Tone.Accent)
         else if (row.selected && tap != null) Symbol(IconName.CheckMark, tint = p.accent)
+    }
+}
+
+/** Rows in groups that open and close, each a card with its heading at the top. */
+@Composable
+fun GroupedListView(node: ScreenNode.GroupedList, modifier: Modifier) {
+    val rows = LocalLive.current.rows(node.items)
+    val p = LocalPalette.current
+    val card = Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.panel))
+    if (rows.isEmpty()) {
+        Box(modifier.then(card).background(p.surface).padding(Space.L.dp)) { node.empty?.let { Words(it.words(), TypeRole.Detail, p.textSecondary) } }
+        return
+    }
+    val groups = ArrayList<MutableList<Row>>()
+    for (r in rows) if (r.heading) groups.add(mutableListOf(r)) else groups.lastOrNull()?.add(r)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.M.dp)) {
+        for (group in groups) key(group[0].id) {
+            Column(card, verticalArrangement = Arrangement.spacedBy(SEGMENT_GAP)) {
+                GroupHeading(group[0], node)
+                for (r in group.drop(1)) {
+                    Column(Modifier.fillMaxWidth().background(p.surface).padding(horizontal = Space.L.dp, vertical = Space.M.dp), verticalArrangement = Arrangement.spacedBy(Space.Xs.dp)) {
+                        if (r.badge.isNotEmpty()) Words(r.badge, TypeRole.Label, p.accent)
+                        Titles(r.title, r.detail)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroupHeading(row: Row, node: ScreenNode.GroupedList) {
+    val act = LocalAct.current
+    val p = LocalPalette.current
+    val state = LocalLive.current.words(if (row.selected) AppText.Open else AppText.Folded)
+    Tile(Modifier.background(p.surface).semantics { heading(); stateDescription = state }, onClick = { act(node.action.with("id", row.id)) }, role = Role.Button) {
+        Column(Modifier.weight(1f).padding(vertical = Space.Xs.dp), verticalArrangement = Arrangement.spacedBy(Space.Xs.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.S.dp), verticalAlignment = Alignment.CenterVertically) {
+                Words(row.title, TypeRole.Headline, p.text, Modifier.weight(1f, fill = false))
+                if (row.badge.isNotEmpty()) Pill(row.badge, Tone.Accent)
+            }
+            // While it is closed, it only hints at what is in it.
+            Words(row.detail, TypeRole.Detail, p.textSecondary, lines = if (row.selected) Int.MAX_VALUE else 3)
+        }
+        Symbol(IconName.Down, Modifier.rotate(if (row.selected) 180f else 0f), tint = p.textMuted)
     }
 }
 

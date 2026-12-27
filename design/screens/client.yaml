@@ -7,8 +7,8 @@ toolbar:
   - { title: client-self-check, icon: check, action: { do: client.startSelfCheck }, visible: $client.working }
   - { title: client-show, icon: client, action: { do: client.present }, visible: $client.working }
   - { title: shared-done, icon: check_mark, action: { do: client.stopPresenting }, visible: $client.presenting }
-  - { title: shared-settings, icon: settings, action: { do: app.open, screen: settings }, visible: $client.working }
 body:
+  - banner: { text: $app.notice, tone: near, button: shared-ok, action: { do: app.clearNotice }, visible: $app.hasNotice }
   - empty: { icon: client, title: client-empty, text: client-empty-why, visible: $client.none, grow: 1 }
   - split:
       grow: 1

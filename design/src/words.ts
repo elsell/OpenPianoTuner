@@ -6,11 +6,13 @@ import { type Attribute, FluentSerializer, Identifier, Message, type Pattern, Re
 export type Argument = { name: string; type: string; words?: string[]; about: string };
 /** A text by the name the code knows it by: `sweep-skipped`, or `curve-blend.about` for an attribute. */
 export type Text = { id: string; file: string; pattern: Pattern; args: Argument[]; ownFunction: boolean };
-export type Language = { tag: string; test: boolean; rightToLeft: boolean; texts: Map<string, Text>; missing: string[]; ftl: string };
+export type Language = { tag: string; name: string; test: boolean; rightToLeft: boolean; texts: Map<string, Text>; missing: string[]; ftl: string };
 export type Words = { english: Language; languages: Language[] };
 
+/** The texts that screens name. */
+export const SCREENS = 'screens.ftl';
 /** The screens and apps show the texts of these files as they are, and look them up by name. */
-export const SHOWN = ['screens.ftl', 'apps.ftl'];
+export const SHOWN = [SCREENS, 'apps.ftl'];
 /** The texts of this one are needed where the core isn't, so each app has them in its own way. */
 export const DEVICE = 'device.ftl';
 
@@ -104,7 +106,7 @@ export function loadWords(root: string, fail: (where: string, what: string) => v
   check('en', en.texts);
   for (const t of en.texts.values()) {
     if (t.id.includes('.')) continue; // an attribute need not use all that its text is given
-    for (const a of t.args) if (!needs(en.texts, t.id).has(a.name)) fail(`words/en/${t.file}`, `${t.id} never uses $${a.name}`);
+    for (const a of t.args) if (!needs(en.texts, t.id).has(a.name) && !a.about.endsWith('not needed in English')) fail(`words/en/${t.file}`, `${t.id} never uses $${a.name}`);
   }
 
   for (const t of en.texts.values()) if ([...SHOWN, DEVICE].includes(t.file) && t.args.some(a => a.type !== 'Text')) fail(`words/en/${t.file}`, `${t.id} can only be given Text, since an app fills it in`);
@@ -112,7 +114,7 @@ export function loadWords(root: string, fail: (where: string, what: string) => v
   for (const t of en.texts.values()) if (t.file === 'apps.ftl' && !t.id.startsWith('app-')) fail('words/en/apps.ftl', `${t.id} has to start with app-`);
 
   const language = (tag: string, texts: Map<string, Text>, entries: any[], test = false): Language => ({
-    tag, test, texts, rightToLeft: RIGHT_TO_LEFT.test(tag), missing: [...en.texts.keys()].filter(id => !texts.has(id)),
+    tag, name: texts.has('language-name') ? flat(texts.get('language-name')!.pattern) : tag, test, texts, rightToLeft: RIGHT_TO_LEFT.test(tag), missing: [...en.texts.keys()].filter(id => !texts.has(id)),
     ftl: new FluentSerializer().serialize(new Resource(entries.filter(e => e.type === 'Term' || en.texts.get(e.id.name)?.file !== DEVICE).map(e => Object.assign(e.clone(), { comment: null })))),
   });
   const languages = [language('en', en.texts, en.entries)];
@@ -185,10 +187,11 @@ export function rustWords(w: Words): string {
 //! Every text the core words, as a function that takes what the text needs.
 
 use super::{Language, Number, Say};
+use std::borrow::Cow::Borrowed;
 
 /// Every language there is, English first. Those for tests are only for a device that asks for them.
 pub static LANGUAGES: [Language; ${w.languages.length}] = [
-${w.languages.map(l => `    Language { tag: "${l.tag}", name: "${flat(l.texts.get('language-name')!.pattern)}", test: ${l.test}, right_to_left: ${l.rightToLeft}, texts: include_str!("../../words/${l.tag}.ftl") },`).join('\n')}
+${w.languages.map(l => `    Language { tag: Borrowed("${l.tag}"), name: Borrowed("${l.name}"), test: ${l.test}, right_to_left: ${l.rightToLeft}, texts: Borrowed(include_str!("../../words/${l.tag}.ftl")) },`).join('\n')}
 ];
 
 /// The texts that screens and apps show as they are, with what an app fills in. They get all of them at the start and when the language changes.

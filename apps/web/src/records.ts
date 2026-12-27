@@ -14,7 +14,15 @@ function database(): Promise<IDBDatabase> {
   })());
 }
 
-export const readAll = async (): Promise<Saved[]> => settled((await database()).transaction('records').objectStore('records').getAll());
+/** Photos and sounds stay in the database until one is asked for: thousands of them would fill the memory. */
+export const PICTURES = 'image/';
+const SOUNDS = 'sound/';
+export async function readAll(): Promise<Saved[]> {
+  const store = (await database()).transaction('records').objectStore('records');
+  // every key but those two kinds, which end before image0 and sound0: the sign after / is 0
+  return (await Promise.all([IDBKeyRange.upperBound(PICTURES, true), IDBKeyRange.bound('image0', SOUNDS, false, true), IDBKeyRange.lowerBound('sound0')].map(keys => settled<Saved[]>(store.getAll(keys))))).flat();
+}
+export const read = async (key: string): Promise<Saved | undefined> => settled((await database()).transaction('records').objectStore('records').get(key));
 
 /** Browsers run writes in the order they were asked for, so a later save always wins. */
 export async function write(changes: Change[]): Promise<void> {

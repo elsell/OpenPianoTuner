@@ -1,8 +1,10 @@
 //! What the person can take away: a piano (its visits, every strike's numbers, the sound of each) and its recordings.
 //! A big one comes in several files, because mail and chat refuse large ones.
 
+use crate::sounds::Found;
 use crate::{Core, Effect, File};
 use serde_json::{Map, Value, json};
+use std::collections::HashMap;
 
 pub fn base64(bytes: &[u8]) -> String {
     const LETTERS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -15,6 +17,31 @@ pub fn base64(bytes: &[u8]) -> String {
     }
     out
 }
+/// None for anything that isn't whole base64.
+pub fn from_base64(text: &str) -> Option<Vec<u8>> {
+    let (whole, letters) = (text.len() % 4 == 0, text.trim_end_matches('='));
+    if !whole || text.len() - letters.len() > 2 {
+        return None;
+    }
+    let mut out = Vec::with_capacity(letters.len() * 3 / 4);
+    for four in letters.as_bytes().chunks(4) {
+        let mut n = 0u32;
+        for b in four {
+            let v = match b {
+                b'A'..=b'Z' => b - b'A',
+                b'a'..=b'z' => b - b'a' + 26,
+                b'0'..=b'9' => b - b'0' + 52,
+                b'+' => 62,
+                b'/' => 63,
+                _ => return None,
+            };
+            n = (n << 6) | u32::from(v);
+        }
+        n <<= 6 * (4 - four.len());
+        out.extend_from_slice(&n.to_be_bytes()[1..four.len()]);
+    }
+    Some(out)
+}
 /// `opentuner-piano-church-hall-2026-12-26-14-14`.
 pub fn file_name(what: &str, piano: &str, stamp: &str) -> String {
     let words: Vec<String> = piano.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_lowercase).collect();
@@ -22,6 +49,9 @@ pub fn file_name(what: &str, piano: &str, stamp: &str) -> String {
     format!("opentuner-{what}-{}-{stamp}", if name.is_empty() { "piano" } else { &name })
 }
 
+/// How a file holds sound.
+// words-ok: for whoever reads the file
+pub const SOUND: &str = "16-bit samples, low byte first, base64, from 10 ms before the strike; rate is in each clip";
 /// The most one file holds. Mail stops at about 25 MB, chats at 30.
 const MOST: usize = 20_000_000;
 
@@ -63,19 +93,80 @@ pub fn files(name: &str, about: &Map<String, Value>, lists: Vec<(&str, Vec<Value
         .collect()
 }
 
+/// Sounds asked for side by side, and milliseconds without any before the file is made without the rest.
+const SIDE_BY_SIDE: usize = 6;
+const LONGEST_WAIT: f64 = 15_000.0;
+
+#[derive(Clone)]
+pub enum Export {
+    Piano,
+    Recording,
+    SelfCheck { visit: String },
+}
+pub struct Gathering {
+    what: Export,
+    piano: String,
+    /// When the last sound came.
+    since: f64,
+    left: Vec<String>,
+    /// As 16-bit samples.
+    sounds: HashMap<String, Vec<u8>>,
+}
+
 impl Core {
+    /// Starts to gather the sounds a file will hold. They are too many to be in memory, so it takes a moment.
+    pub(crate) fn gather(&mut self, what: Export, ids: Vec<String>) {
+        let piano = self.store.piano().id.clone();
+        self.gathering = Some(Gathering { what, piano, since: self.now, left: ids, sounds: HashMap::new() });
+        self.gather_tick();
+    }
+    pub(crate) fn gather_tick(&mut self) {
+        let Some(mut g) = self.gathering.take() else { return };
+        if self.store.piano().id != g.piano {
+            return; // the person went on to something else
+        }
+        let mut coming = Vec::new();
+        while coming.len() < SIDE_BY_SIDE && let Some(id) = g.left.pop() {
+            match self.store.sound(&id) {
+                Found::Here(sound) => {
+                    g.sounds.insert(id, sound);
+                    g.since = self.now;
+                }
+                Found::Coming => coming.push(id),
+                // without a connection the file says what it lacks
+                Found::Missing if self.now - g.since < LONGEST_WAIT && self.fetch_now(&format!("sound/{id}")).is_ok() => coming.push(id),
+                Found::Missing => {}
+            }
+        }
+        g.left.append(&mut coming);
+        let is_done = g.left.is_empty();
+        let what = g.what.clone();
+        self.gathering = Some(g);
+        if is_done {
+            match what {
+                Export::Piano => self.hand_over_piano(),
+                Export::Recording => self.hand_over_recording(),
+                Export::SelfCheck { visit } => self.hand_over_self_check(&visit),
+            }
+            self.gathering = None;
+        }
+    }
+    /// A gathered sound, as base64.
+    pub(crate) fn gathered(&self, id: &str) -> Value {
+        self.gathering.as_ref().and_then(|g| g.sounds.get(id)).map_or(Value::Null, |b| base64(b).into())
+    }
+
     pub(crate) fn export_piano(&mut self) {
+        let piano = self.store.piano().clone();
+        let strikes = self.store.strikes_of(&piano).map(|s| s.id.clone());
+        let checks = piano.visits.iter().flat_map(|v| self.store.checks_in(&v.id)).map(|c| c.id.clone());
+        self.gather(Export::Piano, strikes.chain(checks).collect());
+    }
+    fn hand_over_piano(&mut self) {
         self.save_times(true);
         let piano = self.store.piano().clone();
-        let strikes: Vec<Value> = self
-            .store
-            .strikes_of(&piano)
-            .map(|s| {
-                let mut v = serde_json::to_value(s).expect("plain data");
-                v["sound"] = self.store.clip_bytes(&s.id).map_or(Value::Null, |b| base64(b).into());
-                v
-            })
-            .collect();
+        let strikes: Vec<Value> = self.store.strikes_of(&piano).map(|s| self.with_sound(s, &s.id)).collect();
+        let checks: Vec<Value> = piano.visits.iter().flat_map(|v| self.store.checks_in(&v.id)).map(|c| self.with_sound(c, &c.id)).collect();
         let times: Vec<Value> = piano.visits.iter().filter_map(|v| Some(json!({ "visit": v.id, "log": self.store.time_log(&v.id)? }))).collect();
         let locked = piano.lock.as_ref().and_then(|l| self.store.kept(&l.id));
         // The whole piano: a piano as it is saved leaves its visits and its lock to records of their own.
@@ -83,12 +174,17 @@ impl Core {
         (whole["visits"], whole["lock"]) = (json!(piano.visits), json!(piano.lock));
         let about = json!({
             "format": "opentuner-piano", "version": 1, "app": self.device.app, "exported": self.now,
-            // words-ok: for whoever reads the file
-            "sound": "16-bit samples, low byte first, base64, from 10 ms before the strike; rate is in each strike's clip",
+            "sound": SOUND,
             "piano": whole, "lockedCurve": locked, "settings": self.store.settings,
         });
         let name = file_name("piano", &piano.name, &crate::words::stamp(self.now, self.device.minutes_from_utc));
-        self.hand_over(&name, &about, vec![("strikes", strikes), ("times", times)]);
+        self.hand_over(&name, &about, vec![("strikes", strikes), ("checks", checks), ("times", times)]);
+    }
+    /// A strike or a check as it is saved, with its sound, once that was gathered.
+    pub(crate) fn with_sound(&self, thing: &impl serde::Serialize, id: &str) -> Value {
+        let mut v = serde_json::to_value(thing).expect("plain data");
+        v["sound"] = self.gathered(id);
+        v
     }
 
     pub(crate) fn hand_over(&mut self, name: &str, about: &Value, lists: Vec<(&str, Vec<Value>)>) {

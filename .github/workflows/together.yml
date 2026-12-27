@@ -1,0 +1,56 @@
+name: Together
+# Only for the branch work/web-together: the web app and the server at one address, with a real Kanidm.
+on: { push: { branches: [work/web-together] } }
+concurrency: { group: together, cancel-in-progress: true }
+permissions: { contents: write }
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/bin/wasm-bindgen
+            core/target
+          key: together-core-${{ hashFiles('core/**/*.rs', 'core/Cargo.lock') }}
+          restore-keys: |
+            together-core-
+            web-core-
+      - run: |
+          cd apps/web; rustup target add wasm32-unknown-unknown; npm ci
+          bindgen=$(grep -A1 'name = "wasm-bindgen"$' ../../core/Cargo.lock | sed -n 's/^version = "\(.*\)"/\1/p')
+          [ "$(wasm-bindgen --version 2> /dev/null)" = "wasm-bindgen $bindgen" ] || cargo install wasm-bindgen-cli --version "$bindgen" --locked
+          npm run core; npx vite build
+          cd ../..; docker buildx build -f apps/web/image.Containerfile --load -t web:try apps/web; docker save web:try -o web.tar
+      - uses: actions/upload-artifact@v4
+        with: { name: web, path: web.tar }
+  together:
+    needs: web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { name: web }
+      - uses: docker/setup-buildx-action@v3
+      - run: docker load -i web.tar; docker buildx build -f backend/server.Containerfile --load -t server:try backend
+      - run: cd apps/web && npm ci && npx playwright install --only-shell chromium
+      - run: |
+          kind create cluster --wait 60s
+          kind load docker-image server:try web:try
+          kubectl apply --server-side -f https://github.com/cert-manager/cert-manager/releases/download/v1.22.0/cert-manager.yaml > /dev/null
+          kubectl apply --server-side -f https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v1.31.0/cnpg-1.31.0.yaml > /dev/null
+          kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.15.1/deploy/static/provider/cloud/deploy.yaml > /dev/null
+          kubectl wait --for=condition=Available deployment --all -n cert-manager --timeout=3m
+          kubectl wait --for=condition=Available deployment --all -n cnpg-system --timeout=3m
+          kubectl wait --for=condition=Available deployment --all -n ingress-nginx --timeout=3m
+      - run: |
+          echo 127.0.0.1 kanidm.sign-in.svc | sudo tee -a /etc/hosts > /dev/null
+          backend/cluster/try.sh server:try
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: pictures, path: ~/together }

@@ -21,8 +21,11 @@ struct NodeView: View {
         case .slider(let n): SliderView(n: n)
         case .numberField(let n): NumberFieldView(n: n)
         case .textField(let n): TextFieldView(n: n)
+        case .dateField(let n): DateFieldView(n: n)
         case .link(let n): LinkView(n: n)
         case .list(let n): ListView(n: n)
+        case .groupedList(let n): GroupedListView(n: n)
+        case .photos(let n): PhotosView(n: n)
         case .status(let n): StatusView(n: n)
         case .reading(let n): ReadingView(n: n)
         case .graphs(let n): GraphsView(n: n)
@@ -122,7 +125,7 @@ extension LiveState {
 
     /// How the core's language writes numbers. The person's own settings count where they are for the same language.
     var locale: Locale {
-        let spoken = Locale(identifier: language)
+        let spoken = Locale(identifier: rules)
         return Locale.current.language.languageCode == spoken.language.languageCode ? .current : spoken
     }
     var direction: LayoutDirection { rightToLeft ? .rightToLeft : .leftToRight }
@@ -131,6 +134,8 @@ extension LiveState {
 /// The sizes the tokens leave to each platform. Everything else comes from Generated/Tokens.swift.
 enum Measure {
     static let bar: CGFloat = 640
+    /// A page of rows, which a wide window doesn't make wider.
+    static let page: CGFloat = 700
     /// The controls of a phone held sideways.
     static let side: CGFloat = 88
     /// What an iPad shows beside a screen.
@@ -151,6 +156,7 @@ extension DrawingHeight {
         return switch self {
         case .strip: roomy ? (52, 52) : touched ? (window.isShort ? 36 : Touch.least, Touch.least) : (36, 36)
         case .short: roomy ? (120, 120) : (72, 96)
+        case .tall: roomy ? (300, 320) : window.isShort ? (220, 240) : (270, 280)
         case .medium: roomy ? (220, 220) : window.isShort ? (96, 110) : (160, 180)
         case .fill: (44, 160)
         }
