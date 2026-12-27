@@ -14,9 +14,17 @@ if (!out) {
 }
 mkdirSync(out, { recursive: true });
 
+/** A server for a tuner who is signed in and in step: it takes everything and has nothing new (core/crates/app/src/sync.rs). */
+const account = { '/accounts/token': { access_token: 'made-up', expires_in: 900 }, '/api/v1/libraries': { id: 'made-up' }, '/api/v1/libraries/made-up/changes': { items: [], next: null } };
+const signedIn = () => [
+  { key: 'sync', text: JSON.stringify({ v: 1, server: new URL(home).host, library: 'made-up', looked: Date.now(), inStep: Date.now() }) },
+  { key: 'sign-in', text: JSON.stringify({ pass: 'made-up' }) },
+];
 const dist = resolve(fileURLToPath(new URL('../dist', import.meta.url)));
 const kinds = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = createServer((request, response) => {
+  const answer = account[new URL(request.url, 'http://x').pathname];
+  if (answer) return void response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(answer));
   const path = join(dist, new URL(request.url, 'http://x').pathname.replace(/\/$/, '/index.html'));
   try {
     if (!path.startsWith(dist + sep)) throw new Error('outside');
@@ -31,7 +39,7 @@ const home = `http://localhost:${server.address().port}/`;
 
 const sizes = [[360, 640], [390, 844], [844, 390], [820, 1180], [1180, 820], [1440, 900], [1920, 1080]];
 const tabs = ['sweep', 'tune', 'check', 'octave', 'client'];
-const sheets = ['settings', 'methods', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'moveStrikes', 'news', 'steps'];
+const sheets = ['settings', 'account', 'newPianos', 'advanced', 'methods', 'stiffness', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'checks', 'moveStrikes', 'news', 'steps', 'clients', 'clientInfo', 'clientEdit', 'card', 'visit', 'inspection', 'part', 'photo', 'earnings', 'invoice', 'invoiceLine', 'payment', 'shop', 'price', 'due', 'reminder', 'activity'];
 /** What a button on a tab turns the screen into, and the button that ends it. */
 const modes = [['present', 'client', 'Show the client', 'Done']];
 const problems = [];
@@ -60,7 +68,7 @@ const inspect = () => {
 const browser = await chromium.launch({ args: ['--force-device-scale-factor=2'] });
 const sample = readFileSync(new URL('../../../review/sample-piano.json', import.meta.url), 'utf8');
 /** A made-up piano, already swept and partly tuned, put where the app keeps its records before it starts. */
-async function fill(page) {
+async function fill(page, more = []) {
   await page.goto(`${home}nothing-here`);
   await page.evaluate(records => new Promise((ok, no) => {
     const r = indexedDB.open('opentuner', 1);
@@ -68,10 +76,10 @@ async function fill(page) {
     r.onerror = () => no(r.error);
     r.onsuccess = () => {
       const t = r.result.transaction('records', 'readwrite');
-      for (const { key, text } of JSON.parse(records)) t.objectStore('records').put({ key, text, blob: new Uint8Array() });
+      for (const { key, text = '', jpeg = '' } of JSON.parse(records)) t.objectStore('records').put({ key, text, blob: Uint8Array.from(atob(jpeg), c => c.charCodeAt(0)) });
       t.oncomplete = () => { r.result.close(); ok(); };
     };
-  }), sample);
+  }), JSON.stringify([...JSON.parse(sample), ...more]));
 }
 /** The test piano plays through the same path as the microphone. */
 const sounds = { tune: 'Strike', check: 'Strike the check', octave: 'Strike the octave' };
@@ -264,7 +272,113 @@ const fingersOnKeys = async () => {
   await page.screenshot({ path: join(out, 'methods-scrolled.png') });
   await context.close();
 };
-for (const r of await Promise.allSettled([...looks, fingersOnGraphs(), fingersOnKeys()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
+// A tuner's day, by hand: a new client with a piano, a visit, notes, and back to another piano from the list.
+const business = async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  page.on('pageerror', e => problems.push(`business: ${e.message}`));
+  await fill(page);
+  await page.goto(`${home}#/tune`);
+  await page.waitForSelector('main .screen');
+  let n = 0;
+  const shot = async name => { await page.waitForTimeout(400); await page.screenshot({ path: join(out, `business-${String(++n).padStart(2, '0')}-${name}.png`) }); };
+  const tap = async name => { await page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true }).first().tap(); await page.waitForTimeout(350); };
+  const expect = async (what, truth) => { if (!(await truth)) problems.push(`business: ${what}, at ${page.url().split('#')[1]}`); };
+  // a new piano goes to its sweep, so the same sheets open over another tab
+  const at = path => page.evaluate(p => location.hash.replace(/^#\/\w+/, '') === p, path);
+  const choose = (name, option) => page.locator('label.menu').filter({ has: page.getByText(name, { exact: true }), visible: true }).locator('select').selectOption(option);
+  await tap('Practice piano');
+  await tap(/^Clients/);
+  await shot('clients');
+  await page.getByLabel('Find').filter({ visible: true }).fill('lake');
+  await shot('found');
+  await tap('New client');
+  await page.getByLabel('Name').filter({ visible: true }).fill('Ada Lindqvist');
+  await page.getByLabel('Phone').fill('555 0190');
+  await shot('new-client');
+  await tap('Add client');
+  await expect('a new client did not open', at('/piano/clients/clientInfo'));
+  await tap('Add a piano');
+  await shot('new-piano');
+  await tap('Add piano');
+  await expect('adding a piano did not go to its sweep', page.evaluate(() => location.hash === '#/sweep'));
+  await shot('sweep');
+  await tap("Ada Lindqvist's piano");
+  await tap(/^This visit/);
+  await page.getByLabel('Service notes').fill('Two sticking keys.\nRegulated the let-off.');
+  await shot('notes');
+  // a tap on a part's name in the picture of the piano, right side, third from the top
+  await page.locator('.drawing.taps').filter({ visible: true }).last().scrollIntoViewIfNeeded();
+  await shot('parts');
+  await page.locator('.drawing.taps').filter({ visible: true }).last().tap({ position: { x: 300, y: 75 } });
+  await page.waitForTimeout(400);
+  await expect('tapping a part did not open it', at('/piano/visit/part'));
+  await page.locator('.segmented').filter({ visible: true }).getByText('Needs work').tap();
+  await page.getByRole('textbox', { name: 'Note' }).filter({ visible: true }).fill('Two are rusty.');
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Choose photos' }).filter({ visible: true }).tap()]);
+  await chooser.setFiles(fileURLToPath(new URL('../../../review/photos/strings.jpg', import.meta.url)));
+  await page.waitForTimeout(1200);
+  await expect('the photo is not there', page.locator('img.photo').filter({ visible: true }).count().then(n => n === 1));
+  await shot('part');
+  await page.locator('.photos button').filter({ visible: true }).first().tap();
+  await page.waitForTimeout(400);
+  await shot('photo');
+  await page.goBack();
+  await page.goBack();
+  await tap(/^(Everything|The rest) is fine$/);
+  await tap(/^Checklist/);
+  await shot('checklist');
+  await page.goBack();
+  await tap('Make an invoice');
+  await choose('Add', { index: 1 });
+  await page.waitForTimeout(400);
+  await shot('invoice');
+  await tap(/^Piano tuning/);
+  await page.getByLabel('Amount').filter({ visible: true }).fill('180');
+  await page.getByLabel('Amount').filter({ visible: true }).press('Enter');
+  await page.goBack();
+  const [file] = await Promise.all([page.waitForEvent('download'), tap('Share invoice')]);
+  await expect(`the invoice is called ${file.suggestedFilename()}`, /^Invoice \d+ Ada Lindqvist\.pdf$/.test(file.suggestedFilename()));
+  await choose('Paid by', 'cash');
+  await page.waitForTimeout(400);
+  await shot('invoice-paid');
+  await page.goBack();
+  await page.goBack();
+  await expect('back did not go to the pianos', at('/piano'));
+  await tap(/^Due for a tuning/);
+  await shot('due');
+  await tap(/^Ingrid/);
+  await shot('reminder');
+  await tap("Open this piano's page");
+  await shot('card');
+  await tap('Start a visit');
+  await expect('starting a visit did not go to its sweep', page.evaluate(() => location.hash === '#/sweep'));
+  await tap('Dance studio');
+  await tap(/^Activity/);
+  await shot('activity');
+  await context.close();
+};
+for (const r of await Promise.allSettled([...looks, fingersOnGraphs(), fingersOnKeys(), business()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
+
+// The two screens that look different for someone who is signed in.
+const signedInLooks = async () => {
+  const context = await browser.newContext({ deviceScaleFactor: 2 });
+  const page = await context.newPage();
+  await fill(page, signedIn());
+  await page.goto(`${home}#/tune/settings`);
+  for (const [width, height] of [[390, 844], [820, 1180], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    for (const name of ['settings', 'account']) {
+      await page.evaluate(h => { location.hash = h; }, `#/tune/${name}`);
+      await page.waitForTimeout(1500);
+      for (const p of await page.evaluate(inspect)) problems.push(`signed in ${width}x${height} ${name}: ${p}`);
+      await page.screenshot({ path: join(out, `signed-in-${name}-${width}x${height}.png`) });
+    }
+  }
+  if (!(await page.getByText('In step').count())) problems.push('signed in: it does not say that it is in step');
+  await context.close();
+};
+for (const r of await Promise.allSettled([signedInLooks()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
 
 for (const r of await Promise.allSettled(languages())) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
 
@@ -285,6 +399,7 @@ await page.setViewportSize({ width: 1180, height: 820 });
 await page.getByRole('link', { name: 'Check' }).click();
 await check('the Check tab did not open', page.evaluate(() => location.hash === '#/check'));
 await page.getByRole('link', { name: 'Tune' }).click();
+await page.getByRole('button', { name: 'Tune without it this visit' }).click(); // a new piano is swept first
 await page.locator('.segmented').getByText('Beats', { exact: true }).click();
 await page.waitForTimeout(200);
 await check('Beats was not picked', page.getByRole('radio', { name: 'Beats' }).isChecked());

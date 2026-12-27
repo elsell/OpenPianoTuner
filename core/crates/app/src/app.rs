@@ -1,5 +1,6 @@
 //! The whole app: takes in sound and touches, and gives back what changed.
 
+use crate::business::{Day, Desk};
 use crate::charts::Charts;
 use crate::graphs::Graphs;
 use crate::check::Checking;
@@ -11,6 +12,7 @@ use crate::json::{Args, Object};
 use crate::last_tuning::Last;
 use crate::methods::{Compared, Steps};
 use crate::octaves::Octaves;
+use crate::packs::Packs;
 use crate::pianos::PianoForm;
 use crate::recording::Recording;
 use crate::self_check::SelfCheck;
@@ -21,7 +23,7 @@ use crate::test_piano::TestPiano;
 use crate::timing::Timing;
 use crate::tune::Tune;
 use crate::which::Which;
-use crate::words::{Choice, Say, Words, say};
+use crate::words::{Choice, Library, Say, Words, say};
 use crate::{Device, Effect, Mic, Record, Tick, charts};
 use opentuner_dsp::{Event, Stage, StrikeModel};
 use serde_json::Value;
@@ -43,6 +45,9 @@ pub struct Core {
     pub(crate) tab_since: f64,
     /// The language everything is worded in. Nothing that is kept or compared goes through it.
     pub(crate) words: Arc<Words>,
+    /// Every text in every language, as the app came with them or newer ones.
+    pub(crate) library: Arc<Library>,
+    pub(crate) packs: Packs,
     /// The app has its texts in this language.
     is_told: bool,
     pub(crate) notice: Option<Say>,
@@ -60,6 +65,7 @@ pub struct Core {
     pub(crate) recording: Recording,
     pub(crate) test: TestPiano,
     pub(crate) piano_form: PianoForm,
+    pub(crate) desk: Desk,
     pub(crate) news_seen: Option<String>,
     pub(crate) charts: Charts,
     pub(crate) graphs: Graphs,
@@ -79,9 +85,12 @@ pub struct Core {
 
 impl Core {
     pub fn new(device: Device) -> Core {
-        let words = Arc::new(Words::new(Core::spoken(&device, &Store::default())));
+        let library = Arc::new(Library::built_in());
+        let words = Arc::new(Words::new(Core::spoken(&device, &Store::default()), library.clone()));
         Core {
             words,
+            library,
+            packs: Packs::default(),
             is_told: false,
             sync: Sync::new(device.seed),
             device,
@@ -106,6 +115,7 @@ impl Core {
             recording: Recording::default(),
             test: TestPiano::default(),
             piano_form: PianoForm::default(),
+            desk: Desk::default(),
             news_seen: None,
             charts: Charts::default(),
             graphs: Graphs::default(),
@@ -125,6 +135,7 @@ impl Core {
         for r in &mut records {
             self.recording.restore(r);
             self.sync.restore(r);
+            self.packs.restore(r);
         }
         self.store.restore(records);
     }
@@ -133,16 +144,17 @@ impl Core {
         let set = &store.settings;
         Choice { language: set.language.clone(), key_names: set.key_names.clone(), device: device.languages.clone(), minutes_from_utc: device.minutes_from_utc, clock_24_hours: device.clock_24_hours }
     }
-    /// Words everything again if the language, the key names or the clock changed.
-    fn choose_words(&mut self) {
+    /// Words everything again if the language, the texts, the key names or the clock changed.
+    pub(crate) fn choose_words(&mut self) {
         let choice = Core::spoken(&self.device, &self.store);
-        if choice == *self.words.choice() {
+        if self.words.are_for(&choice, &self.library) {
             return;
         }
-        self.words = Arc::new(Words::new(choice));
+        self.words = Arc::new(Words::new(choice, self.library.clone()));
         self.is_told = false;
         self.state = State::default();
         self.charts.all_again();
+        self.desk_all_again();
         self.stale = true;
     }
     /// The person changed the device's languages while the app was running.
@@ -154,7 +166,7 @@ impl Core {
     pub(crate) fn word(&self, what: Say) -> String {
         self.words.say(&what)
     }
-    fn has_begun(&self) -> bool {
+    pub(crate) fn has_begun(&self) -> bool {
         !self.store.pianos.is_empty() && self.now > 0.0
     }
 
@@ -210,8 +222,10 @@ impl Core {
         let steady = matches!(self.tab, Screen::Sweep) || checking.is_some() || recording;
         let tuning = matches!(self.tab, Screen::Tune | Screen::Octave | Screen::Client) && !steady;
         // training recordings are always judged the usual way
-        let model = if self.store.settings.new_detector && !recording { StrikeModel::Net } else { StrikeModel::Trees };
-        let listening = Listening { lock: self.tune.lock.filter(|_| tuning), follow: self.tab == Screen::Tune && !steady, first_look: tuning, short: steady, model };
+        let model = if self.store.settings.old_detector || recording { StrikeModel::Trees } else { StrikeModel::Net };
+        // on Octave any octave counts, unless a locked key opened it
+        let lock = self.tune.lock.filter(|_| tuning && (self.tab != Screen::Octave || self.tune.came_from_octave));
+        let listening = Listening { lock, follow: self.tab == Screen::Tune && !steady, first_look: tuning, short: steady, model };
         self.ear.listen_for(listening, self.curves.engine(), std::mem::take(&mut self.retune));
         let expected = match self.tab {
             _ if recording => self.recording.key(),
@@ -230,7 +244,7 @@ impl Core {
                     self.stale = true;
                 }
                 Event::Needle(f) => {
-                    if self.tab == Screen::Tune && !self.recording.is_running() {
+                    if self.tab == Screen::Tune && !self.recording.is_running() && !self.needs_sweep() {
                         self.needle_frame(f);
                     }
                 }
@@ -261,6 +275,7 @@ impl Core {
         match self.tab {
             Screen::Check if info.stage == Stage::Final => self.check_heard(&strike),
             Screen::Sweep => self.sweep_strike(strike),
+            Screen::Tune if self.needs_sweep() => {}
             Screen::Tune | Screen::Octave => self.tune_strike(strike),
             Screen::Client if !self.client.presenting => self.tune_strike(strike),
             _ => {}
@@ -349,6 +364,7 @@ impl Core {
         }
         if let Some(action) = Args::parse(action).and_then(|a| Action::read(&a)) {
             self.stale = true;
+            self.packs_touched(&action);
             self.do_action(action);
         }
     }
@@ -358,10 +374,20 @@ impl Core {
         match action {
             Action::AppOpen { screen } => {
                 match screen {
-                    Screen::Methods => self.compare_methods(),
+                    Screen::Methods | Screen::Stiffness => self.compare_methods(),
                     Screen::LastTuning => self.find_last_tuning(),
                     Screen::MoveStrikes => self.prepare_move(),
-                    Screen::NewPiano => self.piano_form.new_name.clear(),
+                    Screen::NewPiano => {
+                        self.piano_form.start();
+                        self.new_piano_of(String::new());
+                    }
+                    Screen::Piano => {
+                        self.pianos_search(String::new());
+                        self.desk_to_open_piano();
+                    }
+                    Screen::Visit | Screen::Inspection | Screen::Part | Screen::Photo | Screen::Invoice | Screen::InvoiceLine | Screen::Payment | Screen::Price | Screen::Card | Screen::ClientInfo | Screen::ClientEdit | Screen::Reminder => self.desk_to_open_piano(),
+                    Screen::Clients => self.clients_search(String::new()),
+                    Screen::Activity => self.activity_of_all(),
                     Screen::News => self.read_news(),
                     _ => {}
                 }
@@ -386,13 +412,14 @@ impl Core {
             Action::AppClearNotice => self.notice = None,
 
             Action::PianoOpen { id } => {
-                self.open_piano(&id);
+                self.begin_at(&id);
                 self.effects.push(Effect::Close);
             }
             Action::PianoSetNewName { value } => self.piano_form.new_name = value,
+            Action::PianoSetNewPlainLow { value } => self.piano_form.new_plain_low = value.parse().ok(),
             Action::PianoAdd => {
-                self.add_piano();
                 self.effects.push(Effect::Close);
+                self.add_piano();
             }
             Action::PianoSetName { value } => {
                 if !value.trim().is_empty() {
@@ -403,13 +430,115 @@ impl Core {
             Action::PianoAskNewVisit => self.piano_form.ask_new_visit = true,
             Action::PianoCancelNewVisit => self.piano_form.ask_new_visit = false,
             Action::PianoStartVisit => {
-                self.start_visit();
                 self.effects.push(Effect::Close);
+                self.start_visit();
             }
             Action::PianoToggleMoveGroup { id } => self.tick_group(&id),
             Action::PianoSetMoveTo { value } => self.set_move_to(value),
             Action::PianoMove => self.move_strikes(),
             Action::PianoKeepStrikes => self.keep_strikes_here(),
+            Action::PianoSetSearch { value } => self.pianos_search(value),
+            Action::PianoGoOn => self.go_on_with_last(),
+
+            Action::ClientsSetSearch { value } => self.clients_search(value),
+            Action::ClientsOpen { id } => self.client_open(&id),
+            Action::ClientsNew => self.client_new(false),
+            Action::ClientsNewForPiano => self.client_new(true),
+            Action::ClientsEdit => self.client_edit(),
+            Action::ClientsSetName { value } => self.client_set(|c| c.name = value),
+            Action::ClientsSetPhone { value } => self.client_set(|c| c.phone = value),
+            Action::ClientsSetEmail { value } => self.client_set(|c| c.email = value),
+            Action::ClientsSetAddress { value } => self.client_set(|c| c.address = value),
+            Action::ClientsSetNote { value } => self.client_set(|c| c.note = value),
+            Action::ClientsAdd => self.client_add(),
+            Action::ClientsAskDelete => self.client_ask_delete(true),
+            Action::ClientsKeep => self.client_ask_delete(false),
+            Action::ClientsDelete => self.client_delete(),
+            Action::ClientsReach { id } => self.client_reach(&id),
+            Action::ClientsAddPiano => self.client_add_piano(),
+
+            Action::CardOpen { id } => self.card_open(&id),
+            Action::CardStart => self.card_go(true),
+            Action::CardLook => self.card_go(false),
+            Action::CardSetClient { value } => self.card_client(&value),
+            Action::CardSetNewClient { value } => self.new_piano_of(value),
+            Action::CardOpenClient => self.card_open_client(),
+            Action::CardSetMaker { value } => self.card_set(|c| c.maker = value),
+            Action::CardSetSerial { value } => self.card_set(|c| c.serial = value),
+            Action::CardSetYear { value } => self.card_set(|c| c.year = value),
+            Action::CardSetPlace { value } => self.card_set(|c| c.place = value),
+            Action::CardSetEvery { value } => self.card_set(|c| c.every = value.parse().ok()),
+            Action::CardSetTunedBefore { value } => self.card_set(|c| c.tuned_before = Day::read(&value)),
+            Action::CardSetNext { value } => self.card_set_next(Day::read(&value)),
+
+            Action::ServiceOpen { id } => self.service_open(&id),
+            Action::ServiceSetNote { value } => self.service_note(value),
+            Action::ServiceSetTuned { value } => self.service_tuned(value),
+            Action::InspectionPick { x, y } => self.inspection_pick(x, y),
+            Action::InspectionOpen { id } => self.inspection_open(&id),
+            Action::InspectionRestFine => self.inspection_rest_is_fine(),
+            Action::PartSetHow { value } => self.part_how(value),
+            Action::PartSetNote { value } => self.part_note(value),
+            Action::PhotoTake { whole } => self.photo_ask(true, whole),
+            Action::PhotoChoose { whole } => self.photo_ask(false, whole),
+            Action::PhotoOpen { id } => self.photo_open(&id),
+            Action::PhotoSetNote { value } => self.photo_note(value),
+            Action::PhotoSetPart { value } => self.photo_part(value),
+            Action::PhotoAskDelete => self.photo_ask_delete(true),
+            Action::PhotoKeep => self.photo_ask_delete(false),
+            Action::PhotoDelete => self.photo_delete(),
+            Action::InvoiceOfVisit => self.invoice_of_visit(),
+            Action::InvoiceOfClient => self.invoice_of_client(),
+            Action::InvoiceOpen { id } => self.invoice_open(&id),
+            Action::InvoiceAdd { value } => self.invoice_add(&value),
+            Action::InvoiceOpenLine { id } => self.line_open(id.parse().unwrap_or(0)),
+            Action::InvoiceShare => self.invoice_share(),
+            Action::InvoicePay { value } => self.invoice_pay(&value),
+            Action::InvoiceOpenPayment { id } => self.payment_open(&id),
+            Action::InvoiceSetNumber { value } => self.invoice_set(|i| i.number = value),
+            Action::InvoiceSetOn { value } => self.invoice_set(|i| i.on = Day::read(&value).or(i.on)),
+            Action::InvoiceSetDue { value } => self.invoice_set(|i| i.due = Day::read(&value)),
+            Action::InvoiceSetNote { value } => self.invoice_set(|i| i.note = value),
+            Action::InvoiceAskDelete => self.invoice_ask_delete(true),
+            Action::InvoiceKeep => self.invoice_ask_delete(false),
+            Action::InvoiceDelete => self.invoice_delete(),
+            Action::LineSetText { value } => self.line_set(|l| l.text = value),
+            Action::LineSetAmount { value } => self.line_amount(value),
+            Action::LineSetTaxed { value } => self.line_set(|l| l.taxed = value),
+            Action::LineKeep => self.line_keep(),
+            Action::LineRemove => self.line_remove(),
+            Action::PaymentSetAmount { value } => self.payment_amount(value),
+            Action::PaymentSetHow { value } => self.payment_set(|p| p.how = value),
+            Action::PaymentSetOn { value } => self.payment_set(|p| p.on = Day::read(&value).or(p.on)),
+            Action::PaymentRemove => self.payment_remove(),
+            Action::EarningsShow { value } => self.earnings_show(value == "all"),
+            Action::EarningsExport => self.earnings_export(),
+            Action::ShopSetName { value } => self.shop_set(|s| s.name = value),
+            Action::ShopSetAddress { value } => self.shop_set(|s| s.address = value),
+            Action::ShopSetPhone { value } => self.shop_set(|s| s.phone = value),
+            Action::ShopSetEmail { value } => self.shop_set(|s| s.email = value),
+            Action::ShopSetTaxNumber { value } => self.shop_set(|s| s.tax_number = value),
+            Action::ShopSetTax { value } => self.shop_set(|s| s.tax = value),
+            Action::ShopSetTaxRate { value } => self.shop_set(|s| s.tax_rate = (value * 1000.0).round().clamp(0.0, 100_000.0) as u32),
+            Action::ShopSetTerms { value } => self.shop_set(|s| s.terms = value.parse().unwrap_or(s.terms)),
+            Action::ShopSetHowToPay { value } => self.shop_set(|s| s.how_to_pay = value),
+            Action::ShopSetCurrency { value } => self.shop_set(|s| s.currency = value),
+            Action::ShopOpenPrice { id } => self.price_open(&id),
+            Action::ShopAddPrice => self.price_add(),
+            Action::PriceSetName { value } => self.price_set(|p| p.name = value),
+            Action::PriceSetAmount { value } => self.price_amount(value),
+            Action::PriceSetTaxed { value } => self.price_set(|p| p.taxed = value),
+            Action::PriceRemove => self.price_remove(),
+
+            Action::DueOpen { id } => self.due_open(&id),
+            Action::DueOpenCard => self.due_card(),
+            Action::DueSetLetter { value } => self.due_letter(value),
+            Action::DueSend { id } => self.due_send(&id),
+            Action::DueLater { value } => self.due_later(&value),
+            Action::DueSetRemind { value } => self.due_remind(value),
+            Action::DueSetUsual { value } => self.set_usual_months(&value),
+
+            Action::ActivityOfClient => self.activity_of_client(),
 
             Action::TuneStep { by } => self.step_key(by),
             Action::TuneToggleLock => {
@@ -423,6 +552,9 @@ impl Core {
                     self.store.save_settings();
                 }
             }
+            Action::TuneSkipSweep => self.skip_sweep(),
+            Action::TuneSweepFirst => self.sweep_first(),
+            Action::TuneCheck => self.tune_check(),
             Action::TunePickKey { x, y } => self.touch_key(x, y),
             Action::TuneSlideKey { x } => self.slide_key(x),
             Action::TunePlayStrike { id } => self.play_strike(&id),
@@ -464,6 +596,8 @@ impl Core {
                 self.check_play();
             }
 
+            Action::CheckPlay { id } => self.play_strike(&id),
+
             Action::OctaveSetTestKey { value } => self.octaves.test_key = value.parse().map_or(self.octaves.test_key, |n: u8| n.clamp(1, crate::octaves::HIGHEST)),
             Action::OctaveSetTestWidth { value } => self.octaves.test_width = value.clamp(-6.0, 6.0),
             Action::OctaveStrike => {
@@ -498,6 +632,8 @@ impl Core {
             Action::ClientStartSelfCheck => self.self_check_start(),
             Action::ClientStopSelfCheck => self.self_check_stop(true),
             Action::ClientSkipKey => self.self_check_skip(),
+            Action::ClientSendSelfCheck => self.self_check_send(),
+            Action::ClientOpenSelfCheck => self.effects.push(Effect::PickFile),
 
             Action::MethodsSetCurve { value } => self.set_curve(&value),
             Action::PlanSetTemperament { value } => self.set_temperament(&value),
@@ -548,7 +684,7 @@ impl Core {
                 self.store.save_settings();
             }
             Action::SettingsSetNewDetector { value } => {
-                self.store.settings.new_detector = value;
+                self.store.settings.old_detector = !value;
                 self.store.save_settings();
             }
             Action::PianoExport => self.export_piano(),
@@ -602,9 +738,10 @@ impl Core {
         let pictures = charts::draw(self);
         self.effects.append(&mut self.store.take_outbox());
         let words = (!std::mem::replace(&mut self.is_told, true)).then(|| self.words.shown().to_string());
-        Tick { words, state: (!changes.is_empty()).then(|| Value::Object(changes).to_string()), pictures, effects: std::mem::take(&mut self.effects) }
+        Tick { words, screens: self.packs.tell(), state: (!changes.is_empty()).then(|| Value::Object(changes).to_string()), pictures, effects: std::mem::take(&mut self.effects) }
     }
     fn begin(&mut self) {
+        self.packs_begin();
         self.choose_words();
         self.store.begin(self.now, self.sync.mark(), self.words.say(&say::piano_practice()));
         self.sync_begin();
@@ -638,6 +775,7 @@ impl Core {
         let quiet = self.now - self.last_strike > QUIET;
         let ringing = self.tune.is_live(self.now) || self.tune.measured_for(self.now).is_some_and(|s| s < 5.0) || self.ear.playing().is_some();
         self.sync_tick(quiet && !ringing);
+        self.packs_tick(quiet && !ringing);
         if quiet {
             if !self.curves.live_is_current(&self.store) {
                 self.curves.live(&self.store);
@@ -662,6 +800,7 @@ impl Core {
             s.app.has_notice = self.notice.is_some();
             s.app.test_piano = self.store.settings.test_piano;
             self.view_piano(&mut s.piano);
+            self.view_business(&mut s);
             self.view_tune(&mut s.tune);
             self.view_sweep(&mut s.sweep);
             self.view_check(&mut s.check);

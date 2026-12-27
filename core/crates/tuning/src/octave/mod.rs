@@ -138,7 +138,50 @@ pub struct OctaveReading {
     pub seconds: f64,
 }
 
+/// Share of a boost (dB) that a key struck by itself shows now and then, and one that only an octave gives.
+const NO_BOOST: f64 = 1.0;
+const CLEAR_BOOST: f64 = 5.0;
+/// Confidence that a clear boost vouches for, and what it takes for a boost to be believed.
+const VOUCHED: f64 = 0.9;
+const LIKELY: f64 = 0.5;
+
+/// How much louder (dB) the lower key's even partials are against its odd ones than when it was struck by itself: the upper key
+/// adds to the even ones only. Both lists hold partials with their levels. `None` when too few of them can be compared.
+pub fn boost(now: &[(u32, f64)], alone: &[(u32, f64)]) -> Option<f64> {
+    const DEEP: f64 = 45.0;
+    const HEARD: f64 = 35.0;
+    let top = |list: &[(u32, f64)]| list.iter().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max);
+    let level = |list: &[(u32, f64)], k: u32| {
+        let found = list.iter().find(|p| p.0 == k).map_or(-DEEP, |p| p.1 - top(list));
+        found.max(-DEEP)
+    };
+    let louder = |from: u32| -> Vec<f64> {
+        let levels = (from..=12).step_by(2).map(|k| (level(now, k), level(alone, k)));
+        let heard = levels.filter(|(a, b)| *a >= -HEARD || *b >= -HEARD);
+        heard.map(|(a, b)| a - b).collect()
+    };
+    let (mut odd, mut even) = (louder(1), louder(2));
+    let middle = |v: &mut Vec<f64>| {
+        v.sort_by(f64::total_cmp);
+        (v[(v.len() - 1) / 2] + v[v.len() / 2]) / 2.0
+    };
+    (odd.len() >= 2 && even.len() >= 2).then(|| middle(&mut even) - middle(&mut odd))
+}
+
 impl OctaveReading {
+    /// This reading if it is an octave after all, judged by the [`boost`] over the lower key by itself as well, where that is
+    /// known. A clear one vouches for an octave that was only likely, and without any a doubtful one was a single note.
+    pub fn confirmed(self, boost: Option<f64>) -> Option<OctaveReading> {
+        match boost {
+            Some(b) if b >= CLEAR_BOOST && self.confidence >= LIKELY => Some(OctaveReading {
+                confidence: self.confidence.max(VOUCHED),
+                ..self
+            }),
+            Some(b) if b < NO_BOOST && self.confidence < VOUCHED => None,
+            _ => (self.confidence >= BAR).then_some(self),
+        }
+    }
+
     /// Width at which a pair would be still, in the same cents as [`OctaveReading::width`].
     pub fn still_width(&self, pair: OctaveType) -> f64 {
         let (lower, upper, q) = (
@@ -199,6 +242,11 @@ struct Candidate {
 /// Listens for an octave; `None` when it isn't one, or the sound is shorter than 0.6 s. `inharmonicity` is that of the piano's
 /// strings where known.
 pub fn hear(sound: &Sound, inharmonicity: Option<&PerKey<f64>>) -> Option<OctaveReading> {
+    likeliest(sound, inharmonicity).filter(|o| o.confidence >= BAR)
+}
+
+/// The octave a sound is likeliest to be, however unlikely; [`OctaveReading::confidence`] says how sure that is.
+pub fn likeliest(sound: &Sound, inharmonicity: Option<&PerKey<f64>>) -> Option<OctaveReading> {
     let &Sound {
         audio,
         sample_rate,
@@ -283,7 +331,7 @@ pub fn hear(sound: &Sound, inharmonicity: Option<&PerKey<f64>>) -> Option<Octave
         }
     }
 
-    let best = best.filter(|b| b.score >= BAR)?;
+    let best = best?;
     let (lower, upper) = (&best.lower.fit, best.upper.fit.as_ref()?);
     let ((l1, l1_error), (u1, u1_error)) =
         (lower.partial_with_error(1.0), upper.partial_with_error(1.0));

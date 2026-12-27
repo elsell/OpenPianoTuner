@@ -1,0 +1,13 @@
+title: payment-title
+layout: form
+opensAs: sheet
+body:
+  - section:
+      footer: payment-why
+      children:
+        - numberField: { title: line-amount, value: $payment.amount, unit: $payment.unit, min: -10000000, max: 10000000, step: $payment.step, action: { do: payment.setAmount } }
+        - choice: { title: invoice-pay, value: $payment.how, options: $payment.howOptions, action: { do: payment.setHow } }
+        - dateField: { title: invoice-on, value: $payment.on, empty: invoice-no-day, action: { do: payment.setOn } }
+  - section:
+      children:
+        - button: { title: payment-remove, role: destructive, action: { do: payment.remove } }

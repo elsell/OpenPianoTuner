@@ -23,6 +23,8 @@ shared-check = Check
 shared-done = Done
 # Puts every choice on the screen back to what the app starts with.
 shared-usual-settings = Usual settings
+# Leads to what most people never have to change.
+shared-advanced = Advanced
 shared-grand = Grand
 shared-upright = Upright
 # The pitch of the A above middle C. Its number stands beside it.
@@ -56,6 +58,9 @@ sweep-unlock = Unlock
 
 ## Tune
 
+# Stands in place of the note until the piano was swept or its curve is locked.
+tune-sweep-first = Sweep the piano first
+tune-skip-sweep = Tune without it this visit
 tune-previous-step = Previous step
 tune-next-step = Next step
 tune-stop-following = Stop following
@@ -113,6 +118,9 @@ check-gauge-drawing = Heard beats against expected beats
 check-visit = Checks this visit
 check-visit-detail = Heard against expected
 check-visit-drawing = Every check of this visit
+check-saved = Saved checks
+check-saved-why = Every check is saved. Tap one to hear it.
+check-saved-empty = No checks yet. Strike two keys together here or on Tune.
 
 ## Octave
 
@@ -153,6 +161,8 @@ self-check-drawing = Where the key is on the piano
 self-check-skip = Skip this key
 self-check-results = Results
 self-check-results-empty = No results
+self-check-send = Send it to your tuner
+self-check-send-why = This makes a file with the results and the sound of each key, to send by mail or in a chat.
 
 ## Pianos
 
@@ -162,17 +172,145 @@ pianos-new-visit = Start a new visit
 pianos-new-visit-why = Before and after begin again. The tuning curve carries over.
 pianos-start-visit = Start the visit
 pianos-keep-visit = Keep this visit
+# Drops the new visit, which has nothing in it yet, and goes back to the one before.
+pianos-go-on = Go on with the last visit instead
+pianos-visit = This visit
+pianos-card = Client and details
 pianos-settings = Piano settings
+pianos-business = Your business
+pianos-find = Find
+pianos-find-example = Piano or client
+# Opens a file that a client sent.
+pianos-self-check = Open a client's self-check
 pianos-open = Open another piano
 pianos-empty = No other pianos yet
 
 ## New piano
 
 new-piano-title = New piano
-new-piano-plain = If you know its lowest plain string, where the bass changes from copper-wound to bare wire, set it in its settings once the piano is open.
+new-piano-plain = The lowest string of bare wire, just above the copper-wound ones. If you aren't sure, the app finds it when you sweep the piano.
 new-piano-name = Name
 new-piano-name-example = Client, room, model
+new-piano-client = Client
 new-piano-add = Add piano
+
+## Clients
+
+clients-title = Clients
+clients-new = New client
+clients-empty = No clients yet
+clients-empty-why = Add one with the plus. Their pianos, visits and notes then stay together here.
+clients-find = Find
+clients-find-example = Name, address or piano
+clients-not-found = Nobody by that name
+
+## One client
+
+client-info-edit = Edit
+client-info-no-ways = No phone number, email or address yet
+client-info-pianos = Pianos
+client-info-no-pianos = No pianos yet
+client-info-add-piano = Add a piano
+client-info-visits = Visits and notes
+client-info-no-visits = No visits yet
+
+## A client's details
+
+client-edit-name = Name
+client-edit-phone = Phone
+client-edit-email = Email
+client-edit-address = Address
+client-edit-note = Notes
+client-edit-note-example = Door code, parking, pets
+client-edit-add = Add client
+client-edit-delete = Delete this client
+client-edit-delete-why = Their details go from all your devices. Their pianos stay, with every visit and strike, and belong to nobody then. Their invoices stay too.
+client-edit-delete-yes = Delete the client
+client-edit-keep = Keep
+
+## One piano, as the business knows it
+
+card-start = Start a visit
+card-look = Open it without a new visit
+card-client = Client
+card-whose = Client
+card-open-client = Open this client
+card-new-client = New client
+card-visits = Visits and notes
+card-photos = Photos
+card-next = Next tuning
+card-next-why = Without a day of its own, the next tuning is due that many months after the last one.
+card-every = Tune
+card-tuned-before = Last tuned before this app
+card-no-day = Not known
+card-next-day = Next tuning on
+# Stands where a day would, when the months above decide.
+card-next-by-months = Goes by the months
+card-piano = Piano
+card-maker = Make and model
+card-maker-example = Yamaha U1
+card-serial = Serial number
+card-year = Year built
+card-place = Where it stands
+card-place-example = Living room
+
+## One visit
+
+visit-note = Service notes
+visit-note-example = What you found and what you did
+visit-tuned = Counts as a tuning
+visit-tuned-why = Decided by how many keys you struck, until you say so yourself. The next tuning is counted from here.
+visit-parts-label = The parts of the piano. Tap one to say how you found it.
+visit-parts-why = Tap a part to say how you found it, or to add a photo.
+visit-checklist = Checklist
+visit-photos = Photos
+visit-photos-none = No photos from this visit yet
+
+inspection-title = Inspection
+inspection-measured = What the strikes say
+inspection-measured-none = Pitch, unisons and tuning pins are checked by themselves once you have struck a few keys at this visit.
+inspection-parts = Part by part
+
+part-note = Note
+part-note-example = What you found, and what to do about it
+part-photos = Photos
+part-photos-none = No photos yet
+
+photo-take = Take a photo
+photo-choose = Choose photos
+photo-of = What it shows
+photo-note = Note
+photo-delete = Delete photo
+photo-delete-why = It goes from all your devices, and can't be brought back.
+photo-delete-yes = Delete photo
+photo-keep = Keep it
+
+## Due for a tuning
+
+due-title = Due for a tuning
+due-empty = Nobody is due yet
+due-empty-why = Clients show up here when it is time to tune their pianos again.
+due-now = Due now
+due-none-now = Nobody
+due-soon = In the next two months
+due-none-soon = Nobody
+due-remind = Remind me on this device
+due-remind-why = At 9 in the morning of the day a client is due, also when the app is closed.
+due-remind-refused = OpenTuner isn't allowed to show notifications. Allow them in your device's settings, then turn this on again.
+due-usual = Usual time between tunings
+due-usual-why = Each piano can have its own, under its client and details.
+
+## Reminding a client
+
+reminder-letter = Message
+reminder-no-ways = No phone number or email for this client yet
+reminder-later = Remind me later
+reminder-card = Open this piano's page
+
+## Activity
+
+activity-title = Activity
+activity-empty = Nothing yet
 
 ## Piano settings
 
@@ -205,10 +343,14 @@ methods-drawing = Every tuning curve to choose from, the chosen one heavy
 methods-curve = Tuning curve
 methods-curve-why = Where every key should be. The methods all read the same saved strikes, so switching changes no measurement and needs no new sweep.
 methods-show-sweep = Show this sweep
-methods-keyboard = Stiffness over the keyboard
-methods-string = Stiffness of one string
+
+## How stiffness is worked out
+
+stiffness-title = String stiffness
+stiffness-keyboard = Over the keyboard
+stiffness-string = Of one string
 # How a line is laid through the readings.
-methods-fit = Fit
+stiffness-fit = Fit
 
 ## Tuning plan
 
@@ -250,11 +392,15 @@ last-tuning-likely = How likely each temperament is
 
 ## Settings
 
-settings-new-pianos = New pianos start with
-settings-new-pianos-why = A piano you already have keeps its own settings. Tap its name at the top left to see and change them.
+settings-pianos = Pianos
+# The open piano. Its name stands beside it, and its own settings are behind it.
+settings-this-piano = This piano
+# What a piano starts with when it is added. Also the name of the screen with those settings.
+settings-new-pianos = New pianos
+settings-new-pianos-why = What a piano starts with when you add it. The pianos you already have keep their own settings.
 settings-curve = Tuning curve
 settings-temperament = Temperament
-settings-look = Look
+settings-look = Display
 settings-theme = Theme
 settings-theme-device = Follow the device
 settings-theme-light = Light
@@ -262,20 +408,29 @@ settings-theme-dark = Dark
 settings-language = Language
 # How the keys of the piano are called: C D E, or do re mi.
 settings-key-names = Key names
-settings-test-piano-why = Plays made-up strikes so you can try the app without a piano
-settings-server = Server address
-settings-server-example = tuning.example.com
-settings-sign-in = Sign in
-settings-sync = Sync now
-settings-sign-out = Sign out
-settings-data = Your data
-settings-record = Record for training
-settings-experiments = Experiments
-settings-experiments-why = Off, the app works as it always has. Recordings note which experiments were on.
-settings-detector = New strike detector
-settings-detector-why = A small neural network in place of the usual check
-settings-about = About
 settings-news = What's new
+
+## Account
+
+account-title = Account
+account-server = Server address
+account-server-example = tuning.example.com
+account-sign-in = Sign in
+account-sync = Sync now
+# Over how many pianos and strikes there are.
+account-here = On this device
+account-what-goes = An account keeps your pianos, visits, strikes, locked curves and tuning times in step. Settings, the sound of each strike and training recordings stay on this device.
+account-sign-out = Sign out
+account-sign-out-why = Your pianos stay on this device.
+
+## Advanced settings
+
+advanced-detector = New strike detector
+advanced-detector-why = Hears more soft strikes and more of the top keys than the old one, and takes humming for a strike less often. Turn it off if it misses keys on your piano.
+advanced-test-piano-why = Adds a button that plays made-up strikes, so you can try the app without a piano.
+advanced-record = Record for training
+advanced-record-why = Records your piano key by key, to teach the strike detector. You send the recordings yourself.
+advanced-version = Version
 
 ## What's new
 
@@ -325,3 +480,85 @@ test-piano-whistle = Whistle
 test-piano-knock = Knock
 test-piano-voice = Voice
 test-piano-quiet = Stop all sound
+
+client-info-invoices = Invoices
+client-info-no-invoices = No invoices yet
+client-info-new-invoice = New invoice
+visit-invoice = Invoice
+visit-make-invoice = Make an invoice
+
+earnings-title = Earnings
+earnings-empty = No invoices yet
+earnings-empty-why = Make one from a visit, or from a client's page. What was paid shows here, month by month.
+earnings-month = This month
+earnings-owed-now = Unpaid
+earnings-chart = What came in each month
+earnings-invoices = Invoices
+earnings-open = Unpaid
+earnings-all = All
+earnings-none-open = Everything is paid
+earnings-export = Export payments
+earnings-export-why = A table of every payment, for a spreadsheet or whoever does your taxes.
+
+invoice-nameless = Your own name and address aren't on it yet.
+invoice-nameless-button = Add them
+invoice-for = For
+invoice-no-client = This piano has no client yet, so the invoice has no name on it. Set one under Client and details.
+invoice-no-lines = Nothing on it yet
+invoice-add-title = Add
+invoice-before-tax-short = Before tax
+invoice-total-short = Total
+invoice-left-short = Still to pay
+invoice-share = Share invoice
+invoice-paid-title = Payment
+invoice-paid-why = This only notes what you were paid. The app moves no money.
+invoice-pay = Paid by
+invoice-details = Details
+invoice-number-title = Number
+invoice-on = Date
+invoice-due-title = Pay by
+invoice-no-day = No day
+invoice-note-title = Note on the invoice
+invoice-note-example = Thank you. See you next year.
+invoice-delete = Delete invoice
+invoice-delete-why = The invoice and its payments go from all your devices, and can't be brought back.
+invoice-delete-yes = Delete invoice
+invoice-keep = Keep it
+
+line-title = On the invoice
+line-text = What it is for
+line-text-example = Piano tuning
+line-amount = Amount
+line-taxed = Taxed
+line-keep = Add to your prices
+line-remove = Take it off
+
+payment-title = Payment
+payment-why = If they paid only a part, change the amount. The rest stays open.
+payment-remove = Remove this payment
+
+shop-title = Your business
+shop-prices = What you charge
+shop-no-prices = No prices yet
+shop-add-price = Add a price
+shop-currency = Currency
+shop-you = On your invoices
+shop-you-why = This stands at the top of each invoice.
+shop-name = Name
+shop-address = Address
+shop-phone = Phone
+shop-email = Email
+shop-paying = Paying
+shop-terms = Time to pay
+shop-how-to-pay = How clients can pay
+shop-how-to-pay-example = By check to my name, or cash at the visit
+shop-tax = Tax
+shop-tax-why = Leave it at 0 if you don't charge tax. It is added to your prices, and a change counts for new invoices.
+shop-tax-rate = Rate
+shop-percent = %
+shop-tax-name = What it is called
+shop-tax-name-example = Sales tax
+shop-tax-number = Your tax number
+
+price-title = Price
+price-remove = Remove this price

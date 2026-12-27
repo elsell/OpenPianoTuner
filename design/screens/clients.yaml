@@ -1,0 +1,12 @@
+title: clients-title
+layout: form
+opensAs: sheet
+toolbar:
+  - { title: clients-new, icon: add, action: { do: clients.new } }
+body:
+  - empty: { icon: people, title: clients-empty, text: clients-empty-why, visible: $clients.none }
+  - section:
+      visible: $clients.has
+      children:
+        - textField: { title: clients-find, placeholder: clients-find-example, kind: search, value: $clients.search, action: { do: clients.setSearch } }
+        - list: { items: $clients.list, action: { do: clients.open }, empty: clients-not-found }

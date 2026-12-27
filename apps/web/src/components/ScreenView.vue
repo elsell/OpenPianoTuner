@@ -60,6 +60,7 @@ defineExpose({ shortcut });
 .names p { overflow: hidden; color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap; }
 .title { display: flex; align-items: center; gap: var(--space-xs); max-width: 100%; font: inherit; }
 .title span, span.title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+span.title { display: block; }
 .title .icon { width: .8em; height: .8em; color: var(--text-muted); }
 .names:has(p) .title { font: var(--type-headline); }
 .tools { display: flex; flex: none; }

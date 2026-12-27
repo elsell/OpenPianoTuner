@@ -15,3 +15,7 @@ import Tuning.Fit
 import Tuning.Bridge
 import Tuning.Lock
 import Tuning.Orders
+import Tuning.Times
+import Tuning.Rough
+import Tuning.Pile
+import Tuning.Steady

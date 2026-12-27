@@ -31,13 +31,17 @@ To hear about it before you commit: `git config core.hooksPath tools/hooks`.
 
 ## What happens on main
 
+When only screens that aren't live, or words, changed since the last release, no app is built: the change goes to the apps people have as a
+signed pack ([screens.md](screens.md)). Its notes stand in What's new under the version they have, and in the changelog of the next
+release. Everything else is a release:
+
 `tools/release/plan.mjs` reads the commits since the last tag. If one of them calls for a release, the Deliver workflow
 
 1. builds the apps with the new version and sends them to TestFlight and, once it is set up, Google Play's internal testing,
 2. tags the commit and publishes the changelog under [Releases](https://github.com/elsell/OpenPianoTuner/releases),
 3. waits until Apple has processed the build, and puts the same changelog under "What to Test" in TestFlight.
 
-The app shows the same notes itself, in Settings under What's new.
+The app shows the same notes itself under What's new: behind the gift on Tune, and in Settings.
 
 A build made anywhere else calls itself 0.0.0. Running Deliver by hand sends the newest version again, as a new build. If only the
 changelog in TestFlight failed, run that one job again.

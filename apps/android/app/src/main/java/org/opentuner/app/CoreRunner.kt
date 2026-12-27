@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.Application
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.LocaleList
@@ -11,6 +13,7 @@ import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
 import android.text.format.DateFormat
+import android.webkit.MimeTypeMap
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import org.opentuner.app.generated.ActionCall
@@ -33,13 +36,17 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
     /** Always called on the main thread. */
     interface Screen {
         fun words(json: String)
+        fun screens(json: String)
         fun state(json: String)
         fun picture(picture: Picture)
         fun open(screen: ScreenId)
         fun close()
+        fun back()
         fun knock()
         fun stayAwake(on: Boolean)
         fun ask(ask: Ask)
+        /** New pictures of photos were saved. */
+        fun photosKept()
     }
 
     private val thread = HandlerThread("core", Process.THREAD_PRIORITY_DISPLAY).apply { start() }
@@ -63,6 +70,7 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
                     minutesFromUtc = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000,
                     clock24Hours = DateFormat.is24HourFormat(app),
                     languages = app.resources.configuration.locales.tags(),
+                    camera = app.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY),
                 )
             )
             core.restore(records.all() + secrets.all())
@@ -87,9 +95,10 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
     private fun tick() {
         val t = core.tick(System.currentTimeMillis().toDouble())
         val effects = t.effects.filterNot(::keep)
-        if (t.words == null && t.state == null && t.pictures.isEmpty() && effects.isEmpty()) return
+        if (t.words == null && t.screens == null && t.state == null && t.pictures.isEmpty() && effects.isEmpty()) return
         synchronized(mail) {
             t.words?.let { mail.words = it }
+            t.screens?.let { mail.screens = it }
             t.state?.let(mail.states::add)
             for (p in t.pictures) drawingNames[p.drawing]?.let { mail.pictures[it] = Picture(it, p.strokes.floats(), p.words) }
             mail.effects += effects
@@ -102,6 +111,7 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
     /** What waits for the main thread. When it is busy, newer pictures replace older ones instead of queueing up. */
     private class Mail {
         var words: String? = null
+        var screens: String? = null
         val states = ArrayList<String>()
         val pictures = EnumMap<DrawingName, Picture>(DrawingName::class.java)
         val effects = ArrayList<Effect>()
@@ -110,21 +120,25 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
     private val mail = Mail()
     private val deliver = Runnable {
         val words: String?
+        val screens: String?
         val states: List<String>
         val pictures: List<Picture>
         val effects: List<Effect>
         synchronized(mail) {
             words = mail.words
+            screens = mail.screens
             states = mail.states.toList()
             pictures = mail.pictures.values.toList()
             effects = mail.effects.toList()
             mail.words = null
+            mail.screens = null
             mail.states.clear()
             mail.pictures.clear()
             mail.effects.clear()
             mail.sent = false
         }
         words?.let(screen::words)
+        screens?.let(screen::screens)
         states.forEach(screen::state)
         pictures.forEach(screen::picture)
         effects.forEach(::perform)
@@ -135,11 +149,13 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
     /** Saving needs no screen, so it never waits for one. */
     private fun keep(effect: Effect): Boolean {
         when (effect) {
-            is Effect.Save -> records.save(effect.record)
+            is Effect.Save -> if (effect.record.key.startsWith(PhotoFiles.KEY)) records.savePhoto(effect.record) { main.post { screen.photosKept() } } else records.save(effect.record)
+            is Effect.Load -> records.readPhoto(effect.key) { work.post { core.loaded(effect.key, it) } }
             is Effect.Delete -> records.delete(effect.key)
             is Effect.SaveSecret -> secrets.save(effect.key, effect.text)
             is Effect.DeleteSecret -> secrets.delete(effect.key)
             is Effect.Fetch -> server.ask(effect.request)
+            is Effect.Remind -> records.background { Reminders.set(app, effect.all) }
             else -> return false
         }
         return true
@@ -147,7 +163,7 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
 
     private fun perform(effect: Effect) {
         when (effect) {
-            is Effect.Save, is Effect.Delete, is Effect.SaveSecret, is Effect.DeleteSecret, is Effect.Fetch -> Unit
+            is Effect.Save, is Effect.Delete, is Effect.Load, is Effect.SaveSecret, is Effect.DeleteSecret, is Effect.Fetch -> Unit
             is Effect.SignIn -> screen.ask(Ask.SignIn(effect.page))
             Effect.StartMic -> startMic()
             Effect.StopMic -> {
@@ -160,8 +176,14 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
             Effect.Knock -> screen.knock()
             is Effect.Open -> screenIds[effect.screen]?.let(screen::open)
             Effect.Close -> screen.close()
+            Effect.Back -> screen.back()
+            is Effect.Reach -> screen.ask(Ask.Reach(effect.contact))
             is Effect.ShowTab -> screenIds[effect.screen]?.let(screen::open)
             is Effect.Share -> share(effect.files)
+            Effect.AskToRemind -> if (Reminders.allowed(app)) mayRemind(true) else screen.ask(Ask.Reminders)
+            is Effect.Remind -> Unit
+            is Effect.TakePhoto -> screen.ask(if (effect.camera) Ask.Camera else Ask.Photos)
+            Effect.PickFile -> screen.ask(Ask.File)
             is Effect.StayAwake -> screen.stayAwake(effect.on)
         }
     }
@@ -175,10 +197,28 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
             }
             val send = if (uris.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
             else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
-            send.setType("application/json").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val kinds = files.map { MimeTypeMap.getSingleton().getMimeTypeFromExtension(it.name.substringAfterLast('.')) ?: "application/octet-stream" }.distinct()
+            send.setType(kinds.singleOrNull() ?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             main.post { screen.ask(Ask.Share(Intent.createChooser(send, null))) }
         }
     }
+
+    fun mayRemind(yes: Boolean) {
+        work.post { core.mayRemind(yes) }
+    }
+
+    // ---- photos ----
+
+    /** Hands photos the person took or picked to the core, one by one. */
+    fun photos(taken: List<Uri>) = records.background {
+        for (photo in taken) {
+            val jpeg = app.shrunk(photo)
+            work.post { if (jpeg == null) core.noPhoto(false) else core.photo(jpeg) }
+        }
+        app.cameraFile().delete()
+    }
+    /** A saved picture. Not for the main thread. */
+    fun openPhoto(id: String, pixels: Int): Bitmap? = records.photos.open(id, pixels)
 
     // ---- microphone, on the main thread ----
 
@@ -197,6 +237,15 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
     /** The sign-in page came back to this address, or to none when the person closed it. */
     fun cameBack(address: String) {
         work.post { core.cameBack(address) }
+    }
+
+    /** The person picked this file, or none. */
+    fun opened(file: Uri?) {
+        if (file == null) return
+        records.background {
+            val data = runCatching { app.contentResolver.openInputStream(file)?.use { it.readBytes() } }.getOrNull() ?: ByteArray(0)
+            work.post { core.opened(data) }
+        }
     }
 
     private fun tellMic(mic: Mic) {
@@ -249,6 +298,10 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
     fun act(action: ActionCall) = act(action.json)
     fun act(json: String) {
         work.post { core.act(json) }
+    }
+
+    fun refuseScreens() {
+        work.post { core.refuseScreens() }
     }
 
     /** The room a drawing has, in points. None means it isn't showing. */

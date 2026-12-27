@@ -138,7 +138,7 @@ fun Shell(model: AppModel) {
         onDispose { view.keepScreenOn = false }
     }
     OpenTunerTheme(dark) {
-        CompositionLocalProvider(LocalLive provides model.live, LocalAct provides model::act, LocalStage provides model.stage,
+        CompositionLocalProvider(LocalLive provides model.live, LocalAct provides model::act, LocalStage provides model.stage, LocalAlbum provides model.album,
             LocalLayoutDirection provides if (model.live.rightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr, LocalRoom provides windowRoom()) {
             if (model.ready) {
                 Tabs(model)

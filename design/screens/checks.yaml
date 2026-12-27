@@ -1,0 +1,8 @@
+title: check-visit
+layout: form
+opensAs: sheet
+body:
+  - section:
+      footer: check-saved-why
+      children:
+        - list: { items: $check.saved, action: { do: check.play }, empty: check-saved-empty }

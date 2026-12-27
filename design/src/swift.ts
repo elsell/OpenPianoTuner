@@ -40,9 +40,6 @@ export function swift(d: Design, appTexts: string[]): string {
 import Foundation
 import Observation
 
-/// The newest component this app can draw.
-let catalogueLevel = ${d.level}
-
 enum Tone: String, Decodable { ${Object.keys(d.tokens.tones).map(t => `case ${t}`).join('; ')} }
 enum Space: String, Decodable { ${Object.keys(d.tokens.space).map(t => `case ${id(t)}`).join('; ')} }
 enum IconName: String, Decodable {
@@ -239,9 +236,18 @@ struct Screen: Decodable, Identifiable {
 }
 struct AppTab: Decodable, Identifiable { let screen: ScreenId; let title: Named; let icon: IconName; var id: String { screen.rawValue } }
 struct AppMap: Decodable { let start: ScreenId; let tabs: [AppTab] }
+/// Every screen, as the app came with them or with newer ones in place of some.
 struct Pack: Decodable {
-    let format: Int, level: Int, number: Int, hash: String, app: AppMap, screens: [Screen]
+    let app: AppMap
+    private(set) var screens: [Screen]
     func screen(_ id: ScreenId) -> Screen { screens.first { $0.id == id }! }
+    /// Takes the screens the core sends, a JSON list, in place of its own. Strict: anything this app doesn't know is an error.
+    func with(_ newer: String) throws -> Pack {
+        let newer = try JSONDecoder().decode([Screen].self, from: Data(newer.utf8))
+        var all = self
+        all.screens = screens.map { own in newer.first { $0.id == own.id } ?? own }
+        return all
+    }
 }
 `;
 }

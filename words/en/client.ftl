@@ -77,3 +77,11 @@ self-check-off = from its target
 # $cents (Number) - −2.1
 self-check-off-moved = from its target, { $cents } since the last tuning
 self-check-moved-badge = Moved
+# A client's self-check came as a file and is kept now.
+# $day (Day) - when the client made it
+# $near (Count) - keys in tune
+# $of (Count) - keys checked
+# $cents (Number) - 1.5
+self-check-opened = Your client's self-check from { $day }: { $near } of { $of } keys are within { $cents } cents.
+self-check-here-already = That self-check is here already.
+self-check-no-file = That file isn't a self-check. Ask for the one the app makes when the last key is done.

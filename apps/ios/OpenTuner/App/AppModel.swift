@@ -1,14 +1,19 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Joins the core to the screens: what it says goes into `live` and `pictures`, what is touched goes back to it, and what only
 /// the app can do is done here.
 @MainActor @Observable final class AppModel {
-    @ObservationIgnored let pack: Pack
+    /// The screens this app came with, and the ones that count now.
+    @ObservationIgnored private let own: Pack
+    private(set) var pack: Pack
     @ObservationIgnored let live = LiveState()
     @ObservationIgnored let pictures = Pictures()
     @ObservationIgnored private let core: CoreRunner
     @ObservationIgnored private let sound: Sound
     @ObservationIgnored private let signInPage = SignInPage()
+    @ObservationIgnored private let photos = PhotoAsker()
+    @ObservationIgnored private let reminders = Reminders()
     @ObservationIgnored private let knock = UIImpactFeedbackGenerator(style: .rigid)
 
     /// Nothing is drawn until the core has said what there is to show.
@@ -19,11 +24,14 @@ import SwiftUI
     /// The half sheet among them. It stays until another sheet opens, so it has something to show while it slides away.
     private(set) var halfSheet: ScreenId?
     var path: [ScreenId] = []
+    /// Goes up when new pictures of photos were saved, for whoever waits for one.
+    private(set) var photosKept = 0
 
     init() {
         guard let url = Bundle.main.url(forResource: "screens", withExtension: "json"), let pack = try? JSONDecoder().decode(Pack.self, from: Data(contentsOf: url)) else {
             fatalError("screens.json doesn't match this app. Run `npm run generate` in design/.")
         }
+        own = pack
         self.pack = pack
         tab = pack.app.start
         let core = CoreRunner()
@@ -35,6 +43,7 @@ import SwiftUI
         #endif
         core.start(hearing: sound) { [weak self] in self?.take($0) }
         show(tab: tab)
+        reminders.begin { [weak self] in self?.act(ActionCall(.appOpen, ["screen": .text(ScreenId.due.rawValue)])) }
     }
 
     func act(_ action: ActionCall) { core.act(action.json) }
@@ -61,6 +70,12 @@ import SwiftUI
         if let words = tick.words {
             do { try live.speak(Data(words.utf8)) } catch { assertionFailure("The core sent words this app can't read: \(error)") }
         }
+        if let screens = tick.screens {
+            do { pack = try own.with(screens) } catch {
+                Log.app.error("The core sent screens this app can't show: \(error)")
+                core.refuseScreens()
+            }
+        }
         if let state = tick.state {
             do { try live.apply(Data(state.utf8)) } catch { assertionFailure("The core sent state this app can't read: \(error)") }
         }
@@ -75,7 +90,11 @@ import SwiftUI
 
     private func perform(_ effect: Effect) {
         switch effect {
-        case .save(let record): core.records.save(record)
+        case .save(let record): core.records.save(record) { @Sendable [weak self] in Task { @MainActor [weak self] in self?.photosKept += 1 } }
+        case .load(let key): core.load(key)
+        case .askToRemind: reminders.ask { [core] yes in core.mayRemind(yes) }
+        case .remind(let all): reminders.set(all)
+        case .takePhoto(let camera): photos.ask(camera: camera) { [core] in core.photo($0) }
         case .delete(let key): core.records.delete(key)
         case .saveSecret(let key, let text): Secrets.save(key, text)
         case .deleteSecret(let key): Secrets.delete(key)
@@ -88,10 +107,13 @@ import SwiftUI
         case .knock: knock.impactOccurred()
         case .open(let screen): if let screen = ScreenId(rawValue: screen) { open(screen) }
         case .close: close()
+        case .back: if path.popLast() == nil { close() }
+        case .reach(let contact): contact.open()
         case .showTab(let screen):
             close()
             if let screen = ScreenId(rawValue: screen) { show(tab: screen) }
         case .share(let files): ShareSheet.show(files)
+        case .pickFile: FilePicker.show { [core] in core.opened($0) }
         case .stayAwake(let on): UIApplication.shared.isIdleTimerDisabled = on
         }
     }
@@ -121,7 +143,10 @@ import SwiftUI
     /// Several go on lines of their own. `-every 5` does the first again every five seconds, and `-sample records.json` replaces everything saved with what is in that file.
     private func review() async {
         try? await Task.sleep(for: .milliseconds(500)) // a sheet asked for before its window is there may never open
-        if let screen = Self.argument("screen").flatMap({ ScreenId(rawValue: $0) }) { open(screen) }
+        if let screen = Self.argument("screen").flatMap({ ScreenId(rawValue: $0) }) {
+            // the core says what a sheet is about, as when it is opened by hand
+            if pack.screen(screen).opensAs == .tab { open(screen) } else { act(ActionCall(.appOpen, ["screen": .text(screen.rawValue)])) }
+        }
         guard let action = Self.argument("act") else { return isReady() }
         let actions = action.components(separatedBy: "\n")
         for (i, action) in actions.enumerated() {
@@ -163,13 +188,33 @@ import SwiftUI
             Log.app.error("Could not write the file to share: \(error)")
             return
         }
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        guard var top = scenes.compactMap(\.keyWindow).first?.rootViewController else { return }
-        while let next = top.presentedViewController { top = next }
+        guard let top = UIViewController.inFront else { return }
         let share = UIActivityViewController(activityItems: written, applicationActivities: nil)
         share.popoverPresentationController?.sourceView = top.view
         share.popoverPresentationController?.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
         share.popoverPresentationController?.permittedArrowDirections = []
         top.present(share, animated: true)
     }
+}
+
+/// The system's own file browser, for one file that someone sent.
+@MainActor final class FilePicker: NSObject, UIDocumentPickerDelegate {
+    private static var open: FilePicker?
+    private let picked: (Data) -> Void
+    private init(_ picked: @escaping (Data) -> Void) { self.picked = picked }
+
+    static func show(_ picked: @escaping (Data) -> Void) {
+        guard let top = UIViewController.inFront else { return }
+        let picker = FilePicker(picked)
+        open = picker // the browser itself doesn't hold on to it
+        let browser = UIDocumentPickerViewController(forOpeningContentTypes: [.json], asCopy: true)
+        browser.delegate = picker
+        top.present(browser, animated: true)
+    }
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        Self.open = nil
+        guard let url = urls.first else { return }
+        do { picked(try Data(contentsOf: url)) } catch { Log.app.error("Could not read the file: \(error)") }
+    }
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { Self.open = nil }
 }

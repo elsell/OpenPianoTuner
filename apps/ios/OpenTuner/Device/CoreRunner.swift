@@ -10,12 +10,14 @@ enum Log {
 @MainActor final class CoreRunner {
     nonisolated let records = Records()
     private nonisolated let queue = DispatchQueue(label: "org.opentuner.core", qos: .userInteractive)
-    private nonisolated let core = Core(device: .here)
+    private nonisolated let core: Core
     private var sound: Sound?
     private var take: ((Tick) -> Void)?
     private var link: CADisplayLink?
     /// A frame is being worked out. The next one waits for it, so a slow strike never builds up a queue of frames.
     private var busy = false
+
+    init() { core = Core(device: .here) }
 
     /// Whether frames are asked for.
     var running: Bool {
@@ -35,6 +37,9 @@ enum Log {
     func act(_ action: String) {
         queue.async { [core] in core.act(action: action) }
     }
+    func refuseScreens() {
+        queue.async { [core] in core.refuseScreens() }
+    }
     func place(_ drawing: DrawingName, _ size: CGSize) {
         queue.async { [core] in core.place(drawing: drawing.rawValue, width: Float(size.width), height: Float(size.height)) }
     }
@@ -45,8 +50,27 @@ enum Log {
             queue.async { core.answered(id: request.id, status: status, body: body) }
         }
     }
+    /// Reads a picture the core asked for, and always answers it.
+    func load(_ key: String) {
+        records.photo(key) { [queue, core] photo in queue.async { core.loaded(key: key, blob: photo) } }
+    }
+    nonisolated func mayRemind(_ yes: Bool) {
+        queue.async { [core] in core.mayRemind(yes: yes) }
+    }
+    func photo(_ answer: PhotoAsker.Answer) {
+        queue.async { [core] in
+            switch answer {
+            case .photo(let jpeg): core.photo(jpeg: jpeg)
+            case .unreadable: core.noPhoto(cameraRefused: false)
+            case .refused: core.noPhoto(cameraRefused: true)
+            }
+        }
+    }
     func cameBack(_ address: String) {
         queue.async { [core] in core.cameBack(address: address) }
+    }
+    func opened(_ file: Data) {
+        queue.async { [core] in core.opened(data: file) }
     }
     nonisolated func pass(_ news: Sound.News) {
         queue.async { [core] in
@@ -78,11 +102,11 @@ enum Log {
     @objc func step() { frame() }
 }
 
-private extension Device {
+@MainActor private extension Device {
     static var here: Device {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         let hours = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .current) ?? ""
-        return Device(app: "OpenTuner \(version)", minutesFromUtc: Int32(TimeZone.current.secondsFromGMT() / 60), clock24Hours: !hours.contains("a"), languages: Locale.preferredLanguages)
+        return Device(app: "OpenTuner \(version)", minutesFromUtc: Int32(TimeZone.current.secondsFromGMT() / 60), clock24Hours: !hours.contains("a"), languages: Locale.preferredLanguages, camera: PhotoAsker.hasCamera)
     }
 }
 

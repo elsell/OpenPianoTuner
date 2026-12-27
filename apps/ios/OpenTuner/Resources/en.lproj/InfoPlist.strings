@@ -1,2 +1,3 @@
 /* Generated from words/. */
+NSCameraUsageDescription = "OpenTuner takes photos of a piano and its parts, for your notes on it.";
 NSMicrophoneUsageDescription = "OpenTuner listens to the piano to hear how each string is tuned.";

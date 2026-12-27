@@ -27,6 +27,7 @@ drawing-trace-empty = Each strike lands here, and the line follows the pin
 drawing-beats-empty = Strike a key to see its strings beat
 drawing-beats-empty-key = Strike the key again to see its beats
 drawing-time-empty = The time each key takes shows up here as you tune
+drawing-earnings-empty = Payments show up here, month by month
 drawing-checks-empty = No checks yet
 drawing-client-empty = No strikes in this visit
 drawing-last-empty = Sweep the piano before you tune it

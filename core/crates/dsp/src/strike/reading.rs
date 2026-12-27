@@ -149,7 +149,8 @@ pub(super) fn read(
         }
     };
     let alone = partial_frequency;
-    let (partial_frequency, sigma, strings) = read_sound(sound, sr, k, alone, b)
+    let before = &x[..(on - samples(CLEAR, sr)).max(0) as usize];
+    let (partial_frequency, sigma, strings) = read_sound(before, sound, sr, k, alone, b)
         .filter(|(all, _)| cents(all.frequency, alone).abs() < 30.0)
         .map_or((alone, sigma, Strings::default()), |(all, strings)| {
             (all.frequency, Some(all.sigma), strings)

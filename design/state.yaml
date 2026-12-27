@@ -26,8 +26,12 @@ state:
       sample:
         - { id: p1, title: "Church hall", detail: "2 visits, 176 strikes", trailing: "", tone: plain, badge: "", selected: false }
         - { id: p2, title: "Hall upright", detail: "1 visit, 88 strikes", trailing: "", tone: plain, badge: "", selected: false }
+    search: text = ""
+    hasMany: bool = true # enough of them to look for one by typing
+    canGoOn: bool = false # the visit is empty, and there is one before it
     newName: text = ""
-    canAdd: bool = false
+    newPlainLow: text = "auto"
+    newPlainLowOptions: { type: options, sample: [{ id: auto, title: "Not sure", detail: "" }, { id: "31", title: "D♯3", detail: "" }] }
     rename: text = "Practice piano"
     a4: number = 440
     strings: text = "31 keys measured. The lowest plain string is E3."
@@ -42,6 +46,198 @@ state:
     moveTo: text = "p2"
     moveToOptions: { type: options, sample: [{ id: p2, title: "Hall upright", detail: "" }] }
     canMove: bool = true
+
+  clients:
+    summary: text = "12"
+    none: bool = false
+    has: bool = true
+    search: text = ""
+    list:
+      type: rows
+      sample:
+        - { id: c1, title: "Ruth Hale", detail: "Hall upright, tuned Dec 26, 2026", trailing: "", tone: plain, badge: "", selected: false }
+        - { id: c2, title: "Town hall", detail: "2 pianos, tuned Jan 14, 2026", trailing: "", tone: plain, badge: "Due", selected: false }
+    title: text = "Ruth Hale"
+    ways: { type: rows, sample: [{ id: call, title: "Call", detail: "555 0134", trailing: "", tone: accent, badge: "", selected: false }, { id: map, title: "Directions", detail: "4 Mill Street", trailing: "", tone: accent, badge: "", selected: false }] }
+    note: text = "Side door. The dog is friendly."
+    pianos: { type: rows, sample: [{ id: p1, title: "Hall upright", detail: "Tuned Dec 26, 2026, due Dec 26, 2027", trailing: "", tone: plain, badge: "", selected: false }] }
+    visits: { type: rows, sample: [{ id: v1, title: "Dec 26, 2026", detail: "Hall upright. New hammer shank at F5.", trailing: "", tone: plain, badge: "Tuned", selected: false }] }
+    invoices: { type: rows, sample: [{ id: i1, title: "Invoice 1001", detail: "Due Jan 25, 2027", trailing: "$162.00", tone: plain, badge: "", selected: false }] }
+    formTitle: text = "New client"
+    isNew: bool = true
+    canAdd: bool = false
+    name: text = ""
+    phone: text = ""
+    email: text = ""
+    address: text = ""
+    formNote: text = ""
+    canDelete: bool = false
+    askDelete: bool = false
+
+  card:
+    title: text = "Hall upright"
+    subtitle: text = "Ruth Hale"
+    due: text = "Tuned Dec 26, 2026. Due again on Dec 26, 2027."
+    client: text = "c1"
+    clientOptions: { type: options, sample: [{ id: "", title: "No client", detail: "" }, { id: c1, title: "Ruth Hale", detail: "" }] }
+    newClient: text = ""
+    hasClient: bool = true
+    maker: text = "Yamaha U1"
+    serial: text = ""
+    year: text = ""
+    place: text = "Living room"
+    every: text = "usual"
+    everyOptions: { type: options, sample: [{ id: usual, title: "As usual, every 12 months", detail: "" }, { id: "6", title: "6 months", detail: "" }] }
+    tunedBefore: text = ""
+    next: text = ""
+    hasPhotos: bool = true
+    photos: { type: rows, sample: [{ id: f1, title: "Hammers", detail: "", trailing: "", tone: plain, badge: "", selected: false }] }
+    visits: { type: rows, sample: [{ id: v1, title: "Dec 26, 2026", detail: "New hammer shank at F5.", trailing: "", tone: plain, badge: "Tuned", selected: false }] }
+
+  service:
+    title: text = "Dec 26, 2026"
+    subtitle: text = "Hall upright, Ruth Hale"
+    summary: text = "No notes yet"
+    struck: text = "88 keys struck, from 2:10 PM to 3:42 PM."
+    note: text = ""
+    tuned: bool = true
+    photos: { type: rows, sample: [{ id: f1, title: "Hammers", detail: "", trailing: "", tone: plain, badge: "", selected: false }] }
+    invoiced: bool = true
+    notInvoiced: bool = false
+    invoice: { type: rows, sample: [{ id: i1, title: "Invoice 1001", detail: "Due Jan 25, 2027", trailing: "$162.00", tone: plain, badge: "", selected: false }] }
+
+  invoice:
+    title: text = "Invoice 1001"
+    subtitle: text = "Ruth Hale"
+    noClient: bool = false
+    nameless: bool = true # the business has no name to put on it yet
+    lines: { type: rows, sample: [{ id: "0", title: "Piano tuning", detail: "", trailing: "$150.00", tone: plain, badge: "", selected: false }] }
+    add: text = ""
+    addOptions: { type: options, sample: [{ id: "", title: "Pick something", detail: "" }, { id: own, title: "Something else", detail: "" }] }
+    hasTax: bool = true
+    beforeTax: text = "$150.00"
+    taxName: text = "Sales tax, 8%"
+    tax: text = "$12.00"
+    total: text = "$162.00"
+    hasPaid: bool = false
+    left: text = "$162.00"
+    standing: text = "Not sent"
+    tone: tone = plain
+    canShare: bool = false
+    canPay: bool = true
+    pay: text = ""
+    payOptions: { type: options, sample: [{ id: "", title: "Not yet", detail: "" }, { id: cash, title: "Cash", detail: "" }] }
+    payments: { type: rows, sample: [{ id: m1, title: "Cash", detail: "Dec 26, 2026", trailing: "$162.00", tone: plain, badge: "", selected: false }] }
+    number: text = "1001"
+    on: text = "2026-12-26"
+    due: text = "2027-01-25"
+    note: text = ""
+    askDelete: bool = false
+
+  line:
+    text: text = "Piano tuning"
+    amount: number = 150
+    unit: text = "USD"
+    step: number = 0.01
+    hasTax: bool = true
+    taxed: bool = true
+    canKeep: bool = true
+
+  payment:
+    amount: number = 162
+    unit: text = "USD"
+    step: number = 0.01
+    how: text = "cash"
+    howOptions: { type: options, sample: [{ id: cash, title: "Cash", detail: "" }, { id: check, title: "Check", detail: "" }] }
+    on: text = "2026-12-26"
+
+  earnings:
+    summary: text = "$162.00 unpaid"
+    none: bool = false
+    has: bool = true
+    month: text = "$480.00"
+    yearTitle: text = "2026"
+    year: text = "$12,340.00"
+    yearDetail: text = "$914.00 of it is tax"
+    owed: text = "$162.00"
+    show: text = "open"
+    list: { type: rows, sample: [{ id: i1, title: "Invoice 1001", detail: "Due Jan 25, 2027", trailing: "$162.00", tone: plain, badge: "", selected: false }] }
+    canExport: bool = true
+
+  shop:
+    name: text = ""
+    address: text = ""
+    phone: text = ""
+    email: text = ""
+    taxNumber: text = ""
+    tax: text = ""
+    taxRate: number = 0
+    hasTax: bool = false
+    terms: text = "30"
+    termsOptions: { type: options, sample: [{ id: "0", title: "At once", detail: "" }, { id: "30", title: "30 days", detail: "" }] }
+    howToPay: text = ""
+    currency: text = "USD"
+    currencyOptions: { type: options, sample: [{ id: USD, title: "USD", detail: "" }] }
+    prices: { type: rows, sample: [{ id: "0", title: "Piano tuning", detail: "", trailing: "$150.00", tone: plain, badge: "", selected: false }] }
+    priceName: text = "Piano tuning"
+    priceAmount: number = 150
+    priceUnit: text = "USD"
+    priceStep: number = 0.01
+    priceTaxed: bool = true
+
+  inspection:
+    summary: text = "2 parts need work"
+    finish: text = "The rest is fine"
+    canFinish: bool = true
+    hasMeasured: bool = true
+    notMeasured: bool = false
+    measured: { type: rows, sample: [{ id: pitch, title: "Pitch", detail: "8 cents flat before tuning", trailing: "Take a look", tone: near, badge: "", selected: false }] }
+    parts: { type: rows, sample: [{ id: keys, title: "Keys", detail: "", trailing: "Fine", tone: good, badge: "", selected: false }, { id: hammers, title: "Hammers", detail: "Worn in the middle.", trailing: "Needs work", tone: "off", badge: "1 photo", selected: false }] }
+
+  part:
+    title: text = "Hammers"
+    subtitle: text = "Hall upright, Dec 26, 2026"
+    how: text = "needs"
+    howOptions: { type: options, sample: [{ id: fine, title: "Fine", detail: "" }, { id: needs, title: "Needs work", detail: "" }, { id: done, title: "Done", detail: "" }] }
+    against: text = ""
+    hasAgainst: bool = false
+    note: text = "Worn in the middle."
+    photos: { type: rows, sample: [{ id: f1, title: "Dec 26", detail: "", trailing: "", tone: plain, badge: "", selected: false }] }
+
+  photo:
+    camera: bool = true # the device has one
+    trouble: text = "That one can't be opened here."
+    hasTrouble: bool = false
+    title: text = "Hammers"
+    subtitle: text = "Hall upright, Dec 26, 2026"
+    one: { type: rows, sample: [{ id: f1, title: "Hammers", detail: "", trailing: "", tone: plain, badge: "", selected: false }] }
+    note: text = ""
+    part: text = "hammers"
+    partOptions: { type: options, sample: [{ id: whole, title: "The whole piano", detail: "" }, { id: hammers, title: "Hammers", detail: "" }] }
+    askDelete: bool = false
+
+  due:
+    summary: text = "3"
+    none: bool = false
+    has: bool = true
+    list: { type: rows, sample: [{ id: p2, title: "Town hall", detail: "Concert grand, tuned Dec 1, 2025", trailing: "Dec 1", tone: near, badge: "", selected: false }] }
+    soon: { type: rows, sample: [{ id: p3, title: "Ruth Hale", detail: "Hall upright, tuned Jan 20, 2026", trailing: "Jan 20", tone: plain, badge: "", selected: false }] }
+    canRemind: bool = true # this device can, with the app closed
+    remind: bool = false
+    refused: bool = false
+    usual: text = "12"
+    usualOptions: { type: options, sample: [{ id: "12", title: "12 months", detail: "" }] }
+    title: text = "Town hall"
+    subtitle: text = "Concert grand"
+    text: text = "Tuned Dec 1, 2025. Due since Dec 1, 2026."
+    letter: text = "Hello, your piano was last tuned on Dec 1, 2025, so it's due again. Would you like to set a time?"
+    ways: { type: rows, sample: [{ id: text, title: "Send as a text", detail: "555 0134", trailing: "", tone: accent, badge: "", selected: false }] }
+    laterOptions: { type: options, sample: [{ id: "1", title: "In a month", detail: "" }] }
+    later: text = ""
+
+  activity:
+    title: text = "Everything"
+    list: { type: rows, sample: [{ id: a1, title: "Tuned Hall upright", detail: "Ruth Hale, 88 keys", trailing: "Dec 26", tone: plain, badge: "", selected: false }] }
 
   tune:
     word: text = "Settled"
@@ -93,6 +289,12 @@ state:
     bannerButton: text = "Sweep"
     bannerTone: tone = accent
     hasBanner: bool = true
+    needsSweep: bool = false
+    isOpen: bool = true # nothing to do first, so there is a key to tune
+    sweepWhy: text = "The app learns this piano's strings first, and works out from them where each key belongs. It takes about four minutes."
+    sweepButton: text = "Start the sweep"
+    checkTitle: text = "Check with F3"
+    hasCheck: bool = false
     step: text = "Step 4 of 88, tune A4 to the reference."
     hasStep: bool = false
     decisions:
@@ -138,6 +340,11 @@ state:
     verdictTone: tone = near
     offBy: number = 2
     offByShown: text = "+2.0 cents"
+    saved:
+      type: rows
+      sample:
+        - { id: c2, title: "F3 with A4", detail: "Major tenth, 2:16 PM, 9.0 a second heard, 8.1 expected", trailing: "Fast", tone: near, badge: "", selected: false }
+        - { id: c1, title: "C♯4 with F4", detail: "Major third, 2:15 PM, 13.1 a second heard, 13.0 expected", trailing: "Right", tone: good, badge: "", selected: false }
 
   octave:
     name: text = "A3 to A4"
@@ -192,6 +399,7 @@ state:
     selfRunning: bool = true
     selfDone: bool = false
     selfResults: { type: rows, sample: [{ id: "28", title: "C3", detail: "since the last visit", trailing: "−2.1 c", tone: near, badge: "", selected: false }] }
+    selfCanSend: bool = false
 
   methods:
     curve: text = "blend"
@@ -253,8 +461,9 @@ state:
     hasLanguages: bool = true # more than one to pick from
     keyNames: text = "auto"
     keyNamesOptions: { type: options, sample: [{ id: auto, title: "Follow the language", detail: "" }, { id: letters, title: "C D E F G A B", detail: "" }] }
-    newDetector: bool = false
-    storage: text = "2 pianos and 264 strikes, 38 MB, on this device."
+    newDetector: bool = true
+    newPianos: text = "440 Hz, Octave blend"
+    storage: text = "2 pianos and 264 strikes, 38 MB"
     version: text = "OpenTuner 0.1.0"
     screens: text = "Screens 1, built in"
     server: text = ""
@@ -290,4 +499,5 @@ state:
     needsDone: bool = false
 
   news:
+    unread: bool = true
     list: { type: rows, sample: [{ id: "0", title: "Pinch a graph to look closer.", detail: "0.1.0, Dec 26", trailing: "", tone: plain, badge: "New", selected: false }] }

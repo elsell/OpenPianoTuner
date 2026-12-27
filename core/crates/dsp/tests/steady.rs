@@ -163,3 +163,29 @@ fn a_hum_shows_and_moves_nothing() {
         assert_eq!(taken, 1, "key {number}: strikes taken");
     }
 }
+
+#[test]
+fn hears_each_string() {
+    for number in [30, 40, 49, 58] {
+        // the test piano is a little less stiff than the key is taken for
+        let off = listen(&strike(number, &[0.0])).1.cents;
+        for strings in [&[2.0][..], &[-4.0, 3.0], &[-9.0, -3.5, 2.5]] {
+            let (_, whole) = listen(&strike(number, strings));
+            let heard = &whole.strings.pitches[..whole.strings.count];
+            let cents: Vec<f64> = heard.iter().map(|p| whole.cents + p.cents - off).collect();
+            assert_eq!(cents.len(), strings.len(), "key {number}: {strings:?} heard as {cents:.1?}");
+            assert!(cents.iter().zip(strings).all(|(a, b)| (a - b).abs() < 0.3), "key {number}: {strings:?} heard as {cents:.1?}");
+        }
+    }
+}
+
+/// A pin that is turned while its string rings is one string, not two.
+#[test]
+fn a_turned_pin_is_one_string() {
+    for number in [30, 40, 49] {
+        for cents in [-6.0, 5.0] {
+            let (_, whole) = listen(&turned(number, cents));
+            assert!(whole.strings.count == 1 && whole.strings.turned, "key {number} turned by {cents}: {:?}", whole.strings);
+        }
+    }
+}

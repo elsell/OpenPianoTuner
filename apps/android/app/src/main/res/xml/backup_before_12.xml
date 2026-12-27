@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Everything but the secrets, which mean nothing on another device. -->
+<!-- Everything but the secrets, which mean nothing on another device, and the pictures of photos: a backup in the cloud has room for
+     25 MB, and one that is larger isn't made at all. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="secrets.xml" />
+    <exclude domain="file" path="images" />
 </full-backup-content>

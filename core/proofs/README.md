@@ -8,8 +8,9 @@ readings. Everything in this folder is about that exact Rust code, written in Le
 - `Audit.lean` lists what each main theorem rests on.
 - `setup.sh`, `extract.sh` and `verify.sh` install the tools, translate the code and check everything.
 
-Two crates beside it are **not proven**. `crates/find` proposes curves, which `crates/math` checks or finishes. `crates/tuning` picks the
-curve, changes units, and works out how stiff the strings are.
+Two crates beside it are **not proven**. `crates/find` proposes the best-fit curves, which `crates/math` checks, and says how loud each
+partial is and how its energy spreads, which the last two curves go by. `crates/tuning` picks the curve, changes units, and works out
+how stiff the strings are.
 
 ## Checking it
 
@@ -30,7 +31,8 @@ In plain words; the exact statements are the theorems named in brackets.
 - **The default curve is the curve we say it is.** Each target is within 4 billionths of a cent of the exact formula, worked out with no rounding at all. (`blend_close`, `recipe_exact`)
 - **The three best-fit curves really are the best fit.** "Many intervals at once", "Pure twelfths" and "Two intervals" each have a list of weighted wishes. An ordinary solver proposes the curve, and proven code checks it before anyone sees it. If it passes, no other curve with A4 on pitch and within 100 cents beats its score by more than 0.005 square cents over the whole piano. That is before the finishing steps below. (`best_fit_spec`, `best_fit_best`)
 - **"A mix for each register" and "Six A's" follow their recipes**, step by step: the temperament octave, every weighted mix, all six smoothing rounds, every A and every key between. (`mixed_spec`, `register_mix_spec`, `anchors_spec`, `six_as_spec`)
-- **"Least roughness"** builds the curve from its octave widths exactly as described. The widths themselves are not proven. (`from_octaves_spec`, `steady_between`)
+- **"Least roughness" picks the smoothest octave of all it tries.** For each octave it tries every quarter of a cent, from 4 narrow to at most 60 wide. By the published roughness formula, worked out with no rounding, no other width it tried is smoother than the one it picks by more than 2 millionths, where two partials at full loudness come to at most about a fifth. Then it moves at most a quarter of a cent towards the better neighbour. It always ends, and it builds the curve from those widths exactly as described. (`widths_spec`, `roughness_spec`, `pair_spec`, `from_octaves_spec`, `steady_between`)
+- **"Tightest partials" only ever gets tighter while it searches.** It starts from a fixed recipe of octaves. Every move brings the partials of the whole piano closer together, by the exact entropy and not only by the app's rounding of it. No key goes further from its start than its leash, from 5 cents at A4 to 30 at the ends, and A4 stays. It always ends. If it came to rest, no key can do better by moving up to 6 cents alone, apart from a sliver far too small to matter. The three searches are then averaged, and the difference from the start is steadied by straight lines, each the best fit to the keys around it. The result is never more than 56 cents from the start. (`settled_spec`, `settled_entropy`, `entropy_eq`, `visits_perm`, `guess_spec`, `steadied_spec`, `fitAt_best`, `tightest_spec`)
 - **The finishing steps are safe.** Evening out never touches A4 or a key outside its range, and leaves an already smooth piano alone. Putting thirds and sixths in order moves only F3 to G♯4, by at most 3 cents, and only if every one of them then beats in order. (`even_spec`, `even_keeps_parabola`, `settle_spec`)
 - **Readings are right.** Cents, distance from target, partial frequencies, interval widths and the nearest key are all within a billionth of a cent or so of their definitions, and a string exactly on target reads zero. (`cents_between_spec`, `off_target_spec`, `off_target_exact`, `partial_freq_spec`, `interval_width_spec`, `nearest_key_spec`)
 - **Temperaments** never move the A's or change the width of an octave, and equal temperament changes nothing. (`temper_spec`, `temper_keeps`)
@@ -47,7 +49,10 @@ In plain words; the exact statements are the theorems named in brackets.
 - that the inharmonicity we measured is the piano's true one. Every target depends on it, and an error in it passes straight into the targets;
 - that the microphone heard the right string, or that a strike was found at all;
 - that a piano tuned this way sounds best, or which of the curves does;
-- that "Least roughness" finds the smoothest octaves, or "Tightest partials" the tightest pile. Both searches go by a model of hearing. The second stops at the first low point it finds, so it isn't even claimed to be the lowest. What stands in is a comparison with the prototype, and the proven finishing steps and lock still apply to both;
+- that the octaves "Least roughness" picks sound smoothest to you. It goes by a formula from listening tests with plain tones, and by how loud each partial of the piano was when it was measured;
+- that "Tightest partials" finds the tightest tuning there is. It is like walking uphill in fog: it stops where every step leads down, and a higher hill may stand elsewhere. Trying every combination of 88 keys would take longer than the piano will last. That is why it walks three times, visiting the keys in another order each time, and takes the average;
+- that the averaged and steadied curve is as tight as each of the three searches ended up. The steps that make it smooth from key to key give some tightness back, on some uneven pianos all of it;
+- that how tightly partials pile up is what makes a tuning good, or that a partial's energy spreads the way the model says;
 - that the bridge model is right about a real bridge;
 - how far a real piano sinks during a pitch raise. Only the limits on our answer are proven, not that the answer is enough;
 - that every piano gets every curve. The core refuses a curve that would put a key more than 1,200 cents out, or that fails its check. None was refused on hundreds of made-up pianos;
@@ -61,7 +66,7 @@ Those need recordings and tuners' ears, so they belong in measured comparisons a
 - Charon and Aeneas, which translate the Rust to Lean. Their translation is trusted, not proven.
 - The Rust compiler and the phone or browser running the result.
 - The theorem statements saying what we mean. They are short, so read them: `Tuning/`.
-- `crates/find/src/lib.rs`, which chooses the steps for each curve, and `crates/tuning`, which rounds decimals to whole-number steps. A wrong unit there would get past every proof. `crates/tuning/tests/golden.rs` covers it.
+- `crates/find`, which chooses the steps for each curve and hands the last two how loud every partial is, and `crates/tuning`, which rounds decimals to whole-number steps. A wrong unit there would get past every proof. `crates/tuning/tests/golden.rs` covers it.
 
 ## Every method, and what stands behind it
 
@@ -74,8 +79,8 @@ Those need recordings and tuners' ears, so they belong in measured comparisons a
 | Octave blend | Exactly the recipe: mixed octave types, joined smoothly | Proven |
 | Many intervals at once, Pure twelfths, Two intervals | The best fit to a weighted list of wishes | Checked |
 | A mix for each register, Six A's | Follows the recipe step by step | Proven |
-| Least roughness | Octave widths that sound smoothest, steadied, then built out from A4 | The building is proven, the widths are measured |
-| Tightest partials | Partials piled up as tightly as possible | Measured. Its finishing steps are proven |
+| Least roughness | The octave widths the roughness formula calls smoothest, steadied, then built out from A4 | Proven, for the loudness given. That the formula matches your ears is measured |
+| Tightest partials | Partials piled up more tightly, key by key, until no single key can do better | Proven, for the energy given. That nothing tighter exists can't be proven |
 | Evening out the middle; thirds and sixths in order | Follows its formula; in order with at most 3 cents, or left alone | Proven |
 | Temperaments | The A's stay and octaves keep their width | Proven |
 | Pitch raise, all five rules | Within the cap, never the wrong way, nothing at pitch | Proven. That the piano then lands on pitch is measured |
@@ -93,5 +98,10 @@ Those need recordings and tuners' ears, so they belong in measured comparisons a
 - **The bridge model gave no numbers** for uprights whose lowest plain string is C♯4 or higher. It now uses the last place on the bridge.
 - **Many intervals at once** always weighs as if A4 were 440 Hz, so the curve doesn't change with the pitch you tune to. At 435 or
   445 Hz that moves a target by at most 0.025 cents. Its weights are rounded, which moves it by at most 0.00002 cents.
+- **Tightest partials lost the highest partials.** The prototype's grid stopped near 10,500 Hz, so a loud partial close to that
+  could drop out just because its key moved, and that counted as an improvement. The grid now has room for every partial it is given
+  and every move. On pianos with loud high partials targets move by up to 2.5 cents, on others by almost nothing.
+- **Least roughness** left out two partials more than three critical bandwidths apart, where a little roughness is left. It now goes
+  on to six, where nothing is. That moves an octave by at most 0.007 cents.
 
 Everything else agrees to better than a millionth of a cent.

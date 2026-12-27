@@ -1,0 +1,15 @@
+# One piano that is due: a message to its owner, ready to send from the device's own apps.
+title: $due.title
+subtitle: $due.subtitle
+layout: form
+opensAs: sheet
+body:
+  - section:
+      footer: $due.text
+      children:
+        - textField: { title: reminder-letter, long: true, value: $due.letter, action: { do: due.setLetter } }
+        - list: { items: $due.ways, action: { do: due.send }, empty: reminder-no-ways }
+  - section:
+      children:
+        - choice: { title: reminder-later, value: $due.later, options: $due.laterOptions, action: { do: due.later } }
+        - button: { title: reminder-card, icon: piano, action: { do: due.openCard } }

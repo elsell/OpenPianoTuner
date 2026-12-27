@@ -3,7 +3,7 @@
 use super::plot::{BAND, Plot, put, within, word_width, words, words_inside};
 use super::{Core, ink};
 use crate::curves::{self, IN_TUNE};
-use crate::generated::{Ink, Tone};
+use crate::generated::{Ink, Tone, TypeRole};
 use crate::ink::{Pen, Place};
 use crate::octaves;
 use crate::words::{Say, clock, exactly, number, say, signed};
@@ -95,14 +95,15 @@ pub fn check_chart(pen: &mut Pen, core: &Core) {
     for (v, text) in rows {
         p.mark(pen, v, text);
     }
-    if core.check.log.is_empty() {
+    let checks: Vec<_> = core.store.checks_in(&core.store.visit().id).collect();
+    if checks.is_empty() {
         return words(pen, Ink::TextMuted, (p.left + p.right) / 2.0, (p.top + p.y(0.0)) / 2.0, Place::Middle, Place::Middle, say::drawing_checks_empty());
     }
-    for c in &core.check.log {
+    for c in checks {
         // both hardly beating is a match, not a ratio of two small numbers
-        let ratio = if c.right { ((c.heard + 0.3) / (c.expected + 0.3)).log2().clamp(-0.12, 0.12) } else { ((c.heard + 0.05) / (c.expected + 0.05)).log2() };
-        let color = if c.right { Ink::Good } else { Ink::Off };
-        let x = p.x(f64::from(c.key));
+        let ratio = if c.is_right() { ((c.heard + 0.3) / (c.expected + 0.3)).log2().clamp(-0.12, 0.12) } else { ((c.heard + 0.05) / (c.expected + 0.05)).log2() };
+        let color = if c.is_right() { Ink::Good } else { Ink::Off };
+        let x = p.x(f64::from(c.upper));
         if p.holds(ratio) { pen.dot(color, x, p.y(ratio), 3.5) } else { p.beyond(pen, color, x, ratio > 0.0) }
     }
 }
@@ -159,4 +160,47 @@ pub fn octave_scale(pen: &mut Pen, core: &Core) {
     let (a, b) = (x(r.width - o.sigma), x(r.width + o.sigma));
     pen.alpha(0.2).fill(color, a, y, b - a, tall, 3.0);
     pen.alpha(1.0).fill(color, x(r.width) - 2.5, y, 5.0, tall, 2.5);
+}
+
+/// What came in each month of the last year, this month in the accent colour.
+pub fn earnings(pen: &mut Pen, core: &Core) {
+    let months = core.earned();
+    let most = months.all.iter().map(|m| m.1).max().unwrap_or(0).max(0);
+    let (top, bottom) = (20.0, pen.height - 20.0);
+    let step = pen.width / months.all.len() as f32;
+    pen.fill(Ink::Line, 0.0, bottom, pen.width, 1.0, 0.0);
+    let last = months.all.len() - 1;
+    let names: Vec<String> = months.all.iter().map(|m| pen.word(Say::Month(m.0))).collect();
+    // every other month is named where all of them don't fit
+    let every = if names.iter().any(|n| word_width(n) > step - 2.0) { 2 } else { 1 };
+    let tall = |amount: i64| ((bottom - top) * amount as f32 / most as f32).max(2.0);
+    for (i, (_, amount)) in months.all.iter().enumerate() {
+        let x = i as f32 * step;
+        let is_now = i == last;
+        if *amount > 0 {
+            let high = tall(*amount);
+            let wide = (step * 0.62).min(40.0);
+            pen.fill(if is_now { Ink::Accent } else { Ink::TextMuted }, x + (step - wide) / 2.0, bottom - high, wide, high, 3.0);
+            // the best month and this one are written out, where one leaves the other room
+            let in_the_way = last - i <= 2 && months.all[last].1 > 0 && high - tall(months.all[last].1) < 14.0;
+            if is_now || (*amount == most && !in_the_way) {
+                let word = pen.word(months.currency.say(*amount));
+                let half = word_width(&word) / 2.0;
+                // at the edge a word ends there, however wide a device draws it
+                let (at, place) = match x + step / 2.0 {
+                    m if m + half + 4.0 > pen.width => (pen.width - 1.0, Place::End),
+                    m if m < half + 4.0 => (1.0, Place::Start),
+                    m => (m, Place::Middle),
+                };
+                pen.words(if is_now { Ink::Accent } else { Ink::TextSecondary }, TypeRole::Chart, at, bottom - high - 4.0, place, Place::End, word);
+            }
+        }
+        if (last - i).is_multiple_of(every) {
+            pen.words(if is_now { Ink::Text } else { Ink::TextMuted }, TypeRole::Chart, x + step / 2.0, bottom + 6.0, Place::Middle, Place::Start, names[i].clone());
+        }
+    }
+    if most == 0 {
+        let word = pen.word(say::drawing_earnings_empty());
+        pen.words(Ink::TextMuted, TypeRole::Chart, pen.width / 2.0, (top + bottom) / 2.0, Place::Middle, Place::Middle, word);
+    }
 }

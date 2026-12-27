@@ -12,6 +12,7 @@ struct ButtonView: View {
             .disabled(!live[n.enabled])
             .keyboardShortcut(shortcut)
             .accessibilityLabel(live[n.title])
+            .accessibilityValue(live[n.dot] ? live.words(.waiting) : "")
             .accessibilityAddTraits(live[n.active] ? .isSelected : [])
             .sensoryFeedback(.selection, trigger: live[n.active])
     }
@@ -19,13 +20,15 @@ struct ButtonView: View {
     @ViewBuilder private var styled: some View {
         switch place {
         case .toolbar:
-            button { label.foregroundStyle(ink) }
+            // the bar gives a symbol its own colour, but not one that carries a dot
+            button { label.foregroundStyle(live[n.dot] ? Palette.accent : ink) }
         case .bar, .side:
             let shape: ButtonBorderShape = place == .side ? .roundedRectangle(radius: Radius.panel) : iconOnly ? .circle : .capsule
             let look = button { filled }.buttonBorderShape(shape)
             if leads { look.buttonStyle(.glassProminent) } else { look.buttonStyle(.glass) }
         case .form where !(n.role == .primary && live[n.fill]):
-            button { label.fontWeight(n.role == .primary ? .semibold : nil) }
+            // said in so many words, because a form gives the words beside a symbol the colour of plain text, also when it can't be pressed
+            button { label.fontWeight(n.role == .primary ? .semibold : nil).foregroundStyle(leads && live[n.enabled] ? Palette.accent : ink) }
         case .form, .formRow, .screen, .panel, .row:
             let look = button { filled }.buttonBorderShape(.capsule)
             if leads {
@@ -68,7 +71,10 @@ struct ButtonView: View {
             .lineLimit(long ? 2 : 1).multilineTextAlignment(.center).minimumScaleFactor(0.7)
         if let icon {
             let picture = Image(systemName: icon.symbol).contentTransition(.symbolEffect(.replace))
-            if iconOnly {
+            if live[n.dot] {
+                // a toolbar keeps only the symbol of a label, and all of anything else
+                ZStack(alignment: .topTrailing) { picture; Dot() }
+            } else if iconOnly {
                 Label { title } icon: { picture }.labelStyle(.iconOnly)
             } else if place == .side {
                 VStack(spacing: 0) {
@@ -96,21 +102,34 @@ struct ButtonView: View {
     }
 }
 
+/// Something waits behind a button.
+private struct Dot: View {
+    var body: some View {
+        Circle().fill(Palette.off).frame(width: Space.s.points, height: Space.s.points).offset(x: Space.xs.points, y: -Space.xs.points)
+    }
+}
+
 struct LinkView: View {
     let n: LinkNode
     @Environment(AppModel.self) private var model
     @Environment(LiveState.self) private var live
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        // very large words go under each other rather than break
+        let words = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs.points)) : AnyLayout(HStackLayout(spacing: Space.s.points))
         Button { model.act(.opening(n.opens)) } label: {
             HStack(spacing: Space.s.points) {
-                if let icon = n.icon {
-                    Label { Text(live[n.title]).foregroundStyle(Palette.text) } icon: { Image(systemName: live[icon].symbol).foregroundStyle(Palette.accent) }
-                } else {
-                    Text(live[n.title]).foregroundStyle(Palette.text)
+                words {
+                    if let icon = n.icon {
+                        Label { Text(live[n.title]).foregroundStyle(Palette.text) } icon: { Image(systemName: live[icon].symbol).foregroundStyle(Palette.accent) }
+                    } else {
+                        Text(live[n.title]).foregroundStyle(Palette.text)
+                    }
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                    if let detail = n.detail { Text(live[detail]).foregroundStyle(Palette.textSecondary) }
                 }
-                Spacer(minLength: 0)
-                if let detail = n.detail { Text(live[detail]).foregroundStyle(Palette.textSecondary) }
+                if typeSize.isAccessibilitySize { Spacer(minLength: 0) }
                 Image(systemName: "chevron.forward").font(TypeRole.label.font).foregroundStyle(Palette.textMuted).accessibilityHidden(true)
             }
             .contentShape(.rect)

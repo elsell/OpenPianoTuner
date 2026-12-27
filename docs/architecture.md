@@ -48,11 +48,26 @@ of two versions counts. An app adds four small services:
 - **SignIn**: show this page in the device's own browser and hand back the address it returns to with `came_back`.
 - **SaveSecret** and **DeleteSecret**: keep a text where the device keeps passwords, and give it back at the start with the records.
 
-Settings has the server's address, since anyone can run one ([backend/README.md](../backend/README.md)). An address for everyone would
+Account, in Settings, has the server's address, since anyone can run one ([backend/README.md](../backend/README.md)). An address for everyone would
 go into `SERVER` in `sync.rs`.
 
 What decides where a piano's keys should be (A4, curve, temperament, pitch raise) is in that piano's record. The app's settings hold only
 what new pianos start with, so changing them moves no target.
+
+## Clients, visits and money
+
+All of it is in `core/crates/app/src/business/`, one kind of record for each thing: a client, a piano's card, a visit's inspection, a
+photo, an invoice, its lines, a payment. They are shared between a person's devices like pianos are, and the activity log is a list of
+records too, so nothing is only counted.
+
+- **Photos**: the app hands in a small JPEG without the place it was taken at. Its pixels are a record of their own under `image/`,
+  which an app doesn't load at the start. The core asks for one with **Load** when it needs it. Until the server has a place for files, a
+  picture travels as text in a change, after everything else has gone.
+- **Money** is whole coins, never a number with a fraction. An invoice keeps the prices and the tax it was made with. The app only keeps
+  track, and moves none.
+- **Invoices** are PDFs that `pdf.rs` writes itself, so all apps make the same one, without a connection.
+- **Reminders**: `due.rs` says who is due when, and tells the device all of the coming year's reminders with **Remind**. The phone shows
+  them by itself. A web page can't once it is closed, so it shows no switch for them.
 
 ## The maths
 
@@ -60,7 +75,8 @@ What a string is off by, and where it should be, comes from `core/crates/math`: 
 code. `core/proofs/README.md` says in plain words what is proven, what isn't, and how to check it again. So nothing in
 `core/crates/math/src` changes, not even a comment, without the proofs.
 
-- `core/crates/find` proposes curves in ordinary decimals. It isn't proven; `math` checks or finishes what it proposes.
+- `core/crates/find` proposes the best-fit curves and says how loud each partial is, in ordinary decimals. It isn't proven; `math` checks
+  or finishes what it proposes, and does the searching for Least roughness and Tightest partials itself.
 - `core/crates/tuning` is the only door to both. It also works out how stiff the strings are, hears octaves and reads the last tuning.
 - `core/crates/dsp` hears strikes and `core/crates/app` is everything a screen shows.
 
@@ -70,9 +86,9 @@ A method that can't be worked out for a piano's strings gives way to the usual o
 
 ## Screens from a server
 
-All screens ship inside the app and work offline from the first launch. The settings, methods, help and report screens can later be
-updated by a downloaded pack that is checked and applied between jobs. Screens marked `live: true` never can: they listen to the
-piano, so they only change with an app release.
+All screens ship inside the app and work offline from the first launch. The words, and the screens without `live: true`, can also
+change later, by a signed pack that the core fetches, checks and applies between jobs ([screens.md](screens.md)). Screens marked
+`live: true` listen to the piano, so their layout only changes with an app release.
 
 ## Layout
 

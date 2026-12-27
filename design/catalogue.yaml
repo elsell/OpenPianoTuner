@@ -14,41 +14,40 @@
 # fit its window even with drawings at their least height, the parts with the highest `yields` leave first, all three apps alike. When not even that is enough
 # (very large text) every part stays and the screen scrolls. `yields` counts on children of a screen, a split or a panel, not of a row.
 
-level: 1 # goes up by one whenever a component, property or word is added; see docs/server-driven-ui.md
-
 components:
   # ---- arranging ----
-  row: { since: 1, children: true, about: "Children side by side.", props: { gap: "space = s", align: "[center, top, baseline] = center", wrap: "bool = false" } }
+  row: { children: true, about: "Children side by side.", props: { gap: "space = s", align: "[center, top, baseline] = center", wrap: "bool = false" } }
   split:
-    since: 1
     slots: [first, second]
     about: "Two parts: side by side where the window is wide or short, one above the other where it is narrow."
     props: { share: "number = 0.5" } # of the first part
-  panel: { since: 1, children: true, about: "A surface with an optional heading.", props: { title: "text?", detail: "text?" } }
-  section: { since: 1, children: true, about: "A group in a form or settings page, drawn as the platform's own grouped list.", props: { title: "text?", footer: "text?" } }
+  panel: { children: true, about: "A surface with an optional heading.", props: { title: "text?", detail: "text?" } }
+  section: { children: true, about: "A group in a form or settings page, drawn as the platform's own grouped list.", props: { title: "text?", footer: "text?" } }
 
   # ---- words and numbers ----
-  text: { since: 1, about: "Words.", props: { text: "text", style: "[title, headline, body, detail, label] = body", tone: "tone = plain", align: "[start, center] = start" } }
-  stat: { since: 1, about: "A small label over a value. An empty value is drawn as a light, muted dash: nothing read yet.", props: { label: "text", value: "text", detail: "text?", tone: "tone = plain" } }
-  badge: { since: 1, about: "A short word that marks a state.", props: { text: "text", tone: "tone = plain" } }
-  banner: { since: 1, about: "Something to know now, with at most one thing to do about it.", props: { text: "text", tone: "tone = accent", button: "text?", action: "action?" } }
-  empty: { since: 1, about: "What a place says when there is nothing in it yet.", props: { icon: "icon", title: "text", text: "text?" } }
+  text: { about: "Words.", props: { text: "text", style: "[title, headline, body, detail, label] = body", tone: "tone = plain", align: "[start, center] = start" } }
+  stat: { about: "A small label over a value. An empty value is drawn as a light, muted dash: nothing read yet.", props: { label: "text", value: "text", detail: "text?", tone: "tone = plain" } }
+  badge: { about: "A short word that marks a state.", props: { text: "text", tone: "tone = plain" } }
+  banner: { about: "Something to know now, with at most one thing to do about it.", props: { text: "text", tone: "tone = accent", button: "text?", action: "action?" } }
+  empty: { about: "What a place says when there is nothing in it yet.", props: { icon: "icon", title: "text", text: "text?" } }
 
   # ---- controls ----
-  button: { since: 1, about: "Does one thing. With `iconOnly` the title is only read aloud; toolbar buttons with an icon always are.", props: { title: "text", icon: "icon?", role: "[primary, secondary, quiet, destructive] = secondary", action: "action", enabled: "bool = true", active: "bool = false", fill: "bool = false", iconOnly: "bool = false" } }
-  choice: { since: 1, about: "Pick one. `segmented` for two to five short words, `menu` for more, `list` where each option needs explaining.", props: { title: "text?", value: "bind:text", options: "options", style: "[segmented, menu, list] = menu", action: "action" } }
-  toggle: { since: 1, about: "On or off.", props: { title: "text", detail: "text?", value: "bind:bool", action: "action" } }
-  slider: { since: 1, about: "A number by feel.", props: { title: "text", value: "bind:number", shown: "text", min: "number", max: "number", step: "number", action: "action" } }
-  numberField: { since: 1, about: "A number by typing.", props: { title: "text", value: "bind:number", unit: "text?", min: "number", max: "number", step: "number", action: "action" } }
-  textField: { since: 1, about: "A line of words.", props: { title: "text", placeholder: "text?", value: "bind:text", action: "action" } }
-  link: { since: 1, about: "A row that opens another screen.", props: { title: "text", detail: "text?", icon: "icon?", opens: "screen" } }
-  list: { since: 1, about: "Rows from live state. Tapping a row does `action` with that row. A row's tone colours its trailing words, or its title when it has none.", props: { items: "bind:rows", action: "action?", empty: "text?" } }
+  button: { about: "Does one thing. With `iconOnly` the title is only read aloud; toolbar buttons with an icon always are. A `dot` on an icon says that something waits behind it.", props: { title: "text", icon: "icon?", role: "[primary, secondary, quiet, destructive] = secondary", action: "action", enabled: "bool = true", active: "bool = false", fill: "bool = false", iconOnly: "bool = false", dot: "bool = false" } }
+  choice: { about: "Pick one. `segmented` for two to five short words, `menu` for more, `list` where each option needs explaining.", props: { title: "text?", value: "bind:text", options: "options", style: "[segmented, menu, list] = menu", action: "action" } }
+  toggle: { about: "On or off.", props: { title: "text", detail: "text?", value: "bind:bool", action: "action" } }
+  slider: { about: "A number by feel.", props: { title: "text", value: "bind:number", shown: "text", min: "number", max: "number", step: "number", action: "action" } }
+  numberField: { about: "A number by typing.", props: { title: "text", value: "bind:number", unit: "text?", min: "number", max: "number", step: "number", action: "action" } }
+  textField: { about: "A line of words. `long` ones have room for several lines and grow with what is typed. `kind` says what is typed, for the keyboard and for what the device can fill in; `search` narrows what is listed below it.", props: { title: "text", placeholder: "text?", value: "bind:text", long: "bool = false", kind: "[plain, name, phone, email, address, code, search] = plain", action: "action" } }
+  dateField: { about: "A day, picked from the platform's own calendar. The value is written 2026-12-27, or is empty for none; `action` gets it the same way.", props: { title: "text", value: "bind:text", empty: "text", action: "action" } }
+  link: { about: "A row that opens another screen.", props: { title: "text", detail: "text?", icon: "icon?", opens: "screen" } }
+  list: { about: "Rows from live state. Tapping a row does `action` with that row. A row's tone colours its trailing words, or its title when it has none.", props: { items: "bind:rows", action: "action?", empty: "text?" } }
+
+  photos: { about: "Photos from live state, each a row whose id is the photo's. The app shows the picture it keeps under image/ and that id, with the row's title under it. Tapping one does `action` with that row. With `large` each one takes the whole width, and nothing is under it.", props: { items: "bind:rows", large: "bool = false", action: "action?", empty: "text?" } }
 
   # ---- the instrument: live, fed by the core many times a second, never part of a downloaded pack ----
-  status: { since: 1, live: true, about: "What the tuner is doing now, with a ring that fills while it measures.", props: { word: "bind:text", detail: "bind:text", tone: "bind:tone", progress: "bind:number", strong: "bind:bool" } }
-  reading: { since: 1, live: true, about: "The big note and how many cents it is off. An empty letter or cents is drawn as a light, muted dash: nothing read yet.", props: { letter: "bind:text", accidental: "bind:text", octave: "bind:text", noteTone: "bind:tone", cents: "bind:text", centsTone: "bind:tone", detail: "bind:text" } }
+  status: { live: true, about: "What the tuner is doing now, with a ring that fills while it measures.", props: { word: "bind:text", detail: "bind:text", tone: "bind:tone", progress: "bind:number", strong: "bind:bool" } }
+  reading: { live: true, about: "The big note and how many cents it is off. An empty letter or cents is drawn as a light, muted dash: nothing read yet.", props: { letter: "bind:text", accidental: "bind:text", octave: "bind:text", noteTone: "bind:tone", cents: "bind:text", centsTone: "bind:tone", detail: "bind:text" } }
   graphs:
-    since: 1
     live: true
     children: true # only `graph`
     about: >-
@@ -57,8 +56,8 @@ components:
       `big`, one graph fills this place, swiping goes on to the next, and every part of the same column that `yields` steps aside.
       While one is zoomed in (`zoomed` names it), a drag moves the picture instead of turning the page, and a button shows it whole.
     props: { value: "bind:text", big: "bind:bool", zoomed: "bind:text", show: "action", size: "action", whole: "action" }
-  graph: { since: 1, live: true, children: true, about: "One of the `graphs`: a drawing or a list.", props: { name: "code", title: "text", detail: "text?" } }
-  drawing: { since: 1, about: "A picture the core draws, line by line, so it is the same picture in every app. `action` gets where it was tapped (x, y). With `slide`, `action` is done as soon as a finger lands, and `slide` whenever it moves on, also when it has left the picture above or below, with where it is from left to right (x): so something small can be picked with a whole finger. With `zoom`, a pinch or the wheel does that action with how much closer (by), around where (x, y), and how far it was dragged (dx, dy), all as shares of its size; the core draws it again closer up.", props: { name: "drawing", label: "text", height: "[strip, short, medium, fill] = medium", action: "action?", slide: "action?", zoom: "action?" } }
+  graph: { live: true, children: true, about: "One of the `graphs`: a drawing or a list.", props: { name: "code", title: "text", detail: "text?" } }
+  drawing: { about: "A picture the core draws, line by line, so it is the same picture in every app. `action` gets where it was tapped (x, y). With `slide`, `action` is done as soon as a finger lands, and `slide` whenever it moves on, also when it has left the picture above or below, with where it is from left to right (x): so something small can be picked with a whole finger. With `zoom`, a pinch or the wheel does that action with how much closer (by), around where (x, y), and how far it was dragged (dx, dy), all as shares of its size; the core draws it again closer up.", props: { name: "drawing", label: "text", height: "[strip, short, medium, tall, fill] = medium", action: "action?", slide: "action?", zoom: "action?" } }
 
 # What `drawing` can show. The core draws each one; `label` in the screen is what a screen reader says.
-drawings: [meter, trace, beatWave, traceBig, beatWaveBig, stiffness, keyboard, tuneCurve, timeChart, sweepKeyboard, inharmonicity, sweepCurve, checkWave, checkGauge, checkChart, octaveScale, octaveWave, octaveKeys, clientPlot, clientKeyboard, methodCurves, temperamentCurves, raiseCurves, lastTuning, level, waveform, filtered, spectrum, spectrogram, partials, onsets, selfCheckKeyboard]
+drawings: [meter, trace, beatWave, traceBig, beatWaveBig, stiffness, keyboard, tuneCurve, timeChart, sweepKeyboard, inharmonicity, sweepCurve, checkWave, checkGauge, checkChart, octaveScale, octaveWave, octaveKeys, clientPlot, clientKeyboard, methodCurves, temperamentCurves, raiseCurves, lastTuning, level, waveform, filtered, spectrum, spectrogram, partials, onsets, selfCheckKeyboard, pianoParts, earnings]

@@ -115,7 +115,15 @@ impl Unison {
     /// Cents between the strings of a strike that shows them at different pitches, else 0. The lowest keys have one string.
     pub fn heard_apart(r: &StrikeReading) -> f64 {
         let s = &r.strings;
-        if r.key.number() > Unison::SINGLE && s.share >= Unison::SHARE { s.apart } else { 0.0 }
+        if r.key.number() <= Unison::SINGLE {
+            return 0.0;
+        }
+        // with each string heard, from the lowest to the highest
+        let all = match &s.pitches[..s.count] {
+            [low, .., high] => high.cents - low.cents,
+            _ => 0.0,
+        };
+        if s.share >= Unison::SHARE { s.apart.max(all) } else { all }
     }
     pub fn words(&self) -> Say {
         match self.state {

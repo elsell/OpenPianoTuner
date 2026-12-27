@@ -1,0 +1,118 @@
+//! What was done, newest first. Visits and tunings are read from the strikes, and payments from their own records; the rest is written down when it happens.
+
+use super::books::Entry;
+use super::money::{Currency, by_code};
+use crate::generated::{ActivityState, Row, Screen};
+use crate::{Core, Effect};
+use crate::words::{Say, say};
+
+/// The same thing done again within this time is still the same one: a name being typed is one change.
+const SAME: f64 = 10.0 * 60_000.0;
+/// Most lines shown.
+const MOST: usize = 300;
+
+/// What an entry is about.
+#[derive(Clone, Copy, Default)]
+pub struct About<'a> {
+    pub client: &'a str,
+    pub piano: &'a str,
+    pub visit: &'a str,
+    pub money: Option<(i64, &'static Currency)>,
+}
+
+impl Core {
+    pub(crate) fn activity_of_all(&mut self) {
+        self.desk.of_client = false;
+        self.desk_changed();
+    }
+    pub(crate) fn activity_of_client(&mut self) {
+        self.desk.of_client = true;
+        self.desk_changed();
+        self.effects.push(Effect::Open(Screen::Activity));
+    }
+    /// Writes down that something was done.
+    pub(super) fn log(&mut self, what: &str, about: About) {
+        let same = |e: &Entry| (e.client.as_str(), e.piano.as_str(), e.visit.as_str()) == (about.client, about.piano, about.visit) && self.now - e.at < SAME;
+        // a client's details filled in right after adding them are part of adding them
+        let part_of = |e: &Entry| e.what == what || what == "clientChanged" && e.what == "clientAdded" || what == "pianoChanged" && e.what == "pianoAdded";
+        // each payment and each invoice is one of its own
+        if about.money.is_none() && self.store.books.entries.values().any(|e| same(e) && part_of(e)) {
+            return;
+        }
+        let entry = Entry { at: self.now, what: what.into(), client: about.client.into(), piano: about.piano.into(), visit: about.visit.into(), amount: about.money.map_or(0, |m| m.0), currency: about.money.map_or(String::new(), |m| m.1.code.into()), changed: 0.0 };
+        let id = self.store.new_id();
+        self.store.change(&id, |e| *e = entry);
+    }
+    fn did(&self, e: &Entry) -> Option<Say> {
+        let client = || self.store.books.clients.get(&e.client).map_or_else(|| self.word(say::someone_deleted()), |c| c.name.clone());
+        let piano = || self.store.piano_by_id(&e.piano).map_or_else(String::new, |p| p.name.clone());
+        Some(match e.what.as_str() {
+            "clientAdded" => say::did_client_added(&client()),
+            "clientChanged" => say::did_client_changed(&client()),
+            "clientDeleted" => say::did_client_deleted(),
+            "pianoAdded" => say::did_piano_added(&piano()),
+            "pianoFiled" => say::did_piano_filed(&piano(), &client()),
+            "pianoChanged" => say::did_piano_changed(&piano()),
+            "note" => say::did_note(&piano()),
+            "inspected" => say::did_inspect(&piano()),
+            "photo" => say::did_photo(&piano()),
+            "invoiced" => say::did_invoice(&client()),
+            "called" => say::did_call(&client()),
+            "wrote" => say::did_write(&client()),
+            "reminded" => say::did_remind(&client()),
+            "putOff" => say::did_put_off(&piano()),
+            _ => return None, // from a newer app
+        })
+    }
+    pub(super) fn view_activity(&self, s: &mut ActivityState) {
+        let only = self.desk.of_client.then_some(self.desk.client.as_str());
+        let owner = |piano: &str| self.store.books.cards.get(piano).map_or("", |c| c.client.as_str());
+        let name = |client: &str| self.store.books.clients.get(client).map_or("", |c| c.name.as_str());
+        let mut lines: Vec<(f64, Row)> = Vec::new();
+        for p in self.store.pianos.iter().filter(|p| only.is_none_or(|c| owner(&p.id) == c)) {
+            for v in &p.visits {
+                let struck = self.struck(&v.id);
+                if struck.all == 0 && self.store.books.is_untouched(&v.id) {
+                    continue; // nothing was done
+                }
+                let what = if v.check { say::did_self_check(&p.name) } else if self.is_tuning(v) { say::did_tune(&p.name) } else { say::did_visit(&p.name) };
+                let keys = say::keys(struck.keys());
+                let detail = match (name(owner(&p.id)), struck.all) {
+                    ("", 0) => Say::Nothing,
+                    ("", _) => keys,
+                    (client, 0) => Say::Text(client.into()),
+                    (client, _) => say::two_facts(Say::Text(client.into()), keys),
+                };
+                lines.push((struck.last.max(v.began), Row { id: v.id.clone(), title: self.word(what), detail: self.word(detail), ..Row::default() }));
+            }
+        }
+        for (id, e) in &self.store.books.entries {
+            if only.is_some_and(|c| e.client != c && (e.piano.is_empty() || owner(&e.piano) != c)) {
+                continue;
+            }
+            if let Some(what) = self.did(e) {
+                let detail = if e.amount == 0 { String::new() } else { self.word(by_code(&e.currency).say(e.amount)) };
+                lines.push((e.at, Row { id: id.clone(), title: self.word(what), detail, ..Row::default() }));
+            }
+        }
+        for (id, p) in &self.store.books.payments {
+            let Some(i) = self.store.books.invoices.get(&p.invoice).filter(|i| only.is_none_or(|c| i.client == c)) else { continue };
+            lines.push((p.at, Row { id: id.clone(), title: self.word(say::did_pay(&self.billed(i))), detail: self.word(i.currency().say(p.amount)), ..Row::default() }));
+        }
+        lines.sort_by(|a, b| b.0.total_cmp(&a.0));
+        s.title = match only {
+            Some(c) if !name(c).is_empty() => name(c).into(),
+            _ => self.word(say::activity_everything()),
+        };
+        s.list = lines.into_iter().take(MOST).map(|(at, row)| Row { trailing: self.word(self.near(at)), ..row }).collect();
+    }
+    /// The time for today, the day for this year, and the date before.
+    pub(super) fn near(&self, at: f64) -> Say {
+        let (day, today) = (self.day_at(at), self.today());
+        match () {
+            () if day == today => Say::Time(at),
+            () if day.date().0 == today.date().0 => Say::Day(at),
+            () => Say::Date(at),
+        }
+    }
+}

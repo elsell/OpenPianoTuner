@@ -68,6 +68,10 @@ const RESUMES_WITHIN: f64 = 3.0;
 const RESUMED_AFTER: f64 = 0.6;
 /// Seconds after the onset by which a sound must have shown that it was struck.
 const STRUCK_WITHIN: f64 = 0.7;
+/// Seconds more that are only listened to when that sound was struck but wasn't taken for the key.
+const HUSHED_FOR: f64 = 0.35;
+/// Seconds of another sound after which the number stands until the next strike.
+const DISTURBED_LONG: f64 = 1.2;
 /// Rise at the partial just after a foreign onset that makes the live window restart, and seconds until it may.
 const DISTURBED_RISE: f64 = 1.5;
 const DISTURBED_FOR: f64 = 0.3;
@@ -252,10 +256,15 @@ pub struct Follower {
     damped: Option<f64>,
     /// The number before it waited for another sound to go, until it has gone on from there.
     resumes_at: Option<f64>,
+    /// When that other sound was last heard.
+    resumed: i64,
+    /// Until here the number stands, though the string is listened to.
+    hushed: i64,
     /// Since when there is nothing to read.
     faint: Option<i64>,
     work: Workspace,
     sound: Vec<f32>,
+    heard: Vec<f32>,
     segment: Vec<f64>,
 }
 
@@ -287,9 +296,12 @@ impl Follower {
             levels: VecDeque::new(),
             damped: None,
             resumes_at: None,
+            resumed: 0,
+            hushed: 0,
             faint: None,
             work: Workspace::default(),
             sound: Vec::new(),
+            heard: Vec::new(),
             segment: Vec::new(),
         }
     }
@@ -355,7 +367,7 @@ impl Follower {
     /// Goes on from a strike that was judged while it rings.
     fn go_on_from(&mut self, t: &Followed, ring: &SampleRing, onset: i64, frequency: f64) {
         self.window_start = Some(onset + samples(READ_FROM, self.sample_rate));
-        (self.strike, self.faint, self.resumes_at) = (Some(onset), None, None);
+        (self.strike, self.faint, self.resumes_at, self.hushed) = (Some(onset), None, None, 0);
         self.peak_level = f64::NEG_INFINITY;
         self.frequency = frequency;
         self.value = Some(t.reference_cents + cents(frequency, t.reference));
@@ -585,8 +597,10 @@ impl Follower {
         };
         let before = together.clone();
         together.strike(frequency);
-        ring.copy_into(from, to, &mut self.sound);
-        together.begin(&self.sound);
+        let quiet = onset - self.samples(0.02);
+        ring.copy_into(quiet - together.watched_len() as i64, quiet, &mut self.sound);
+        ring.copy_into(from, to, &mut self.heard);
+        together.begin(&self.sound, &self.heard);
         let read = together.read()?;
         let sound = read.sigma <= ROUGH && cents(read.frequency, frequency).abs() <= MAX_MOVE;
         // what made no sense teaches nothing about the string
@@ -615,6 +629,7 @@ impl Follower {
         if struck {
             self.window_start = Some(self.window_start.map_or(restart, |start| start.max(restart)));
             (self.faint, self.resumes_at, self.peak_level) = (None, None, f64::NEG_INFINITY);
+            self.hushed = restart + self.samples(HUSHED_FOR);
             if let Some(together) = &mut self.together {
                 together.forget_loudness();
             }
@@ -713,7 +728,7 @@ impl Follower {
                         emit(FollowEvent::Rough(strike_reading(t, o.at, &read, latency)));
                         return;
                     }
-                    self.window_start = Some(read_from);
+                    (self.window_start, self.hushed) = (Some(read_from), 0);
                     (self.strike, self.faint, self.resumes_at) = (Some(o.at), None, None);
                     self.peak_level = f64::NEG_INFINITY;
                     o.matched = true;
@@ -802,6 +817,19 @@ impl Follower {
             }
             return;
         }
+        let shown = t.reference_cents + cents(read.frequency, t.reference);
+        if let Some(seconds) = together.disturbed_for() {
+            // the number stands where it was before the other sound, and goes on from there when that has gone
+            if self.resumes_at.is_none() && self.value.is_some_and(|v| v != shown) {
+                self.value = Some(shown);
+                emit(FollowEvent::Back { cents: shown, cause: StepBack::NewSound });
+            }
+            (self.resumes_at, self.resumed) = (Some(shown), now);
+            if seconds > DISTURBED_LONG {
+                self.end_ring();
+            }
+            return;
+        }
         let partials = together.count();
         // late in the ring little is left of the string: hold the number
         let loud = 10.0 * (read.power + 1e-30).log10();
@@ -813,15 +841,17 @@ impl Follower {
             return;
         }
         self.faint = None;
-        let shown = t.reference_cents + cents(read.frequency, t.reference);
         if let Some(before) = self.resumes_at {
             // the other sound is still there if the number isn't where it was
             if (shown - before).abs() > RESUMES_WITHIN {
                 return self.end_ring();
             }
-            if now > window_start + self.samples(RESUMED_AFTER) {
+            if now > window_start.max(self.resumed) + self.samples(RESUMED_AFTER) {
                 self.resumes_at = None;
             }
+        }
+        if now < self.hushed {
+            return;
         }
         self.value = Some(shown);
         self.frequency = read.frequency;

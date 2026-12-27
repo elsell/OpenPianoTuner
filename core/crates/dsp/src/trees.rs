@@ -1,4 +1,5 @@
-//! The learned strike check: gradient-boosted trees trained on 12,000 mixes of piano and noise.
+//! Gradient-boosted trees: the learned strike check, trained on 12,000 mixes of piano and noise, and the check for other
+//! sounds over a ringing string ([`crate::others`]).
 
 use crate::bytes::Bytes;
 
@@ -20,17 +21,26 @@ struct Node {
 
 /// The trees, ready to use.
 #[derive(Clone, Debug)]
-pub(crate) struct StrikeTrees {
+pub(crate) struct Trees {
     base: f64,
     nodes: Vec<Node>,
     /// Where each tree starts in `nodes`.
     roots: Vec<u32>,
 }
 
-impl StrikeTrees {
-    /// Unpacks the model that ships with the crate.
-    pub fn embedded() -> StrikeTrees {
-        let mut bytes = Bytes(include_bytes!("../models/strike_trees.bin"));
+impl Trees {
+    /// The strike check that ships with the crate.
+    pub fn for_strikes() -> Trees {
+        Trees::read(include_bytes!("../models/strike_trees.bin"))
+    }
+
+    /// The check for other sounds that ships with the crate.
+    pub fn for_other_sounds() -> Trees {
+        Trees::read(include_bytes!("../models/other_sounds.bin"))
+    }
+
+    fn read(file: &[u8]) -> Trees {
+        let mut bytes = Bytes(file);
         assert_eq!(bytes.take(4), b"OTT1");
         let base = bytes.f64();
         let mut nodes = Vec::new();
@@ -62,12 +72,16 @@ impl StrikeTrees {
                 root
             })
             .collect();
-        StrikeTrees { base, nodes, roots }
+        Trees { base, nodes, roots }
     }
 
-    /// How likely these measurements are a piano strike on the key they were taken for.
-    pub fn probability(&self, features: &[f64; FEATURE_COUNT]) -> f64 {
-        let sum = self.roots.iter().fold(self.base, |sum, &root| {
+    /// How likely these measurements are what the trees look for.
+    pub fn probability(&self, features: &[f64]) -> f64 {
+        1.0 / (1.0 + (-self.log_odds(features)).exp())
+    }
+
+    pub fn log_odds(&self, features: &[f64]) -> f64 {
+        self.roots.iter().fold(self.base, |sum, &root| {
             let tree = &self.nodes[root as usize..];
             let mut i = 0;
             loop {
@@ -83,7 +97,6 @@ impl StrikeTrees {
                 };
                 i = if left { i + 1 } else { usize::from(node.right) };
             }
-        });
-        1.0 / (1.0 + (-sum).exp())
+        })
     }
 }

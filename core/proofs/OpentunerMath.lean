@@ -116,7 +116,7 @@ def anchors.small
   anchors.small_loop l 0#usize
 
 /-- [opentuner_math::CENT]
-    Source: 'src/lib.rs', lines 32:0-32:36
+    Source: 'src/lib.rs', lines 34:0-34:36
     Visibility: public -/
 @[global_simps, irreducible] def CENT : Std.I64 := 4294967296#i64
 
@@ -396,7 +396,7 @@ def mix.along
   «from» + i5
 
 /-- [opentuner_math::B_ONE]
-    Source: 'src/lib.rs', lines 34:0-34:43
+    Source: 'src/lib.rs', lines 36:0-36:43
     Visibility: public -/
 @[global_simps, irreducible] def B_ONE : Std.U64 := 281474976710656#u64
 
@@ -493,7 +493,7 @@ def anchors.set_as
   anchors.set_as_loop b x s 0#usize
 
 /-- [opentuner_math::KEYS]
-    Source: 'src/lib.rs', lines 29:0-29:27
+    Source: 'src/lib.rs', lines 31:0-31:27
     Visibility: public -/
 @[global_simps, irreducible] def KEYS : Std.Usize := 88#usize
 
@@ -885,7 +885,7 @@ def curve.between
   lo + i4
 
 /-- [opentuner_math::A4]
-    Source: 'src/lib.rs', lines 30:0-30:25
+    Source: 'src/lib.rs', lines 32:0-32:25
     Visibility: public -/
 @[global_simps, irreducible] def A4 : Std.Usize := 48#usize
 
@@ -1849,6 +1849,12 @@ def fit.best_fit
           else fit.best_fit_loop kind b mb x 0#usize
         else ok false
       else ok false
+
+/-- [opentuner_math::logs::times]:
+    Source: 'src/logs.rs', lines 103:0-105:1
+    Visibility: public -/
+def logs.times (a : Std.U64) (b : Std.U64) : Result Std.U64 := do
+  ok (core.num.U64.wrapping_mul a b)
 
 /-- [opentuner_math::tables::MIXED]
     Source: 'src/tables.rs', lines 253:0-262:2
@@ -2903,6 +2909,987 @@ def order.tenor (i : Std.Usize) (mb : Std.Usize) : Result Std.Usize := do
   then mb + i
   else 88#usize - i
 
+/-- [opentuner_math::pile::BINS]
+    Source: 'src/pile.rs', lines 11:0-11:31
+    Visibility: public -/
+@[global_simps, irreducible] def pile.BINS : Std.Usize := 12800#usize
+
+/-- [opentuner_math::pile::Bin]
+    Source: 'src/pile.rs', lines 15:0-18:1
+    Visibility: public -/
+structure pile.Bin where
+  «at» : Std.Usize
+  energy : Std.U64
+
+/-- [opentuner_math::pile::{impl core::clone::Clone for opentuner_math::pile::Bin}::clone]:
+    Source: 'src/pile.rs', lines 14:9-14:14
+    Visibility: public -/
+def pile.Bin.Insts.CoreCloneClone.clone
+  (self : pile.Bin) : Result pile.Bin := do
+  ok self
+
+/-- Trait implementation: [opentuner_math::pile::{impl core::clone::Clone for opentuner_math::pile::Bin}]
+    Source: 'src/pile.rs', lines 14:9-14:14 -/
+@[reducible]
+def pile.Bin.Insts.CoreCloneClone : core.clone.Clone pile.Bin := {
+  clone := pile.Bin.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [opentuner_math::pile::{impl core::marker::Copy for opentuner_math::pile::Bin}]
+    Source: 'src/pile.rs', lines 14:16-14:20 -/
+@[reducible]
+def pile.Bin.Insts.CoreMarkerCopy : core.marker.Copy pile.Bin := {
+  cloneInst := pile.Bin.Insts.CoreCloneClone
+}
+
+/-- [opentuner_math::pile::{impl core::default::Default for opentuner_math::pile::Bin}::default]:
+    Source: 'src/pile.rs', lines 14:22-14:29
+    Visibility: public -/
+def pile.Bin.Insts.CoreDefaultDefault.default : Result pile.Bin := do
+  ok
+    {
+      «at» := (core.default.DefaultUsize.default),
+      energy := (core.default.DefaultU64.default)
+    }
+
+/-- Trait implementation: [opentuner_math::pile::{impl core::default::Default for opentuner_math::pile::Bin}]
+    Source: 'src/pile.rs', lines 14:22-14:29 -/
+@[reducible]
+def pile.Bin.Insts.CoreDefaultDefault : core.default.Default pile.Bin := {
+  default := pile.Bin.Insts.CoreDefaultDefault.default
+}
+
+/-- [opentuner_math::pile::MOST]
+    Source: 'src/pile.rs', lines 26:0-26:38 -/
+@[global_simps, irreducible] def pile.MOST : Std.U64 := 140737488355328#u64
+
+/-- [opentuner_math::pile::logs]: loop 0:
+    Source: 'src/pile.rs', lines 31:4-34:5 -/
+@[rust_loop]
+def pile.logs_loop
+  (o : Array Std.U64 1024#usize) (i : Std.Usize) :
+  Result (Array Std.U64 1024#usize)
+  := do
+  if i < 1024#usize
+  then
+    let i1 ← lift (UScalar.cast .U64 i)
+    let i2 ← 1024#u64 + i1
+    let i3 ← logs.log2_q44 i2
+    let i4 ← i3 - 175921860444160#i64
+    let i5 ← lift (IScalar.hcast .U64 i4)
+    let i6 ← i5 / 4096#u64
+    let a ← Array.update o i i6
+    let i7 ← i + 1#usize
+    pile.logs_loop a i7
+  else ok o
+partial_fixpoint
+
+/-- [opentuner_math::pile::logs]:
+    Source: 'src/pile.rs', lines 28:0-36:1 -/
+def pile.logs : Result (Array Std.U64 1024#usize) := do
+  let o := Array.repeat 1024#usize 0#u64
+  pile.logs_loop o 0#usize
+
+/-- [opentuner_math::pile::doubled]:
+    Source: 'src/pile.rs', lines 39:0-46:1 -/
+def pile.doubled (x : Std.U64) : Result (Std.U64 × Std.U64) := do
+  let (x1, e) ←
+    if x < 65536#u64
+    then do
+         let i ← x * 4294967296#u64
+         ok (i, 15#u64)
+    else ok (x, 47#u64)
+  let (x2, e1) ←
+    if x1 < 4294967296#u64
+    then do
+         let i ← x1 * 65536#u64
+         let i1 ← e - 16#u64
+         ok (i, i1)
+    else ok (x1, e)
+  let (x3, e2) ←
+    if x2 < 1099511627776#u64
+    then do
+         let i ← x2 * 256#u64
+         let i1 ← e1 - 8#u64
+         ok (i, i1)
+    else ok (x2, e1)
+  let (x4, e3) ←
+    if x3 < 17592186044416#u64
+    then do
+         let i ← x3 * 16#u64
+         let i1 ← e2 - 4#u64
+         ok (i, i1)
+    else ok (x3, e2)
+  let (x5, e4) ←
+    if x4 < 70368744177664#u64
+    then do
+         let i ← x4 * 4#u64
+         let i1 ← e3 - 2#u64
+         ok (i, i1)
+    else ok (x4, e3)
+  if x5 < 140737488355328#u64
+  then let i ← x5 * 2#u64
+       let i1 ← e4 - 1#u64
+       ok (i, i1)
+  else ok (x5, e4)
+
+/-- [opentuner_math::pile::log]:
+    Source: 'src/pile.rs', lines 49:0-57:1 -/
+def pile.log
+  (t : Array Std.U64 1024#usize) (x : Std.U64) : Result Std.U64 := do
+  let (m, e) ← pile.doubled x
+  let i ← m / 137438953472#u64
+  let i1 ← m % 137438953472#u64
+  let i2 ← i1 * 2048#u64
+  let u ← i2 / i
+  let h ← u / 128#u64
+  let i3 ← logs.times h h
+  let i4 ← i3 / 34359738368#u64
+  let s ← u - i4
+  let i5 ← e * 4294967296#u64
+  let i6 ← lift (UScalar.cast .Usize i)
+  let i7 ← i6 - 1024#usize
+  let i8 ← Array.index_usize t i7
+  let i9 ← i5 + i8
+  let i10 ← logs.times s 24204406#u64
+  let i11 ← i10 / 1099511627776#u64
+  i9 + i11
+
+/-- [opentuner_math::pile::term]:
+    Source: 'src/pile.rs', lines 60:0-68:1 -/
+def pile.term
+  (t : Array Std.U64 1024#usize) (x : Std.U64) : Result Std.U64 := do
+  if x = 0#u64
+  then ok 0#u64
+  else
+    let l ← pile.log t x
+    let low ← l % 4294967296#u64
+    let i ← l / 4294967296#u64
+    let i1 ← logs.times x i
+    let i2 ← x / 65536#u64
+    let i3 ← logs.times i2 low
+    let i4 ← i3 / 65536#u64
+    let i5 ← i1 + i4
+    let i6 ← x % 65536#u64
+    let i7 ← logs.times i6 low
+    let i8 ← i7 / 4294967296#u64
+    i5 + i8
+
+/-- [opentuner_math::pile::cent]:
+    Source: 'src/pile.rs', lines 71:0-73:1 -/
+def pile.cent (bin : pile.Bin) (shift : Std.I64) : Result Std.Usize := do
+  let i ← lift (UScalar.hcast .I64 bin.at)
+  let i1 ← i + shift
+  ok (IScalar.hcast .Usize i1)
+
+/-- [opentuner_math::pile::put]: loop 0:
+    Source: 'src/pile.rs', lines 78:4-82:5 -/
+@[rust_loop]
+def pile.put_loop
+  (p : Array Std.U64 12800#usize) (bins : Slice pile.Bin) («to» : Std.Usize)
+  (shift : Std.I64) (i : Std.Usize) :
+  Result (Array Std.U64 12800#usize)
+  := do
+  if i < «to»
+  then
+    let b ← Slice.index_usize bins i
+    let j ← pile.cent b shift
+    let i1 ← Array.index_usize p j
+    let i2 ← i1 + b.energy
+    let a ← Array.update p j i2
+    let i3 ← i + 1#usize
+    pile.put_loop a bins «to» shift i3
+  else ok p
+partial_fixpoint
+
+/-- [opentuner_math::pile::put]:
+    Source: 'src/pile.rs', lines 76:0-83:1 -/
+@[reducible]
+def pile.put
+  (p : Array Std.U64 12800#usize) (bins : Slice pile.Bin)
+  («from» : Std.Usize) («to» : Std.Usize) (shift : Std.I64) :
+  Result (Array Std.U64 12800#usize)
+  := do
+  pile.put_loop p bins «to» shift «from»
+
+/-- [opentuner_math::pile::take]: loop 0:
+    Source: 'src/pile.rs', lines 88:4-92:5 -/
+@[rust_loop]
+def pile.take_loop
+  (p : Array Std.U64 12800#usize) (bins : Slice pile.Bin) («to» : Std.Usize)
+  (shift : Std.I64) (i : Std.Usize) :
+  Result (Array Std.U64 12800#usize)
+  := do
+  if i < «to»
+  then
+    let b ← Slice.index_usize bins i
+    let j ← pile.cent b shift
+    let i1 ← Array.index_usize p j
+    let i2 ← i1 - b.energy
+    let a ← Array.update p j i2
+    let i3 ← i + 1#usize
+    pile.take_loop a bins «to» shift i3
+  else ok p
+partial_fixpoint
+
+/-- [opentuner_math::pile::take]:
+    Source: 'src/pile.rs', lines 86:0-93:1 -/
+@[reducible]
+def pile.take
+  (p : Array Std.U64 12800#usize) (bins : Slice pile.Bin)
+  («from» : Std.Usize) («to» : Std.Usize) (shift : Std.I64) :
+  Result (Array Std.U64 12800#usize)
+  := do
+  pile.take_loop p bins «to» shift «from»
+
+/-- [opentuner_math::pile::gain]: loop 0:
+    Source: 'src/pile.rs', lines 99:4-103:5 -/
+@[rust_loop]
+def pile.gain_loop
+  (t : Array Std.U64 1024#usize) (p : Array Std.U64 12800#usize)
+  (bins : Slice pile.Bin) («to» : Std.Usize) (shift : Std.I64) (s : Std.I128)
+  (i : Std.Usize) :
+  Result Std.I128
+  := do
+  if i < «to»
+  then
+    let b ← Slice.index_usize bins i
+    let i1 ← pile.cent b shift
+    let x ← Array.index_usize p i1
+    let i2 ← x + b.energy
+    let i3 ← pile.term t i2
+    let i4 ← lift (UScalar.hcast .I128 i3)
+    let i5 ← pile.term t x
+    let i6 ← lift (UScalar.hcast .I128 i5)
+    let i7 ← i4 - i6
+    let s1 ← s + i7
+    let i8 ← i + 1#usize
+    pile.gain_loop t p bins «to» shift s1 i8
+  else ok s
+partial_fixpoint
+
+/-- [opentuner_math::pile::gain]:
+    Source: 'src/pile.rs', lines 96:0-105:1 -/
+@[reducible]
+def pile.gain
+  (t : Array Std.U64 1024#usize) (p : Array Std.U64 12800#usize)
+  (bins : Slice pile.Bin) («from» : Std.Usize) («to» : Std.Usize)
+  (shift : Std.I64) :
+  Result Std.I128
+  := do
+  pile.gain_loop t p bins «to» shift 0#i128 «from»
+
+/-- [opentuner_math::pile::leash]:
+    Source: 'src/pile.rs', lines 108:0-121:1 -/
+def pile.leash (n : Std.Usize) : Result Std.I64 := do
+  let n1 ← lift (UScalar.hcast .I64 n)
+  if n1 <= 24#i64
+  then let i ← 15#i64 * n1
+       720#i64 - i
+  else
+    if n1 <= 48#i64
+    then let i ← n1 - 24#i64
+         let i1 ← 10#i64 * i
+         360#i64 - i1
+    else
+      if n1 <= 72#i64
+      then let i ← n1 - 48#i64
+           let i1 ← 10#i64 * i
+           120#i64 + i1
+      else
+        if n1 <= 84#i64
+        then let i ← n1 - 72#i64
+             let i1 ← 30#i64 * i
+             360#i64 + i1
+        else ok 720#i64
+
+/-- [opentuner_math::pile::allowed]:
+    Source: 'src/pile.rs', lines 124:0-128:1 -/
+def pile.allowed
+  (start : Std.I64) (n : Std.Usize) («at» : Std.I64) : Result Bool := do
+  let i ← «at» * CENT
+  let d ← i - start
+  let d1 ← if d < 0#i64
+             then -. d
+             else ok d
+  let i1 ← 24#i64 * d1
+  let i2 ← pile.leash n
+  let i3 ← i2 * CENT
+  ok (i1 <= i3)
+
+/-- [opentuner_math::pile::best_place]: loop 0:
+    Source: 'src/pile.rs', lines 136:4-146:5 -/
+@[rust_loop]
+def pile.best_place_loop
+  (t : Array Std.U64 1024#usize) (p : Array Std.U64 12800#usize)
+  (bins : Slice pile.Bin) («from» : Std.Usize) («to» : Std.Usize)
+  (start : Std.I64) (n : Std.Usize) (here : Std.I64) (margin : Std.I128)
+  (best : Std.I64) (most : Std.I128) (d : Std.I64) :
+  Result Std.I64
+  := do
+  if d <= 6#i64
+  then
+    let «at» ← here + d
+    let (best1, most1) ←
+      if d != 0#i64
+      then
+        do
+        let b ← pile.allowed start n «at»
+        if b
+        then
+          let g ← pile.gain t p bins «from» «to» «at»
+          let i ← most + margin
+          if g > i
+          then ok («at», g)
+          else ok (best, most)
+        else ok (best, most)
+      else ok (best, most)
+    let d1 ← d + 1#i64
+    pile.best_place_loop t p bins «from» «to» start n here margin best1
+      most1 d1
+  else ok best
+partial_fixpoint
+
+/-- [opentuner_math::pile::best_place]:
+    Source: 'src/pile.rs', lines 132:0-148:1 -/
+def pile.best_place
+  (t : Array Std.U64 1024#usize) (p : Array Std.U64 12800#usize)
+  (bins : Slice pile.Bin) («from» : Std.Usize) («to» : Std.Usize)
+  (start : Std.I64) (n : Std.Usize) (here : Std.I64) (margin : Std.I128) :
+  Result Std.I64
+  := do
+  let most ← pile.gain t p bins «from» «to» here
+  pile.best_place_loop t p bins «from» «to» start n here margin here most
+    (-6)#i64
+
+/-- [opentuner_math::pile::visits]:
+    Source: 'src/pile.rs', lines 151:0-162:1 -/
+def pile.visits (order : Std.Usize) (i : Std.Usize) : Result Std.Usize := do
+  if order = 0#usize
+  then
+    if i < 78#usize
+    then
+      let i1 ← i % 2#usize
+      if i1 = 0#usize
+      then let i2 ← i / 2#usize
+           49#usize + i2
+      else let i2 ← i / 2#usize
+           47#usize - i2
+    else 86#usize - i
+  else
+    if order = 1#usize
+    then if i < 48#usize
+         then ok i
+         else i + 1#usize
+    else if i < 39#usize
+         then 87#usize - i
+         else 86#usize - i
+
+/-- [opentuner_math::pile::round]: loop 0:
+    Source: 'src/pile.rs', lines 168:4-180:5 -/
+@[rust_loop]
+def pile.round_loop
+  (t : Array Std.U64 1024#usize) (p : Array Std.U64 12800#usize)
+  (bins : Slice pile.Bin) (ends : Array Std.Usize 89#usize)
+  (start : Array Std.I64 88#usize) («at» : Array Std.I64 88#usize)
+  (order : Std.Usize) (margin : Std.I128) (moved : Bool) (i : Std.Usize) :
+  Result (Bool × (Array Std.U64 12800#usize) × (Array Std.I64 88#usize))
+  := do
+  if i < 87#usize
+  then
+    let n ← pile.visits order i
+    let «from» ← Array.index_usize ends n
+    let i1 ← n + 1#usize
+    let «to» ← Array.index_usize ends i1
+    let i2 ← Array.index_usize «at» n
+    let p1 ← pile.take p bins «from» «to» i2
+    let i3 ← Array.index_usize start n
+    let best ← pile.best_place t p1 bins «from» «to» i3 n i2 margin
+    let p2 ← pile.put p1 bins «from» «to» best
+    let moved1 ← if best != i2
+                   then ok true
+                   else ok moved
+    let a ← Array.update «at» n best
+    let i4 ← i + 1#usize
+    pile.round_loop t p2 bins ends start a order margin moved1 i4
+  else ok (moved, p, «at»)
+partial_fixpoint
+
+/-- [opentuner_math::pile::round]:
+    Source: 'src/pile.rs', lines 165:0-182:1 -/
+@[reducible]
+def pile.round
+  (t : Array Std.U64 1024#usize) (p : Array Std.U64 12800#usize)
+  (bins : Slice pile.Bin) (ends : Array Std.Usize 89#usize)
+  (start : Array Std.I64 88#usize) («at» : Array Std.I64 88#usize)
+  (order : Std.Usize) (margin : Std.I128) :
+  Result (Bool × (Array Std.U64 12800#usize) × (Array Std.I64 88#usize))
+  := do
+  pile.round_loop t p bins ends start «at» order margin false 0#usize
+
+/-- [opentuner_math::pile::pile_up]: loop 0:
+    Source: 'src/pile.rs', lines 187:4-190:5 -/
+@[rust_loop]
+def pile.pile_up_loop
+  (p : Array Std.U64 12800#usize) (bins : Slice pile.Bin)
+  (ends : Array Std.Usize 89#usize) («at» : Array Std.I64 88#usize)
+  (n : Std.Usize) :
+  Result (Array Std.U64 12800#usize)
+  := do
+  if n < KEYS
+  then
+    let i ← Array.index_usize ends n
+    let i1 ← n + 1#usize
+    let i2 ← Array.index_usize ends i1
+    let i3 ← Array.index_usize «at» n
+    let p1 ← pile.put p bins i i2 i3
+    pile.pile_up_loop p1 bins ends «at» i1
+  else ok p
+partial_fixpoint
+
+/-- [opentuner_math::pile::pile_up]:
+    Source: 'src/pile.rs', lines 185:0-191:1 -/
+@[reducible]
+def pile.pile_up
+  (p : Array Std.U64 12800#usize) (bins : Slice pile.Bin)
+  (ends : Array Std.Usize 89#usize) («at» : Array Std.I64 88#usize) :
+  Result (Array Std.U64 12800#usize)
+  := do
+  pile.pile_up_loop p bins ends «at» 0#usize
+
+/-- [opentuner_math::pile::ROUNDS]
+    Source: 'src/pile.rs', lines 194:0-194:25 -/
+@[global_simps, irreducible] def pile.ROUNDS : Std.Usize := 25#usize
+
+/-- [opentuner_math::pile::search]: loop 0:
+    Source: 'src/pile.rs', lines 199:4-206:1 -/
+@[rust_loop]
+def pile.search_loop
+  (t : Array Std.U64 1024#usize) (p : Array Std.U64 12800#usize)
+  (bins : Slice pile.Bin) (ends : Array Std.Usize 89#usize)
+  (start : Array Std.I64 88#usize) («at» : Array Std.I64 88#usize)
+  (order : Std.Usize) (margin : Std.I128) (i : Std.Usize) :
+  Result (Bool × (Array Std.U64 12800#usize) × (Array Std.I64 88#usize))
+  := do
+  if i < pile.ROUNDS
+  then
+    let (b, p1, at1) ← pile.round t p bins ends start «at» order margin
+    if b
+    then
+      let i1 ← i + 1#usize
+      pile.search_loop t p1 bins ends start at1 order margin i1
+    else ok (true, p1, at1)
+  else ok (false, p, «at»)
+partial_fixpoint
+
+/-- [opentuner_math::pile::search]:
+    Source: 'src/pile.rs', lines 197:0-206:1 -/
+@[reducible]
+def pile.search
+  (t : Array Std.U64 1024#usize) (p : Array Std.U64 12800#usize)
+  (bins : Slice pile.Bin) (ends : Array Std.Usize 89#usize)
+  (start : Array Std.I64 88#usize) («at» : Array Std.I64 88#usize)
+  (order : Std.Usize) (margin : Std.I128) :
+  Result (Bool × (Array Std.U64 12800#usize) × (Array Std.I64 88#usize))
+  := do
+  pile.search_loop t p bins ends start «at» order margin 0#usize
+
+/-- [opentuner_math::pile::in_order]: loop 0:
+    Source: 'src/pile.rs', lines 211:4-218:1 -/
+@[rust_loop]
+def pile.in_order_loop
+  (ends : Array Std.Usize 89#usize) (len : Std.Usize) (n : Std.Usize) :
+  Result Bool
+  := do
+  if n < KEYS
+  then
+    let i ← Array.index_usize ends n
+    let i1 ← n + 1#usize
+    let i2 ← Array.index_usize ends i1
+    if i > i2
+    then ok false
+    else pile.in_order_loop ends len i1
+  else let i ← Array.index_usize ends KEYS
+       ok (i <= len)
+partial_fixpoint
+
+/-- [opentuner_math::pile::in_order]:
+    Source: 'src/pile.rs', lines 209:0-218:1 -/
+@[reducible]
+def pile.in_order
+  (ends : Array Std.Usize 89#usize) (len : Std.Usize) : Result Bool := do
+  pile.in_order_loop ends len 0#usize
+
+/-- [opentuner_math::pile::energy]: loop 0:
+    Source: 'src/pile.rs', lines 226:4-239:1 -/
+@[rust_loop]
+def pile.energy_loop
+  (bins : Slice pile.Bin) («to» : Std.Usize) (s : Std.U64) (low : Std.Usize)
+  (i : Std.Usize) :
+  Result (Option Std.U64)
+  := do
+  if i < «to»
+  then
+    let b ← Slice.index_usize bins i
+    if b.at < low
+    then ok none
+    else
+      let i1 ← pile.BINS - 700#usize
+      if b.at >= i1
+      then ok none
+      else
+        if b.energy > pile.MOST
+        then ok none
+        else
+          let low1 ← b.at + 1#usize
+          let s1 ← s + b.energy
+          if s1 > pile.MOST
+          then ok none
+          else let i2 ← i + 1#usize
+               pile.energy_loop bins «to» s1 low1 i2
+  else ok (some s)
+partial_fixpoint
+
+/-- [opentuner_math::pile::energy]:
+    Source: 'src/pile.rs', lines 222:0-239:1 -/
+@[reducible]
+def pile.energy
+  (bins : Slice pile.Bin) («from» : Std.Usize) («to» : Std.Usize) :
+  Result (Option Std.U64)
+  := do
+  pile.energy_loop bins «to» 0#u64 700#usize «from»
+
+/-- [opentuner_math::pile::total]: loop 0:
+    Source: 'src/pile.rs', lines 245:4-256:1 -/
+@[rust_loop]
+def pile.total_loop
+  (bins : Slice pile.Bin) (ends : Array Std.Usize 89#usize) (s : Std.U64)
+  (n : Std.Usize) :
+  Result (Option Std.U64)
+  := do
+  if n < KEYS
+  then
+    let i ← Array.index_usize ends n
+    let i1 ← n + 1#usize
+    let i2 ← Array.index_usize ends i1
+    let o ← pile.energy bins i i2
+    match o with
+    | none => ok none
+    | some e =>
+      let s1 ← s + e
+      if s1 > pile.MOST
+      then ok none
+      else pile.total_loop bins ends s1 i1
+  else ok (some s)
+partial_fixpoint
+
+/-- [opentuner_math::pile::total]:
+    Source: 'src/pile.rs', lines 242:0-256:1 -/
+@[reducible]
+def pile.total
+  (bins : Slice pile.Bin) (ends : Array Std.Usize 89#usize) :
+  Result (Option Std.U64)
+  := do
+  pile.total_loop bins ends 0#u64 0#usize
+
+/-- [opentuner_math::pile::stretch]:
+    Source: 'src/pile.rs', lines 259:0-261:1 -/
+def pile.stretch
+  (b : Array Std.U64 88#usize) (n : Std.Usize) (k : Std.U64) :
+  Result Std.I64
+  := do
+  let i ← Array.index_usize b n
+  let i1 ← curve.offset_of i k
+  let i2 ← curve.offset_of i 1#u64
+  i1 - i2
+
+/-- [opentuner_math::pile::guess_down]: loop 0:
+    Source: 'src/pile.rs', lines 296:4-301:5 -/
+@[rust_loop]
+def pile.guess_down_loop
+  (b : Array Std.U64 88#usize) (s : Array Std.I64 88#usize) (n : Std.Usize) :
+  Result (Array Std.I64 88#usize)
+  := do
+  if n > 0#usize
+  then
+    let n1 ← n - 1#usize
+    let m ← n1 + 12#usize
+    let u ← lift (UScalar.hcast .I64 n1)
+    let i ← Array.index_usize s m
+    let i1 ← pile.stretch b m 3#u64
+    let i2 ← pile.stretch b n1 6#u64
+    let i3 ← i1 - i2
+    let i4 ← u * i3
+    let i5 ← 36#i64 - u
+    let i6 ← pile.stretch b m 5#u64
+    let i7 ← pile.stretch b n1 10#u64
+    let i8 ← i6 - i7
+    let i9 ← i5 * i8
+    let i10 ← i4 + i9
+    let i11 ← i10 / 36#i64
+    let i12 ← i + i11
+    let a ← Array.update s n1 i12
+    pile.guess_down_loop b a n1
+  else ok s
+partial_fixpoint
+
+/-- [opentuner_math::pile::guess_down]:
+    Source: 'src/pile.rs', lines 294:0-302:1 -/
+@[reducible]
+def pile.guess_down
+  (b : Array Std.U64 88#usize) (s : Array Std.I64 88#usize) :
+  Result (Array Std.I64 88#usize)
+  := do
+  pile.guess_down_loop b s 36#usize
+
+/-- [opentuner_math::pile::guess_up]: loop 0:
+    Source: 'src/pile.rs', lines 288:4-292:5 -/
+@[rust_loop]
+def pile.guess_up_loop
+  (b : Array Std.U64 88#usize) (s : Array Std.I64 88#usize) (n : Std.Usize) :
+  Result (Array Std.I64 88#usize)
+  := do
+  if n < KEYS
+  then
+    let m ← n - 12#usize
+    let i ← Array.index_usize s m
+    let i1 ← pile.stretch b m 4#u64
+    let i2 ← pile.stretch b n 2#u64
+    let i3 ← i1 - i2
+    let i4 ← 3#i64 * i3
+    let i5 ← pile.stretch b m 2#u64
+    let i6 ← 7#i64 * i5
+    let i7 ← i4 + i6
+    let i8 ← i7 / 10#i64
+    let i9 ← i + i8
+    let a ← Array.update s n i9
+    let n1 ← n + 1#usize
+    pile.guess_up_loop b a n1
+  else ok s
+partial_fixpoint
+
+/-- [opentuner_math::pile::guess_up]:
+    Source: 'src/pile.rs', lines 286:0-293:1 -/
+@[reducible]
+def pile.guess_up
+  (b : Array Std.U64 88#usize) (s : Array Std.I64 88#usize) :
+  Result (Array Std.I64 88#usize)
+  := do
+  pile.guess_up_loop b s 61#usize
+
+/-- [opentuner_math::pile::step]:
+    Source: 'src/pile.rs', lines 275:0-277:1 -/
+def pile.step (x : Std.I64) (i : Std.I64) : Result Std.I64 := do
+  let i1 ← x * i
+  i1 / 12#i64
+
+/-- [opentuner_math::pile::guess_middle]: loop 0:
+    Source: 'src/pile.rs', lines 280:4-284:5 -/
+@[rust_loop]
+def pile.guess_middle_loop
+  (s : Array Std.I64 88#usize) (a3 : Std.I64) (a5 : Std.I64) (i : Std.Usize) :
+  Result (Array Std.I64 88#usize)
+  := do
+  if i < 12#usize
+  then
+    let i1 ← lift (UScalar.hcast .I64 i)
+    let i2 ← 12#i64 - i1
+    let i3 ← pile.step a3 i2
+    let i4 ← 36#usize + i
+    let s1 ← Array.update s i4 i3
+    let i5 ← lift (UScalar.hcast .I64 i)
+    let i6 ← i5 + 1#i64
+    let i7 ← pile.step a5 i6
+    let i8 ← 49#usize + i
+    let a ← Array.update s1 i8 i7
+    let i9 ← i + 1#usize
+    pile.guess_middle_loop a a3 a5 i9
+  else ok s
+partial_fixpoint
+
+/-- [opentuner_math::pile::guess_middle]:
+    Source: 'src/pile.rs', lines 278:0-285:1 -/
+@[reducible]
+def pile.guess_middle
+  (s : Array Std.I64 88#usize) (a3 : Std.I64) (a5 : Std.I64) :
+  Result (Array Std.I64 88#usize)
+  := do
+  pile.guess_middle_loop s a3 a5 0#usize
+
+/-- [opentuner_math::pile::guess]:
+    Source: 'src/pile.rs', lines 265:0-273:1 -/
+def pile.guess
+  (b : Array Std.U64 88#usize) : Result (Array Std.I64 88#usize) := do
+  let s := Array.repeat 88#usize 0#i64
+  let a5 ← pile.stretch b 48#usize 2#u64
+  let i ← pile.stretch b 36#usize 4#u64
+  let a3 ← a5 - i
+  let s1 ← pile.guess_middle s a3 a5
+  let s2 ← pile.guess_up b s1
+  pile.guess_down b s2
+
+/-- [opentuner_math::pile::whole]:
+    Source: 'src/pile.rs', lines 305:0-308:1 -/
+def pile.whole (x : Std.I64) : Result Std.I64 := do
+  let i ← 1000#i64 * CENT
+  let i1 ← x + i
+  let i2 ← CENT / 2#i64
+  let i3 ← i1 + i2
+  let i4 ← i3 / CENT
+  i4 - 1000#i64
+
+/-- [opentuner_math::pile::wholes]: loop 0:
+    Source: 'src/pile.rs', lines 312:4-315:5 -/
+@[rust_loop]
+def pile.wholes_loop
+  (s : Array Std.I64 88#usize) (o : Array Std.I64 88#usize) (n : Std.Usize) :
+  Result (Array Std.I64 88#usize)
+  := do
+  if n < KEYS
+  then
+    let i ← Array.index_usize s n
+    let i1 ← pile.whole i
+    let a ← Array.update o n i1
+    let n1 ← n + 1#usize
+    pile.wholes_loop s a n1
+  else ok o
+partial_fixpoint
+
+/-- [opentuner_math::pile::wholes]:
+    Source: 'src/pile.rs', lines 309:0-317:1 -/
+def pile.wholes
+  (s : Array Std.I64 88#usize) : Result (Array Std.I64 88#usize) := do
+  let o := Array.repeat 88#usize 0#i64
+  pile.wholes_loop s o 0#usize
+
+/-- [opentuner_math::pile::near]: loop 0:
+    Source: 'src/pile.rs', lines 320:4-327:1 -/
+@[rust_loop]
+def pile.near_loop
+  (s : Array Std.I64 88#usize) (n : Std.Usize) : Result Bool := do
+  if n < KEYS
+  then
+    let i ← Array.index_usize s n
+    let i1 ← 600#i64 * CENT
+    if i > i1
+    then ok false
+    else
+      let i2 ← (-600)#i64 * CENT
+      if i < i2
+      then ok false
+      else let n1 ← n + 1#usize
+           pile.near_loop s n1
+  else ok true
+partial_fixpoint
+
+/-- [opentuner_math::pile::near]:
+    Source: 'src/pile.rs', lines 318:0-327:1 -/
+@[reducible]
+def pile.near (s : Array Std.I64 88#usize) : Result Bool := do
+  pile.near_loop s 0#usize
+
+/-- [opentuner_math::pile::settled]:
+    Source: 'src/pile.rs', lines 330:0-336:1 -/
+def pile.settled
+  (t : Array Std.U64 1024#usize) (bins : Slice pile.Bin)
+  (ends : Array Std.Usize 89#usize) (start : Array Std.I64 88#usize)
+  (order : Std.Usize) (margin : Std.I128) :
+  Result ((Array Std.I64 88#usize) × Bool)
+  := do
+  let p := Array.repeat 12800#usize 0#u64
+  let «at» ← pile.wholes start
+  let p1 ← pile.pile_up p bins ends «at»
+  let (rest, _, at1) ← pile.search t p1 bins ends start «at» order margin
+  ok (at1, rest)
+
+/-- [opentuner_math::pile::NEAR]
+    Source: 'src/pile.rs', lines 339:0-339:174 -/
+@[global_simps, irreducible]
+def pile.NEAR : Array Std.I64 13#usize :=
+  Array.make 13#usize [
+    67108864#i64, 65044141#i64, 59223365#i64, 50656428#i64, 40703584#i64,
+    30724677#i64, 21787058#i64, 14513310#i64, 9082197#i64, 5339148#i64,
+    2948558#i64, 1529692#i64, 745512#i64
+    ]
+
+/-- [opentuner_math::pile::steadied]: loop 0:
+    Source: 'src/pile.rs', lines 350:4-361:5 -/
+@[rust_loop]
+def pile.steadied_loop
+  (v : Array Std.I64 88#usize) (n : Std.Usize) (w : Std.I128) (x : Std.I128)
+  (y : Std.I128) (xx : Std.I128) (xy : Std.I128) (m : Std.Usize)
+  (last : Std.Usize) :
+  Result (Std.I128 × Std.I128 × Std.I128 × Std.I128 × Std.I128)
+  := do
+  if m <= last
+  then
+    let i ← lift (UScalar.hcast .I64 m)
+    let i1 ← lift (UScalar.hcast .I64 n)
+    let d ← i - i1
+    let d1 ← if d < 0#i64
+               then -. d
+               else ok d
+    let i2 ← lift (IScalar.hcast .Usize d1)
+    let i3 ← Array.index_usize pile.NEAR i2
+    let q ← lift (IScalar.cast .I128 i3)
+    let e ← lift (IScalar.cast .I128 d)
+    let i4 ← Array.index_usize v m
+    let z ← lift (IScalar.cast .I128 i4)
+    let w1 ← w + q
+    let i5 ← q * e
+    let x1 ← x + i5
+    let i6 ← q * z
+    let y1 ← y + i6
+    let i7 ← i5 * e
+    let xx1 ← xx + i7
+    let i8 ← i5 * z
+    let xy1 ← xy + i8
+    let m1 ← m + 1#usize
+    pile.steadied_loop v n w1 x1 y1 xx1 xy1 m1 last
+  else ok (w, x, y, xx, xy)
+partial_fixpoint
+
+/-- [opentuner_math::pile::steadied]:
+    Source: 'src/pile.rs', lines 342:0-363:1 -/
+def pile.steadied
+  (v : Array Std.I64 88#usize) (n : Std.Usize) : Result Std.I64 := do
+  let m ← if n < 12#usize
+            then ok 0#usize
+            else n - 12#usize
+  let i ← n + 12#usize
+  let last ← if i < KEYS
+               then ok i
+               else KEYS - 1#usize
+  let (w, x, y, xx, xy) ←
+    pile.steadied_loop v n 0#i128 0#i128 0#i128 0#i128 0#i128 m last
+  let i1 ← xx * y
+  let i2 ← x * xy
+  let i3 ← i1 - i2
+  let i4 ← w * xx
+  let i5 ← x * x
+  let i6 ← i4 - i5
+  let i7 ← i3 / i6
+  ok (IScalar.cast .I64 i7)
+
+/-- [opentuner_math::pile::averaged]: loop 0:
+    Source: 'src/pile.rs', lines 369:4-372:5 -/
+@[rust_loop]
+def pile.averaged_loop
+  (p : Array Std.I64 88#usize) (q : Array Std.I64 88#usize)
+  (r : Array Std.I64 88#usize) (start : Array Std.I64 88#usize)
+  (o : Array Std.I64 88#usize) (n : Std.Usize) :
+  Result (Array Std.I64 88#usize)
+  := do
+  if n < KEYS
+  then
+    let i ← Array.index_usize p n
+    let i1 ← Array.index_usize p 48#usize
+    let i2 ← i - i1
+    let i3 ← Array.index_usize q n
+    let i4 ← i2 + i3
+    let i5 ← Array.index_usize q 48#usize
+    let i6 ← i4 - i5
+    let i7 ← Array.index_usize r n
+    let i8 ← i6 + i7
+    let i9 ← Array.index_usize r 48#usize
+    let i10 ← i8 - i9
+    let i11 ← i10 * CENT
+    let i12 ← i11 / 3#i64
+    let i13 ← Array.index_usize start n
+    let i14 ← i12 - i13
+    let a ← Array.update o n i14
+    let n1 ← n + 1#usize
+    pile.averaged_loop p q r start a n1
+  else ok o
+partial_fixpoint
+
+/-- [opentuner_math::pile::averaged]:
+    Source: 'src/pile.rs', lines 366:0-374:1 -/
+def pile.averaged
+  (p : Array Std.I64 88#usize) (q : Array Std.I64 88#usize)
+  (r : Array Std.I64 88#usize) (start : Array Std.I64 88#usize) :
+  Result (Array Std.I64 88#usize)
+  := do
+  let o := Array.repeat 88#usize 0#i64
+  pile.averaged_loop p q r start o 0#usize
+
+/-- [opentuner_math::pile::finished]: loop 0:
+    Source: 'src/pile.rs', lines 381:4-384:5 -/
+@[rust_loop]
+def pile.finished_loop
+  (b : Array Std.U64 88#usize) (start : Array Std.I64 88#usize)
+  (v : Array Std.I64 88#usize) (a4 : Std.I64) (o : Array Std.I64 88#usize)
+  (n : Std.Usize) :
+  Result (Array Std.I64 88#usize)
+  := do
+  if n < KEYS
+  then
+    let i ← Array.index_usize start n
+    let i1 ← pile.steadied v n
+    let i2 ← i + i1
+    let i3 ← i2 - a4
+    let i4 ← Array.index_usize b n
+    let i5 ← curve.offset_of i4 1#u64
+    let i6 ← i3 - i5
+    let a ← Array.update o n i6
+    let n1 ← n + 1#usize
+    pile.finished_loop b start v a4 a n1
+  else ok o
+partial_fixpoint
+
+/-- [opentuner_math::pile::finished]:
+    Source: 'src/pile.rs', lines 377:0-386:1 -/
+def pile.finished
+  (b : Array Std.U64 88#usize) (start : Array Std.I64 88#usize)
+  (v : Array Std.I64 88#usize) :
+  Result (Array Std.I64 88#usize)
+  := do
+  let i ← Array.index_usize start 48#usize
+  let i1 ← pile.steadied v 48#usize
+  let a4 ← i + i1
+  let o := Array.repeat 88#usize 0#i64
+  pile.finished_loop b start v a4 o 0#usize
+
+/-- [opentuner_math::pile::tightest]:
+    Source: 'src/pile.rs', lines 391:0-410:1
+    Visibility: public -/
+def pile.tightest
+  (b : Array Std.U64 88#usize) (bins : Slice pile.Bin)
+  (ends : Array Std.Usize 89#usize) :
+  Result (Option (Array Std.I64 88#usize))
+  := do
+  let b1 ← curve.valid b
+  if b1
+  then
+    let i := Slice.len bins
+    let b2 ← pile.in_order ends i
+    if b2
+    then
+      let o ← pile.total bins ends
+      match o with
+      | none => ok none
+      | some s =>
+        let start ← pile.guess b
+        let b3 ← pile.near start
+        if b3
+        then
+          let i1 ← s / 268435456#u64
+          let i2 ← i1 + 65536#u64
+          let margin ← lift (UScalar.hcast .I128 i2)
+          let t ← pile.logs
+          let (p, _) ← pile.settled t bins ends start 0#usize margin
+          let (q, _) ← pile.settled t bins ends start 1#usize margin
+          let (r, _) ← pile.settled t bins ends start 2#usize margin
+          let a ← pile.averaged p q r start
+          let x ← pile.finished b start a
+          let b4 ← raise.in_range x
+          if b4
+          then ok (some x)
+          else ok none
+        else ok none
+    else ok none
+  else ok none
+
 /-- [opentuner_math::raise::next]: loop 0:
     Source: 'src/raise.rs', lines 42:4-49:1 -/
 @[rust_loop]
@@ -3445,6 +4432,567 @@ def raise.bridge
             let o := Array.repeat 88#usize 0#i64
             raise.bridge_loop r d done1 mb cap_wound cap_plain o 0#usize
           else ok none
+
+/-- [opentuner_math::rough::STEP]
+    Source: 'src/rough.rs', lines 12:0-12:32 -/
+@[global_simps, irreducible] def rough.STEP : Std.I64 := 1073741824#i64
+
+/-- [opentuner_math::rough::ONE]
+    Source: 'src/rough.rs', lines 14:0-14:43 -/
+@[global_simps, irreducible] def rough.ONE : Std.U64 := 4611686018427387904#u64
+
+/-- [opentuner_math::rough::share]:
+    Source: 'src/rough.rs', lines 17:0-19:1 -/
+def rough.share (a : Std.U64) (b : Std.U64) : Result Std.U64 := do
+  let i ← lift (UScalar.cast .U128 a)
+  let i1 ← lift (UScalar.cast .U128 b)
+  let i2 ← i * i1
+  let i3 ← i2 / 4611686018427387904#u128
+  ok (UScalar.cast .U64 i3)
+
+/-- [opentuner_math::rough::decay]: loop 0:
+    Source: 'src/rough.rs', lines 33:4-36:5 -/
+@[rust_loop]
+def rough.decay_loop (r : Std.U64) (i : Std.I32) : Result Std.U64 := do
+  if i < 10#i32
+  then let r1 ← rough.share r r
+       let i1 ← i + 1#i32
+       rough.decay_loop r1 i1
+  else ok r
+partial_fixpoint
+
+/-- [opentuner_math::rough::decay]:
+    Source: 'src/rough.rs', lines 22:0-38:1 -/
+def rough.decay (y : Std.U64) : Result Std.U64 := do
+  if y >= 171798691840#u64
+  then ok 0#u64
+  else
+    let u ← y * 1048576#u64
+    let i ← u / 4#u64
+    let a ← rough.ONE - i
+    let i1 ← rough.share u a
+    let i2 ← i1 / 3#u64
+    let b ← rough.ONE - i2
+    let i3 ← rough.share u b
+    let i4 ← i3 / 2#u64
+    let c ← rough.ONE - i4
+    let i5 ← rough.share u c
+    let r ← rough.ONE - i5
+    rough.decay_loop r 0#i32
+
+/-- [opentuner_math::rough::fades]: loop 0:
+    Source: 'src/rough.rs', lines 46:4-49:5 -/
+@[rust_loop]
+def rough.fades_loop
+  (o : Array Std.U64 640#usize) (i : Std.Usize) :
+  Result (Array Std.U64 640#usize)
+  := do
+  if i < 640#usize
+  then
+    let i1 ← lift (UScalar.cast .U64 i)
+    let i2 ← i1 * 268435456#u64
+    let i3 ← rough.decay i2
+    let i4 ← i3 / 1073741824#u64
+    let a ← Array.update o i i4
+    let i5 ← i + 1#usize
+    rough.fades_loop a i5
+  else ok o
+partial_fixpoint
+
+/-- [opentuner_math::rough::fades]:
+    Source: 'src/rough.rs', lines 43:0-51:1 -/
+def rough.fades : Result (Array Std.U64 640#usize) := do
+  let o := Array.repeat 640#usize 0#u64
+  rough.fades_loop o 0#usize
+
+/-- [opentuner_math::rough::fade]:
+    Source: 'src/rough.rs', lines 54:0-66:1 -/
+def rough.fade
+  (e : Array Std.U64 640#usize) (y : Std.U64) : Result Std.U64 := do
+  if y = 0#u64
+  then ok 4294967296#u64
+  else
+    let r ← y % 268435456#u64
+    let i ← r / 5#u64
+    let a ← 4294967296#u64 - i
+    let i1 ← logs.times r a
+    let i2 ← i1 / 17179869184#u64
+    let b ← 4294967296#u64 - i2
+    let i3 ← logs.times r b
+    let i4 ← i3 / 12884901888#u64
+    let c ← 4294967296#u64 - i4
+    let i5 ← logs.times r c
+    let i6 ← i5 / 8589934592#u64
+    let d ← 4294967296#u64 - i6
+    let i7 ← logs.times r d
+    let i8 ← i7 / 4294967296#u64
+    let f ← 4294967296#u64 - i8
+    let i9 ← y / 268435456#u64
+    let i10 ← lift (UScalar.cast .Usize i9)
+    let i11 ← Array.index_usize e i10
+    let i12 ← logs.times i11 f
+    i12 / 4294967296#u64
+
+/-- [opentuner_math::rough::quotient]: loop 0:
+    Source: 'src/rough.rs', lines 73:4-77:5 -/
+@[rust_loop]
+def rough.quotient_loop
+  (b : Std.U64) (q : Std.U64) (r : Std.U64) (i : Std.I32) :
+  Result Std.U64
+  := do
+  if i < 3#i32
+  then
+    let i1 ← q * 2048#u64
+    let i2 ← r * 2048#u64
+    let i3 ← i2 / b
+    let q1 ← i1 + i3
+    let r1 ← i2 % b
+    let i4 ← i + 1#i32
+    rough.quotient_loop b q1 r1 i4
+  else ok q
+partial_fixpoint
+
+/-- [opentuner_math::rough::quotient]:
+    Source: 'src/rough.rs', lines 69:0-79:1 -/
+def rough.quotient (a : Std.U64) (b : Std.U64) : Result Std.U64 := do
+  let q ← a / b
+  let r ← a % b
+  rough.quotient_loop b q r 0#i32
+
+/-- [opentuner_math::rough::pair]:
+    Source: 'src/rough.rs', lines 83:0-100:1 -/
+def rough.pair
+  (e : Array Std.U64 640#usize) (f : Std.U64) (v : Std.U64) (g : Std.U64)
+  (w : Std.U64) :
+  Result Std.U64
+  := do
+  if f = 0#u64
+  then ok 0#u64
+  else
+    if g = 0#u64
+    then ok 0#u64
+    else
+      let low ← if f < g
+                  then ok f
+                  else ok g
+      let apart ← if f < g
+                    then g - f
+                    else f - g
+      let over ← 240#u64 * apart
+      let i ← 21#u64 * low
+      let under ← i + 81604378624000#u64
+      let i1 ← 6#u64 * under
+      if over >= i1
+      then ok 0#u64
+      else
+        let z ← rough.quotient over under
+        let i2 ← z * 7#u64
+        let i3 ← i2 / 4#u64
+        let p ← rough.fade e i3
+        let i4 ← z * 23#u64
+        let i5 ← i4 / 8#u64
+        let q ← rough.fade e i5
+        let r ← if p > q
+                  then p - q
+                  else ok 0#u64
+        let i6 ← logs.times v w
+        let i7 ← i6 / 2147483648#u64
+        let i8 ← logs.times i7 r
+        i8 / 32768#u64
+
+/-- [opentuner_math::rough::tone]: loop 0:
+    Source: 'src/rough.rs', lines 108:4-122:1 -/
+@[rust_loop]
+def rough.tone_loop
+  (b : Std.U64) (a4 : Std.U64) (count : Std.Usize) (t : Array Std.U64 16#usize)
+  («at» : Std.I64) (i : Std.Usize) :
+  Result (Array Std.U64 16#usize)
+  := do
+  if i < count
+  then
+    let i1 ← lift (UScalar.cast .U64 i)
+    let k ← i1 + 1#u64
+    let i2 ← a4 * k
+    let i3 ← curve.offset_of b k
+    let i4 ← «at» + i3
+    let o ← logs.shift_cents i2 i4
+    match o with
+    | none => ok t
+    | some f =>
+      if f > 51539607552000#u64
+      then ok t
+      else
+        let a ← Array.update t i f
+        let i5 ← i + 1#usize
+        rough.tone_loop b a4 count a «at» i5
+  else ok t
+partial_fixpoint
+
+/-- [opentuner_math::rough::tone]:
+    Source: 'src/rough.rs', lines 104:0-122:1 -/
+def rough.tone
+  (b : Std.U64) (a4 : Std.U64) (n : Std.Usize) (count : Std.Usize) :
+  Result (Array Std.U64 16#usize)
+  := do
+  let t := Array.repeat 16#usize 0#u64
+  let i ← lift (UScalar.hcast .I64 n)
+  let i1 ← i - 48#i64
+  let i2 ← i1 * 100#i64
+  let i3 ← i2 * CENT
+  let i4 ← curve.offset_of b 1#u64
+  let «at» ← i3 - i4
+  rough.tone_loop b a4 count t «at» 0#usize
+
+/-- [opentuner_math::rough::moved]: loop 0:
+    Source: 'src/rough.rs', lines 128:4-131:5 -/
+@[rust_loop]
+def rough.moved_loop
+  (t : Array Std.U64 16#usize) (ratio : Std.U64) (o : Array Std.U64 16#usize)
+  (i : Std.Usize) :
+  Result (Array Std.U64 16#usize)
+  := do
+  if i < 16#usize
+  then
+    let i1 ← Array.index_usize t i
+    let i2 ← lift (UScalar.cast .U128 i1)
+    let i3 ← lift (UScalar.cast .U128 ratio)
+    let i4 ← i2 * i3
+    let i5 ← i4 / 1099511627776#u128
+    let i6 ← lift (UScalar.cast .U64 i5)
+    let a ← Array.update o i i6
+    let i7 ← i + 1#usize
+    rough.moved_loop t ratio a i7
+  else ok o
+partial_fixpoint
+
+/-- [opentuner_math::rough::moved]:
+    Source: 'src/rough.rs', lines 125:0-133:1 -/
+def rough.moved
+  (t : Array Std.U64 16#usize) (ratio : Std.U64) :
+  Result (Array Std.U64 16#usize)
+  := do
+  let o := Array.repeat 16#usize 0#u64
+  rough.moved_loop t ratio o 0#usize
+
+/-- [opentuner_math::rough::against]: loop 0:
+    Source: 'src/rough.rs', lines 139:4-142:5 -/
+@[rust_loop]
+def rough.against_loop
+  (e : Array Std.U64 640#usize) (f : Std.U64) (v : Std.U64)
+  (g : Array Std.U64 16#usize) (w : Array Std.U64 16#usize) (s : Std.U64)
+  (j : Std.Usize) :
+  Result Std.U64
+  := do
+  if j < 16#usize
+  then
+    let i ← Array.index_usize g j
+    let i1 ← Array.index_usize w j
+    let i2 ← rough.pair e f v i i1
+    let s1 ← s + i2
+    let j1 ← j + 1#usize
+    rough.against_loop e f v g w s1 j1
+  else ok s
+partial_fixpoint
+
+/-- [opentuner_math::rough::against]:
+    Source: 'src/rough.rs', lines 136:0-144:1 -/
+@[reducible]
+def rough.against
+  (e : Array Std.U64 640#usize) (f : Std.U64) (v : Std.U64)
+  (g : Array Std.U64 16#usize) (w : Array Std.U64 16#usize) :
+  Result Std.U64
+  := do
+  rough.against_loop e f v g w 0#u64 0#usize
+
+/-- [opentuner_math::rough::roughness]: loop 0:
+    Source: 'src/rough.rs', lines 151:4-154:5 -/
+@[rust_loop]
+def rough.roughness_loop
+  (e : Array Std.U64 640#usize) (f : Array Std.U64 16#usize)
+  (v : Array Std.U64 16#usize) (w : Array Std.U64 16#usize)
+  (g : Array Std.U64 16#usize) (s : Std.U64) (i : Std.Usize) :
+  Result Std.U64
+  := do
+  if i < 16#usize
+  then
+    let i1 ← Array.index_usize f i
+    let i2 ← Array.index_usize v i
+    let i3 ← rough.against e i1 i2 g w
+    let s1 ← s + i3
+    let i4 ← i + 1#usize
+    rough.roughness_loop e f v w g s1 i4
+  else ok s
+partial_fixpoint
+
+/-- [opentuner_math::rough::roughness]:
+    Source: 'src/rough.rs', lines 147:0-156:1 -/
+def rough.roughness
+  (e : Array Std.U64 640#usize) (f : Array Std.U64 16#usize)
+  (v : Array Std.U64 16#usize) (g : Array Std.U64 16#usize)
+  (w : Array Std.U64 16#usize) (ratio : Std.U64) :
+  Result Std.U64
+  := do
+  let g1 ← rough.moved g ratio
+  rough.roughness_loop e f v w g1 0#u64 0#usize
+
+/-- [opentuner_math::rough::width_of]:
+    Source: 'src/rough.rs', lines 159:0-161:1 -/
+def rough.width_of (i : Std.Usize) : Result Std.I64 := do
+  let i1 ← lift (UScalar.hcast .I64 i)
+  let i2 ← i1 - 17#i64
+  i2 * rough.STEP
+
+/-- [opentuner_math::rough::ratios]: loop 0:
+    Source: 'src/rough.rs', lines 167:4-175:1 -/
+@[rust_loop]
+def rough.ratios_loop
+  (o : Array Std.U64 259#usize) (i : Std.Usize) :
+  Result (Array Std.U64 259#usize)
+  := do
+  if i < 259#usize
+  then
+    let i1 ← rough.width_of i
+    let o1 ← logs.shift_cents 1099511627776#u64 i1
+    match o1 with
+    | none => ok o
+    | some r =>
+      let a ← Array.update o i r
+      let i2 ← i + 1#usize
+      rough.ratios_loop a i2
+  else ok o
+partial_fixpoint
+
+/-- [opentuner_math::rough::ratios]:
+    Source: 'src/rough.rs', lines 164:0-175:1 -/
+def rough.ratios : Result (Array Std.U64 259#usize) := do
+  let o := Array.repeat 259#usize 0#u64
+  rough.ratios_loop o 0#usize
+
+/-- [opentuner_math::rough::last_try]:
+    Source: 'src/rough.rs', lines 178:0-182:1 -/
+def rough.last_try (b : Std.U64) : Result Std.Usize := do
+  let i ← curve.offset_of b 8#u64
+  let i1 ← curve.offset_of b 1#u64
+  let i2 ← i - i1
+  let i3 ← i2 * 6#i64
+  let i4 ← i3 / 5#i64
+  let i5 ← 6#i64 * CENT
+  let c ← i4 + i5
+  let c1 ←
+    if c < 0#i64
+    then ok 0#i64
+    else do
+         let i6 ← 60#i64 * CENT
+         if c > i6
+         then ok i6
+         else ok c
+  let i6 ← 4#i64 * CENT
+  let i7 ← c1 + i6
+  let i8 ← i7 / rough.STEP
+  let i9 ← lift (IScalar.hcast .Usize i8)
+  i9 + 1#usize
+
+/-- [opentuner_math::rough::smoothest]: loop 0:
+    Source: 'src/rough.rs', lines 190:4-197:5 -/
+@[rust_loop]
+def rough.smoothest_loop
+  (e : Array Std.U64 640#usize) (f : Array Std.U64 16#usize)
+  (v : Array Std.U64 16#usize) (g : Array Std.U64 16#usize)
+  (w : Array Std.U64 16#usize) (r : Array Std.U64 259#usize) (last : Std.Usize)
+  (best : Std.Usize) (least : Std.U64) (i : Std.Usize) :
+  Result Std.Usize
+  := do
+  if i <= last
+  then
+    let i1 ← Array.index_usize r i
+    let s ← rough.roughness e f v g w i1
+    let (best1, least1) ← if s < least
+                            then ok (i, s)
+                            else ok (best, least)
+    let i2 ← i + 1#usize
+    rough.smoothest_loop e f v g w r last best1 least1 i2
+  else ok best
+partial_fixpoint
+
+/-- [opentuner_math::rough::smoothest]:
+    Source: 'src/rough.rs', lines 186:0-199:1 -/
+def rough.smoothest
+  (e : Array Std.U64 640#usize) (f : Array Std.U64 16#usize)
+  (v : Array Std.U64 16#usize) (g : Array Std.U64 16#usize)
+  (w : Array Std.U64 16#usize) (r : Array Std.U64 259#usize) (last : Std.Usize)
+  :
+  Result Std.Usize
+  := do
+  let i ← Array.index_usize r 1#usize
+  let least ← rough.roughness e f v g w i
+  rough.smoothest_loop e f v g w r last 1#usize least 2#usize
+
+/-- [opentuner_math::rough::nudge]:
+    Source: 'src/rough.rs', lines 202:0-209:1 -/
+def rough.nudge
+  (p : Std.U64) (least : Std.U64) (q : Std.U64) : Result Std.I64 := do
+  let i ← lift (UScalar.hcast .I128 p)
+  let i1 ← lift (UScalar.hcast .I128 least)
+  let i2 ← 2#i128 * i1
+  let i3 ← i - i2
+  let i4 ← lift (UScalar.hcast .I128 q)
+  let bend ← i3 + i4
+  if bend <= 0#i128
+  then ok 0#i64
+  else
+    let i5 ← rough.STEP / 2#i64
+    let i6 ← lift (IScalar.cast .I128 i5)
+    let i7 ← lift (UScalar.hcast .I128 p)
+    let i8 ← lift (UScalar.hcast .I128 q)
+    let i9 ← i7 - i8
+    let i10 ← i6 * i9
+    let x ← i10 / bend
+    let i11 ← lift (IScalar.cast .I128 rough.STEP)
+    if x > i11
+    then ok rough.STEP
+    else
+      let i12 ← lift (IScalar.cast .I128 rough.STEP)
+      let i13 ← -. i12
+      if x < i13
+      then -. rough.STEP
+      else ok (IScalar.cast .I64 x)
+
+/-- [opentuner_math::rough::partials]:
+    Source: 'src/rough.rs', lines 212:0-214:1 -/
+def rough.partials (n : Std.Usize) : Result Std.Usize := do
+  if n < 25#usize
+  then ok 16#usize
+  else
+    if n < 37#usize
+    then ok 10#usize
+    else if n < 49#usize
+         then ok 8#usize
+         else ok 6#usize
+
+/-- [opentuner_math::rough::width]:
+    Source: 'src/rough.rs', lines 217:0-228:1 -/
+def rough.width
+  (e : Array Std.U64 640#usize) (b : Array Std.U64 88#usize) (a4 : Std.U64)
+  (loud : Array (Array Std.U64 16#usize) 88#usize)
+  (r : Array Std.U64 259#usize) (n : Std.Usize) :
+  Result Std.I64
+  := do
+  let count ← rough.partials n
+  let i ← Array.index_usize b n
+  let f ← rough.tone i a4 n count
+  let i1 ← n + 12#usize
+  let i2 ← Array.index_usize b i1
+  let i3 ← count / 2#usize
+  let g ← rough.tone i2 a4 i1 i3
+  let v ← Array.index_usize loud n
+  let w ← Array.index_usize loud i1
+  let i4 ← rough.last_try i
+  let best ← rough.smoothest e f v g w r i4
+  let i5 ← best - 1#usize
+  let i6 ← Array.index_usize r i5
+  let p ← rough.roughness e f v g w i6
+  let i7 ← Array.index_usize r best
+  let least ← rough.roughness e f v g w i7
+  let i8 ← best + 1#usize
+  let i9 ← Array.index_usize r i8
+  let q ← rough.roughness e f v g w i9
+  let i10 ← rough.width_of best
+  let i11 ← rough.nudge p least q
+  i10 + i11
+
+/-- [opentuner_math::rough::sane_row]: loop 0:
+    Source: 'src/rough.rs', lines 232:4-239:1 -/
+@[rust_loop]
+def rough.sane_row_loop
+  (v : Array Std.U64 16#usize) (k : Std.Usize) : Result Bool := do
+  if k < 16#usize
+  then
+    let i ← Array.index_usize v k
+    if i > 2147483648#u64
+    then ok false
+    else let k1 ← k + 1#usize
+         rough.sane_row_loop v k1
+  else ok true
+partial_fixpoint
+
+/-- [opentuner_math::rough::sane_row]:
+    Source: 'src/rough.rs', lines 230:0-239:1 -/
+@[reducible]
+def rough.sane_row (v : Array Std.U64 16#usize) : Result Bool := do
+  rough.sane_row_loop v 0#usize
+
+/-- [opentuner_math::rough::sane]: loop 0:
+    Source: 'src/rough.rs', lines 243:4-250:1 -/
+@[rust_loop]
+def rough.sane_loop
+  (loud : Array (Array Std.U64 16#usize) 88#usize) (n : Std.Usize) :
+  Result Bool
+  := do
+  if n < KEYS
+  then
+    let a ← Array.index_usize loud n
+    let b ← rough.sane_row a
+    if b
+    then let n1 ← n + 1#usize
+         rough.sane_loop loud n1
+    else ok false
+  else ok true
+partial_fixpoint
+
+/-- [opentuner_math::rough::sane]:
+    Source: 'src/rough.rs', lines 241:0-250:1 -/
+@[reducible]
+def rough.sane
+  (loud : Array (Array Std.U64 16#usize) 88#usize) : Result Bool := do
+  rough.sane_loop loud 0#usize
+
+/-- [opentuner_math::rough::widths]: loop 0:
+    Source: 'src/rough.rs', lines 262:4-265:5
+    Visibility: public -/
+@[rust_loop]
+def rough.widths_loop
+  (b : Array Std.U64 88#usize) (a4 : Std.U64)
+  (loud : Array (Array Std.U64 16#usize) 88#usize)
+  (e : Array Std.U64 640#usize) (r : Array Std.U64 259#usize)
+  (o : Array Std.I64 76#usize) (n : Std.Usize) :
+  Result (Array Std.I64 76#usize)
+  := do
+  if n < 76#usize
+  then
+    let i ← rough.width e b a4 loud r n
+    let a ← Array.update o n i
+    let n1 ← n + 1#usize
+    rough.widths_loop b a4 loud e r a n1
+  else ok o
+partial_fixpoint
+
+/-- [opentuner_math::rough::widths]:
+    Source: 'src/rough.rs', lines 254:0-267:1
+    Visibility: public -/
+def rough.widths
+  (b : Array Std.U64 88#usize) (a4 : Std.U64)
+  (loud : Array (Array Std.U64 16#usize) 88#usize) :
+  Result (Option (Array Std.I64 76#usize))
+  := do
+  let b1 ← curve.valid b
+  if b1
+  then
+    let b2 ← rough.sane loud
+    if b2
+    then
+      if a4 = 0#u64
+      then ok none
+      else
+        if a4 >= 4398046511104#u64
+        then ok none
+        else
+          let e ← rough.fades
+          let r ← rough.ratios
+          let o := Array.repeat 76#usize 0#i64
+          let o1 ← rough.widths_loop b a4 loud e r o 0#usize
+          ok (some o1)
+    else ok none
+  else ok none
 
 /-- [opentuner_math::smooth::fourth]:
     Source: 'src/smooth.rs', lines 8:0-10:1 -/

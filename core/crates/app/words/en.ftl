@@ -71,8 +71,11 @@ sync-refused =
     }
 app-back = Back
 app-close = Close
+app-waiting = Something new
 app-done = Done
 app-choose = Choose
+app-photo-elsewhere = On its way from your other device
+app-clear = Clear
 app-controls = Controls
 app-screens = Screens
 app-more = More
@@ -83,6 +86,221 @@ app-larger-short = Make it larger
 app-smaller-short = Make it smaller
 app-graphs = Graphs
 app-page = { $screen } - OpenTuner
+tuned-on = Tuned { $date }
+never-tuned = Not tuned yet
+tuned-and-due = Tuned { $date }. Due again on { $due }.
+tuned-and-overdue = Tuned { $date }. Due since { $due }.
+tuned-no-next = Tuned { $date }. You turned reminders off for this piano.
+first-due = The next tuning is on { $due }.
+every-months =
+    { $n ->
+        [one] Every month
+       *[other] Every { $n } months
+    }
+every-usual =
+    { $n ->
+        [one] As usual, every month
+       *[other] As usual, every { $n } months
+    }
+every-never = Don't remind me
+months =
+    { $n ->
+        [one] { $n } month
+       *[other] { $n } months
+    }
+client-none = No client
+client-line = { $pianos }. { $tuned }.
+client-line-one = { $piano }. { $tuned }.
+client-line-none = No pianos yet
+client-due = Due
+client-call = Call
+client-text = Text
+client-email = Email
+client-map = Directions
+client-form-new = New client
+client-form-edit = Client details
+piano-line = { $client }. { $tuned }.
+piano-and-more = { $piano }. { $what }
+visit-tuned-badge = Tuned
+service-none = No notes yet
+piano-and-client = { $piano }, { $client }
+service-struck = { $keys } struck, from { $from } to { $to }.
+service-struck-days = { $keys } struck, from { $from } to { $to }.
+service-not-struck = No keys struck at this visit.
+part-name =
+    { $part ->
+        [case] Case and finish
+        [keys] Keys
+        [action] Action
+        [hammers] Hammers
+        [dampers] Dampers
+        [strings] Strings
+        [pins] Tuning pins
+        [bridges] Bridges
+        [soundboard] Soundboard
+        [plate] Plate
+        [pedals] Pedals
+        [legs] Legs and casters
+        [room] Room and humidity
+       *[whole] The whole piano
+    }
+part-short =
+    { $part ->
+        [case] Case
+        [keys] Keys
+        [action] Action
+        [hammers] Hammers
+        [dampers] Dampers
+        [strings] Strings
+        [pins] Pins
+        [bridges] Bridges
+        [soundboard] Soundboard
+        [plate] Plate
+        [pedals] Pedals
+        [legs] Legs
+        [room] Room
+       *[whole] Piano
+    }
+part-name-photos = { $part } ({ $n })
+part-how =
+    { $how ->
+        [fine] Fine
+        [needs] Needs work
+       *[done] Done
+    }
+part-look = Take a look
+part-last-needs = Needed work on { $date }.
+part-last-needs-note = Needed work on { $date }: { $note }
+photos =
+    { $n ->
+        [one] { $n } photo
+       *[other] { $n } photos
+    }
+photo-no-camera = OpenTuner isn't allowed to use the camera. You can change that in your device's settings.
+photo-unreadable = That file can't be opened as a photo here. One saved as JPEG or PNG works everywhere.
+inspection-none = Not started
+inspection-needs =
+    { $n ->
+        [one] { $n } part needs work
+       *[other] { $n } parts need work
+    }
+inspection-open =
+    { $n ->
+        [one] { $n } part to go
+       *[other] { $n } parts to go
+    }
+inspection-fine = Everything is in order
+inspection-all-fine = Everything is fine
+inspection-rest-fine = The rest is fine
+measured-pitch = Pitch
+measured-pitch-is =
+    { $way ->
+        [flat] { $cents } cents flat before tuning
+        [sharp] { $cents } cents sharp before tuning
+       *[level] On pitch before tuning
+    }
+measured-in-tune = In tune now
+measured-in-tune-are = { $keys } of { $all } keys are within { $cents } cents
+measured-unisons = Unisons
+measured-unisons-clean = No beating heard
+measured-unisons-beat = Beating at { $keys }
+measured-held = Pins hold
+measured-held-all = Every key stayed where you left it
+measured-held-not = Moved more than { $cents } cents after you left them: { $keys }
+measured-slow = Took long
+measured-slow-are = { $keys }
+money = { $sign }{ $amount }
+money-below = −{ $money }
+invoice-tuning = Piano tuning
+invoice-number = Invoice { $number }
+invoice-not-sent = Not sent
+invoice-due = Due { $date }
+invoice-late = Late since { $date }
+invoice-part-paid = { $money } paid. The rest is due { $date }.
+invoice-paid = Paid
+invoice-paid-on = Paid { $date }
+invoice-line-empty = Something without a name
+invoice-add = Pick something
+invoice-add-own = Something else
+price-and-amount = { $name }, { $money }
+pay-not-yet = Not yet
+paid-how =
+    { $how ->
+        [cash] Cash
+        [check] Check
+        [card] Card
+        [transfer] Bank transfer
+       *[other] Another way
+    }
+terms-at-once = At once
+terms-days =
+    { $n ->
+        [one] { $n } day
+       *[other] { $n } days
+    }
+earnings-year = { $year }
+earnings-of-which-tax = { $money } of it is tax
+earnings-owed = { $money } unpaid
+invoice-word = Invoice
+invoice-fact-number = Number
+invoice-fact-date = Date
+invoice-fact-due = Pay by
+invoice-to = For
+invoice-piano = Piano
+invoice-serial = Serial number { $serial }
+invoice-what = What
+invoice-amount = Amount
+invoice-before-tax = Before tax
+invoice-tax = Tax, { $rate }
+invoice-total = Total
+invoice-paid-so-far = Paid
+invoice-left = Still to pay
+invoice-how-to-pay = How to pay
+invoice-note = Note
+invoice-file = Invoice { $number } { $client }
+csv-day = Date
+csv-invoice = Invoice
+csv-client = Client
+csv-how = Paid by
+csv-amount = Amount
+csv-tax = Tax in it
+csv-currency = Currency
+csv-file = Payments until { $day }
+due-line = { $piano }. Tuned { $date }.
+due-letter = Hello { $name }, your piano was last tuned on { $date }, so it's due again. Would you like to set a time?
+due-letter-no-date = Hello { $name }, your piano is due for a tuning. Would you like to set a time?
+due-reminder = Due for a tuning
+due-subject = Your piano is due for a tuning
+due-send-text = Send as a text
+due-send-email = Send as an email
+due-asked = { $due } You wrote on { $asked }.
+due-asked-badge = Written to
+due-not-later = No
+due-in-months =
+    { $n ->
+        [one] In a month
+       *[other] In { $n } months
+    }
+activity-everything = Activity
+did-tune = Tuned { $piano }
+did-visit = Visited { $piano }
+did-self-check = Self-check of { $piano }
+did-client-added = Added { $client }
+did-client-changed = Changed { $client }'s details
+did-client-deleted = Deleted a client
+did-piano-added = Added { $piano }
+did-piano-filed = { $piano } is now { $client }'s
+did-piano-changed = Changed the details of { $piano }
+did-note = Wrote service notes for { $piano }
+did-call = Called { $client }
+did-write = Wrote to { $client }
+did-remind = Reminded { $client } of a tuning
+did-put-off = Put off the reminder for { $piano }
+did-invoice = Sent an invoice to { $client }
+did-pay = { $client } paid
+did-inspect = Looked over { $piano }
+did-photo = Took photos of { $piano }
+someone-deleted = a deleted client
 interval =
     { $interval ->
         [third] Major third
@@ -130,6 +348,15 @@ check-width =
         [wider] wider
        *[narrower] narrower
     }
+check-verdict =
+    { $verdict ->
+        [right] Right
+        [fast] Fast
+        [slow] Slow
+       *[none] No beat
+    }
+check-pair = { $lower } with { $upper }
+check-saved-detail = { interval }, { $at }, { $heard } heard, { $expected } expected
 check-rough = Fewer than two beats fit in the ring, so this is rough.
 octave-type =
     { $kind ->
@@ -223,6 +450,9 @@ self-check-moved = Moved since the last tuning: { $keys }.
 self-check-off = from its target
 self-check-off-moved = from its target, { $cents } since the last tuning
 self-check-moved-badge = Moved
+self-check-opened = Your client's self-check from { $day }: { $near } of { $of } keys are within { $cents } cents.
+self-check-here-already = That self-check is here already.
+self-check-no-file = That file isn't a self-check. Ask for the one the app makes when the last key is done.
 drawing-flat = flat
 drawing-sharp = sharp
 drawing-now = now
@@ -243,6 +473,7 @@ drawing-trace-empty = Each strike lands here, and the line follows the pin
 drawing-beats-empty = Strike a key to see its strings beat
 drawing-beats-empty-key = Strike the key again to see its beats
 drawing-time-empty = The time each key takes shows up here as you tune
+drawing-earnings-empty = Payments show up here, month by month
 drawing-checks-empty = No checks yet
 drawing-client-empty = No strikes in this visit
 drawing-last-empty = Sweep the piano before you tune it
@@ -552,7 +783,9 @@ visits =
         [one] { $count } visit
        *[other] { $count } visits
     }
+piano-of-client = { $client }'s piano
 piano-plain-low-auto = Find it
+piano-plain-low-unknown = Not sure
 piano-visit-info = Visit { $n } began on { $day } and has { $strikes }.
 piano-locked = Curve locked on { $day } from { $keys }.
 piano-not-measured = No keys measured yet, so targets are those of a typical piano.
@@ -571,13 +804,15 @@ moved-locked = { $piano }'s curve was locked with them in it: unlock it on Sweep
 move-group = { $days }, { $strikes }
 move-latest = Latest
 move-new = A new piano
-settings-storage = { $pianos } and { $strikes }, { $size }, on this device.
+settings-storage = { $pianos } and { $strikes }, { $size }
+settings-new-pianos-now = { $pitch } Hz, { $curve }
 pianos =
     { $count ->
         [one] { $count } piano
        *[other] { $count } pianos
     }
-settings-screens-info = Screens 1, built in
+settings-screens-own = The screens this version came with.
+settings-screens-newer = Newer screens, from { $day }.
 news-new = New
 app-stop = Stop
 app-listen = Listen
@@ -686,6 +921,7 @@ shared-ok = OK
 shared-check = Check
 shared-done = Done
 shared-usual-settings = Usual settings
+shared-advanced = Advanced
 shared-grand = Grand
 shared-upright = Upright
 shared-a4 = { KEY("A4") }
@@ -712,6 +948,8 @@ sweep-curve = Tuning curve
 sweep-curve-drawing = The tuning curve worked out from this piano so far
 sweep-lock = Lock curve
 sweep-unlock = Unlock
+tune-sweep-first = Sweep the piano first
+tune-skip-sweep = Tune without it this visit
 tune-previous-step = Previous step
 tune-next-step = Next step
 tune-stop-following = Stop following
@@ -764,6 +1002,9 @@ check-gauge-drawing = Heard beats against expected beats
 check-visit = Checks this visit
 check-visit-detail = Heard against expected
 check-visit-drawing = Every check of this visit
+check-saved = Saved checks
+check-saved-why = Every check is saved. Tap one to hear it.
+check-saved-empty = No checks yet. Strike two keys together here or on Tune.
 octave-question = Is an octave wide enough?
 octave-how = Strike two keys an octave apart, both at once, and let them ring. The app hears which octave it is, so there is nothing to pick first.
 octave-start-drawing = A keyboard with { KEY("A3") } and { KEY("A4") } lit, an octave to start with
@@ -795,20 +1036,120 @@ self-check-drawing = Where the key is on the piano
 self-check-skip = Skip this key
 self-check-results = Results
 self-check-results-empty = No results
+self-check-send = Send it to your tuner
+self-check-send-why = This makes a file with the results and the sound of each key, to send by mail or in a chat.
 pianos-title = Pianos
 pianos-new = New piano
 pianos-new-visit = Start a new visit
 pianos-new-visit-why = Before and after begin again. The tuning curve carries over.
 pianos-start-visit = Start the visit
 pianos-keep-visit = Keep this visit
+pianos-go-on = Go on with the last visit instead
+pianos-visit = This visit
+pianos-card = Client and details
 pianos-settings = Piano settings
+pianos-business = Your business
+pianos-find = Find
+pianos-find-example = Piano or client
+pianos-self-check = Open a client's self-check
 pianos-open = Open another piano
 pianos-empty = No other pianos yet
 new-piano-title = New piano
-new-piano-plain = If you know its lowest plain string, where the bass changes from copper-wound to bare wire, set it in its settings once the piano is open.
+new-piano-plain = The lowest string of bare wire, just above the copper-wound ones. If you aren't sure, the app finds it when you sweep the piano.
 new-piano-name = Name
 new-piano-name-example = Client, room, model
+new-piano-client = Client
 new-piano-add = Add piano
+clients-title = Clients
+clients-new = New client
+clients-empty = No clients yet
+clients-empty-why = Add one with the plus. Their pianos, visits and notes then stay together here.
+clients-find = Find
+clients-find-example = Name, address or piano
+clients-not-found = Nobody by that name
+client-info-edit = Edit
+client-info-no-ways = No phone number, email or address yet
+client-info-pianos = Pianos
+client-info-no-pianos = No pianos yet
+client-info-add-piano = Add a piano
+client-info-visits = Visits and notes
+client-info-no-visits = No visits yet
+client-edit-name = Name
+client-edit-phone = Phone
+client-edit-email = Email
+client-edit-address = Address
+client-edit-note = Notes
+client-edit-note-example = Door code, parking, pets
+client-edit-add = Add client
+client-edit-delete = Delete this client
+client-edit-delete-why = Their details go from all your devices. Their pianos stay, with every visit and strike, and belong to nobody then. Their invoices stay too.
+client-edit-delete-yes = Delete the client
+client-edit-keep = Keep
+card-start = Start a visit
+card-look = Open it without a new visit
+card-client = Client
+card-whose = Client
+card-open-client = Open this client
+card-new-client = New client
+card-visits = Visits and notes
+card-photos = Photos
+card-next = Next tuning
+card-next-why = Without a day of its own, the next tuning is due that many months after the last one.
+card-every = Tune
+card-tuned-before = Last tuned before this app
+card-no-day = Not known
+card-next-day = Next tuning on
+card-next-by-months = Goes by the months
+card-piano = Piano
+card-maker = Make and model
+card-maker-example = Yamaha U1
+card-serial = Serial number
+card-year = Year built
+card-place = Where it stands
+card-place-example = Living room
+visit-note = Service notes
+visit-note-example = What you found and what you did
+visit-tuned = Counts as a tuning
+visit-tuned-why = Decided by how many keys you struck, until you say so yourself. The next tuning is counted from here.
+visit-parts-label = The parts of the piano. Tap one to say how you found it.
+visit-parts-why = Tap a part to say how you found it, or to add a photo.
+visit-checklist = Checklist
+visit-photos = Photos
+visit-photos-none = No photos from this visit yet
+inspection-title = Inspection
+inspection-measured = What the strikes say
+inspection-measured-none = Pitch, unisons and tuning pins are checked by themselves once you have struck a few keys at this visit.
+inspection-parts = Part by part
+part-note = Note
+part-note-example = What you found, and what to do about it
+part-photos = Photos
+part-photos-none = No photos yet
+photo-take = Take a photo
+photo-choose = Choose photos
+photo-of = What it shows
+photo-note = Note
+photo-delete = Delete photo
+photo-delete-why = It goes from all your devices, and can't be brought back.
+photo-delete-yes = Delete photo
+photo-keep = Keep it
+due-title = Due for a tuning
+due-empty = Nobody is due yet
+due-empty-why = Clients show up here when it is time to tune their pianos again.
+due-now = Due now
+due-none-now = Nobody
+due-soon = In the next two months
+due-none-soon = Nobody
+due-remind = Remind me on this device
+due-remind-why = At 9 in the morning of the day a client is due, also when the app is closed.
+due-remind-refused = OpenTuner isn't allowed to show notifications. Allow them in your device's settings, then turn this on again.
+due-usual = Usual time between tunings
+due-usual-why = Each piano can have its own, under its client and details.
+reminder-letter = Message
+reminder-no-ways = No phone number or email for this client yet
+reminder-later = Remind me later
+reminder-card = Open this piano's page
+activity-title = Activity
+activity-empty = Nothing yet
 piano-settings-title = Piano settings
 piano-settings-this = This piano
 piano-settings-name = Name
@@ -832,9 +1173,10 @@ methods-drawing = Every tuning curve to choose from, the chosen one heavy
 methods-curve = Tuning curve
 methods-curve-why = Where every key should be. The methods all read the same saved strikes, so switching changes no measurement and needs no new sweep.
 methods-show-sweep = Show this sweep
-methods-keyboard = Stiffness over the keyboard
-methods-string = Stiffness of one string
-methods-fit = Fit
+stiffness-title = String stiffness
+stiffness-keyboard = Over the keyboard
+stiffness-string = Of one string
+stiffness-fit = Fit
 plan-pitch-raise = Pitch raise
 plan-order = Tuning order
 plan-temperament = Temperament
@@ -861,31 +1203,35 @@ last-tuning-empty = Sweep the piano before you tune it
 last-tuning-empty-why = With 40 or more keys read, the app can tell how the last tuner most likely tuned it.
 last-tuning-drawing = How far each key was from an even, stretched tuning
 last-tuning-likely = How likely each temperament is
-settings-new-pianos = New pianos start with
-settings-new-pianos-why = A piano you already have keeps its own settings. Tap its name at the top left to see and change them.
+settings-pianos = Pianos
+settings-this-piano = This piano
+settings-new-pianos = New pianos
+settings-new-pianos-why = What a piano starts with when you add it. The pianos you already have keep their own settings.
 settings-curve = Tuning curve
 settings-temperament = Temperament
-settings-look = Look
+settings-look = Display
 settings-theme = Theme
 settings-theme-device = Follow the device
 settings-theme-light = Light
 settings-theme-dark = Dark
 settings-language = Language
 settings-key-names = Key names
-settings-test-piano-why = Plays made-up strikes so you can try the app without a piano
-settings-server = Server address
-settings-server-example = tuning.example.com
-settings-sign-in = Sign in
-settings-sync = Sync now
-settings-sign-out = Sign out
-settings-data = Your data
-settings-record = Record for training
-settings-experiments = Experiments
-settings-experiments-why = Off, the app works as it always has. Recordings note which experiments were on.
-settings-detector = New strike detector
-settings-detector-why = A small neural network in place of the usual check
-settings-about = About
 settings-news = What's new
+account-title = Account
+account-server = Server address
+account-server-example = tuning.example.com
+account-sign-in = Sign in
+account-sync = Sync now
+account-here = On this device
+account-what-goes = An account keeps your pianos, visits, strikes, locked curves and tuning times in step. Settings, the sound of each strike and training recordings stay on this device.
+account-sign-out = Sign out
+account-sign-out-why = Your pianos stay on this device.
+advanced-detector = New strike detector
+advanced-detector-why = Hears more soft strikes and more of the top keys than the old one, and takes humming for a strike less often. Turn it off if it misses keys on your piano.
+advanced-test-piano-why = Adds a button that plays made-up strikes, so you can try the app without a piano.
+advanced-record = Record for training
+advanced-record-why = Records your piano key by key, to teach the strike detector. You send the recordings yourself.
+advanced-version = Version
 news-title = What's new
 news-empty = This version was not made by a release, so nobody wrote down what is new in it.
 recording-title = Training recordings
@@ -925,6 +1271,81 @@ test-piano-whistle = Whistle
 test-piano-knock = Knock
 test-piano-voice = Voice
 test-piano-quiet = Stop all sound
+client-info-invoices = Invoices
+client-info-no-invoices = No invoices yet
+client-info-new-invoice = New invoice
+visit-invoice = Invoice
+visit-make-invoice = Make an invoice
+earnings-title = Earnings
+earnings-empty = No invoices yet
+earnings-empty-why = Make one from a visit, or from a client's page. What was paid shows here, month by month.
+earnings-month = This month
+earnings-owed-now = Unpaid
+earnings-chart = What came in each month
+earnings-invoices = Invoices
+earnings-open = Unpaid
+earnings-all = All
+earnings-none-open = Everything is paid
+earnings-export = Export payments
+earnings-export-why = A table of every payment, for a spreadsheet or whoever does your taxes.
+invoice-nameless = Your own name and address aren't on it yet.
+invoice-nameless-button = Add them
+invoice-for = For
+invoice-no-client = This piano has no client yet, so the invoice has no name on it. Set one under Client and details.
+invoice-no-lines = Nothing on it yet
+invoice-add-title = Add
+invoice-before-tax-short = Before tax
+invoice-total-short = Total
+invoice-left-short = Still to pay
+invoice-share = Share invoice
+invoice-paid-title = Payment
+invoice-paid-why = This only notes what you were paid. The app moves no money.
+invoice-pay = Paid by
+invoice-details = Details
+invoice-number-title = Number
+invoice-on = Date
+invoice-due-title = Pay by
+invoice-no-day = No day
+invoice-note-title = Note on the invoice
+invoice-note-example = Thank you. See you next year.
+invoice-delete = Delete invoice
+invoice-delete-why = The invoice and its payments go from all your devices, and can't be brought back.
+invoice-delete-yes = Delete invoice
+invoice-keep = Keep it
+line-title = On the invoice
+line-text = What it is for
+line-text-example = Piano tuning
+line-amount = Amount
+line-taxed = Taxed
+line-keep = Add to your prices
+line-remove = Take it off
+payment-title = Payment
+payment-why = If they paid only a part, change the amount. The rest stays open.
+payment-remove = Remove this payment
+shop-title = Your business
+shop-prices = What you charge
+shop-no-prices = No prices yet
+shop-add-price = Add a price
+shop-currency = Currency
+shop-you = On your invoices
+shop-you-why = This stands at the top of each invoice.
+shop-name = Name
+shop-address = Address
+shop-phone = Phone
+shop-email = Email
+shop-paying = Paying
+shop-terms = Time to pay
+shop-how-to-pay = How clients can pay
+shop-how-to-pay-example = By check to my name, or cash at the visit
+shop-tax = Tax
+shop-tax-why = Leave it at 0 if you don't charge tax. It is added to your prices, and a change counts for new invoices.
+shop-tax-rate = Rate
+shop-percent = %
+shop-tax-name = What it is called
+shop-tax-name-example = Sales tax
+shop-tax-number = Your tax number
+price-title = Price
+price-remove = Remove this price
 sweep-first = Strike each key once from { KEY("A0") } up, firmly, and let it ring about 2 seconds.
 sweep-first-after = Strike each key once more from { KEY("A0") } up, now that it is tuned.
 sweep-go-on = Go on with { $key }.
@@ -974,6 +1395,10 @@ sweep-curve-settling = Settling
 sweep-curve-typical = A typical piano until keys are read
 sweep-lock-state = Locked on { $keys }
 sweep-lock-state-none = Not locked
+tune-sweep-why = No two pianos have the same strings. The app measures yours first and works out from them where each key belongs. That takes about four minutes.
+tune-sweep-why-some = { $keys } measured so far. Go on until the curve has settled, then lock it, and the targets here come from it.
+tune-sweep-start = Start the sweep
+tune-sweep-go-on = Go on with the sweep
 tune-ready = Ready
 tune-ready-why = tap Listen to start
 tune-ready-why-test = tap Listen, or try the test piano
@@ -998,6 +1423,27 @@ tune-following = Following { $key }
 tune-following-live = the number moves with the pin
 tune-following-wait = strike it, or turn the pin while it rings
 tune-following-strike = last strike { $cents } { $give }, read in { $seconds } s
+slow-times = { $key } took { $times }× as long as most last time
+slow-goes =
+    { $times ->
+        [one] went back to { $key } once last time
+       *[other] went back to { $key } { $times } times last time
+    }
+slow-left = { $key } was left { $off } last time
+tune-check-with = Check with { $key }
+tune-checking = Checking
+tune-checking-why = { $lower } with { $upper }, let them ring
+tune-checked =
+    { $verdict ->
+        [right] Right with { $key }
+        [fast] Fast with { $key }
+        [slow] Slow with { $key }
+        [none] No beat with { $key }
+       *[short] Too short
+    }
+tune-checked-why = { interval-inside } beats { $heard }, { $expected } expected
+tune-checked-slow = the { interval-inside } hardly beats, and hardly any beat was expected
+tune-checked-again = strike both again, equally loud, and let them ring
 tune-probably = Probably { $key }, { $sure }% sure. Strike it again.
 tune-pitch-moved = The pitch moved { $cents } cents since the last strike. Strike { $key } again.
 refused-no-partials = it doesn't sound like a string
@@ -1020,6 +1466,7 @@ unison-clean = clean
 unison-beating = beating { $rate }
 unison-beating-slowly = beating slowly
 unison-beating-plain = beating
+unison-open = { $open } of { $all } strings
 target-equal = equal
 target-from-equal = { $cents } from equal
 trace-steady = steady

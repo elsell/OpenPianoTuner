@@ -1,8 +1,8 @@
 //! The searching half of the tuning curves, in ordinary decimals. Not proven.
 //!
 //! Nothing here decides a target by itself. The best-fit curves are only proposals, which `opentuner_math::fit::best_fit` accepts or
-//! refuses, and the moves that put thirds in order are checked by `smooth::settle`. Least roughness and lowest entropy go by a
-//! model of hearing: for those the search is all there is, and the proven crate builds a safe curve from what it finds.
+//! refuses, and the moves that put thirds in order are checked by `smooth::settle`. For least roughness and lowest entropy this crate
+//! only says how loud each partial is and how its energy spreads. The searches themselves are in the proven crate.
 //!
 //! Keys are numbered 1 to 88 here, as in the published formulas. Lists of all keys start at 0.
 
@@ -58,11 +58,11 @@ impl Piano {
             3 => even(mix::register_mix(b)),
             4 => anchors::six_as(b, &heard::ladders(b, &self.strikes)),
             5 => even(best(fit::TWO)),
-            6 => even(octaves::from_octaves(
-                b,
-                &roughness::widths(b, a4, &levels()),
-            )),
-            7 => even(Some(entropy::lowest(b, a4, &levels()))),
+            6 => even(
+                roughness::widths(b, a4, &levels())
+                    .and_then(|widths| octaves::from_octaves(b, &widths)),
+            ),
+            7 => even(entropy::lowest(b, a4, &levels())),
             _ => None,
         }?;
         if id <= 1 && !self.follows_strings {
