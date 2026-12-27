@@ -53,7 +53,7 @@ import XCTest
     }
 
     /// From the first screen to a client, a piano and its tuning, and back out to the visit.
-    func testBusiness() {
+    func testWorkingDay() {
         XCUIDevice.shared.orientation = .portrait
         app.launchArguments = []
         app.launch()
