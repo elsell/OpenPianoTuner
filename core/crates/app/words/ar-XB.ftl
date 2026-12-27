@@ -76,6 +76,8 @@ app-done = ‏‮Done‬‏
 app-choose = ‏‮Choose‬‏
 app-photo-elsewhere = ‏‮On‬‏ ‏‮its‬‏ ‏‮way‬‏ ‏‮from‬‏ ‏‮your‬‏ ‏‮other‬‏ ‏‮device‬‏
 app-clear = ‏‮Clear‬‏
+app-open = ‏‮Open‬‏
+app-folded = ‏‮Closed‬‏
 app-controls = ‏‮Controls‬‏
 app-screens = ‏‮Screens‬‏
 app-more = ‏‮More‬‏
@@ -911,6 +913,15 @@ pianos =
 settings-screens-own = ‏‮The‬‏ ‏‮screens‬‏ ‏‮this‬‏ ‏‮version‬‏ ‏‮came‬‏ ‏‮with‬‏.
 settings-screens-newer = ‏‮Newer‬‏ ‏‮screens‬‏, ‏‮from‬‏ { $day }.
 news-new = ‏‮New‬‏
+news-version = ‏‮Version‬‏ { $version }
+news-about =
+    { $n ->
+        [one] { $day }, { $n } ‏‮change‬‏
+       *[other] { $day }, { $n } ‏‮changes‬‏
+    }
+news-fixed = ‏‮Fixed‬‏
+news-faster = ‏‮Faster‬‏
+news-taken-back = ‏‮Taken‬‏ ‏‮back‬‏
 app-stop = ‏‮Stop‬‏
 app-listen = ‏‮Listen‬‏
 app-no-mic = ‏‮The‬‏ ‏‮microphone‬‏ ‏‮is‬‏ ‏‮off‬‏ ‏‮for‬‏ ‏‮this‬‏ ‏‮app‬‏. ‏‮Turn‬‏ ‏‮it‬‏ ‏‮on‬‏ ‏‮in‬‏ ‏‮the‬‏ ‏‮device's‬‏ ‏‮settings‬‏.

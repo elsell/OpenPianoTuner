@@ -157,6 +157,7 @@ struct Row: Decodable, Identifiable, Equatable {
     let tone: Tone
     let badge: String
     let selected: Bool
+    let heading: Bool
 }
 struct Option: Decodable, Identifiable, Equatable {
     let id: String
@@ -174,6 +175,8 @@ enum AppText: String {
     case choose = "app-choose"
     case photoElsewhere = "app-photo-elsewhere"
     case clear = "app-clear"
+    case `open` = "app-open"
+    case folded = "app-folded"
     case controls = "app-controls"
     case screens = "app-screens"
     case more = "app-more"
@@ -3363,6 +3366,7 @@ enum ActionName: String, Codable {
     case appToggleMic = "app.toggleMic"
     case appShowWrongPiano = "app.showWrongPiano"
     case appClearNotice = "app.clearNotice"
+    case newsToggle = "news.toggle"
     case pianoOpen = "piano.open"
     case pianoSetNewName = "piano.setNewName"
     case pianoSetNewPlainLow = "piano.setNewPlainLow"
@@ -3991,6 +3995,20 @@ struct ListNode: Decodable {
         empty = try c.decodeIfPresent(Wording.self, forKey: .init("empty"))
     }
 }
+/// Rows from live state in groups that open and close. A row that is a `heading` begins a group; it is `selected` while the group is open, and tapping it does `action` with that row. Any other row stands under the heading before it, and its badge is a small heading over it and the rows after it.
+struct GroupedListNode: Decodable {
+    let base: NodeBase
+    let items: StateKey
+    let action: ActionCall
+    let empty: Wording?
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        items = try c.state("items")
+        action = try c.decode(ActionCall.self, forKey: .init("action"))
+        empty = try c.decodeIfPresent(Wording.self, forKey: .init("empty"))
+    }
+}
 /// Photos from live state, each a row whose id is the photo's. The app shows the picture it keeps under image/ and that id, with the row's title under it. Tapping one does `action` with that row. With `large` each one takes the whole width, and nothing is under it.
 struct PhotosNode: Decodable {
     let base: NodeBase
@@ -4126,6 +4144,7 @@ indirect enum ScreenNode: Decodable, Identifiable {
     case dateField(DateFieldNode)
     case link(LinkNode)
     case list(ListNode)
+    case groupedList(GroupedListNode)
     case photos(PhotosNode)
     case status(StatusNode)
     case reading(ReadingNode)
@@ -4153,6 +4172,7 @@ indirect enum ScreenNode: Decodable, Identifiable {
         case "dateField": self = .dateField(try DateFieldNode(from: decoder))
         case "link": self = .link(try LinkNode(from: decoder))
         case "list": self = .list(try ListNode(from: decoder))
+        case "groupedList": self = .groupedList(try GroupedListNode(from: decoder))
         case "photos": self = .photos(try PhotosNode(from: decoder))
         case "status": self = .status(try StatusNode(from: decoder))
         case "reading": self = .reading(try ReadingNode(from: decoder))
@@ -4182,6 +4202,7 @@ indirect enum ScreenNode: Decodable, Identifiable {
         case .dateField(let n): n.base
         case .link(let n): n.base
         case .list(let n): n.base
+        case .groupedList(let n): n.base
         case .photos(let n): n.base
         case .status(let n): n.base
         case .reading(let n): n.base

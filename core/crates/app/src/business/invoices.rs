@@ -423,7 +423,7 @@ impl Core {
             _ => (Say::Nothing, word),
         };
         let amount = if stands.is_open() || stands == Stands::NotSent { sums.left() } else { sums.total };
-        Row { id: id.into(), title: self.word(title), detail: self.word(detail), badge: self.word(badge), trailing: self.word(i.currency().say(amount)), tone, selected: false }
+        Row { id: id.into(), title: self.word(title), detail: self.word(detail), badge: self.word(badge), trailing: self.word(i.currency().say(amount)), tone, selected: false, heading: false }
     }
     pub(super) fn standing(&self, id: &str, i: &Invoice, sums: &Sums, stands: Stands) -> (Say, Tone) {
         let due = i.due.map(|d| self.at(d));
