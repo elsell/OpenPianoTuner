@@ -51,6 +51,8 @@ impl Core {
             "pianoFiled" => say::did_piano_filed(&piano(), &client()),
             "pianoChanged" => say::did_piano_changed(&piano()),
             "note" => say::did_note(&piano()),
+            "inspected" => say::did_inspect(&piano()),
+            "photo" => say::did_photo(&piano()),
             "called" => say::did_call(&client()),
             "wrote" => say::did_write(&client()),
             "reminded" => say::did_remind(&client()),

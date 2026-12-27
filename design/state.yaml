@@ -87,6 +87,8 @@ state:
     everyOptions: { type: options, sample: [{ id: usual, title: "As usual, every 12 months", detail: "" }, { id: "6", title: "6 months", detail: "" }] }
     tunedBefore: text = ""
     next: text = ""
+    hasPhotos: bool = true
+    photos: { type: rows, sample: [{ id: f1, title: "Hammers", detail: "", trailing: "", tone: plain, badge: "", selected: false }] }
     visits: { type: rows, sample: [{ id: v1, title: "Dec 26, 2026", detail: "New hammer shank at F5.", trailing: "", tone: plain, badge: "Tuned", selected: false }] }
 
   service:
@@ -96,6 +98,38 @@ state:
     struck: text = "88 keys struck, from 2:10 PM to 3:42 PM."
     note: text = ""
     tuned: bool = true
+    photos: { type: rows, sample: [{ id: f1, title: "Hammers", detail: "", trailing: "", tone: plain, badge: "", selected: false }] }
+
+  inspection:
+    summary: text = "2 parts need work"
+    finish: text = "The rest is fine"
+    canFinish: bool = true
+    hasMeasured: bool = true
+    notMeasured: bool = false
+    measured: { type: rows, sample: [{ id: pitch, title: "Pitch", detail: "8 cents flat before tuning", trailing: "Take a look", tone: near, badge: "", selected: false }] }
+    parts: { type: rows, sample: [{ id: keys, title: "Keys", detail: "", trailing: "Fine", tone: good, badge: "", selected: false }, { id: hammers, title: "Hammers", detail: "Worn in the middle.", trailing: "Needs work", tone: "off", badge: "1 photo", selected: false }] }
+
+  part:
+    title: text = "Hammers"
+    subtitle: text = "Hall upright, Dec 26, 2026"
+    how: text = "needs"
+    howOptions: { type: options, sample: [{ id: fine, title: "Fine", detail: "" }, { id: needs, title: "Needs work", detail: "" }, { id: done, title: "Done", detail: "" }] }
+    against: text = ""
+    hasAgainst: bool = false
+    note: text = "Worn in the middle."
+    photos: { type: rows, sample: [{ id: f1, title: "Dec 26", detail: "", trailing: "", tone: plain, badge: "", selected: false }] }
+
+  photo:
+    camera: bool = true # the device has one
+    trouble: text = "That one can't be opened here."
+    hasTrouble: bool = false
+    title: text = "Hammers"
+    subtitle: text = "Hall upright, Dec 26, 2026"
+    one: { type: rows, sample: [{ id: f1, title: "Hammers", detail: "", trailing: "", tone: plain, badge: "", selected: false }] }
+    note: text = ""
+    part: text = "hammers"
+    partOptions: { type: options, sample: [{ id: whole, title: "The whole piano", detail: "" }, { id: hammers, title: "Hammers", detail: "" }] }
+    askDelete: bool = false
 
   due:
     summary: text = "3"

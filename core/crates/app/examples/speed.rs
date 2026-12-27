@@ -27,7 +27,7 @@ fn report(name: &str, mut ms: Vec<f64>) {
 }
 
 fn main() {
-    let mut core = Core::new(Device { app: "OpenTuner".into(), minutes_from_utc: 0, clock_24_hours: true, languages: Vec::new(), back: "opentuner://signed-in".into(), seed: [7; 32] });
+    let mut core = Core::new(Device { app: "OpenTuner".into(), minutes_from_utc: 0, clock_24_hours: true, languages: Vec::new(), camera: true, back: "opentuner://signed-in".into(), seed: [7; 32] });
     let mut now = 1_798_300_000_000.0;
     core.tick(now);
     act(&mut core, "app.tab", json!({ "tab": "sweep" }));

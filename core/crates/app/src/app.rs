@@ -158,7 +158,7 @@ impl Core {
     pub(crate) fn word(&self, what: Say) -> String {
         self.words.say(&what)
     }
-    fn has_begun(&self) -> bool {
+    pub(crate) fn has_begun(&self) -> bool {
         !self.store.pianos.is_empty() && self.now > 0.0
     }
 
@@ -373,7 +373,7 @@ impl Core {
                         self.pianos_search(String::new());
                         self.desk_to_open_piano();
                     }
-                    Screen::Visit | Screen::Card | Screen::ClientInfo | Screen::ClientEdit | Screen::Reminder => self.desk_to_open_piano(),
+                    Screen::Visit | Screen::Inspection | Screen::Part | Screen::Photo | Screen::Card | Screen::ClientInfo | Screen::ClientEdit | Screen::Reminder => self.desk_to_open_piano(),
                     Screen::Clients => self.clients_search(String::new()),
                     Screen::Activity => self.activity_of_all(),
                     Screen::News => self.read_news(),
@@ -461,6 +461,19 @@ impl Core {
             Action::ServiceOpen { id } => self.service_open(&id),
             Action::ServiceSetNote { value } => self.service_note(value),
             Action::ServiceSetTuned { value } => self.service_tuned(value),
+            Action::InspectionPick { x, y } => self.inspection_pick(x, y),
+            Action::InspectionOpen { id } => self.inspection_open(&id),
+            Action::InspectionRestFine => self.inspection_rest_is_fine(),
+            Action::PartSetHow { value } => self.part_how(value),
+            Action::PartSetNote { value } => self.part_note(value),
+            Action::PhotoTake { whole } => self.photo_ask(true, whole),
+            Action::PhotoChoose { whole } => self.photo_ask(false, whole),
+            Action::PhotoOpen { id } => self.photo_open(&id),
+            Action::PhotoSetNote { value } => self.photo_note(value),
+            Action::PhotoSetPart { value } => self.photo_part(value),
+            Action::PhotoAskDelete => self.photo_ask_delete(true),
+            Action::PhotoKeep => self.photo_ask_delete(false),
+            Action::PhotoDelete => self.photo_delete(),
 
             Action::DueOpen { id } => self.due_open(&id),
             Action::DueOpenCard => self.due_card(),

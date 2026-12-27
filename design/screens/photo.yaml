@@ -1,0 +1,16 @@
+title: $photo.title
+subtitle: $photo.subtitle
+layout: form
+opensAs: sheet
+body:
+  - section:
+      children:
+        - photos: { items: $photo.one, large: true }
+        - choice: { title: photo-of, value: $photo.part, options: $photo.partOptions, action: { do: photo.setPart } }
+        - textField: { title: photo-note, long: true, value: $photo.note, action: { do: photo.setNote } }
+  - section:
+      children:
+        - button: { title: photo-delete, role: destructive, visible: "!$photo.askDelete", action: { do: photo.askDelete } }
+        - text: { text: photo-delete-why, visible: $photo.askDelete }
+        - button: { title: photo-delete-yes, role: destructive, visible: $photo.askDelete, action: { do: photo.delete } }
+        - button: { title: photo-keep, visible: $photo.askDelete, action: { do: photo.keep } }

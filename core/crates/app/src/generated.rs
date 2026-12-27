@@ -75,9 +75,11 @@ pub enum Icon {
     Activity,
     Note,
     Edit,
+    Camera,
+    Photo,
 }
 impl Icon {
-    pub const ALL: [Icon; 38] = [Icon::Sweep, Icon::Tune, Icon::Check, Icon::Octave, Icon::Client, Icon::Settings, Icon::Piano, Icon::Previous, Icon::Next, Icon::Mic, Icon::MicOff, Icon::Lock, Icon::Unlock, Icon::Play, Icon::Stop, Icon::Add, Icon::Share, Icon::More, Icon::Restart, Icon::Close, Icon::Down, Icon::CheckMark, Icon::Warning, Icon::Info, Icon::Methods, Icon::Plan, Icon::History, Icon::Test, Icon::Larger, Icon::Smaller, Icon::Whole, Icon::Account, Icon::People, Icon::Person, Icon::Calendar, Icon::Activity, Icon::Note, Icon::Edit];
+    pub const ALL: [Icon; 40] = [Icon::Sweep, Icon::Tune, Icon::Check, Icon::Octave, Icon::Client, Icon::Settings, Icon::Piano, Icon::Previous, Icon::Next, Icon::Mic, Icon::MicOff, Icon::Lock, Icon::Unlock, Icon::Play, Icon::Stop, Icon::Add, Icon::Share, Icon::More, Icon::Restart, Icon::Close, Icon::Down, Icon::CheckMark, Icon::Warning, Icon::Info, Icon::Methods, Icon::Plan, Icon::History, Icon::Test, Icon::Larger, Icon::Smaller, Icon::Whole, Icon::Account, Icon::People, Icon::Person, Icon::Calendar, Icon::Activity, Icon::Note, Icon::Edit, Icon::Camera, Icon::Photo];
     pub fn word(self) -> &'static str {
         match self {
             Icon::Sweep => "sweep",
@@ -118,6 +120,8 @@ impl Icon {
             Icon::Activity => "activity",
             Icon::Note => "note",
             Icon::Edit => "edit",
+            Icon::Camera => "camera",
+            Icon::Photo => "photo",
         }
     }
     pub fn from_word(word: &str) -> Option<Icon> {
@@ -136,12 +140,15 @@ pub enum Screen {
     ClientInfo,
     Clients,
     Due,
+    Inspection,
     LastTuning,
     Methods,
     MoveStrikes,
     NewPiano,
     News,
     Octave,
+    Part,
+    Photo,
     Piano,
     PianoSettings,
     PitchRaise,
@@ -158,7 +165,7 @@ pub enum Screen {
     Visit,
 }
 impl Screen {
-    pub const ALL: [Screen; 28] = [Screen::Activity, Screen::Card, Screen::Check, Screen::Client, Screen::ClientEdit, Screen::ClientInfo, Screen::Clients, Screen::Due, Screen::LastTuning, Screen::Methods, Screen::MoveStrikes, Screen::NewPiano, Screen::News, Screen::Octave, Screen::Piano, Screen::PianoSettings, Screen::PitchRaise, Screen::Plan, Screen::Recording, Screen::Reminder, Screen::SelfCheck, Screen::Settings, Screen::Steps, Screen::Sweep, Screen::Temperament, Screen::TestPiano, Screen::Tune, Screen::Visit];
+    pub const ALL: [Screen; 31] = [Screen::Activity, Screen::Card, Screen::Check, Screen::Client, Screen::ClientEdit, Screen::ClientInfo, Screen::Clients, Screen::Due, Screen::Inspection, Screen::LastTuning, Screen::Methods, Screen::MoveStrikes, Screen::NewPiano, Screen::News, Screen::Octave, Screen::Part, Screen::Photo, Screen::Piano, Screen::PianoSettings, Screen::PitchRaise, Screen::Plan, Screen::Recording, Screen::Reminder, Screen::SelfCheck, Screen::Settings, Screen::Steps, Screen::Sweep, Screen::Temperament, Screen::TestPiano, Screen::Tune, Screen::Visit];
     pub fn word(self) -> &'static str {
         match self {
             Screen::Activity => "activity",
@@ -169,12 +176,15 @@ impl Screen {
             Screen::ClientInfo => "clientInfo",
             Screen::Clients => "clients",
             Screen::Due => "due",
+            Screen::Inspection => "inspection",
             Screen::LastTuning => "lastTuning",
             Screen::Methods => "methods",
             Screen::MoveStrikes => "moveStrikes",
             Screen::NewPiano => "newPiano",
             Screen::News => "news",
             Screen::Octave => "octave",
+            Screen::Part => "part",
+            Screen::Photo => "photo",
             Screen::Piano => "piano",
             Screen::PianoSettings => "pianoSettings",
             Screen::PitchRaise => "pitchRaise",
@@ -231,9 +241,10 @@ pub enum Drawing {
     Partials,
     Onsets,
     SelfCheckKeyboard,
+    PianoParts,
 }
 impl Drawing {
-    pub const ALL: [Drawing; 32] = [Drawing::Meter, Drawing::Trace, Drawing::BeatWave, Drawing::TraceBig, Drawing::BeatWaveBig, Drawing::Stiffness, Drawing::Keyboard, Drawing::TuneCurve, Drawing::TimeChart, Drawing::SweepKeyboard, Drawing::Inharmonicity, Drawing::SweepCurve, Drawing::CheckWave, Drawing::CheckGauge, Drawing::CheckChart, Drawing::OctaveScale, Drawing::OctaveWave, Drawing::OctaveKeys, Drawing::ClientPlot, Drawing::ClientKeyboard, Drawing::MethodCurves, Drawing::TemperamentCurves, Drawing::RaiseCurves, Drawing::LastTuning, Drawing::Level, Drawing::Waveform, Drawing::Filtered, Drawing::Spectrum, Drawing::Spectrogram, Drawing::Partials, Drawing::Onsets, Drawing::SelfCheckKeyboard];
+    pub const ALL: [Drawing; 33] = [Drawing::Meter, Drawing::Trace, Drawing::BeatWave, Drawing::TraceBig, Drawing::BeatWaveBig, Drawing::Stiffness, Drawing::Keyboard, Drawing::TuneCurve, Drawing::TimeChart, Drawing::SweepKeyboard, Drawing::Inharmonicity, Drawing::SweepCurve, Drawing::CheckWave, Drawing::CheckGauge, Drawing::CheckChart, Drawing::OctaveScale, Drawing::OctaveWave, Drawing::OctaveKeys, Drawing::ClientPlot, Drawing::ClientKeyboard, Drawing::MethodCurves, Drawing::TemperamentCurves, Drawing::RaiseCurves, Drawing::LastTuning, Drawing::Level, Drawing::Waveform, Drawing::Filtered, Drawing::Spectrum, Drawing::Spectrogram, Drawing::Partials, Drawing::Onsets, Drawing::SelfCheckKeyboard, Drawing::PianoParts];
     pub fn word(self) -> &'static str {
         match self {
             Drawing::Meter => "meter",
@@ -268,6 +279,7 @@ impl Drawing {
             Drawing::Partials => "partials",
             Drawing::Onsets => "onsets",
             Drawing::SelfCheckKeyboard => "selfCheckKeyboard",
+            Drawing::PianoParts => "pianoParts",
         }
     }
     pub fn from_word(word: &str) -> Option<Drawing> {
@@ -471,6 +483,8 @@ pub struct CardState {
     pub every_options: Vec<Choice>,
     pub tuned_before: String,
     pub next: String,
+    pub has_photos: bool,
+    pub photos: Vec<Row>,
     pub visits: Vec<Row>,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -481,6 +495,41 @@ pub struct ServiceState {
     pub struck: String,
     pub note: String,
     pub tuned: bool,
+    pub photos: Vec<Row>,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct InspectionState {
+    pub summary: String,
+    pub finish: String,
+    pub can_finish: bool,
+    pub has_measured: bool,
+    pub not_measured: bool,
+    pub measured: Vec<Row>,
+    pub parts: Vec<Row>,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PartState {
+    pub title: String,
+    pub subtitle: String,
+    pub how: String,
+    pub how_options: Vec<Choice>,
+    pub against: String,
+    pub has_against: bool,
+    pub note: String,
+    pub photos: Vec<Row>,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PhotoState {
+    pub camera: bool,
+    pub trouble: String,
+    pub has_trouble: bool,
+    pub title: String,
+    pub subtitle: String,
+    pub one: Vec<Row>,
+    pub note: String,
+    pub part: String,
+    pub part_options: Vec<Choice>,
+    pub ask_delete: bool,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DueState {
@@ -760,6 +809,9 @@ pub struct State {
     pub clients: ClientsState,
     pub card: CardState,
     pub service: ServiceState,
+    pub inspection: InspectionState,
+    pub part: PartState,
+    pub photo: PhotoState,
     pub due: DueState,
     pub activity: ActivityState,
     pub tune: TuneState,
@@ -841,6 +893,8 @@ impl State {
         if shown.is_none_or(|s| s.card.every_options != self.card.every_options) { write_value(out, "card.everyOptions", &self.card.every_options); }
         if shown.is_none_or(|s| s.card.tuned_before != self.card.tuned_before) { write_value(out, "card.tunedBefore", &self.card.tuned_before); }
         if shown.is_none_or(|s| s.card.next != self.card.next) { write_value(out, "card.next", &self.card.next); }
+        if shown.is_none_or(|s| s.card.has_photos != self.card.has_photos) { write_value(out, "card.hasPhotos", &self.card.has_photos); }
+        if shown.is_none_or(|s| s.card.photos != self.card.photos) { write_value(out, "card.photos", &self.card.photos); }
         if shown.is_none_or(|s| s.card.visits != self.card.visits) { write_value(out, "card.visits", &self.card.visits); }
         if shown.is_none_or(|s| s.service.title != self.service.title) { write_value(out, "service.title", &self.service.title); }
         if shown.is_none_or(|s| s.service.subtitle != self.service.subtitle) { write_value(out, "service.subtitle", &self.service.subtitle); }
@@ -848,6 +902,32 @@ impl State {
         if shown.is_none_or(|s| s.service.struck != self.service.struck) { write_value(out, "service.struck", &self.service.struck); }
         if shown.is_none_or(|s| s.service.note != self.service.note) { write_value(out, "service.note", &self.service.note); }
         if shown.is_none_or(|s| s.service.tuned != self.service.tuned) { write_value(out, "service.tuned", &self.service.tuned); }
+        if shown.is_none_or(|s| s.service.photos != self.service.photos) { write_value(out, "service.photos", &self.service.photos); }
+        if shown.is_none_or(|s| s.inspection.summary != self.inspection.summary) { write_value(out, "inspection.summary", &self.inspection.summary); }
+        if shown.is_none_or(|s| s.inspection.finish != self.inspection.finish) { write_value(out, "inspection.finish", &self.inspection.finish); }
+        if shown.is_none_or(|s| s.inspection.can_finish != self.inspection.can_finish) { write_value(out, "inspection.canFinish", &self.inspection.can_finish); }
+        if shown.is_none_or(|s| s.inspection.has_measured != self.inspection.has_measured) { write_value(out, "inspection.hasMeasured", &self.inspection.has_measured); }
+        if shown.is_none_or(|s| s.inspection.not_measured != self.inspection.not_measured) { write_value(out, "inspection.notMeasured", &self.inspection.not_measured); }
+        if shown.is_none_or(|s| s.inspection.measured != self.inspection.measured) { write_value(out, "inspection.measured", &self.inspection.measured); }
+        if shown.is_none_or(|s| s.inspection.parts != self.inspection.parts) { write_value(out, "inspection.parts", &self.inspection.parts); }
+        if shown.is_none_or(|s| s.part.title != self.part.title) { write_value(out, "part.title", &self.part.title); }
+        if shown.is_none_or(|s| s.part.subtitle != self.part.subtitle) { write_value(out, "part.subtitle", &self.part.subtitle); }
+        if shown.is_none_or(|s| s.part.how != self.part.how) { write_value(out, "part.how", &self.part.how); }
+        if shown.is_none_or(|s| s.part.how_options != self.part.how_options) { write_value(out, "part.howOptions", &self.part.how_options); }
+        if shown.is_none_or(|s| s.part.against != self.part.against) { write_value(out, "part.against", &self.part.against); }
+        if shown.is_none_or(|s| s.part.has_against != self.part.has_against) { write_value(out, "part.hasAgainst", &self.part.has_against); }
+        if shown.is_none_or(|s| s.part.note != self.part.note) { write_value(out, "part.note", &self.part.note); }
+        if shown.is_none_or(|s| s.part.photos != self.part.photos) { write_value(out, "part.photos", &self.part.photos); }
+        if shown.is_none_or(|s| s.photo.camera != self.photo.camera) { write_value(out, "photo.camera", &self.photo.camera); }
+        if shown.is_none_or(|s| s.photo.trouble != self.photo.trouble) { write_value(out, "photo.trouble", &self.photo.trouble); }
+        if shown.is_none_or(|s| s.photo.has_trouble != self.photo.has_trouble) { write_value(out, "photo.hasTrouble", &self.photo.has_trouble); }
+        if shown.is_none_or(|s| s.photo.title != self.photo.title) { write_value(out, "photo.title", &self.photo.title); }
+        if shown.is_none_or(|s| s.photo.subtitle != self.photo.subtitle) { write_value(out, "photo.subtitle", &self.photo.subtitle); }
+        if shown.is_none_or(|s| s.photo.one != self.photo.one) { write_value(out, "photo.one", &self.photo.one); }
+        if shown.is_none_or(|s| s.photo.note != self.photo.note) { write_value(out, "photo.note", &self.photo.note); }
+        if shown.is_none_or(|s| s.photo.part != self.photo.part) { write_value(out, "photo.part", &self.photo.part); }
+        if shown.is_none_or(|s| s.photo.part_options != self.photo.part_options) { write_value(out, "photo.partOptions", &self.photo.part_options); }
+        if shown.is_none_or(|s| s.photo.ask_delete != self.photo.ask_delete) { write_value(out, "photo.askDelete", &self.photo.ask_delete); }
         if shown.is_none_or(|s| s.due.summary != self.due.summary) { write_value(out, "due.summary", &self.due.summary); }
         if shown.is_none_or(|s| s.due.none != self.due.none) { write_value(out, "due.none", &self.due.none); }
         if shown.is_none_or(|s| s.due.has != self.due.has) { write_value(out, "due.has", &self.due.has); }
@@ -1132,6 +1212,19 @@ pub enum Action {
     ServiceOpen { id: String },
     ServiceSetNote { value: String },
     ServiceSetTuned { value: bool },
+    InspectionPick { x: f64, y: f64 },
+    InspectionOpen { id: String },
+    InspectionRestFine,
+    PartSetHow { value: String },
+    PartSetNote { value: String },
+    PhotoTake { whole: bool },
+    PhotoChoose { whole: bool },
+    PhotoOpen { id: String },
+    PhotoSetNote { value: String },
+    PhotoSetPart { value: String },
+    PhotoAskDelete,
+    PhotoKeep,
+    PhotoDelete,
     DueOpen { id: String },
     DueSetLetter { value: String },
     DueSend { id: String },
@@ -1281,6 +1374,19 @@ impl Action {
             "service.open" => Action::ServiceOpen { id: args.text("id")? },
             "service.setNote" => Action::ServiceSetNote { value: args.text("value")? },
             "service.setTuned" => Action::ServiceSetTuned { value: args.boolean("value")? },
+            "inspection.pick" => Action::InspectionPick { x: args.number("x")?, y: args.number("y")? },
+            "inspection.open" => Action::InspectionOpen { id: args.text("id")? },
+            "inspection.restFine" => Action::InspectionRestFine,
+            "part.setHow" => Action::PartSetHow { value: args.text("value")? },
+            "part.setNote" => Action::PartSetNote { value: args.text("value")? },
+            "photo.take" => Action::PhotoTake { whole: args.boolean("whole")? },
+            "photo.choose" => Action::PhotoChoose { whole: args.boolean("whole")? },
+            "photo.open" => Action::PhotoOpen { id: args.text("id")? },
+            "photo.setNote" => Action::PhotoSetNote { value: args.text("value")? },
+            "photo.setPart" => Action::PhotoSetPart { value: args.text("value")? },
+            "photo.askDelete" => Action::PhotoAskDelete,
+            "photo.keep" => Action::PhotoKeep,
+            "photo.delete" => Action::PhotoDelete,
             "due.open" => Action::DueOpen { id: args.text("id")? },
             "due.setLetter" => Action::DueSetLetter { value: args.text("value")? },
             "due.send" => Action::DueSend { id: args.text("id")? },

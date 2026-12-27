@@ -5,6 +5,7 @@ mod curves;
 pub mod keyboard;
 pub mod live;
 mod parts;
+mod piano;
 mod plot;
 pub mod signal;
 
@@ -76,6 +77,10 @@ impl Charts {
         let at = |v: f64, size: f32, from: f32, times: f64| (v - f64::from(from / size)) * times;
         Some((at(x, s.width, l, wide).clamp(0.0, 1.0), (1.0 - at(y, s.height, t, high)).clamp(0.0, 1.0), wide, high))
     }
+    /// The part of a piano under a tap on its picture.
+    pub fn part_at(&self, kind: crate::store::Kind, x: f64, y: f64) -> Option<&'static str> {
+        self.showing.get(&(Drawing::PianoParts as u8)).map(|(_, s)| piano::part_at(kind, (s.width, s.height), s.area, x, y))
+    }
     fn is_showing(&self, drawing: Drawing) -> bool {
         self.showing.contains_key(&(drawing as u8))
     }
@@ -121,6 +126,7 @@ fn stamp(core: &Core, d: Drawing) -> Option<u64> {
         Drawing::RaiseCurves => (strikes, targets, &core.store.aims().raise, &core.store.aims().cap, raise_stamp(core)).hash(&mut h),
         Drawing::LastTuning => core.last.revision.hash(&mut h),
         Drawing::OctaveKeys => {} // always the same
+        Drawing::PianoParts => (strikes, targets, core.store.books.revision, core.desk.revision()).hash(&mut h),
         Drawing::Partials => core.tune.partials.as_ref().map(|p| (p.0, p.1.fundamental.to_bits(), p.1.partials.len())).hash(&mut h),
         Drawing::SelfCheckKeyboard => core.self_check.as_ref().map(|c| (c.key(), c.skipped.len())).hash(&mut h),
     }
@@ -158,6 +164,7 @@ fn draw_one(core: &mut Core, d: Drawing, pen: &mut Pen) {
         Drawing::TemperamentCurves => curves::temperaments(pen, core),
         Drawing::RaiseCurves => curves::raises(pen, core),
         Drawing::LastTuning => curves::last_tuning(pen, core),
+        Drawing::PianoParts => piano::parts(pen, core),
         Drawing::Waveform => signal::waveform(pen, core),
         Drawing::Filtered => signal::filtered(pen, core),
         Drawing::Spectrum => signal::spectrum(pen, core),

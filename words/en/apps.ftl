@@ -6,6 +6,8 @@ app-back = Back
 app-close = Close
 app-done = Done
 app-choose = Choose
+# In place of a photo that was taken on another device and isn't here yet.
+app-photo-elsewhere = On its way from your other device
 # Takes a day away again.
 app-clear = Clear
 # What a screen reader calls the buttons at the bottom of a screen.

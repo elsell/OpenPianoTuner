@@ -12,11 +12,12 @@ pub static LANGUAGES: [Language; 3] = [
 ];
 
 /// The texts that screens and apps show as they are, with what an app fills in. They get all of them at the start and when the language changes.
-pub static SHOWN: [(&str, &[&str]); 340] = [
+pub static SHOWN: [(&str, &[&str]); 363] = [
     ("app-back", &[]),
     ("app-close", &[]),
     ("app-done", &[]),
     ("app-choose", &[]),
+    ("app-photo-elsewhere", &[]),
     ("app-clear", &[]),
     ("app-controls", &[]),
     ("app-screens", &[]),
@@ -204,6 +205,7 @@ pub static SHOWN: [(&str, &[&str]); 340] = [
     ("card-open-client", &[]),
     ("card-new-client", &[]),
     ("card-visits", &[]),
+    ("card-photos", &[]),
     ("card-next", &[]),
     ("card-next-why", &[]),
     ("card-every", &[]),
@@ -222,6 +224,27 @@ pub static SHOWN: [(&str, &[&str]); 340] = [
     ("visit-note-example", &[]),
     ("visit-tuned", &[]),
     ("visit-tuned-why", &[]),
+    ("visit-parts-label", &[]),
+    ("visit-parts-why", &[]),
+    ("visit-checklist", &[]),
+    ("visit-photos", &[]),
+    ("visit-photos-none", &[]),
+    ("inspection-title", &[]),
+    ("inspection-measured", &[]),
+    ("inspection-measured-none", &[]),
+    ("inspection-parts", &[]),
+    ("part-note", &[]),
+    ("part-note-example", &[]),
+    ("part-photos", &[]),
+    ("part-photos-none", &[]),
+    ("photo-take", &[]),
+    ("photo-choose", &[]),
+    ("photo-of", &[]),
+    ("photo-note", &[]),
+    ("photo-delete", &[]),
+    ("photo-delete-why", &[]),
+    ("photo-delete-yes", &[]),
+    ("photo-keep", &[]),
     ("due-title", &[]),
     ("due-empty", &[]),
     ("due-empty-why", &[]),
@@ -647,6 +670,193 @@ pub mod say {
         Say::Message("service-not-struck", vec![])
     }
 
+    // { $part ->
+    //         [case] Case and finish
+    //         [keys] Keys
+    //         [action] Action
+    //         [hammers] Hammers
+    //         [dampers] Dampers
+    //         [strings] Strings
+    //         [pins] Tuning pins
+    //         [bridges] Bridges
+    //         [soundboard] Soundboard
+    //         [plate] Plate
+    //         [pedals] Pedals
+    //         [legs] Legs and casters
+    //         [room] Room and humidity
+    //        *[whole] The whole piano
+    //     }
+    pub fn part_name(part: &'static str) -> Say {
+        Say::Message("part-name", vec![("part", Say::Word(one_of(part, &["case", "keys", "action", "hammers", "dampers", "strings", "pins", "bridges", "soundboard", "plate", "pedals", "legs", "room", "whole"])))])
+    }
+
+    // { $part ->
+    //         [case] Case
+    //         [keys] Keys
+    //         [action] Action
+    //         [hammers] Hammers
+    //         [dampers] Dampers
+    //         [strings] Strings
+    //         [pins] Pins
+    //         [bridges] Bridges
+    //         [soundboard] Soundboard
+    //         [plate] Plate
+    //         [pedals] Pedals
+    //         [legs] Legs
+    //         [room] Room
+    //        *[whole] Piano
+    //     }
+    pub fn part_short(part: &'static str) -> Say {
+        Say::Message("part-short", vec![("part", Say::Word(one_of(part, &["case", "keys", "action", "hammers", "dampers", "strings", "pins", "bridges", "soundboard", "plate", "pedals", "legs", "room", "whole"])))])
+    }
+
+    // { $part } ({ $n })
+    pub fn part_name_photos(part: &str, n: usize) -> Say {
+        Say::Message("part-name-photos", vec![("part", Say::Text(part.to_owned())), ("n", Say::Count(n))])
+    }
+
+    // { $how ->
+    //         [fine] Fine
+    //         [needs] Needs work
+    //        *[done] Done
+    //     }
+    pub fn part_how(how: &'static str) -> Say {
+        Say::Message("part-how", vec![("how", Say::Word(one_of(how, &["fine", "needs", "done"])))])
+    }
+
+    // Take a look
+    pub fn part_look() -> Say {
+        Say::Message("part-look", vec![])
+    }
+
+    // Needed work on { $date }.
+    pub fn part_last_needs(date: f64) -> Say {
+        Say::Message("part-last-needs", vec![("date", Say::Date(date))])
+    }
+
+    // Needed work on { $date }: { $note }
+    pub fn part_last_needs_note(date: f64, note: &str) -> Say {
+        Say::Message("part-last-needs-note", vec![("date", Say::Date(date)), ("note", Say::Text(note.to_owned()))])
+    }
+
+    // { $n ->
+    //         [one] { $n } photo
+    //        *[other] { $n } photos
+    //     }
+    pub fn photos(n: usize) -> Say {
+        Say::Message("photos", vec![("n", Say::Count(n))])
+    }
+
+    // OpenTuner isn't allowed to use the camera. You can change that in your device's settings.
+    pub fn photo_no_camera() -> Say {
+        Say::Message("photo-no-camera", vec![])
+    }
+
+    // That file can't be opened as a photo here. One saved as JPEG or PNG works everywhere.
+    pub fn photo_unreadable() -> Say {
+        Say::Message("photo-unreadable", vec![])
+    }
+
+    // Not started
+    pub fn inspection_none() -> Say {
+        Say::Message("inspection-none", vec![])
+    }
+
+    // { $n ->
+    //         [one] { $n } part needs work
+    //        *[other] { $n } parts need work
+    //     }
+    pub fn inspection_needs(n: usize) -> Say {
+        Say::Message("inspection-needs", vec![("n", Say::Count(n))])
+    }
+
+    // { $n ->
+    //         [one] { $n } part to go
+    //        *[other] { $n } parts to go
+    //     }
+    pub fn inspection_open(n: usize) -> Say {
+        Say::Message("inspection-open", vec![("n", Say::Count(n))])
+    }
+
+    // Everything is in order
+    pub fn inspection_fine() -> Say {
+        Say::Message("inspection-fine", vec![])
+    }
+
+    // Everything is fine
+    pub fn inspection_all_fine() -> Say {
+        Say::Message("inspection-all-fine", vec![])
+    }
+
+    // The rest is fine
+    pub fn inspection_rest_fine() -> Say {
+        Say::Message("inspection-rest-fine", vec![])
+    }
+
+    // Pitch
+    pub fn measured_pitch() -> Say {
+        Say::Message("measured-pitch", vec![])
+    }
+
+    // { $way ->
+    //         [flat] { $cents } cents flat before tuning
+    //         [sharp] { $cents } cents sharp before tuning
+    //        *[level] On pitch before tuning
+    //     }
+    pub fn measured_pitch_is(cents: Number, way: &'static str) -> Say {
+        Say::Message("measured-pitch-is", vec![("cents", Say::Number(cents)), ("way", Say::Word(one_of(way, &["level", "flat", "sharp"])))])
+    }
+
+    // In tune now
+    pub fn measured_in_tune() -> Say {
+        Say::Message("measured-in-tune", vec![])
+    }
+
+    // { $keys } of { $all } keys are within { $cents } cents
+    pub fn measured_in_tune_are(keys: usize, all: usize, cents: Number) -> Say {
+        Say::Message("measured-in-tune-are", vec![("keys", Say::Count(keys)), ("all", Say::Count(all)), ("cents", Say::Number(cents))])
+    }
+
+    // Unisons
+    pub fn measured_unisons() -> Say {
+        Say::Message("measured-unisons", vec![])
+    }
+
+    // No beating heard
+    pub fn measured_unisons_clean() -> Say {
+        Say::Message("measured-unisons-clean", vec![])
+    }
+
+    // Beating at { $keys }
+    pub fn measured_unisons_beat(keys: Vec<Say>) -> Say {
+        Say::Message("measured-unisons-beat", vec![("keys", Say::List(keys))])
+    }
+
+    // Pins hold
+    pub fn measured_held() -> Say {
+        Say::Message("measured-held", vec![])
+    }
+
+    // Every key stayed where you left it
+    pub fn measured_held_all() -> Say {
+        Say::Message("measured-held-all", vec![])
+    }
+
+    // Moved more than { $cents } cents after you left them: { $keys }
+    pub fn measured_held_not(cents: Number, keys: Vec<Say>) -> Say {
+        Say::Message("measured-held-not", vec![("cents", Say::Number(cents)), ("keys", Say::List(keys))])
+    }
+
+    // Took long
+    pub fn measured_slow() -> Say {
+        Say::Message("measured-slow", vec![])
+    }
+
+    // { $keys }
+    pub fn measured_slow_are(keys: Vec<Say>) -> Say {
+        Say::Message("measured-slow-are", vec![("keys", Say::List(keys))])
+    }
+
     // { $piano }. Tuned { $date }.
     pub fn due_line(piano: &str, date: f64) -> Say {
         Say::Message("due-line", vec![("piano", Say::Text(piano.to_owned())), ("date", Say::Date(date))])
@@ -773,6 +983,16 @@ pub mod say {
     // Put off the reminder for { $piano }
     pub fn did_put_off(piano: &str) -> Say {
         Say::Message("did-put-off", vec![("piano", Say::Text(piano.to_owned()))])
+    }
+
+    // Looked over { $piano }
+    pub fn did_inspect(piano: &str) -> Say {
+        Say::Message("did-inspect", vec![("piano", Say::Text(piano.to_owned()))])
+    }
+
+    // Took photos of { $piano }
+    pub fn did_photo(piano: &str) -> Say {
+        Say::Message("did-photo", vec![("piano", Say::Text(piano.to_owned()))])
     }
 
     // a deleted client

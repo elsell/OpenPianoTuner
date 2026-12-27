@@ -24,7 +24,9 @@ function pick(e: Event) {
 </template>
 
 <style>
-.day { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 var(--space-s); }
+/* The name goes on to a second line sooner than the day is cut off. */
+.field > .name:has(+ .day) { flex: 0 1 auto; }
+.day { flex: 1 0 auto; display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 var(--space-s); }
 .day input { min-height: var(--touch); padding-inline: var(--space-m); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--background); color: var(--text); font: inherit; }
 /* Without a day, the words beside it say so, and the pattern to fill in stays out of the way until it is used. */
 .day input.none:not(:focus)::-webkit-datetime-edit { display: none; }

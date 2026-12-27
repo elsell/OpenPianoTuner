@@ -53,6 +53,35 @@ pub struct Service {
     pub changed: f64,
 }
 
+/// How the parts of a piano were found at a visit. It has the visit's id.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Inspection {
+    /// By part (inspection.rs). A newer app may know others.
+    pub parts: BTreeMap<String, Found>,
+    pub changed: f64,
+}
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Found {
+    /// "fine", "needs" or "done", or empty while it wasn't looked at.
+    pub how: String,
+    pub note: String,
+}
+
+/// A photo of a piano, or of one part of it. The picture itself is a record of its own, called image/ and the photo's id.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Photo {
+    pub piano: String,
+    pub visit: String,
+    /// Empty for the whole piano.
+    pub part: String,
+    pub note: String,
+    pub at: f64,
+    pub changed: f64,
+}
+
 /// What a tuner has set for the whole business. There is one, called "main".
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -138,6 +167,8 @@ books! {
     clients: Client = "client",
     cards: Card = "card",
     services: Service = "service",
+    inspections: Inspection = "inspection",
+    photos: Photo = "photo",
     shops: Shop = "shop",
     entries: Entry = "entry",
 }
@@ -145,6 +176,8 @@ impl Books {
     /// Nothing was written down for a visit.
     pub fn is_untouched(&self, visit: &str) -> bool {
         self.services.get(visit).is_none_or(|s| Service { changed: 0.0, ..s.clone() } == Service::default())
+            && self.inspections.get(visit).is_none_or(|i| i.parts.is_empty())
+            && !self.photos.values().any(|p| p.visit == visit)
     }
     pub fn shop(&self) -> Shop {
         self.shops.get(MAIN).cloned().unwrap_or_default()

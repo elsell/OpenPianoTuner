@@ -16,6 +16,7 @@ import org.opentuner.app.generated.LiveState
 import org.opentuner.app.generated.Pack
 import org.opentuner.app.generated.ScreenId
 import org.opentuner.app.generated.ScreenOpening
+import org.opentuner.app.ui.Album
 import org.opentuner.app.ui.Stage
 import org.opentuner.app.ui.opening
 import uniffi.opentuner.Contact
@@ -23,6 +24,9 @@ import uniffi.opentuner.Contact
 /** Something only the activity can ask Android for. */
 sealed interface Ask {
     data object Microphone : Ask
+    data object Camera : Ask
+    /** Pick some of the photos on the device. */
+    data object Photos : Ask
     data class Share(val intent: Intent) : Ask
     data class SignIn(val page: String) : Ask
     data class Reach(val contact: Contact) : Ask
@@ -61,7 +65,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         override fun knock() { knocks++ }
         override fun stayAwake(on: Boolean) { stayAwake = on }
         override fun ask(ask: Ask) { asking.trySend(ask) }
+        override fun photosKept() { album.kept++ }
     })
+    /** The pictures of photos, which stay on the disk until one is looked at. */
+    val album = object : Album {
+        override var kept by mutableIntStateOf(0)
+        override fun open(id: String, pixels: Int) = runner.openPhoto(id, pixels)
+    }
     init {
         stage.placed = runner::place
     }

@@ -6,12 +6,16 @@ pub mod books;
 mod clients;
 mod day;
 mod due;
+mod inspection;
+mod photos;
 mod visits;
 
 use crate::Core;
 use crate::generated::State;
 use crate::store::{Pass, Piano, Visit};
-use books::Client;
+use crate::words::Say;
+pub use photos::known as known_part;
+use books::{Client, Photo};
 pub use day::Day;
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -51,6 +55,12 @@ pub struct Desk {
     search: String,
     piano_search: String,
     ask_delete: bool,
+    /// The part of the piano looked at, and the photo.
+    part: String,
+    photo: String,
+    /// What the photos asked for last are of.
+    photo_for: Photo,
+    photo_trouble: Option<Say>,
     /// The message to a client, once the person changed it.
     letter: Option<String>,
     /// The activity list is about the client looked at.
@@ -61,6 +71,12 @@ pub struct Desk {
     revision: u64,
     /// What was shown last, boiled down to one number.
     shown: u64,
+}
+
+impl Desk {
+    pub(crate) fn revision(&self) -> u64 {
+        self.revision
+    }
 }
 
 impl Core {
@@ -124,7 +140,10 @@ impl Core {
         self.desk.piano = self.store.piano().id.clone();
         self.desk.visit = self.store.visit().id.clone();
         self.desk.client = self.owner(&self.desk.piano).map_or(String::new(), |o| o.0.to_owned());
-        (self.desk.draft, self.desk.letter) = (None, None);
+        self.desk.part = "hammers".into();
+        let photos = self.store.books.photos.iter().filter(|p| p.1.piano == self.desk.piano);
+        self.desk.photo = photos.max_by(|a, b| a.1.at.total_cmp(&b.1.at)).map_or(String::new(), |p| p.0.clone());
+        (self.desk.draft, self.desk.letter, self.desk.photo_trouble) = (None, None, None);
         self.desk_changed();
     }
 
@@ -134,6 +153,8 @@ impl Core {
         self.count_strikes();
         let mut h = DefaultHasher::new();
         (self.store.books.revision, self.desk.revision, self.today(), &self.store.settings.piano, &self.store.visit().id).hash(&mut h);
+        // the strikes of the visit looked at speak in its inspection
+        (self.store.strikes.iter().rfind(|s| s.visit == self.desk.visit).map(|s| (&s.id, s.settled)), self.curves.revision).hash(&mut h);
         for p in &self.store.pianos {
             (&p.id, &p.name, p.lock.is_some()).hash(&mut h);
             for v in &p.visits {
@@ -149,6 +170,9 @@ impl Core {
         self.view_clients(&mut s.clients);
         self.view_card(&mut s.card);
         self.view_service(&mut s.service);
+        self.view_inspection(&mut s.inspection);
+        self.view_part(&mut s.part);
+        self.view_photo(&mut s.photo);
         self.view_due(&mut s.due);
         self.view_activity(&mut s.activity);
     }

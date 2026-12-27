@@ -2,6 +2,8 @@
 
 # iPhone asks with this whether the app may use the microphone.
 device-microphone = OpenTuner listens to the piano to hear how each string is tuned.
+# And with this whether it may use the camera.
+device-camera = OpenTuner takes photos of a piano and its parts, for your notes on it.
 
 ## In a browser
 

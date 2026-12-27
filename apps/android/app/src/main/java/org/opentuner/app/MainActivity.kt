@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,6 +18,8 @@ import org.opentuner.app.ui.Shell
 class MainActivity : ComponentActivity() {
     private val model: AppModel by viewModels()
     private val askForMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { model.runner.micAnswered(it) }
+    private val takePhoto = registerForActivityResult(ActivityResultContracts.TakePicture()) { if (it) model.runner.photos(listOf(shared(cameraFile()))) }
+    private val pickPhotos = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { if (it.isNotEmpty()) model.runner.photos(it) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before anything touches the model, which starts the core.
@@ -56,6 +59,13 @@ class MainActivity : ComponentActivity() {
 
     private fun answer(ask: Ask) = when (ask) {
         Ask.Microphone -> askForMic.launch(Manifest.permission.RECORD_AUDIO)
+        Ask.Camera -> try {
+            takePhoto.launch(shared(cameraFile()))
+        } catch (_: ActivityNotFoundException) {
+            // There is a camera, but no app for it.
+            pickPhotos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+        Ask.Photos -> pickPhotos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         is Ask.Share -> startActivity(ask.intent)
         is Ask.Reach -> try {
             startActivity(ask.contact.intent())

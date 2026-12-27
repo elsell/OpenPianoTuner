@@ -14,7 +14,7 @@ impl Core {
         self.effects.push(Effect::Open(Screen::Visit));
     }
     /// The visit looked at, with its piano. The current one when that is gone.
-    fn visit_on_desk(&self) -> (&Piano, &Visit) {
+    pub(super) fn visit_on_desk(&self) -> (&Piano, &Visit) {
         let find = |p| Some((p, Piano::visit_by_id(p, &self.desk.visit)?));
         self.store.pianos.iter().find_map(find).unwrap_or((self.store.piano(), self.store.visit()))
     }
@@ -71,6 +71,7 @@ impl Core {
         s.struck = self.word(if struck.all == 0 { say::service_not_struck() } else { say::service_struck(say::keys(struck.keys()), struck.first, struck.last) });
         s.note = service.note;
         s.tuned = self.is_tuning(visit);
+        s.photos = self.photo_rows(|p| p.visit == visit.id, true);
     }
     /// A piano's name, with its client's.
     pub(super) fn named(&self, piano: &Piano) -> Say {
@@ -82,7 +83,7 @@ impl Core {
 }
 
 /// The first line of a note, as much of it as a row holds.
-fn beginning(note: &str) -> String {
+pub(super) fn beginning(note: &str) -> String {
     let line = note.lines().next().unwrap_or("");
     let mut letters = line.char_indices().map(|(at, _)| at);
     match letters.nth(80) {

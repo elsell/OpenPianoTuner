@@ -97,6 +97,7 @@ fun DrawingView(node: ScreenNode.Drawing, modifier: Modifier) {
         DrawingHeight.Strip -> modifier.fillMaxWidth().height(if (node.action != null) Touch.least else if (LocalRoom.current.roomy) 44.dp else 36.dp)
         DrawingHeight.Short -> modifier.fillMaxWidth().height(120.dp)
         DrawingHeight.Medium -> modifier.fillMaxWidth().height(if (LocalRoom.current.short) 112.dp else 200.dp)
+        DrawingHeight.Tall -> modifier.fillMaxWidth().height(280.dp)
         DrawingHeight.Fill -> modifier.least(if (LocalRoom.current.roomy) 72.dp else 48.dp).fillMaxSize()
     }
     val slide = node.slide

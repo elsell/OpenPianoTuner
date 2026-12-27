@@ -98,12 +98,12 @@ photograph_languages() { # device, its name. The made-up languages of words/READ
 }
 photograph_business() { # device, its name. Clients, visits and the rest of the business side
   local screen language
-  for screen in piano newPiano clients clientInfo clientEdit card visit due reminder activity; do
+  for screen in piano newPiano clients clientInfo clientEdit card visit inspection part photo due reminder activity; do
     photograph "$1" "$2-business-$screen" -screen $screen
     [ "$2" = ipad ] || photograph "$1" "$2-business-language-$screen" -screen $screen -AppleLanguages "(en-XA)"
   done
   xcrun simctl ui "$1" appearance dark
-  for screen in clientInfo card; do photograph "$1" "$2-business-$screen-dark" -screen $screen; done
+  for screen in clientInfo card visit; do photograph "$1" "$2-business-$screen-dark" -screen $screen; done
   xcrun simctl ui "$1" appearance light
   photograph "$1" "$2-business-card-right-to-left" -screen card -AppleLanguages "(ar-XB)"
 }

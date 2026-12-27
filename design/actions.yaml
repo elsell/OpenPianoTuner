@@ -61,6 +61,21 @@ service.open: { id: text }
 service.setNote: { value: text }
 service.setTuned: { value: bool }
 
+# How the parts of a piano were found at a visit, and photos of them.
+inspection.pick: { x: number, y: number } # from the picture of the piano
+inspection.open: { id: text } # a part
+inspection.restFine: {}
+part.setHow: { value: text }
+part.setNote: { value: text }
+photo.take: { whole: bool } # with the camera: of the whole piano, or of the part looked at
+photo.choose: { whole: bool } # from those the person has
+photo.open: { id: text }
+photo.setNote: { value: text }
+photo.setPart: { value: text }
+photo.askDelete: {}
+photo.keep: {}
+photo.delete: {}
+
 due.open: { id: text }
 due.setLetter: { value: text }
 due.send: { id: text } # call, text or email

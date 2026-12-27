@@ -73,6 +73,7 @@ app-back = ‏‮Back‬‏
 app-close = ‏‮Close‬‏
 app-done = ‏‮Done‬‏
 app-choose = ‏‮Choose‬‏
+app-photo-elsewhere = ‏‮On‬‏ ‏‮its‬‏ ‏‮way‬‏ ‏‮from‬‏ ‏‮your‬‏ ‏‮other‬‏ ‏‮device‬‏
 app-clear = ‏‮Clear‬‏
 app-controls = ‏‮Controls‬‏
 app-screens = ‏‮Screens‬‏
@@ -124,6 +125,88 @@ service-none = ‏‮No‬‏ ‏‮notes‬‏ ‏‮yet‬‏
 piano-and-client = { $piano }, { $client }
 service-struck = { $keys } ‏‮struck‬‏, ‏‮from‬‏ { $from } ‏‮to‬‏ { $to }.
 service-not-struck = ‏‮No‬‏ ‏‮keys‬‏ ‏‮struck‬‏ ‏‮at‬‏ ‏‮this‬‏ ‏‮visit‬‏.
+part-name =
+    { $part ->
+        [case] ‏‮Case‬‏ ‏‮and‬‏ ‏‮finish‬‏
+        [keys] ‏‮Keys‬‏
+        [action] ‏‮Action‬‏
+        [hammers] ‏‮Hammers‬‏
+        [dampers] ‏‮Dampers‬‏
+        [strings] ‏‮Strings‬‏
+        [pins] ‏‮Tuning‬‏ ‏‮pins‬‏
+        [bridges] ‏‮Bridges‬‏
+        [soundboard] ‏‮Soundboard‬‏
+        [plate] ‏‮Plate‬‏
+        [pedals] ‏‮Pedals‬‏
+        [legs] ‏‮Legs‬‏ ‏‮and‬‏ ‏‮casters‬‏
+        [room] ‏‮Room‬‏ ‏‮and‬‏ ‏‮humidity‬‏
+       *[whole] ‏‮The‬‏ ‏‮whole‬‏ ‏‮piano‬‏
+    }
+part-short =
+    { $part ->
+        [case] ‏‮Case‬‏
+        [keys] ‏‮Keys‬‏
+        [action] ‏‮Action‬‏
+        [hammers] ‏‮Hammers‬‏
+        [dampers] ‏‮Dampers‬‏
+        [strings] ‏‮Strings‬‏
+        [pins] ‏‮Pins‬‏
+        [bridges] ‏‮Bridges‬‏
+        [soundboard] ‏‮Soundboard‬‏
+        [plate] ‏‮Plate‬‏
+        [pedals] ‏‮Pedals‬‏
+        [legs] ‏‮Legs‬‏
+        [room] ‏‮Room‬‏
+       *[whole] ‏‮Piano‬‏
+    }
+part-name-photos = { $part } ({ $n })
+part-how =
+    { $how ->
+        [fine] ‏‮Fine‬‏
+        [needs] ‏‮Needs‬‏ ‏‮work‬‏
+       *[done] ‏‮Done‬‏
+    }
+part-look = ‏‮Take‬‏ ‏‮a‬‏ ‏‮look‬‏
+part-last-needs = ‏‮Needed‬‏ ‏‮work‬‏ ‏‮on‬‏ { $date }.
+part-last-needs-note = ‏‮Needed‬‏ ‏‮work‬‏ ‏‮on‬‏ { $date }: { $note }
+photos =
+    { $n ->
+        [one] { $n } ‏‮photo‬‏
+       *[other] { $n } ‏‮photos‬‏
+    }
+photo-no-camera = ‏‮OpenTuner‬‏ ‏‮isn't‬‏ ‏‮allowed‬‏ ‏‮to‬‏ ‏‮use‬‏ ‏‮the‬‏ ‏‮camera‬‏. ‏‮You‬‏ ‏‮can‬‏ ‏‮change‬‏ ‏‮that‬‏ ‏‮in‬‏ ‏‮your‬‏ ‏‮device's‬‏ ‏‮settings‬‏.
+photo-unreadable = ‏‮That‬‏ ‏‮file‬‏ ‏‮can't‬‏ ‏‮be‬‏ ‏‮opened‬‏ ‏‮as‬‏ ‏‮a‬‏ ‏‮photo‬‏ ‏‮here‬‏. ‏‮One‬‏ ‏‮saved‬‏ ‏‮as‬‏ ‏‮JPEG‬‏ ‏‮or‬‏ ‏‮PNG‬‏ ‏‮works‬‏ ‏‮everywhere‬‏.
+inspection-none = ‏‮Not‬‏ ‏‮started‬‏
+inspection-needs =
+    { $n ->
+        [one] { $n } ‏‮part‬‏ ‏‮needs‬‏ ‏‮work‬‏
+       *[other] { $n } ‏‮parts‬‏ ‏‮need‬‏ ‏‮work‬‏
+    }
+inspection-open =
+    { $n ->
+        [one] { $n } ‏‮part‬‏ ‏‮to‬‏ ‏‮go‬‏
+       *[other] { $n } ‏‮parts‬‏ ‏‮to‬‏ ‏‮go‬‏
+    }
+inspection-fine = ‏‮Everything‬‏ ‏‮is‬‏ ‏‮in‬‏ ‏‮order‬‏
+inspection-all-fine = ‏‮Everything‬‏ ‏‮is‬‏ ‏‮fine‬‏
+inspection-rest-fine = ‏‮The‬‏ ‏‮rest‬‏ ‏‮is‬‏ ‏‮fine‬‏
+measured-pitch = ‏‮Pitch‬‏
+measured-pitch-is =
+    { $way ->
+        [flat] { $cents } ‏‮cents‬‏ ‏‮flat‬‏ ‏‮before‬‏ ‏‮tuning‬‏
+        [sharp] { $cents } ‏‮cents‬‏ ‏‮sharp‬‏ ‏‮before‬‏ ‏‮tuning‬‏
+       *[level] ‏‮On‬‏ ‏‮pitch‬‏ ‏‮before‬‏ ‏‮tuning‬‏
+    }
+measured-in-tune = ‏‮In‬‏ ‏‮tune‬‏ ‏‮now‬‏
+measured-in-tune-are = { $keys } ‏‮of‬‏ { $all } ‏‮keys‬‏ ‏‮are‬‏ ‏‮within‬‏ { $cents } ‏‮cents‬‏
+measured-unisons = ‏‮Unisons‬‏
+measured-unisons-clean = ‏‮No‬‏ ‏‮beating‬‏ ‏‮heard‬‏
+measured-unisons-beat = ‏‮Beating‬‏ ‏‮at‬‏ { $keys }
+measured-held = ‏‮Pins‬‏ ‏‮hold‬‏
+measured-held-all = ‏‮Every‬‏ ‏‮key‬‏ ‏‮stayed‬‏ ‏‮where‬‏ ‏‮you‬‏ ‏‮left‬‏ ‏‮it‬‏
+measured-held-not = ‏‮Moved‬‏ ‏‮more‬‏ ‏‮than‬‏ { $cents } ‏‮cents‬‏ ‏‮after‬‏ ‏‮you‬‏ ‏‮left‬‏ ‏‮them‬‏: { $keys }
+measured-slow = ‏‮Took‬‏ ‏‮long‬‏
+measured-slow-are = { $keys }
 due-line = { $piano }. ‏‮Tuned‬‏ { $date }.
 due-letter = ‏‮Hello‬‏ { $name }, ‏‮your‬‏ ‏‮piano‬‏ ‏‮was‬‏ ‏‮last‬‏ ‏‮tuned‬‏ ‏‮on‬‏ { $date }, ‏‮so‬‏ ‏‮it's‬‏ ‏‮due‬‏ ‏‮again‬‏. ‏‮Would‬‏ ‏‮you‬‏ ‏‮like‬‏ ‏‮to‬‏ ‏‮set‬‏ ‏‮a‬‏ ‏‮time‬‏?
 due-letter-no-date = ‏‮Hello‬‏ { $name }, ‏‮your‬‏ ‏‮piano‬‏ ‏‮is‬‏ ‏‮due‬‏ ‏‮for‬‏ ‏‮a‬‏ ‏‮tuning‬‏. ‏‮Would‬‏ ‏‮you‬‏ ‏‮like‬‏ ‏‮to‬‏ ‏‮set‬‏ ‏‮a‬‏ ‏‮time‬‏?
@@ -153,6 +236,8 @@ did-call = ‏‮Called‬‏ { $client }
 did-write = ‏‮Wrote‬‏ ‏‮to‬‏ { $client }
 did-remind = ‏‮Reminded‬‏ { $client } ‏‮of‬‏ ‏‮a‬‏ ‏‮tuning‬‏
 did-put-off = ‏‮Put‬‏ ‏‮off‬‏ ‏‮the‬‏ ‏‮reminder‬‏ ‏‮for‬‏ { $piano }
+did-inspect = ‏‮Looked‬‏ ‏‮over‬‏ { $piano }
+did-photo = ‏‮Took‬‏ ‏‮photos‬‏ ‏‮of‬‏ { $piano }
 someone-deleted = ‏‮a‬‏ ‏‮deleted‬‏ ‏‮client‬‏
 interval =
     { $interval ->
@@ -920,6 +1005,7 @@ card-whose = ‏‮Client‬‏
 card-open-client = ‏‮Open‬‏ ‏‮this‬‏ ‏‮client‬‏
 card-new-client = ‏‮New‬‏ ‏‮client‬‏
 card-visits = ‏‮Visits‬‏ ‏‮and‬‏ ‏‮notes‬‏
+card-photos = ‏‮Photos‬‏
 card-next = ‏‮Next‬‏ ‏‮tuning‬‏
 card-next-why = ‏‮Without‬‏ ‏‮a‬‏ ‏‮day‬‏ ‏‮of‬‏ ‏‮its‬‏ ‏‮own‬‏, ‏‮the‬‏ ‏‮next‬‏ ‏‮tuning‬‏ ‏‮is‬‏ ‏‮due‬‏ ‏‮that‬‏ ‏‮many‬‏ ‏‮months‬‏ ‏‮after‬‏ ‏‮the‬‏ ‏‮last‬‏ ‏‮one‬‏.
 card-every = ‏‮Tune‬‏
@@ -938,6 +1024,27 @@ visit-note = ‏‮Service‬‏ ‏‮notes‬‏
 visit-note-example = ‏‮What‬‏ ‏‮you‬‏ ‏‮found‬‏ ‏‮and‬‏ ‏‮what‬‏ ‏‮you‬‏ ‏‮did‬‏
 visit-tuned = ‏‮Counts‬‏ ‏‮as‬‏ ‏‮a‬‏ ‏‮tuning‬‏
 visit-tuned-why = ‏‮Decided‬‏ ‏‮by‬‏ ‏‮how‬‏ ‏‮many‬‏ ‏‮keys‬‏ ‏‮you‬‏ ‏‮struck‬‏, ‏‮until‬‏ ‏‮you‬‏ ‏‮say‬‏ ‏‮so‬‏ ‏‮yourself‬‏. ‏‮The‬‏ ‏‮next‬‏ ‏‮tuning‬‏ ‏‮is‬‏ ‏‮counted‬‏ ‏‮from‬‏ ‏‮here‬‏.
+visit-parts-label = ‏‮The‬‏ ‏‮parts‬‏ ‏‮of‬‏ ‏‮the‬‏ ‏‮piano‬‏. ‏‮Tap‬‏ ‏‮one‬‏ ‏‮to‬‏ ‏‮say‬‏ ‏‮how‬‏ ‏‮you‬‏ ‏‮found‬‏ ‏‮it‬‏.
+visit-parts-why = ‏‮Tap‬‏ ‏‮a‬‏ ‏‮part‬‏ ‏‮to‬‏ ‏‮say‬‏ ‏‮how‬‏ ‏‮you‬‏ ‏‮found‬‏ ‏‮it‬‏, ‏‮or‬‏ ‏‮to‬‏ ‏‮add‬‏ ‏‮a‬‏ ‏‮photo‬‏.
+visit-checklist = ‏‮Checklist‬‏
+visit-photos = ‏‮Photos‬‏
+visit-photos-none = ‏‮No‬‏ ‏‮photos‬‏ ‏‮from‬‏ ‏‮this‬‏ ‏‮visit‬‏ ‏‮yet‬‏
+inspection-title = ‏‮Inspection‬‏
+inspection-measured = ‏‮What‬‏ ‏‮the‬‏ ‏‮strikes‬‏ ‏‮say‬‏
+inspection-measured-none = ‏‮Pitch‬‏, ‏‮unisons‬‏ ‏‮and‬‏ ‏‮tuning‬‏ ‏‮pins‬‏ ‏‮are‬‏ ‏‮checked‬‏ ‏‮by‬‏ ‏‮themselves‬‏ ‏‮once‬‏ ‏‮you‬‏ ‏‮have‬‏ ‏‮struck‬‏ ‏‮a‬‏ ‏‮few‬‏ ‏‮keys‬‏ ‏‮at‬‏ ‏‮this‬‏ ‏‮visit‬‏.
+inspection-parts = ‏‮Part‬‏ ‏‮by‬‏ ‏‮part‬‏
+part-note = ‏‮Note‬‏
+part-note-example = ‏‮What‬‏ ‏‮you‬‏ ‏‮found‬‏, ‏‮and‬‏ ‏‮what‬‏ ‏‮to‬‏ ‏‮do‬‏ ‏‮about‬‏ ‏‮it‬‏
+part-photos = ‏‮Photos‬‏
+part-photos-none = ‏‮No‬‏ ‏‮photos‬‏ ‏‮yet‬‏
+photo-take = ‏‮Take‬‏ ‏‮a‬‏ ‏‮photo‬‏
+photo-choose = ‏‮Choose‬‏ ‏‮photos‬‏
+photo-of = ‏‮What‬‏ ‏‮it‬‏ ‏‮shows‬‏
+photo-note = ‏‮Note‬‏
+photo-delete = ‏‮Delete‬‏ ‏‮photo‬‏
+photo-delete-why = ‏‮It‬‏ ‏‮goes‬‏ ‏‮from‬‏ ‏‮all‬‏ ‏‮your‬‏ ‏‮devices‬‏, ‏‮and‬‏ ‏‮can't‬‏ ‏‮be‬‏ ‏‮brought‬‏ ‏‮back‬‏.
+photo-delete-yes = ‏‮Delete‬‏ ‏‮photo‬‏
+photo-keep = ‏‮Keep‬‏ ‏‮it‬‏
 due-title = ‏‮Due‬‏ ‏‮for‬‏ ‏‮a‬‏ ‏‮tuning‬‏
 due-empty = ‏‮Nobody‬‏ ‏‮is‬‏ ‏‮due‬‏ ‏‮yet‬‏
 due-empty-why = ‏‮Clients‬‏ ‏‮show‬‏ ‏‮up‬‏ ‏‮here‬‏ ‏‮when‬‏ ‏‮it‬‏ ‏‮is‬‏ ‏‮time‬‏ ‏‮to‬‏ ‏‮tune‬‏ ‏‮their‬‏ ‏‮pianos‬‏ ‏‮again‬‏.

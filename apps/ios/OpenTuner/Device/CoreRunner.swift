@@ -45,6 +45,19 @@ enum Log {
             queue.async { core.answered(id: request.id, status: status, body: body) }
         }
     }
+    /// Reads a picture the core asked for, and always answers it.
+    func load(_ key: String) {
+        records.photo(key) { [queue, core] photo in queue.async { core.loaded(key: key, blob: photo) } }
+    }
+    func photo(_ answer: PhotoAsker.Answer) {
+        queue.async { [core] in
+            switch answer {
+            case .photo(let jpeg): core.photo(jpeg: jpeg)
+            case .unreadable: core.noPhoto(cameraRefused: false)
+            case .refused: core.noPhoto(cameraRefused: true)
+            }
+        }
+    }
     func cameBack(_ address: String) {
         queue.async { [core] in core.cameBack(address: address) }
     }
@@ -78,11 +91,11 @@ enum Log {
     @objc func step() { frame() }
 }
 
-private extension Device {
+@MainActor private extension Device {
     static var here: Device {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         let hours = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .current) ?? ""
-        return Device(app: "OpenTuner \(version)", minutesFromUtc: Int32(TimeZone.current.secondsFromGMT() / 60), clock24Hours: !hours.contains("a"), languages: Locale.preferredLanguages)
+        return Device(app: "OpenTuner \(version)", minutesFromUtc: Int32(TimeZone.current.secondsFromGMT() / 60), clock24Hours: !hours.contains("a"), languages: Locale.preferredLanguages, camera: PhotoAsker.hasCamera)
     }
 }
 

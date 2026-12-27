@@ -15,8 +15,8 @@ struct Session {
 }
 impl Session {
     fn new(kept: BTreeMap<String, Record>, now: f64) -> Session {
-        let mut core = Core::new(Device { app: "OpenTuner 0.1.0".into(), minutes_from_utc: -300, clock_24_hours: false, languages: Vec::new(), back: "opentuner://signed-in".into(), seed: [7; 32] });
-        core.restore(kept.values().cloned().collect());
+        let mut core = Core::new(Device { app: "OpenTuner 0.1.0".into(), minutes_from_utc: -300, clock_24_hours: false, languages: Vec::new(), camera: true, back: "opentuner://signed-in".into(), seed: [7; 32] });
+        core.restore(kept.values().filter(|r| !r.key.starts_with("image/")).cloned().collect());
         let mut s = Session { core, now, state: Map::new(), kept };
         s.wait(20.0);
         s
@@ -31,7 +31,7 @@ impl Session {
             match e {
                 Effect::Save(r) => drop(self.kept.insert(r.key.clone(), r)),
                 Effect::Delete { key } => drop(self.kept.remove(&key)),
-                Effect::Open(_) | Effect::Close | Effect::Back | Effect::Reach(_) => println!("    → {e:?}"),
+                Effect::Open(_) | Effect::Close | Effect::Back | Effect::Reach(_) | Effect::TakePhoto { .. } => println!("    → {e:?}"),
                 _ => {}
             }
         }
@@ -41,6 +41,11 @@ impl Session {
         let mut action = args;
         action["do"] = name.into();
         self.core.act(&action.to_string());
+        self.wait(20.0);
+    }
+    /// The camera or the person's own photos answer with this one.
+    fn photo(&mut self) {
+        self.core.photo(vec![0xff, 0xd8, 0xff, 0xd9]);
         self.wait(20.0);
     }
     fn set(&mut self, name: &str, value: impl Into<Value>) {
@@ -99,6 +104,26 @@ fn main() {
     s.act("app.open", json!({ "screen": "piano" }));
     s.set("service.setNote", "New hammer shank at F5.\nEased two keys.");
     s.show(&["service.title", "service.subtitle", "service.summary", "service.struck", "service.tuned", "card.due", "due.list", "due.soon", "clients.visits", "activity.list"]);
+    println!("\nInspection and photos");
+    s.act("app.open", json!({ "screen": "visit" }));
+    s.show(&["inspection.summary", "inspection.finish", "inspection.measured"]);
+    s.act("inspection.open", json!({ "id": "hammers" }));
+    s.set("part.setHow", "needs");
+    s.set("part.setNote", "Worn in the middle.");
+    s.act("photo.take", json!({ "whole": false }));
+    s.photo();
+    s.act("photo.choose", json!({ "whole": true }));
+    s.photo();
+    s.act("inspection.restFine", json!({}));
+    s.show(&["part.title", "part.subtitle", "part.photos", "service.photos", "inspection.summary", "inspection.parts"]);
+    let photo = s.first("service.photos");
+    s.act("photo.open", photo);
+    s.set("photo.setPart", "strings");
+    s.set("photo.setNote", "Rust on the bass strings");
+    s.show(&["photo.title", "photo.subtitle", "photo.one", "card.photos"]);
+    s.act("photo.delete", json!({}));
+    s.show(&["service.photos", "activity.list"]);
+    println!("  images kept: {:?}", s.kept.keys().filter(|k| k.starts_with("image/")).count());
     println!("\nBack after 11 months, from the list");
     s.wait(330.0 * DAY);
     let other = s.first("piano.list");
@@ -106,7 +131,7 @@ fn main() {
     s.show(&["piano.name", "piano.visitInfo", "piano.canGoOn", "piano.list"]);
     let back = s.first("piano.list");
     s.act("piano.open", back);
-    s.show(&["piano.name", "piano.visitInfo", "piano.canGoOn"]);
+    s.show(&["piano.name", "piano.visitInfo", "piano.canGoOn", "inspection.summary", "inspection.finish", "inspection.parts"]);
     s.act("piano.goOn", json!({}));
     s.show(&["piano.visitInfo", "piano.canGoOn", "due.soon"]);
     let mut s = Session::new(std::mem::take(&mut s.kept), s.now + DAY);

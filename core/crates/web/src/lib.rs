@@ -32,8 +32,8 @@ pub struct Core(app::Core);
 #[wasm_bindgen]
 impl Core {
     #[wasm_bindgen(constructor)]
-    pub fn new(name: String, minutes_from_utc: i32, clock_24_hours: bool, languages: Vec<String>, back: String) -> Core {
-        Core(app::Core::new(app::Device { app: name, minutes_from_utc, clock_24_hours, languages, back, seed: seed() }))
+    pub fn new(name: String, minutes_from_utc: i32, clock_24_hours: bool, languages: Vec<String>, camera: bool, back: String) -> Core {
+        Core(app::Core::new(app::Device { app: name, minutes_from_utc, clock_24_hours, languages, camera, back, seed: seed() }))
     }
     /// An array of `{ key, text, blob }`.
     pub fn restore(&mut self, records: Array) {
@@ -75,6 +75,18 @@ impl Core {
     pub fn came_back(&mut self, address: &str) {
         self.0.came_back(address);
     }
+    /// What was kept under a key the core asked for, if there is anything.
+    pub fn loaded(&mut self, key: &str, blob: Option<Vec<u8>>) {
+        self.0.loaded(key, blob);
+    }
+    /// A photo as a JPEG, small enough and without the place it was taken at.
+    pub fn photo(&mut self, jpeg: Vec<u8>) {
+        self.0.photo(jpeg);
+    }
+    #[wasm_bindgen(js_name = noPhoto)]
+    pub fn no_photo(&mut self, camera_refused: bool) {
+        self.0.no_photo(camera_refused);
+    }
     pub fn act(&mut self, action: &str) {
         self.0.act(action);
     }
@@ -106,6 +118,8 @@ fn effect(e: app::Effect) -> JsValue {
     match e {
         app::Effect::Save(r) => object(&[("do", "save".into()), ("key", r.key.into()), ("text", r.text.into()), ("blob", Uint8Array::from(r.blob.as_slice()).into())]),
         app::Effect::Delete { key } => object(&[("do", "delete".into()), ("key", key.into())]),
+        app::Effect::Load { key } => object(&[("do", "load".into()), ("key", key.into())]),
+        app::Effect::TakePhoto { camera } => object(&[("do", "takePhoto".into()), ("camera", camera.into())]),
         // this browser's own database is the safest place a web page has, and the records are there too
         app::Effect::SaveSecret { key, text } => object(&[("do", "save".into()), ("key", key.into()), ("text", text.into()), ("blob", Uint8Array::new_with_length(0).into())]),
         app::Effect::DeleteSecret { key } => object(&[("do", "delete".into()), ("key", key.into())]),

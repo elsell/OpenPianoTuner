@@ -71,6 +71,109 @@ piano-and-client = { $piano }, { $client }
 service-struck = { $keys } struck, from { $from } to { $to }.
 service-not-struck = No keys struck at this visit.
 
+## Inspection
+
+# The name of one part of a piano, or of all of it.
+# $part (one of case, keys, action, hammers, dampers, strings, pins, bridges, soundboard, plate, pedals, legs, room, whole) - which
+part-name = { $part ->
+    [case] Case and finish
+    [keys] Keys
+    [action] Action
+    [hammers] Hammers
+    [dampers] Dampers
+    [strings] Strings
+    [pins] Tuning pins
+    [bridges] Bridges
+    [soundboard] Soundboard
+    [plate] Plate
+    [pedals] Pedals
+    [legs] Legs and casters
+    [room] Room and humidity
+   *[whole] The whole piano
+}
+# The same on the picture of the piano, where there is little room: one short word if there is one.
+# $part (one of case, keys, action, hammers, dampers, strings, pins, bridges, soundboard, plate, pedals, legs, room, whole) - which
+part-short = { $part ->
+    [case] Case
+    [keys] Keys
+    [action] Action
+    [hammers] Hammers
+    [dampers] Dampers
+    [strings] Strings
+    [pins] Pins
+    [bridges] Bridges
+    [soundboard] Soundboard
+    [plate] Plate
+    [pedals] Pedals
+    [legs] Legs
+    [room] Room
+   *[whole] Piano
+}
+# And with its photos.
+# $part (Text) - Hammers
+# $n (Count) - how many photos it has
+part-name-photos = { $part } ({ $n })
+# How a part was found.
+# $how (one of fine, needs, done) - as the person said
+part-how = { $how ->
+    [fine] Fine
+    [needs] Needs work
+   *[done] Done
+}
+# Nobody has said how the part is, and something speaks against it.
+part-look = Take a look
+# $date (Date) - the visit it was found at
+part-last-needs = Needed work on { $date }.
+# $date (Date) - the visit it was found at
+# $note (Text) - Worn in the middle.
+part-last-needs-note = Needed work on { $date }: { $note }
+# $n (Count) - 2
+photos = { $n ->
+    [one] { $n } photo
+   *[other] { $n } photos
+}
+photo-no-camera = OpenTuner isn't allowed to use the camera. You can change that in your device's settings.
+photo-unreadable = That file can't be opened as a photo here. One saved as JPEG or PNG works everywhere.
+inspection-none = Not started
+# $n (Count) - 2
+inspection-needs = { $n ->
+    [one] { $n } part needs work
+   *[other] { $n } parts need work
+}
+# $n (Count) - 4
+inspection-open = { $n ->
+    [one] { $n } part to go
+   *[other] { $n } parts to go
+}
+inspection-fine = Everything is in order
+inspection-all-fine = Everything is fine
+inspection-rest-fine = The rest is fine
+measured-pitch = Pitch
+# $cents (Number) - 8
+# $way (one of level, flat, sharp) - where it lies
+measured-pitch-is = { $way ->
+    [flat] { $cents } cents flat before tuning
+    [sharp] { $cents } cents sharp before tuning
+   *[level] On pitch before tuning
+}
+measured-in-tune = In tune now
+# $keys (Count) - 82
+# $all (Count) - 88
+# $cents (Number) - 1.5
+measured-in-tune-are = { $keys } of { $all } keys are within { $cents } cents
+measured-unisons = Unisons
+measured-unisons-clean = No beating heard
+# $keys (List) - F2, B3 and C5
+measured-unisons-beat = Beating at { $keys }
+measured-held = Pins hold
+measured-held-all = Every key stayed where you left it
+# $cents (Number) - 3
+# $keys (List) - F2, B3 and C5
+measured-held-not = Moved more than { $cents } cents after you left them: { $keys }
+measured-slow = Took long
+# $keys (List) - F2, B3 and C5
+measured-slow-are = { $keys }
+
 ## Due for a tuning
 
 # $piano (Text) - Hall upright
@@ -127,5 +230,9 @@ did-write = Wrote to { $client }
 did-remind = Reminded { $client } of a tuning
 # $piano (Text) - Hall upright
 did-put-off = Put off the reminder for { $piano }
+# $piano (Text) - Hall upright
+did-inspect = Looked over { $piano }
+# $piano (Text) - Hall upright
+did-photo = Took photos of { $piano }
 # In place of a name that is gone.
 someone-deleted = a deleted client

@@ -47,6 +47,8 @@ enum IconName: String, Decodable {
     case activity = "activity"
     case note = "note"
     case edit = "edit"
+    case camera = "camera"
+    case photo = "photo"
 }
 enum ScreenId: String, Decodable, Identifiable {
     case activity = "activity"
@@ -57,12 +59,15 @@ enum ScreenId: String, Decodable, Identifiable {
     case clientInfo = "clientInfo"
     case clients = "clients"
     case due = "due"
+    case inspection = "inspection"
     case lastTuning = "lastTuning"
     case methods = "methods"
     case moveStrikes = "moveStrikes"
     case newPiano = "newPiano"
     case news = "news"
     case octave = "octave"
+    case part = "part"
+    case photo = "photo"
     case piano = "piano"
     case pianoSettings = "pianoSettings"
     case pitchRaise = "pitchRaise"
@@ -112,6 +117,7 @@ enum DrawingName: String, Decodable, CaseIterable {
     case partials = "partials"
     case onsets = "onsets"
     case selfCheckKeyboard = "selfCheckKeyboard"
+    case pianoParts = "pianoParts"
 }
 enum RowAlign: String, Decodable { case center; case top; case baseline }
 enum TextStyle: String, Decodable { case title; case headline; case body; case detail; case label }
@@ -119,7 +125,7 @@ enum TextAlign: String, Decodable { case start; case center }
 enum ButtonRole: String, Decodable { case primary; case secondary; case quiet; case destructive }
 enum ChoiceStyle: String, Decodable { case segmented; case menu; case list }
 enum TextFieldKind: String, Decodable { case plain; case name; case phone; case email; case address; case code; case search }
-enum DrawingHeight: String, Decodable { case strip; case short; case medium; case fill }
+enum DrawingHeight: String, Decodable { case strip; case short; case medium; case tall; case fill }
 
 struct Row: Decodable, Identifiable, Equatable {
     let id: String
@@ -143,6 +149,7 @@ enum AppText: String {
     case close = "app-close"
     case done = "app-done"
     case choose = "app-choose"
+    case photoElsewhere = "app-photo-elsewhere"
     case clear = "app-clear"
     case controls = "app-controls"
     case screens = "app-screens"
@@ -219,6 +226,8 @@ enum StateKey: String, Decodable {
     case cardEveryOptions = "card.everyOptions"
     case cardTunedBefore = "card.tunedBefore"
     case cardNext = "card.next"
+    case cardHasPhotos = "card.hasPhotos"
+    case cardPhotos = "card.photos"
     case cardVisits = "card.visits"
     case serviceTitle = "service.title"
     case serviceSubtitle = "service.subtitle"
@@ -226,6 +235,32 @@ enum StateKey: String, Decodable {
     case serviceStruck = "service.struck"
     case serviceNote = "service.note"
     case serviceTuned = "service.tuned"
+    case servicePhotos = "service.photos"
+    case inspectionSummary = "inspection.summary"
+    case inspectionFinish = "inspection.finish"
+    case inspectionCanFinish = "inspection.canFinish"
+    case inspectionHasMeasured = "inspection.hasMeasured"
+    case inspectionNotMeasured = "inspection.notMeasured"
+    case inspectionMeasured = "inspection.measured"
+    case inspectionParts = "inspection.parts"
+    case partTitle = "part.title"
+    case partSubtitle = "part.subtitle"
+    case partHow = "part.how"
+    case partHowOptions = "part.howOptions"
+    case partAgainst = "part.against"
+    case partHasAgainst = "part.hasAgainst"
+    case partNote = "part.note"
+    case partPhotos = "part.photos"
+    case photoCamera = "photo.camera"
+    case photoTrouble = "photo.trouble"
+    case photoHasTrouble = "photo.hasTrouble"
+    case photoTitle = "photo.title"
+    case photoSubtitle = "photo.subtitle"
+    case photoOne = "photo.one"
+    case photoNote = "photo.note"
+    case photoPart = "photo.part"
+    case photoPartOptions = "photo.partOptions"
+    case photoAskDelete = "photo.askDelete"
     case dueSummary = "due.summary"
     case dueNone = "due.none"
     case dueHas = "due.has"
@@ -516,6 +551,8 @@ enum StateKey: String, Decodable {
     var cardEveryOptions: [Option] = []
     var cardTunedBefore: String = ""
     var cardNext: String = ""
+    var cardHasPhotos: Bool = false
+    var cardPhotos: [Row] = []
     var cardVisits: [Row] = []
     var serviceTitle: String = ""
     var serviceSubtitle: String = ""
@@ -523,6 +560,32 @@ enum StateKey: String, Decodable {
     var serviceStruck: String = ""
     var serviceNote: String = ""
     var serviceTuned: Bool = false
+    var servicePhotos: [Row] = []
+    var inspectionSummary: String = ""
+    var inspectionFinish: String = ""
+    var inspectionCanFinish: Bool = false
+    var inspectionHasMeasured: Bool = false
+    var inspectionNotMeasured: Bool = false
+    var inspectionMeasured: [Row] = []
+    var inspectionParts: [Row] = []
+    var partTitle: String = ""
+    var partSubtitle: String = ""
+    var partHow: String = ""
+    var partHowOptions: [Option] = []
+    var partAgainst: String = ""
+    var partHasAgainst: Bool = false
+    var partNote: String = ""
+    var partPhotos: [Row] = []
+    var photoCamera: Bool = false
+    var photoTrouble: String = ""
+    var photoHasTrouble: Bool = false
+    var photoTitle: String = ""
+    var photoSubtitle: String = ""
+    var photoOne: [Row] = []
+    var photoNote: String = ""
+    var photoPart: String = ""
+    var photoPartOptions: [Option] = []
+    var photoAskDelete: Bool = false
     var dueSummary: String = ""
     var dueNone: Bool = false
     var dueHas: Bool = false
@@ -829,6 +892,8 @@ enum StateKey: String, Decodable {
         if let v = c.cardEveryOptions { cardEveryOptions = v }
         if let v = c.cardTunedBefore { cardTunedBefore = v }
         if let v = c.cardNext { cardNext = v }
+        if let v = c.cardHasPhotos { cardHasPhotos = v }
+        if let v = c.cardPhotos { cardPhotos = v }
         if let v = c.cardVisits { cardVisits = v }
         if let v = c.serviceTitle { serviceTitle = v }
         if let v = c.serviceSubtitle { serviceSubtitle = v }
@@ -836,6 +901,32 @@ enum StateKey: String, Decodable {
         if let v = c.serviceStruck { serviceStruck = v }
         if let v = c.serviceNote { serviceNote = v }
         if let v = c.serviceTuned { serviceTuned = v }
+        if let v = c.servicePhotos { servicePhotos = v }
+        if let v = c.inspectionSummary { inspectionSummary = v }
+        if let v = c.inspectionFinish { inspectionFinish = v }
+        if let v = c.inspectionCanFinish { inspectionCanFinish = v }
+        if let v = c.inspectionHasMeasured { inspectionHasMeasured = v }
+        if let v = c.inspectionNotMeasured { inspectionNotMeasured = v }
+        if let v = c.inspectionMeasured { inspectionMeasured = v }
+        if let v = c.inspectionParts { inspectionParts = v }
+        if let v = c.partTitle { partTitle = v }
+        if let v = c.partSubtitle { partSubtitle = v }
+        if let v = c.partHow { partHow = v }
+        if let v = c.partHowOptions { partHowOptions = v }
+        if let v = c.partAgainst { partAgainst = v }
+        if let v = c.partHasAgainst { partHasAgainst = v }
+        if let v = c.partNote { partNote = v }
+        if let v = c.partPhotos { partPhotos = v }
+        if let v = c.photoCamera { photoCamera = v }
+        if let v = c.photoTrouble { photoTrouble = v }
+        if let v = c.photoHasTrouble { photoHasTrouble = v }
+        if let v = c.photoTitle { photoTitle = v }
+        if let v = c.photoSubtitle { photoSubtitle = v }
+        if let v = c.photoOne { photoOne = v }
+        if let v = c.photoNote { photoNote = v }
+        if let v = c.photoPart { photoPart = v }
+        if let v = c.photoPartOptions { photoPartOptions = v }
+        if let v = c.photoAskDelete { photoAskDelete = v }
         if let v = c.dueSummary { dueSummary = v }
         if let v = c.dueNone { dueNone = v }
         if let v = c.dueHas { dueHas = v }
@@ -1103,6 +1194,18 @@ enum StateKey: String, Decodable {
         case .serviceSummary: serviceSummary
         case .serviceStruck: serviceStruck
         case .serviceNote: serviceNote
+        case .inspectionSummary: inspectionSummary
+        case .inspectionFinish: inspectionFinish
+        case .partTitle: partTitle
+        case .partSubtitle: partSubtitle
+        case .partHow: partHow
+        case .partAgainst: partAgainst
+        case .partNote: partNote
+        case .photoTrouble: photoTrouble
+        case .photoTitle: photoTitle
+        case .photoSubtitle: photoSubtitle
+        case .photoNote: photoNote
+        case .photoPart: photoPart
         case .dueSummary: dueSummary
         case .dueUsual: dueUsual
         case .dueTitle: dueTitle
@@ -1257,7 +1360,15 @@ enum StateKey: String, Decodable {
         case .clientsCanDelete: clientsCanDelete
         case .clientsAskDelete: clientsAskDelete
         case .cardHasClient: cardHasClient
+        case .cardHasPhotos: cardHasPhotos
         case .serviceTuned: serviceTuned
+        case .inspectionCanFinish: inspectionCanFinish
+        case .inspectionHasMeasured: inspectionHasMeasured
+        case .inspectionNotMeasured: inspectionNotMeasured
+        case .partHasAgainst: partHasAgainst
+        case .photoCamera: photoCamera
+        case .photoHasTrouble: photoHasTrouble
+        case .photoAskDelete: photoAskDelete
         case .dueNone: dueNone
         case .dueHas: dueHas
         case .tuneStrong: tuneStrong
@@ -1348,7 +1459,13 @@ enum StateKey: String, Decodable {
         case .clientsWays: clientsWays
         case .clientsPianos: clientsPianos
         case .clientsVisits: clientsVisits
+        case .cardPhotos: cardPhotos
         case .cardVisits: cardVisits
+        case .servicePhotos: servicePhotos
+        case .inspectionMeasured: inspectionMeasured
+        case .inspectionParts: inspectionParts
+        case .partPhotos: partPhotos
+        case .photoOne: photoOne
         case .dueList: dueList
         case .dueSoon: dueSoon
         case .dueWays: dueWays
@@ -1372,6 +1489,8 @@ enum StateKey: String, Decodable {
         case .pianoMoveToOptions: pianoMoveToOptions
         case .cardClientOptions: cardClientOptions
         case .cardEveryOptions: cardEveryOptions
+        case .partHowOptions: partHowOptions
+        case .photoPartOptions: photoPartOptions
         case .dueUsualOptions: dueUsualOptions
         case .dueLaterOptions: dueLaterOptions
         case .checkIntervals: checkIntervals
@@ -1454,6 +1573,8 @@ private struct StateChanges: Decodable {
     let cardEveryOptions: [Option]?
     let cardTunedBefore: String?
     let cardNext: String?
+    let cardHasPhotos: Bool?
+    let cardPhotos: [Row]?
     let cardVisits: [Row]?
     let serviceTitle: String?
     let serviceSubtitle: String?
@@ -1461,6 +1582,32 @@ private struct StateChanges: Decodable {
     let serviceStruck: String?
     let serviceNote: String?
     let serviceTuned: Bool?
+    let servicePhotos: [Row]?
+    let inspectionSummary: String?
+    let inspectionFinish: String?
+    let inspectionCanFinish: Bool?
+    let inspectionHasMeasured: Bool?
+    let inspectionNotMeasured: Bool?
+    let inspectionMeasured: [Row]?
+    let inspectionParts: [Row]?
+    let partTitle: String?
+    let partSubtitle: String?
+    let partHow: String?
+    let partHowOptions: [Option]?
+    let partAgainst: String?
+    let partHasAgainst: Bool?
+    let partNote: String?
+    let partPhotos: [Row]?
+    let photoCamera: Bool?
+    let photoTrouble: String?
+    let photoHasTrouble: Bool?
+    let photoTitle: String?
+    let photoSubtitle: String?
+    let photoOne: [Row]?
+    let photoNote: String?
+    let photoPart: String?
+    let photoPartOptions: [Option]?
+    let photoAskDelete: Bool?
     let dueSummary: String?
     let dueNone: Bool?
     let dueHas: Bool?
@@ -1748,6 +1895,8 @@ private struct StateChanges: Decodable {
         case cardEveryOptions = "card.everyOptions"
         case cardTunedBefore = "card.tunedBefore"
         case cardNext = "card.next"
+        case cardHasPhotos = "card.hasPhotos"
+        case cardPhotos = "card.photos"
         case cardVisits = "card.visits"
         case serviceTitle = "service.title"
         case serviceSubtitle = "service.subtitle"
@@ -1755,6 +1904,32 @@ private struct StateChanges: Decodable {
         case serviceStruck = "service.struck"
         case serviceNote = "service.note"
         case serviceTuned = "service.tuned"
+        case servicePhotos = "service.photos"
+        case inspectionSummary = "inspection.summary"
+        case inspectionFinish = "inspection.finish"
+        case inspectionCanFinish = "inspection.canFinish"
+        case inspectionHasMeasured = "inspection.hasMeasured"
+        case inspectionNotMeasured = "inspection.notMeasured"
+        case inspectionMeasured = "inspection.measured"
+        case inspectionParts = "inspection.parts"
+        case partTitle = "part.title"
+        case partSubtitle = "part.subtitle"
+        case partHow = "part.how"
+        case partHowOptions = "part.howOptions"
+        case partAgainst = "part.against"
+        case partHasAgainst = "part.hasAgainst"
+        case partNote = "part.note"
+        case partPhotos = "part.photos"
+        case photoCamera = "photo.camera"
+        case photoTrouble = "photo.trouble"
+        case photoHasTrouble = "photo.hasTrouble"
+        case photoTitle = "photo.title"
+        case photoSubtitle = "photo.subtitle"
+        case photoOne = "photo.one"
+        case photoNote = "photo.note"
+        case photoPart = "photo.part"
+        case photoPartOptions = "photo.partOptions"
+        case photoAskDelete = "photo.askDelete"
         case dueSummary = "due.summary"
         case dueNone = "due.none"
         case dueHas = "due.has"
@@ -2037,6 +2212,19 @@ enum ActionName: String, Codable {
     case serviceOpen = "service.open"
     case serviceSetNote = "service.setNote"
     case serviceSetTuned = "service.setTuned"
+    case inspectionPick = "inspection.pick"
+    case inspectionOpen = "inspection.open"
+    case inspectionRestFine = "inspection.restFine"
+    case partSetHow = "part.setHow"
+    case partSetNote = "part.setNote"
+    case photoTake = "photo.take"
+    case photoChoose = "photo.choose"
+    case photoOpen = "photo.open"
+    case photoSetNote = "photo.setNote"
+    case photoSetPart = "photo.setPart"
+    case photoAskDelete = "photo.askDelete"
+    case photoKeep = "photo.keep"
+    case photoDelete = "photo.delete"
     case dueOpen = "due.open"
     case dueSetLetter = "due.setLetter"
     case dueSend = "due.send"
@@ -2498,6 +2686,22 @@ struct ListNode: Decodable {
         empty = try c.decodeIfPresent(Wording.self, forKey: .init("empty"))
     }
 }
+/// Photos from live state, each a row whose id is the photo's. The app shows the picture it keeps under image/ and that id, with the row's title under it. Tapping one does `action` with that row. With `large` each one takes the whole width, and nothing is under it.
+struct PhotosNode: Decodable {
+    let base: NodeBase
+    let items: StateKey
+    let large: Bind<Bool>
+    let action: ActionCall?
+    let empty: Wording?
+    init(from decoder: Decoder) throws {
+        base = try NodeBase(from: decoder)
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        items = try c.state("items")
+        large = try c.decodeIfPresent(Bind<Bool>.self, forKey: .init("large")) ?? .value(false)
+        action = try c.decodeIfPresent(ActionCall.self, forKey: .init("action"))
+        empty = try c.decodeIfPresent(Wording.self, forKey: .init("empty"))
+    }
+}
 /// What the tuner is doing now, with a ring that fills while it measures.
 struct StatusNode: Decodable {
     let base: NodeBase
@@ -2617,6 +2821,7 @@ indirect enum ScreenNode: Decodable, Identifiable {
     case dateField(DateFieldNode)
     case link(LinkNode)
     case list(ListNode)
+    case photos(PhotosNode)
     case status(StatusNode)
     case reading(ReadingNode)
     case graphs(GraphsNode)
@@ -2643,6 +2848,7 @@ indirect enum ScreenNode: Decodable, Identifiable {
         case "dateField": self = .dateField(try DateFieldNode(from: decoder))
         case "link": self = .link(try LinkNode(from: decoder))
         case "list": self = .list(try ListNode(from: decoder))
+        case "photos": self = .photos(try PhotosNode(from: decoder))
         case "status": self = .status(try StatusNode(from: decoder))
         case "reading": self = .reading(try ReadingNode(from: decoder))
         case "graphs": self = .graphs(try GraphsNode(from: decoder))
@@ -2671,6 +2877,7 @@ indirect enum ScreenNode: Decodable, Identifiable {
         case .dateField(let n): n.base
         case .link(let n): n.base
         case .list(let n): n.base
+        case .photos(let n): n.base
         case .status(let n): n.base
         case .reading(let n): n.base
         case .graphs(let n): n.base

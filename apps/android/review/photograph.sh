@@ -29,13 +29,14 @@ turn() { adb shell settings put system user_rotation "$1"; sleep 3; }
 
 # Clients, visits and the rest of the business side.
 business() {
-  for s in piano newPiano clients clientInfo clientEdit card visit due reminder activity; do show $s light; shot business-$s; done
+  for s in piano newPiano clients clientInfo clientEdit card visit inspection part photo due reminder activity; do show $s light; shot business-$s; done
   [ "$kind" = phone ] || return
-  for s in clientInfo card; do show $s dark; shot business-$s-dark; done
-  for s in clientInfo card visit due reminder; do show $s light --es language en-XA; shot business-language-$s; done
+  for s in clientInfo card visit; do show $s dark; shot business-$s-dark; done
+  for s in clientInfo card visit inspection part due reminder; do show $s light --es language en-XA; shot business-language-$s; done
   show card light --es language en-US; swipe_up; swipe_up; tap "Last tuned before this app"; shot business-day; adb shell input keyevent BACK; sleep 1
   show piano light; tap "Clients"; tap "Ruth Hale"; shot business-touch-1-client; see "Directions"
   tap "Practice piano"; shot business-touch-2-card; tap "Start a visit"; shot business-touch-3-visit; see "Test piano"
+  show visit light; swipe_up; swipe_up; shot business-visit-photos; show part light; tap "Choose photos"; sleep 2; shot business-choose; adb shell input keyevent BACK; sleep 1
 }
 
 adb shell settings put global animator_duration_scale 0

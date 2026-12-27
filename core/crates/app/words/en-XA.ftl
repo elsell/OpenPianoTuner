@@ -67,6 +67,7 @@ app-back = [Ɓåçķ o]
 app-close = [Çļöšé on]
 app-done = [Ðöñé o]
 app-choose = [Çĥööšé on]
+app-photo-elsewhere = [Öñ îţš ŵåý ƒŕöḿ ýöûŕ öţĥéŕ ðéṽîçé one two thre]
 app-clear = [Çļéåŕ on]
 app-controls = [Çöñţŕöļš one]
 app-screens = [Šçŕééñš on]
@@ -115,6 +116,81 @@ service-none = [Ñö ñöţéš ýéţ one]
 piano-and-client = [{ $piano }, { $client } one t]
 service-struck = [{ $keys } šţŕûçķ, ƒŕöḿ { $from } ţö { $to }. one two three]
 service-not-struck = [Ñö ķéýš šţŕûçķ åţ ţĥîš ṽîšîţ. one two th]
+part-name = [{ $part ->
+        [case] Çåšé åñð ƒîñîšĥ
+        [keys] Ķéýš
+        [action] Åçţîöñ
+        [hammers] Ĥåḿḿéŕš
+        [dampers] Ðåḿþéŕš
+        [strings] Šţŕîñĝš
+        [pins] Ţûñîñĝ þîñš
+        [bridges] Ɓŕîðĝéš
+        [soundboard] Šöûñðƀöåŕð
+        [plate] Þļåţé
+        [pedals] Þéðåļš
+        [legs] Ļéĝš åñð çåšţéŕš
+        [room] Ŕööḿ åñð ĥûḿîðîţý
+       *[whole] Ţĥé ŵĥöļé þîåñö
+    } on]
+part-short = [{ $part ->
+        [case] Çåšé
+        [keys] Ķéýš
+        [action] Åçţîöñ
+        [hammers] Ĥåḿḿéŕš
+        [dampers] Ðåḿþéŕš
+        [strings] Šţŕîñĝš
+        [pins] Þîñš
+        [bridges] Ɓŕîðĝéš
+        [soundboard] Šöûñðƀöåŕð
+        [plate] Þļåţé
+        [pedals] Þéðåļš
+        [legs] Ļéĝš
+        [room] Ŕööḿ
+       *[whole] Þîåñö
+    } on]
+part-name-photos = [{ $part } ({ $n }) one t]
+part-how = [{ $how ->
+        [fine] Ƒîñé
+        [needs] Ñééðš ŵöŕķ
+       *[done] Ðöñé
+    } on]
+part-look = [Ţåķé å ļööķ one]
+part-last-needs = [Ñééðéð ŵöŕķ öñ { $date }. one two]
+part-last-needs-note = [Ñééðéð ŵöŕķ öñ { $date }: { $note } one two th]
+photos = [{ $n ->
+        [one] { $n } þĥöţö
+       *[other] { $n } þĥöţöš
+    } on]
+photo-no-camera = [ÖþéñŢûñéŕ îšñ'ţ åļļöŵéð ţö ûšé ţĥé çåḿéŕå. Ýöû çåñ çĥåñĝé ţĥåţ îñ ýöûŕ ðéṽîçé'š šéţţîñĝš. one two three four five six sev]
+photo-unreadable = [Ţĥåţ ƒîļé çåñ'ţ ƀé öþéñéð åš å þĥöţö ĥéŕé. Öñé šåṽéð åš ĴÞÉĜ öŕ ÞÑĜ ŵöŕķš éṽéŕýŵĥéŕé. one two three four five six se]
+inspection-none = [Ñöţ šţåŕţéð one]
+inspection-needs = [{ $n ->
+        [one] { $n } þåŕţ ñééðš ŵöŕķ
+       *[other] { $n } þåŕţš ñééð ŵöŕķ
+    } on]
+inspection-open = [{ $n ->
+        [one] { $n } þåŕţ ţö ĝö
+       *[other] { $n } þåŕţš ţö ĝö
+    } on]
+inspection-fine = [Éṽéŕýţĥîñĝ îš îñ öŕðéŕ one two]
+inspection-all-fine = [Éṽéŕýţĥîñĝ îš ƒîñé one tw]
+inspection-rest-fine = [Ţĥé ŕéšţ îš ƒîñé one tw]
+measured-pitch = [Þîţçĥ on]
+measured-pitch-is = [{ $way ->
+        [flat] { $cents } çéñţš ƒļåţ ƀéƒöŕé ţûñîñĝ
+        [sharp] { $cents } çéñţš šĥåŕþ ƀéƒöŕé ţûñîñĝ
+       *[level] Öñ þîţçĥ ƀéƒöŕé ţûñîñĝ
+    } on]
+measured-in-tune = [Îñ ţûñé ñöŵ one]
+measured-in-tune-are = [{ $keys } öƒ { $all } ķéýš åŕé ŵîţĥîñ { $cents } çéñţš one two three fo]
+measured-unisons = [Ûñîšöñš on]
+measured-unisons-clean = [Ñö ƀéåţîñĝ ĥéåŕð one tw]
+measured-unisons-beat = [Ɓéåţîñĝ åţ { $keys } one tw]
+measured-held = [Þîñš ĥöļð one]
+measured-held-all = [Éṽéŕý ķéý šţåýéð ŵĥéŕé ýöû ļéƒţ îţ one two thre]
+measured-held-not = [Ṁöṽéð ḿöŕé ţĥåñ { $cents } çéñţš åƒţéŕ ýöû ļéƒţ ţĥéḿ: { $keys } one two three four f]
+measured-slow = [Ţööķ ļöñĝ one]
+measured-slow-are = [{ $keys } on]
 due-line = [{ $piano }. Ţûñéð { $date }. one two]
 due-letter = [Ĥéļļö { $name }, ýöûŕ þîåñö ŵåš ļåšţ ţûñéð öñ { $date }, šö îţ'š ðûé åĝåîñ. Ŵöûļð ýöû ļîķé ţö šéţ å ţîḿé? one two three four five six seven e]
 due-letter-no-date = [Ĥéļļö { $name }, ýöûŕ þîåñö îš ðûé ƒöŕ å ţûñîñĝ. Ŵöûļð ýöû ļîķé ţö šéţ å ţîḿé? one two three four five si]
@@ -143,6 +219,8 @@ did-call = [Çåļļéð { $client } one t]
 did-write = [Ŵŕöţé ţö { $client } one t]
 did-remind = [Ŕéḿîñðéð { $client } öƒ å ţûñîñĝ one two t]
 did-put-off = [Þûţ öƒƒ ţĥé ŕéḿîñðéŕ ƒöŕ { $piano } one two thr]
+did-inspect = [Ļööķéð öṽéŕ { $piano } one tw]
+did-photo = [Ţööķ þĥöţöš öƒ { $piano } one two]
 someone-deleted = [å ðéļéţéð çļîéñţ one tw]
 interval = [{ $interval ->
         [third] Ṁåĵöŕ ţĥîŕð
@@ -879,6 +957,7 @@ card-whose = [Çļîéñţ on]
 card-open-client = [Öþéñ ţĥîš çļîéñţ one tw]
 card-new-client = [Ñéŵ çļîéñţ one]
 card-visits = [Ṽîšîţš åñð ñöţéš one tw]
+card-photos = [Þĥöţöš on]
 card-next = [Ñéẋţ ţûñîñĝ one]
 card-next-why = [Ŵîţĥöûţ å ðåý öƒ îţš öŵñ, ţĥé ñéẋţ ţûñîñĝ îš ðûé ţĥåţ ḿåñý ḿöñţĥš åƒţéŕ ţĥé ļåšţ öñé. one two three four five six se]
 card-every = [Ţûñé o]
@@ -897,6 +976,27 @@ visit-note = [Šéŕṽîçé ñöţéš one t]
 visit-note-example = [Ŵĥåţ ýöû ƒöûñð åñð ŵĥåţ ýöû ðîð one two thr]
 visit-tuned = [Çöûñţš åš å ţûñîñĝ one tw]
 visit-tuned-why = [Ðéçîðéð ƀý ĥöŵ ḿåñý ķéýš ýöû šţŕûçķ, ûñţîļ ýöû šåý šö ýöûŕšéļƒ. Ţĥé ñéẋţ ţûñîñĝ îš çöûñţéð ƒŕöḿ ĥéŕé. one two three four five six seven e]
+visit-parts-label = [Ţĥé þåŕţš öƒ ţĥé þîåñö. Ţåþ öñé ţö šåý ĥöŵ ýöû ƒöûñð îţ. one two three four f]
+visit-parts-why = [Ţåþ å þåŕţ ţö šåý ĥöŵ ýöû ƒöûñð îţ, öŕ ţö åðð å þĥöţö. one two three four]
+visit-checklist = [Çĥéçķļîšţ one]
+visit-photos = [Þĥöţöš on]
+visit-photos-none = [Ñö þĥöţöš ƒŕöḿ ţĥîš ṽîšîţ ýéţ one two th]
+inspection-title = [Îñšþéçţîöñ one]
+inspection-measured = [Ŵĥåţ ţĥé šţŕîķéš šåý one two]
+inspection-measured-none = [Þîţçĥ, ûñîšöñš åñð ţûñîñĝ þîñš åŕé çĥéçķéð ƀý ţĥéḿšéļṽéš öñçé ýöû ĥåṽé šţŕûçķ å ƒéŵ ķéýš åţ ţĥîš ṽîšîţ. one two three four five six seven ei]
+inspection-parts = [Þåŕţ ƀý þåŕţ one]
+part-note = [Ñöţé o]
+part-note-example = [Ŵĥåţ ýöû ƒöûñð, åñð ŵĥåţ ţö ðö åƀöûţ îţ one two three]
+part-photos = [Þĥöţöš on]
+part-photos-none = [Ñö þĥöţöš ýéţ one t]
+photo-take = [Ţåķé å þĥöţö one]
+photo-choose = [Çĥööšé þĥöţöš one t]
+photo-of = [Ŵĥåţ îţ šĥöŵš one t]
+photo-note = [Ñöţé o]
+photo-delete = [Ðéļéţé þĥöţö one]
+photo-delete-why = [Îţ ĝöéš ƒŕöḿ åļļ ýöûŕ ðéṽîçéš, åñð çåñ'ţ ƀé ƀŕöûĝĥţ ƀåçķ. one two three four f]
+photo-delete-yes = [Ðéļéţé þĥöţö one]
+photo-keep = [Ķééþ îţ on]
 due-title = [Ðûé ƒöŕ å ţûñîñĝ one tw]
 due-empty = [Ñöƀöðý îš ðûé ýéţ one tw]
 due-empty-why = [Çļîéñţš šĥöŵ ûþ ĥéŕé ŵĥéñ îţ îš ţîḿé ţö ţûñé ţĥéîŕ þîåñöš åĝåîñ. one two three four fiv]

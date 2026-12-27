@@ -9,3 +9,17 @@ body:
       children:
         - textField: { title: visit-note, placeholder: visit-note-example, long: true, value: $service.note, action: { do: service.setNote } }
         - toggle: { title: visit-tuned, detail: visit-tuned-why, value: $service.tuned, action: { do: service.setTuned } }
+  - section:
+      title: inspection-title
+      footer: visit-parts-why
+      children:
+        - drawing: { name: pianoParts, label: visit-parts-label, height: tall, action: { do: inspection.pick } }
+        - button: { title: $inspection.finish, icon: check_mark, visible: $inspection.canFinish, action: { do: inspection.restFine } }
+        - link: { title: visit-checklist, detail: $inspection.summary, icon: plan, opens: inspection }
+  - section:
+      title: visit-photos
+      children:
+        - photos: { items: $service.photos, action: { do: photo.open }, empty: visit-photos-none }
+        - button: { title: photo-take, icon: camera, visible: $photo.camera, action: { do: photo.take, whole: true } }
+        - button: { title: photo-choose, icon: photo, action: { do: photo.choose, whole: true } }
+        - text: { text: $photo.trouble, tone: near, visible: $photo.hasTrouble }

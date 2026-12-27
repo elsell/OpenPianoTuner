@@ -18,7 +18,12 @@ body:
   - section:
       title: card-visits
       children:
-        - list: { items: $card.visits, action: { do: service.open } }
+        - list: { items: $card.visits, action: { do: service.open }, empty: client-info-no-visits }
+  - section:
+      title: card-photos
+      visible: $card.hasPhotos
+      children:
+        - photos: { items: $card.photos, action: { do: photo.open } }
   - section:
       title: card-next
       footer: card-next-why

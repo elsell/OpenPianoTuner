@@ -13,10 +13,15 @@ pub struct Device {
     pub clock24_hours: bool,
     /// The languages the person asks the device for, best first, like "pt-BR".
     pub languages: Vec<String>,
+    /// Whether there is a camera to take photos with.
+    #[uniffi(default = true)]
+    pub camera: bool,
     /// The address of the app itself, where a sign-in page sends the person back to.
     #[uniffi(default = "opentuner://signed-in")]
     pub back: String,
 }
+/// Records whose key begins with image/ are photos (JPEG, in `blob`). Keep them, show them straight from there, and leave them out of
+/// `restore`: hundreds of them would fill the memory.
 #[derive(uniffi::Record)]
 pub struct SavedRecord {
     pub key: String,
@@ -41,6 +46,10 @@ pub struct Request {
 pub enum Effect {
     Save { record: SavedRecord },
     Delete { key: String },
+    /// Always answer with `loaded`, also when there is no such record.
+    Load { key: String },
+    /// Show the camera, or the person's own photos to pick some from. Pass each to `photo`.
+    TakePhoto { camera: bool },
     /// Goes into the Keychain or the Keystore and nowhere else, not into a backup either. Give it back in `restore` like a record.
     SaveSecret { key: String, text: String },
     DeleteSecret { key: String },
@@ -117,6 +126,7 @@ impl Core {
             minutes_from_utc: device.minutes_from_utc,
             clock_24_hours: device.clock24_hours,
             languages: device.languages,
+            camera: device.camera,
             back: device.back,
             seed,
         })))
@@ -151,6 +161,19 @@ impl Core {
     pub fn came_back(&self, address: String) {
         self.core().came_back(&address);
     }
+    /// The blob of a record asked for with `Load`.
+    pub fn loaded(&self, key: String, blob: Option<Vec<u8>>) {
+        self.core().loaded(&key, blob);
+    }
+    /// A photo the person took or picked: a JPEG of at most 600,000 bytes, no side longer than 1600 points, turned the right way up and
+    /// without the place it was taken at.
+    pub fn photo(&self, jpeg: Vec<u8>) {
+        self.core().photo(jpeg);
+    }
+    /// The camera isn't allowed, or what was picked can't be opened. Say nothing when the person changed their mind.
+    pub fn no_photo(&self, camera_refused: bool) {
+        self.core().no_photo(camera_refused);
+    }
     pub fn act(&self, action: String) {
         self.core().act(&action);
     }
@@ -178,6 +201,8 @@ fn effect(e: app::Effect) -> Effect {
     match e {
         app::Effect::Save(r) => Effect::Save { record: SavedRecord { key: r.key, text: r.text, blob: r.blob } },
         app::Effect::Delete { key } => Effect::Delete { key },
+        app::Effect::Load { key } => Effect::Load { key },
+        app::Effect::TakePhoto { camera } => Effect::TakePhoto { camera },
         app::Effect::SaveSecret { key, text } => Effect::SaveSecret { key, text },
         app::Effect::DeleteSecret { key } => Effect::DeleteSecret { key },
         app::Effect::Fetch(r) => Effect::Fetch { request: Request { id: r.id, method: r.method, url: r.url, headers: r.headers.into_iter().collect(), body: r.body } },

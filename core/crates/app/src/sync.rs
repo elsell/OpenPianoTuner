@@ -269,6 +269,9 @@ impl Sync {
             if self.sending.is_some() || self.pack(store) {
                 return Some(Ask::Send);
             }
+            if store.waits_for_image() {
+                return None;
+            }
             self.round = Round::Reading;
         }
         if self.page.is_some() {
@@ -280,17 +283,22 @@ impl Sync {
     /// Puts what waits into one change: one record, or many strikes.
     fn pack(&mut self, store: &mut Store) -> bool {
         let is_strike = |key: &String| key.starts_with("strike/");
+        // a photo's picture is by far the largest, so it goes last
+        let is_image = |key: &String| key.starts_with("image/");
         let waiting: Vec<String> = store.unsent.iter().filter(|k| !self.refused.contains(*k)).cloned().collect();
-        let first = waiting.iter().find(|k| !is_strike(k)).or(waiting.first());
+        let first = waiting.iter().find(|k| !is_strike(k) && !is_image(k)).or(waiting.iter().find(|k| is_strike(k))).or(waiting.first());
         let keys = match first {
             None => return false,
             Some(one) if !is_strike(one) => vec![one.clone()],
-            Some(_) => waiting,
+            Some(_) => waiting.into_iter().filter(is_strike).collect(),
         };
         let id = self.chance.word();
         let (mut records, mut body, mut changed_at) = (Vec::new(), String::new(), 0f64);
         for key in keys {
             let Some((text, version)) = store.text(&key).zip(store.version(&key)) else {
+                if store.waits_for_image() {
+                    return false; // the device hands it over in a moment
+                }
                 store.is_sent(&key); // only a newer app can read it, so it came from one
                 continue;
             };
@@ -531,6 +539,10 @@ impl Core {
             }
         }
         self.stale = true;
+    }
+    /// The picture asked for with `Effect::Load`, or None when the device hasn't got it.
+    pub fn loaded(&mut self, key: &str, blob: Option<Vec<u8>>) {
+        self.store.image_loaded(key, blob);
     }
     pub(crate) fn sync_begin(&mut self) {
         if self.sync.saved.everything {

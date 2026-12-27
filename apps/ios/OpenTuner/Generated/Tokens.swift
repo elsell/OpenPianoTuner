@@ -134,6 +134,8 @@ extension IconName {
         case .activity: "list.bullet.clipboard"
         case .note: "square.and.pencil"
         case .edit: "pencil"
+        case .camera: "camera"
+        case .photo: "photo.on.rectangle"
         }
     }
 }

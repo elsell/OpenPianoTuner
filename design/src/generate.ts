@@ -27,6 +27,8 @@ const pack = JSON.stringify({ format: 1, level: d.level, number: 0, hash: create
 
 /** The languages people get, without those for tests. */
 const spoken = words.languages.filter(l => !l.test).map(l => l.tag);
+/** What iPhone asks for, and the text it says then. */
+const ASKS = { NSCameraUsageDescription: 'device-camera', NSMicrophoneUsageDescription: 'device-microphone' } as const;
 const project = 'apps/ios/OpenTuner.xcodeproj/project.pbxproj';
 
 const files: Record<string, string> = {
@@ -40,11 +42,11 @@ const files: Record<string, string> = {
   'apps/android/app/src/main/java/org/opentuner/app/generated/Tokens.kt': kotlinTokens(d),
   'apps/android/app/src/main/assets/screens.json': pack,
   'apps/web/src/generated/words.json': JSON.stringify(deviceWords(words, 'web-')),
-  // What each system reads by itself: which languages there are, and what iPhone says when it asks for the microphone.
-  ...Object.fromEntries(spoken.map(tag => [`apps/ios/OpenTuner/Resources/${tag}.lproj/InfoPlist.strings`, `/* Generated from words/. */\nNSMicrophoneUsageDescription = ${JSON.stringify(deviceWords(words, 'device-')[tag]!['device-microphone'])};\n`])),
+  // What each system reads by itself: which languages there are, and what iPhone says when it asks for the microphone and the camera.
+  ...Object.fromEntries(spoken.map(tag => [`apps/ios/OpenTuner/Resources/${tag}.lproj/InfoPlist.strings`, `/* Generated from words/. */\n${Object.entries(ASKS).map(([key, id]) => `${key} = ${JSON.stringify(deviceWords(words, 'device-')[tag]![id])};\n`).join('')}`])),
   [project]: readFileSync(join(root, project), 'utf8')
     .replace(/knownRegions = \([^)]*\)/, `knownRegions = (\n${[...spoken, 'Base'].map(r => `\t\t\t\t${/^\w+$/.test(r) ? r : `"${r}"`},\n`).join('')}\t\t\t)`)
-    .replace(/(NSMicrophoneUsageDescription = )"[^"]*"/g, (_, key) => key + JSON.stringify(deviceWords(words, 'device-')['en']!['device-microphone'])),
+    .replace(/(NS(?:Microphone|Camera)UsageDescription)( = )"[^"]*"/g, (_, key: keyof typeof ASKS, is) => key + is + JSON.stringify(deviceWords(words, 'device-')['en']![ASKS[key]])),
   'apps/android/app/src/main/res/xml/languages.xml': `<?xml version="1.0" encoding="utf-8"?>\n<!-- Generated from words/. -->\n<locale-config xmlns:android="http://schemas.android.com/apk/res/android">\n${spoken.map(l => `    <locale android:name="${l}" />\n`).join('')}</locale-config>\n`,
   'core/crates/app/src/generated.rs': rust(d),
   'core/crates/app/src/words/generated.rs': rustWords(words),

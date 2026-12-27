@@ -4,7 +4,8 @@
 //! by record (sync.rs). What a strike measured never changes once its last look is done: a strike can only be filed under another
 //! visit or deleted. What is deleted leaves its key behind, marked as deleted.
 
-use crate::business::books::{Books, Thing};
+use crate::business::books::{Books, Photo, Thing};
+use crate::export::base64;
 use crate::curves::Table;
 use crate::{Effect, Record};
 use opentuner_dsp::{Key, StrikeReading};
@@ -403,6 +404,30 @@ impl Version {
     }
 }
 
+/// A picture as other devices get it.
+#[derive(Default, Serialize, Deserialize)]
+struct Image {
+    jpeg: String,
+    changed: f64,
+}
+fn unbase64(text: &str) -> Option<Vec<u8>> {
+    let value = |b: u8| match b {
+        b'A'..=b'Z' => Some(b - b'A'),
+        b'a'..=b'z' => Some(b - b'a' + 26),
+        b'0'..=b'9' => Some(b - b'0' + 52),
+        b'+' => Some(62),
+        b'/' => Some(63),
+        _ => None,
+    };
+    let text = text.trim_end_matches('=').as_bytes();
+    let mut out = Vec::with_capacity(text.len() / 4 * 3 + 2);
+    for four in text.chunks(4) {
+        let bits = four.iter().try_fold(0u32, |all, b| Some(all << 6 | u32::from(value(*b)?)))? << (6 * (4 - four.len()));
+        out.extend(&bits.to_be_bytes()[1..four.len()]);
+    }
+    Some(out)
+}
+
 /// How the store notes what still has to be sent.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Noting {
@@ -466,6 +491,9 @@ pub struct Store {
     /// Goes up with every change to pianos or strikes, for whatever is worked out from them.
     pub revision: u64,
     outbox: Vec<Effect>,
+    /// The picture the device was asked for, and the one it handed over.
+    image_asked: Option<String>,
+    image: Option<(String, Vec<u8>)>,
     /// What the first piano is called until the person names it.
     first_piano: String,
     made: u32,
@@ -738,6 +766,49 @@ impl Store {
         true
     }
 
+    // ---- pictures of photos: kept by the device, sent and read one at a time ----
+
+    pub fn keep_image(&mut self, id: &str, jpeg: Vec<u8>) {
+        let key = format!("image/{id}");
+        self.wait_to_send(&key);
+        self.outbox.push(Effect::Save(Record { key, text: String::new(), blob: jpeg }));
+    }
+    /// Lets go of a photo and its picture.
+    pub fn remove_photo(&mut self, id: &str) {
+        self.remove::<Photo>(id);
+        self.forget_image(id);
+    }
+    fn forget_image(&mut self, id: &str) {
+        let key = format!("image/{id}");
+        self.is_sent(&key);
+        self.outbox.push(Effect::Delete { key });
+    }
+    /// The device handed over a picture, or has none.
+    pub fn image_loaded(&mut self, key: &str, jpeg: Option<Vec<u8>>) {
+        if self.image_asked.take_if(|k| k == key).is_none() {
+            return;
+        }
+        match jpeg.filter(|j| !j.is_empty()) {
+            Some(jpeg) => self.image = Some((key.to_owned(), jpeg)),
+            None => self.is_sent(key), // it is on the device it was taken with
+        }
+    }
+    /// A picture on its way to other devices. None while the device is still asked for it.
+    fn image_text(&mut self, key: &str, changed: f64) -> Option<String> {
+        if let Some((_, jpeg)) = self.image.take_if(|i| i.0 == key) {
+            return Some(write_book(&Image { jpeg: base64(&jpeg), changed }));
+        }
+        if self.image_asked.as_deref() != Some(key) {
+            self.image_asked = Some(key.to_owned());
+            self.outbox.push(Effect::Load { key: key.to_owned() });
+        }
+        None
+    }
+    /// Whether something waits for a picture the device was asked for.
+    pub fn waits_for_image(&self) -> bool {
+        self.image_asked.is_some()
+    }
+
     // ---- what other devices get, and what comes from them ----
 
     fn wait_to_send(&mut self, key: &str) {
@@ -759,6 +830,7 @@ impl Store {
         }
         self.noting = Noting::Everything;
         self.unsent = self.versions.iter().filter(|(_, v)| v.changed > 0.0).map(|(k, _)| k.clone()).collect();
+        self.unsent.extend(self.books.photos.keys().map(|id| format!("image/{id}")));
     }
     /// From now on, each record that waits has its own note.
     pub fn note_each(&mut self) {
@@ -766,16 +838,22 @@ impl Store {
         self.outbox.extend(self.unsent.iter().map(|key| Effect::Save(Record { key: format!("unsent/{key}"), ..Record::default() })));
     }
     pub fn version(&self, key: &str) -> Option<Version> {
+        // a picture never changes, so it is as old as its photo
+        if let Some(id) = key.strip_prefix("image/") {
+            return self.books.photos.get(id).map(|p| Version { changed: p.at, ..Version::default() });
+        }
         self.versions.get(key).copied()
     }
     /// A shared record as it is now. None for one that only a newer app can read.
-    pub fn text(&self, key: &str) -> Option<String> {
+    /// For a picture, also None until the device has handed it over.
+    pub fn text(&mut self, key: &str) -> Option<String> {
         let (kind, id) = key.split_once('/')?;
         let version = self.version(key)?;
         if version.deleted {
             return Some(gone(id, version.changed));
         }
         match kind {
+            "image" => self.image_text(key, version.changed),
             "piano" => self.pianos.iter().chain(&self.bare).find(|p| p.id == id).map(write),
             "visit" => self.pianos.iter().flat_map(|p| &p.visits).chain(&self.loose).find(|v| v.id == id).map(write),
             "strike" => self.strike(id).map(write),
@@ -796,6 +874,13 @@ impl Store {
     pub fn arrive(&mut self, records: Vec<(String, String)>) {
         self.scatter();
         for (key, text) in records {
+            if let Some(id) = key.strip_prefix("image/") {
+                let is_deleted = self.version(&format!("photo/{id}")).is_some_and(|v| v.deleted);
+                if let Some(jpeg) = read::<Image>(&text).and_then(|i| unbase64(&i.jpeg)).filter(|_| !is_deleted) {
+                    self.outbox.push(Effect::Save(Record { key, text: String::new(), blob: jpeg }));
+                }
+                continue;
+            }
             let Some(new) = Version::of(&text).filter(|_| is_shared(&key)) else { continue };
             match self.version(&key) {
                 Some(here) if here >= new => {}
@@ -803,6 +888,9 @@ impl Store {
                     self.take_in(&key, &text);
                     if let Some(id) = key.strip_prefix("strike/").filter(|_| new.deleted) {
                         self.forget_clip(id);
+                    }
+                    if let Some(id) = key.strip_prefix("photo/").filter(|_| new.deleted) {
+                        self.forget_image(id);
                     }
                     self.outbox.push(Effect::Save(Record { key, text, blob: Vec::new() }));
                 }

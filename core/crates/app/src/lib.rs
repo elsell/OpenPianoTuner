@@ -51,19 +51,22 @@ pub struct Device {
     pub clock_24_hours: bool,
     /// The languages the person asks the device for, best first, like "pt-BR".
     pub languages: Vec<String>,
+    /// Whether it can take a photo.
+    pub camera: bool,
     /// The app's own address, where a sign-in page sends the person back to.
     pub back: String,
     /// 32 bytes from the device's own source of chance, new at each start. Whatever nobody may guess is made from them.
     pub seed: [u8; 32],
 }
 
-/// One saved thing. The app stores it under its key and gives every record back at the next start.
+/// One saved thing. The app stores it under its key and gives every record back at the next start, but for those whose key begins with
+/// image/: they are photos (JPEG), which the app shows straight from where it keeps them.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Record {
     pub key: String,
     /// JSON.
     pub text: String,
-    /// Sound, when the record has any.
+    /// Sound or a photo, when the record has any.
     pub blob: Vec<u8>,
 }
 
@@ -91,6 +94,11 @@ pub struct Request {
 pub enum Effect {
     Save(Record),
     Delete { key: String },
+    /// Give this record's blob back once, with `loaded`, also when there is none.
+    Load { key: String },
+    /// Let the person take a photo, or pick some of those they have. Hand each one over with `photo`: a JPEG of at most
+    /// `Core::LARGEST_PHOTO` bytes, no side longer than 1600 points, turned the right way up and without the place it was taken at.
+    TakePhoto { camera: bool },
     /// Like a record, but for this device alone: kept where the device keeps passwords, and never written anywhere else. It comes back
     /// with the records at the next start, under the same key.
     SaveSecret { key: String, text: String },

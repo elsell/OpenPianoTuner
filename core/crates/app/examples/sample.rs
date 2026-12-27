@@ -14,7 +14,7 @@ struct Session {
 }
 impl Session {
     fn new(records: Vec<Record>, now: f64) -> Session {
-        let mut core = Core::new(Device { app: "OpenTuner 0.1.0".into(), minutes_from_utc: -300, clock_24_hours: false, languages: Vec::new(), back: "opentuner://signed-in".into(), seed: [7; 32] });
+        let mut core = Core::new(Device { app: "OpenTuner 0.1.0".into(), minutes_from_utc: -300, clock_24_hours: false, languages: Vec::new(), camera: true, back: "opentuner://signed-in".into(), seed: [7; 32] });
         core.restore(records.clone());
         let kept = records.into_iter().map(|r| (r.key.clone(), r)).collect();
         let mut s = Session { core, now, state: Map::new(), kept };
@@ -96,6 +96,15 @@ fn pass(s: &mut Session, off: impl Fn(i32) -> f64, spread: impl Fn(i32) -> f64) 
     }
 }
 
+fn base64(bytes: &[u8]) -> String {
+    const LETTERS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let four = |b: &[u8]| {
+        let bits = b.iter().chain([&0, &0]).take(3).fold(0usize, |all, b| all << 8 | usize::from(*b));
+        (0..4).map(|i| if i > b.len() { '=' } else { char::from(LETTERS[bits >> (18 - 6 * i) & 63]) }).collect::<String>()
+    };
+    bytes.chunks(3).map(four).collect()
+}
+
 fn main() {
     let mut s = Session::new(Vec::new(), 1_798_290_000_000.0);
     s.set("piano.setName", json!("Practice piano"));
@@ -144,7 +153,34 @@ fn main() {
     s.set("card.setPlace", json!("Living room"));
     s.act("app.open", json!({ "screen": "visit" }));
     s.set("service.setNote", json!("New hammer shank at F5. Eased two keys.\nThe damper of C♯4 rings on a little: look again next time."));
+    let photo = |s: &mut Session, whole: bool, jpeg: &[u8]| {
+        s.act("photo.choose", json!({ "whole": whole }));
+        s.core.photo(jpeg.to_vec());
+        s.wait(0.1);
+    };
+    photo(&mut s, true, include_bytes!("../../../../review/photos/piano.jpg"));
+    s.go("inspection.restFine");
+    for (part, how, note, jpeg) in [
+        ("hammers", "needs", "Grooved in the middle. Reshape them next time.", Some(include_bytes!("../../../../review/photos/hammers.jpg").as_slice())),
+        ("strings", "needs", "Rust on the bass strings.", Some(include_bytes!("../../../../review/photos/strings.jpg").as_slice())),
+        ("room", "needs", "34% this winter. A humidifier would help.", Some(include_bytes!("../../../../review/photos/room.jpg").as_slice())),
+        ("dampers", "done", "Eased the one of C♯4.", None),
+    ] {
+        s.act("inspection.open", json!({ "id": part }));
+        s.set("part.setHow", json!(how));
+        s.set("part.setNote", json!(note));
+        if let Some(jpeg) = jpeg {
+            photo(&mut s, false, jpeg);
+        }
+    }
     s.wait(5.0);
-    let records: Vec<Value> = s.kept.values().filter(|r| r.blob.is_empty()).map(|r| json!({ "key": r.key, "text": r.text })).collect();
+    let records: Vec<Value> = s
+        .kept
+        .values()
+        .filter_map(|r| match r.key.starts_with("image/") {
+            true => Some(json!({ "key": r.key, "jpeg": base64(&r.blob) })),
+            false => r.blob.is_empty().then(|| json!({ "key": r.key, "text": r.text })),
+        })
+        .collect();
     println!("{}", Value::from(records));
 }

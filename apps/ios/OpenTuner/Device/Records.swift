@@ -24,9 +24,15 @@ final class Records: Sendable {
             }
         }
     }
-    func save(_ record: SavedRecord) {
+    /// `photoKept` is called once the picture of a photo can be looked at.
+    func save(_ record: SavedRecord, photoKept: (@Sendable () -> Void)? = nil) {
         queue.async { [self] in
             do {
+                if record.key.hasPrefix(PhotoFiles.key) {
+                    try PhotoFiles.write(record.blob, String(record.key.dropFirst(PhotoFiles.key.count)))
+                    photoKept?()
+                    return
+                }
                 let coder = PropertyListEncoder()
                 coder.outputFormat = .binary
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -37,16 +43,19 @@ final class Records: Sendable {
         }
     }
     func delete(_ key: String) {
-        queue.async { [self] in try? FileManager.default.removeItem(at: place(key)) }
+        queue.async { [self] in try? FileManager.default.removeItem(at: key.hasPrefix(PhotoFiles.key) ? PhotoFiles.place(String(key.dropFirst(PhotoFiles.key.count))) : place(key)) }
+    }
+    func photo(_ key: String, _ done: @escaping @Sendable (Data?) -> Void) {
+        queue.async { done(try? Data(contentsOf: PhotoFiles.place(String(key.dropFirst(PhotoFiles.key.count))))) }
     }
     #if DEBUG
     /// Swaps everything saved for made-up records, to look at a piano that has been worked on.
     func replace(with sample: URL) {
-        struct Line: Decodable { let key: String, text: String }
+        struct Line: Decodable { let key: String, text: String?, jpeg: Data? }
         do {
             let lines = try JSONDecoder().decode([Line].self, from: Data(contentsOf: sample))
             queue.async { [self] in try? FileManager.default.removeItem(at: folder) }
-            for line in lines { save(SavedRecord(key: line.key, text: line.text, blob: Data())) }
+            for line in lines { save(SavedRecord(key: line.key, text: line.text ?? "", blob: line.jpeg ?? Data())) }
         } catch {
             Log.app.error("Could not read the sample: \(error)")
         }

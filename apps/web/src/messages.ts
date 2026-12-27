@@ -3,7 +3,7 @@ import type { Texts } from './words.ts';
 
 /** What the window tells the worker that runs the core. */
 export type ToCore =
-  | { do: 'start'; app: string; minutesFromUtc: number; clock24: boolean; languages: string[]; back: string; takeOver: boolean }
+  | { do: 'start'; app: string; minutesFromUtc: number; clock24: boolean; languages: string[]; camera: boolean; back: string; takeOver: boolean }
   | { do: 'languages'; languages: string[] }
   | { do: 'cameBack'; address: string }
   | { do: 'act'; action: string }
@@ -11,7 +11,10 @@ export type ToCore =
   | { do: 'frame' }
   | { do: 'mic'; mic: 'on' | 'off' | 'refused' }
   | { do: 'sound'; port: MessagePort; rate: number }
-  | { do: 'soundEnded' };
+  | { do: 'soundEnded' }
+  /** A photo as a JPEG, or that what was picked isn't one this browser can open. */
+  | { do: 'photo'; jpeg: Uint8Array<ArrayBuffer> }
+  | { do: 'noPhoto' };
 
 export type Picture = { drawing: DrawingName; strokes: Float32Array; words: string[] };
 
@@ -28,12 +31,13 @@ export type Effect =
   | { do: 'reach'; way: 'call' | 'text' | 'email' | 'map'; to: string; subject: string; text: string }
   | { do: 'showTab'; screen: ScreenId }
   | { do: 'share'; files: { name: string; data: Uint8Array<ArrayBuffer> }[] }
+  | { do: 'takePhoto'; camera: boolean }
   | { do: 'stayAwake'; on: boolean }
   | { do: 'signIn'; page: string };
 
 export type FromCore =
   | { do: 'tick'; words?: Texts; state?: Partial<LiveState>; pictures: Picture[]; effects: Effect[] }
-  | { do: 'saved' }
+  | { do: 'saved'; pictures: boolean }
   | { do: 'trouble'; what: Trouble };
 
 /** `elsewhere`: another tab holds the pianos. `broken`: the core stopped. `unsaved`: the browser would not store a record. */

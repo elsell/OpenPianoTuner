@@ -9,6 +9,7 @@ import SwiftUI
     @ObservationIgnored private let core: CoreRunner
     @ObservationIgnored private let sound: Sound
     @ObservationIgnored private let signInPage = SignInPage()
+    @ObservationIgnored private let photos = PhotoAsker()
     @ObservationIgnored private let knock = UIImpactFeedbackGenerator(style: .rigid)
 
     /// Nothing is drawn until the core has said what there is to show.
@@ -19,6 +20,8 @@ import SwiftUI
     /// The half sheet among them. It stays until another sheet opens, so it has something to show while it slides away.
     private(set) var halfSheet: ScreenId?
     var path: [ScreenId] = []
+    /// Goes up when new pictures of photos were saved, for whoever waits for one.
+    private(set) var photosKept = 0
 
     init() {
         guard let url = Bundle.main.url(forResource: "screens", withExtension: "json"), let pack = try? JSONDecoder().decode(Pack.self, from: Data(contentsOf: url)) else {
@@ -75,7 +78,9 @@ import SwiftUI
 
     private func perform(_ effect: Effect) {
         switch effect {
-        case .save(let record): core.records.save(record)
+        case .save(let record): core.records.save(record) { @Sendable [weak self] in Task { @MainActor in self?.photosKept += 1 } }
+        case .load(let key): core.load(key)
+        case .takePhoto(let camera): photos.ask(camera: camera) { [core] in core.photo($0) }
         case .delete(let key): core.records.delete(key)
         case .saveSecret(let key, let text): Secrets.save(key, text)
         case .deleteSecret(let key): Secrets.delete(key)
@@ -165,9 +170,7 @@ import SwiftUI
             Log.app.error("Could not write the file to share: \(error)")
             return
         }
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        guard var top = scenes.compactMap(\.keyWindow).first?.rootViewController else { return }
-        while let next = top.presentedViewController { top = next }
+        guard let top = UIViewController.inFront else { return }
         let share = UIActivityViewController(activityItems: written, applicationActivities: nil)
         share.popoverPresentationController?.sourceView = top.view
         share.popoverPresentationController?.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)

@@ -1,0 +1,17 @@
+# How a piano was found at one visit: what the strikes say by themselves, and part by part.
+title: inspection-title
+subtitle: $service.subtitle
+layout: form
+opensAs: sheet
+body:
+  - section:
+      title: inspection-measured
+      children:
+        - list: { items: $inspection.measured, visible: $inspection.hasMeasured }
+        - text: { text: inspection-measured-none, style: detail, tone: secondary, visible: $inspection.notMeasured }
+  - section:
+      title: inspection-parts
+      footer: $inspection.summary
+      children:
+        - button: { title: $inspection.finish, icon: check_mark, visible: $inspection.canFinish, action: { do: inspection.restFine } }
+        - list: { items: $inspection.parts, action: { do: inspection.open } }

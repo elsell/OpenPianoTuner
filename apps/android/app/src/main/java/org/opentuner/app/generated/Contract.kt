@@ -25,16 +25,16 @@ const val CATALOGUE_LEVEL = 2
 interface Word { val word: String }
 enum class Tone(override val word: String) : Word { Plain("plain"), Secondary("secondary"), Muted("muted"), Accent("accent"), Good("good"), Near("near"), Off("off") }
 enum class Space(override val word: String) : Word { None("none"), Xs("xs"), S("s"), M("m"), L("l"), Xl("xl") }
-enum class IconName(override val word: String) : Word { Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Mic("mic"), MicOff("micOff"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), Close("close"), Down("down"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), Plan("plan"), History("history"), Test("test"), Larger("larger"), Smaller("smaller"), Whole("whole"), Account("account"), People("people"), Person("person"), Calendar("calendar"), Activity("activity"), Note("note"), Edit("edit") }
-enum class ScreenId(override val word: String) : Word { Activity("activity"), Card("card"), Check("check"), Client("client"), ClientEdit("clientEdit"), ClientInfo("clientInfo"), Clients("clients"), Due("due"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), News("news"), Octave("octave"), Piano("piano"), PianoSettings("pianoSettings"), PitchRaise("pitchRaise"), Plan("plan"), Recording("recording"), Reminder("reminder"), SelfCheck("selfCheck"), Settings("settings"), Steps("steps"), Sweep("sweep"), Temperament("temperament"), TestPiano("testPiano"), Tune("tune"), Visit("visit") }
-enum class DrawingName(override val word: String) : Word { Meter("meter"), Trace("trace"), BeatWave("beatWave"), TraceBig("traceBig"), BeatWaveBig("beatWaveBig"), Stiffness("stiffness"), Keyboard("keyboard"), TuneCurve("tuneCurve"), TimeChart("timeChart"), SweepKeyboard("sweepKeyboard"), Inharmonicity("inharmonicity"), SweepCurve("sweepCurve"), CheckWave("checkWave"), CheckGauge("checkGauge"), CheckChart("checkChart"), OctaveScale("octaveScale"), OctaveWave("octaveWave"), OctaveKeys("octaveKeys"), ClientPlot("clientPlot"), ClientKeyboard("clientKeyboard"), MethodCurves("methodCurves"), TemperamentCurves("temperamentCurves"), RaiseCurves("raiseCurves"), LastTuning("lastTuning"), Level("level"), Waveform("waveform"), Filtered("filtered"), Spectrum("spectrum"), Spectrogram("spectrogram"), Partials("partials"), Onsets("onsets"), SelfCheckKeyboard("selfCheckKeyboard") }
+enum class IconName(override val word: String) : Word { Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Mic("mic"), MicOff("micOff"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), Close("close"), Down("down"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), Plan("plan"), History("history"), Test("test"), Larger("larger"), Smaller("smaller"), Whole("whole"), Account("account"), People("people"), Person("person"), Calendar("calendar"), Activity("activity"), Note("note"), Edit("edit"), Camera("camera"), Photo("photo") }
+enum class ScreenId(override val word: String) : Word { Activity("activity"), Card("card"), Check("check"), Client("client"), ClientEdit("clientEdit"), ClientInfo("clientInfo"), Clients("clients"), Due("due"), Inspection("inspection"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), News("news"), Octave("octave"), Part("part"), Photo("photo"), Piano("piano"), PianoSettings("pianoSettings"), PitchRaise("pitchRaise"), Plan("plan"), Recording("recording"), Reminder("reminder"), SelfCheck("selfCheck"), Settings("settings"), Steps("steps"), Sweep("sweep"), Temperament("temperament"), TestPiano("testPiano"), Tune("tune"), Visit("visit") }
+enum class DrawingName(override val word: String) : Word { Meter("meter"), Trace("trace"), BeatWave("beatWave"), TraceBig("traceBig"), BeatWaveBig("beatWaveBig"), Stiffness("stiffness"), Keyboard("keyboard"), TuneCurve("tuneCurve"), TimeChart("timeChart"), SweepKeyboard("sweepKeyboard"), Inharmonicity("inharmonicity"), SweepCurve("sweepCurve"), CheckWave("checkWave"), CheckGauge("checkGauge"), CheckChart("checkChart"), OctaveScale("octaveScale"), OctaveWave("octaveWave"), OctaveKeys("octaveKeys"), ClientPlot("clientPlot"), ClientKeyboard("clientKeyboard"), MethodCurves("methodCurves"), TemperamentCurves("temperamentCurves"), RaiseCurves("raiseCurves"), LastTuning("lastTuning"), Level("level"), Waveform("waveform"), Filtered("filtered"), Spectrum("spectrum"), Spectrogram("spectrogram"), Partials("partials"), Onsets("onsets"), SelfCheckKeyboard("selfCheckKeyboard"), PianoParts("pianoParts") }
 enum class RowAlign(override val word: String) : Word { Center("center"), Top("top"), Baseline("baseline") }
 enum class TextStyle(override val word: String) : Word { Title("title"), Headline("headline"), Body("body"), Detail("detail"), Label("label") }
 enum class TextAlign(override val word: String) : Word { Start("start"), Center("center") }
 enum class ButtonRole(override val word: String) : Word { Primary("primary"), Secondary("secondary"), Quiet("quiet"), Destructive("destructive") }
 enum class ChoiceStyle(override val word: String) : Word { Segmented("segmented"), Menu("menu"), List("list") }
 enum class TextFieldKind(override val word: String) : Word { Plain("plain"), Name("name"), Phone("phone"), Email("email"), Address("address"), Code("code"), Search("search") }
-enum class DrawingHeight(override val word: String) : Word { Strip("strip"), Short("short"), Medium("medium"), Fill("fill") }
+enum class DrawingHeight(override val word: String) : Word { Strip("strip"), Short("short"), Medium("medium"), Tall("tall"), Fill("fill") }
 enum class ScreenLayout(override val word: String) : Word { Fixed("fixed"), Scroll("scroll"), Form("form") }
 enum class ScreenOpening(override val word: String) : Word { Tab("tab"), Sheet("sheet"), HalfSheet("halfSheet") }
 
@@ -43,7 +43,7 @@ data class Option(val id: String, val title: String, val detail: String?)
 /** The name of a text. What it says in the person's language comes from the core. */
 data class Named(val text: String)
 /** The texts the app itself asks for. */
-enum class AppText(override val word: String) : Word { Back("app-back"), Close("app-close"), Done("app-done"), Choose("app-choose"), Clear("app-clear"), Controls("app-controls"), Screens("app-screens"), More("app-more"), Larger("app-larger"), Smaller("app-smaller"), Whole("app-whole"), LargerShort("app-larger-short"), SmallerShort("app-smaller-short"), Graphs("app-graphs"), Page("app-page") }
+enum class AppText(override val word: String) : Word { Back("app-back"), Close("app-close"), Done("app-done"), Choose("app-choose"), PhotoElsewhere("app-photo-elsewhere"), Clear("app-clear"), Controls("app-controls"), Screens("app-screens"), More("app-more"), Larger("app-larger"), Smaller("app-smaller"), Whole("app-whole"), LargerShort("app-larger-short"), SmallerShort("app-smaller-short"), Graphs("app-graphs"), Page("app-page") }
 
 enum class StateKey(override val word: String) : Word {
     AppMicOn("app.micOn"),
@@ -108,6 +108,8 @@ enum class StateKey(override val word: String) : Word {
     CardEveryOptions("card.everyOptions"),
     CardTunedBefore("card.tunedBefore"),
     CardNext("card.next"),
+    CardHasPhotos("card.hasPhotos"),
+    CardPhotos("card.photos"),
     CardVisits("card.visits"),
     ServiceTitle("service.title"),
     ServiceSubtitle("service.subtitle"),
@@ -115,6 +117,32 @@ enum class StateKey(override val word: String) : Word {
     ServiceStruck("service.struck"),
     ServiceNote("service.note"),
     ServiceTuned("service.tuned"),
+    ServicePhotos("service.photos"),
+    InspectionSummary("inspection.summary"),
+    InspectionFinish("inspection.finish"),
+    InspectionCanFinish("inspection.canFinish"),
+    InspectionHasMeasured("inspection.hasMeasured"),
+    InspectionNotMeasured("inspection.notMeasured"),
+    InspectionMeasured("inspection.measured"),
+    InspectionParts("inspection.parts"),
+    PartTitle("part.title"),
+    PartSubtitle("part.subtitle"),
+    PartHow("part.how"),
+    PartHowOptions("part.howOptions"),
+    PartAgainst("part.against"),
+    PartHasAgainst("part.hasAgainst"),
+    PartNote("part.note"),
+    PartPhotos("part.photos"),
+    PhotoCamera("photo.camera"),
+    PhotoTrouble("photo.trouble"),
+    PhotoHasTrouble("photo.hasTrouble"),
+    PhotoTitle("photo.title"),
+    PhotoSubtitle("photo.subtitle"),
+    PhotoOne("photo.one"),
+    PhotoNote("photo.note"),
+    PhotoPart("photo.part"),
+    PhotoPartOptions("photo.partOptions"),
+    PhotoAskDelete("photo.askDelete"),
     DueSummary("due.summary"),
     DueNone("due.none"),
     DueHas("due.has"),
@@ -406,6 +434,8 @@ class LiveState {
     var cardEveryOptions: List<Option> by mutableStateOf(emptyList<Option>())
     var cardTunedBefore: String by mutableStateOf("")
     var cardNext: String by mutableStateOf("")
+    var cardHasPhotos: Boolean by mutableStateOf(false)
+    var cardPhotos: List<Row> by mutableStateOf(emptyList<Row>())
     var cardVisits: List<Row> by mutableStateOf(emptyList<Row>())
     var serviceTitle: String by mutableStateOf("")
     var serviceSubtitle: String by mutableStateOf("")
@@ -413,6 +443,32 @@ class LiveState {
     var serviceStruck: String by mutableStateOf("")
     var serviceNote: String by mutableStateOf("")
     var serviceTuned: Boolean by mutableStateOf(false)
+    var servicePhotos: List<Row> by mutableStateOf(emptyList<Row>())
+    var inspectionSummary: String by mutableStateOf("")
+    var inspectionFinish: String by mutableStateOf("")
+    var inspectionCanFinish: Boolean by mutableStateOf(false)
+    var inspectionHasMeasured: Boolean by mutableStateOf(false)
+    var inspectionNotMeasured: Boolean by mutableStateOf(false)
+    var inspectionMeasured: List<Row> by mutableStateOf(emptyList<Row>())
+    var inspectionParts: List<Row> by mutableStateOf(emptyList<Row>())
+    var partTitle: String by mutableStateOf("")
+    var partSubtitle: String by mutableStateOf("")
+    var partHow: String by mutableStateOf("")
+    var partHowOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var partAgainst: String by mutableStateOf("")
+    var partHasAgainst: Boolean by mutableStateOf(false)
+    var partNote: String by mutableStateOf("")
+    var partPhotos: List<Row> by mutableStateOf(emptyList<Row>())
+    var photoCamera: Boolean by mutableStateOf(false)
+    var photoTrouble: String by mutableStateOf("")
+    var photoHasTrouble: Boolean by mutableStateOf(false)
+    var photoTitle: String by mutableStateOf("")
+    var photoSubtitle: String by mutableStateOf("")
+    var photoOne: List<Row> by mutableStateOf(emptyList<Row>())
+    var photoNote: String by mutableStateOf("")
+    var photoPart: String by mutableStateOf("")
+    var photoPartOptions: List<Option> by mutableStateOf(emptyList<Option>())
+    var photoAskDelete: Boolean by mutableStateOf(false)
     var dueSummary: String by mutableStateOf("")
     var dueNone: Boolean by mutableStateOf(false)
     var dueHas: Boolean by mutableStateOf(false)
@@ -723,6 +779,8 @@ class LiveState {
             "card.everyOptions" -> cardEveryOptions = v.jsonArray.map { it.option() }
             "card.tunedBefore" -> cardTunedBefore = v.text()
             "card.next" -> cardNext = v.text()
+            "card.hasPhotos" -> cardHasPhotos = v.bool()
+            "card.photos" -> cardPhotos = v.jsonArray.map { it.row() }
             "card.visits" -> cardVisits = v.jsonArray.map { it.row() }
             "service.title" -> serviceTitle = v.text()
             "service.subtitle" -> serviceSubtitle = v.text()
@@ -730,6 +788,32 @@ class LiveState {
             "service.struck" -> serviceStruck = v.text()
             "service.note" -> serviceNote = v.text()
             "service.tuned" -> serviceTuned = v.bool()
+            "service.photos" -> servicePhotos = v.jsonArray.map { it.row() }
+            "inspection.summary" -> inspectionSummary = v.text()
+            "inspection.finish" -> inspectionFinish = v.text()
+            "inspection.canFinish" -> inspectionCanFinish = v.bool()
+            "inspection.hasMeasured" -> inspectionHasMeasured = v.bool()
+            "inspection.notMeasured" -> inspectionNotMeasured = v.bool()
+            "inspection.measured" -> inspectionMeasured = v.jsonArray.map { it.row() }
+            "inspection.parts" -> inspectionParts = v.jsonArray.map { it.row() }
+            "part.title" -> partTitle = v.text()
+            "part.subtitle" -> partSubtitle = v.text()
+            "part.how" -> partHow = v.text()
+            "part.howOptions" -> partHowOptions = v.jsonArray.map { it.option() }
+            "part.against" -> partAgainst = v.text()
+            "part.hasAgainst" -> partHasAgainst = v.bool()
+            "part.note" -> partNote = v.text()
+            "part.photos" -> partPhotos = v.jsonArray.map { it.row() }
+            "photo.camera" -> photoCamera = v.bool()
+            "photo.trouble" -> photoTrouble = v.text()
+            "photo.hasTrouble" -> photoHasTrouble = v.bool()
+            "photo.title" -> photoTitle = v.text()
+            "photo.subtitle" -> photoSubtitle = v.text()
+            "photo.one" -> photoOne = v.jsonArray.map { it.row() }
+            "photo.note" -> photoNote = v.text()
+            "photo.part" -> photoPart = v.text()
+            "photo.partOptions" -> photoPartOptions = v.jsonArray.map { it.option() }
+            "photo.askDelete" -> photoAskDelete = v.bool()
             "due.summary" -> dueSummary = v.text()
             "due.none" -> dueNone = v.bool()
             "due.has" -> dueHas = v.bool()
@@ -998,6 +1082,18 @@ class LiveState {
         StateKey.ServiceSummary -> serviceSummary
         StateKey.ServiceStruck -> serviceStruck
         StateKey.ServiceNote -> serviceNote
+        StateKey.InspectionSummary -> inspectionSummary
+        StateKey.InspectionFinish -> inspectionFinish
+        StateKey.PartTitle -> partTitle
+        StateKey.PartSubtitle -> partSubtitle
+        StateKey.PartHow -> partHow
+        StateKey.PartAgainst -> partAgainst
+        StateKey.PartNote -> partNote
+        StateKey.PhotoTrouble -> photoTrouble
+        StateKey.PhotoTitle -> photoTitle
+        StateKey.PhotoSubtitle -> photoSubtitle
+        StateKey.PhotoNote -> photoNote
+        StateKey.PhotoPart -> photoPart
         StateKey.DueSummary -> dueSummary
         StateKey.DueUsual -> dueUsual
         StateKey.DueTitle -> dueTitle
@@ -1150,7 +1246,15 @@ class LiveState {
         StateKey.ClientsCanDelete -> clientsCanDelete
         StateKey.ClientsAskDelete -> clientsAskDelete
         StateKey.CardHasClient -> cardHasClient
+        StateKey.CardHasPhotos -> cardHasPhotos
         StateKey.ServiceTuned -> serviceTuned
+        StateKey.InspectionCanFinish -> inspectionCanFinish
+        StateKey.InspectionHasMeasured -> inspectionHasMeasured
+        StateKey.InspectionNotMeasured -> inspectionNotMeasured
+        StateKey.PartHasAgainst -> partHasAgainst
+        StateKey.PhotoCamera -> photoCamera
+        StateKey.PhotoHasTrouble -> photoHasTrouble
+        StateKey.PhotoAskDelete -> photoAskDelete
         StateKey.DueNone -> dueNone
         StateKey.DueHas -> dueHas
         StateKey.TuneStrong -> tuneStrong
@@ -1233,7 +1337,13 @@ class LiveState {
         StateKey.ClientsWays -> clientsWays
         StateKey.ClientsPianos -> clientsPianos
         StateKey.ClientsVisits -> clientsVisits
+        StateKey.CardPhotos -> cardPhotos
         StateKey.CardVisits -> cardVisits
+        StateKey.ServicePhotos -> servicePhotos
+        StateKey.InspectionMeasured -> inspectionMeasured
+        StateKey.InspectionParts -> inspectionParts
+        StateKey.PartPhotos -> partPhotos
+        StateKey.PhotoOne -> photoOne
         StateKey.DueList -> dueList
         StateKey.DueSoon -> dueSoon
         StateKey.DueWays -> dueWays
@@ -1255,6 +1365,8 @@ class LiveState {
         StateKey.PianoMoveToOptions -> pianoMoveToOptions
         StateKey.CardClientOptions -> cardClientOptions
         StateKey.CardEveryOptions -> cardEveryOptions
+        StateKey.PartHowOptions -> partHowOptions
+        StateKey.PhotoPartOptions -> photoPartOptions
         StateKey.DueUsualOptions -> dueUsualOptions
         StateKey.DueLaterOptions -> dueLaterOptions
         StateKey.CheckIntervals -> checkIntervals
@@ -1328,6 +1440,19 @@ enum class ActionName(override val word: String) : Word {
     ServiceOpen("service.open"),
     ServiceSetNote("service.setNote"),
     ServiceSetTuned("service.setTuned"),
+    InspectionPick("inspection.pick"),
+    InspectionOpen("inspection.open"),
+    InspectionRestFine("inspection.restFine"),
+    PartSetHow("part.setHow"),
+    PartSetNote("part.setNote"),
+    PhotoTake("photo.take"),
+    PhotoChoose("photo.choose"),
+    PhotoOpen("photo.open"),
+    PhotoSetNote("photo.setNote"),
+    PhotoSetPart("photo.setPart"),
+    PhotoAskDelete("photo.askDelete"),
+    PhotoKeep("photo.keep"),
+    PhotoDelete("photo.delete"),
     DueOpen("due.open"),
     DueSetLetter("due.setLetter"),
     DueSend("due.send"),
@@ -1627,6 +1752,15 @@ sealed interface ScreenNode {
         val empty: Wording?,
     ) : ScreenNode
 
+    /** Photos from live state, each a row whose id is the photo's. The app shows the picture it keeps under image/ and that id, with the row's title under it. Tapping one does `action` with that row. With `large` each one takes the whole width, and nothing is under it. */
+    data class Photos(
+        override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
+        val items: StateKey,
+        val large: Bind<Boolean>,
+        val action: ActionCall?,
+        val empty: Wording?,
+    ) : ScreenNode
+
     /** What the tuner is doing now, with a ring that fills while it measures. */
     data class Status(
         override val id: String, override val visible: Condition?, override val grow: Double?, override val yields: Int,
@@ -1818,6 +1952,13 @@ sealed interface ScreenNode {
                 "list" -> List(
                     id, visible, grow, yields,
                     items = o.need("items").let { it.key() },
+                    action = o["action"]?.let { ActionCall.from(it) },
+                    empty = o["empty"]?.let { Wording.from(it) },
+                )
+                "photos" -> Photos(
+                    id, visible, grow, yields,
+                    items = o.need("items").let { it.key() },
+                    large = o["large"]?.let { it.bind { v -> v.bool() } } ?: Bind.Value(false),
                     action = o["action"]?.let { ActionCall.from(it) },
                     empty = o["empty"]?.let { Wording.from(it) },
                 )

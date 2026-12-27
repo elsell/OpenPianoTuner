@@ -31,7 +31,7 @@ const home = `http://localhost:${server.address().port}/`;
 
 const sizes = [[360, 640], [390, 844], [844, 390], [820, 1180], [1180, 820], [1440, 900], [1920, 1080]];
 const tabs = ['sweep', 'tune', 'check', 'octave', 'client'];
-const sheets = ['settings', 'methods', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'moveStrikes', 'news', 'steps', 'clients', 'clientInfo', 'clientEdit', 'card', 'visit', 'due', 'reminder', 'activity'];
+const sheets = ['settings', 'methods', 'plan', 'pitchRaise', 'temperament', 'piano', 'pianoSettings', 'newPiano', 'testPiano', 'recording', 'lastTuning', 'selfCheck', 'moveStrikes', 'news', 'steps', 'clients', 'clientInfo', 'clientEdit', 'card', 'visit', 'inspection', 'part', 'photo', 'due', 'reminder', 'activity'];
 /** What a button on a tab turns the screen into, and the button that ends it. */
 const modes = [['present', 'client', 'Show the client', 'Done']];
 const problems = [];
@@ -68,7 +68,7 @@ async function fill(page) {
     r.onerror = () => no(r.error);
     r.onsuccess = () => {
       const t = r.result.transaction('records', 'readwrite');
-      for (const { key, text } of JSON.parse(records)) t.objectStore('records').put({ key, text, blob: new Uint8Array() });
+      for (const { key, text = '', jpeg = '' } of JSON.parse(records)) t.objectStore('records').put({ key, text, blob: Uint8Array.from(atob(jpeg), c => c.charCodeAt(0)) });
       t.oncomplete = () => { r.result.close(); ok(); };
     };
   }), sample);
@@ -297,6 +297,28 @@ const business = async () => {
   await tap(/^This visit/);
   await page.getByLabel('Service notes').fill('Two sticking keys.\nRegulated the let-off.');
   await shot('notes');
+  // a tap on a part's name in the picture of the piano, right side, third from the top
+  await page.locator('.drawing.taps').filter({ visible: true }).last().scrollIntoViewIfNeeded();
+  await shot('parts');
+  await page.locator('.drawing.taps').filter({ visible: true }).last().tap({ position: { x: 300, y: 75 } });
+  await page.waitForTimeout(400);
+  await expect('tapping a part did not open it', at('#/tune/piano/visit/part'));
+  await page.locator('.segmented').filter({ visible: true }).getByText('Needs work').tap();
+  await page.getByLabel('Note').filter({ visible: true }).fill('Two are rusty.');
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Choose photos' }).filter({ visible: true }).tap()]);
+  await chooser.setFiles(fileURLToPath(new URL('../../../review/photos/strings.jpg', import.meta.url)));
+  await page.waitForTimeout(1200);
+  await expect('the photo is not there', page.locator('img.photo').filter({ visible: true }).count().then(n => n === 1));
+  await shot('part');
+  await page.locator('.photos button').filter({ visible: true }).first().tap();
+  await page.waitForTimeout(400);
+  await shot('photo');
+  await page.goBack();
+  await page.goBack();
+  await tap('Everything is fine').catch(() => tap('The rest is fine'));
+  await tap(/^Checklist/);
+  await shot('checklist');
+  await page.goBack();
   await page.goBack();
   await expect('back did not go to the pianos', at('#/tune/piano'));
   await tap(/^Due for a tuning/);

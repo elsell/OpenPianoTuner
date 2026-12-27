@@ -225,6 +225,7 @@ card-whose = Client
 card-open-client = Open this client
 card-new-client = New client
 card-visits = Visits and notes
+card-photos = Photos
 card-next = Next tuning
 card-next-why = Without a day of its own, the next tuning is due that many months after the last one.
 card-every = Tune
@@ -247,6 +248,30 @@ visit-note = Service notes
 visit-note-example = What you found and what you did
 visit-tuned = Counts as a tuning
 visit-tuned-why = Decided by how many keys you struck, until you say so yourself. The next tuning is counted from here.
+visit-parts-label = The parts of the piano. Tap one to say how you found it.
+visit-parts-why = Tap a part to say how you found it, or to add a photo.
+visit-checklist = Checklist
+visit-photos = Photos
+visit-photos-none = No photos from this visit yet
+
+inspection-title = Inspection
+inspection-measured = What the strikes say
+inspection-measured-none = Pitch, unisons and tuning pins are checked by themselves once you have struck a few keys at this visit.
+inspection-parts = Part by part
+
+part-note = Note
+part-note-example = What you found, and what to do about it
+part-photos = Photos
+part-photos-none = No photos yet
+
+photo-take = Take a photo
+photo-choose = Choose photos
+photo-of = What it shows
+photo-note = Note
+photo-delete = Delete photo
+photo-delete-why = It goes from all your devices, and can't be brought back.
+photo-delete-yes = Delete photo
+photo-keep = Keep it
 
 ## Due for a tuning
 
