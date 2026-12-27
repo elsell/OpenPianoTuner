@@ -294,6 +294,7 @@ paid-how =
         [check] Cheque
         [card] Tarjeta
         [transfer] Transferencia
+        [none] Sin anotar
        *[other] De otra forma
     }
 payments =
@@ -452,6 +453,66 @@ did-give-back = Devolviste dinero a { $client }
 did-inspect = Revisaste { $piano }
 did-photo = Hiciste fotos de { $piano }
 someone-deleted = un cliente eliminado
+clients-count =
+    { $n ->
+        [one] { $n } cliente
+       *[other] { $n } clientes
+    }
+past-summary = { $visits } a { $clients }, { $money } en total
+past-summary-free = { $visits } a { $clients }
+past-known =
+    { $n ->
+        [one] { $n } de estos clientes ya está en la aplicación, y sus visitas se añaden ahí.
+       *[other] { $n } de estos clientes ya están en la aplicación, y sus visitas se añaden ahí.
+    }
+past-here =
+    { $n ->
+        [one] { $n } visita ya está en la aplicación y no se añade otra vez.
+       *[other] { $n } visitas ya están en la aplicación y no se añaden otra vez.
+    }
+past-all-here = Todas estas visitas ya están en la aplicación.
+past-left-out = Se queda fuera: { $columns }.
+past-here-badge = Ya está
+past-line = { $date }. { $what }
+past-line-number = Línea { $n }
+past-no-day = Sin fecha
+past-bad-day = «{ $text }» no es una fecha
+past-future = { $date } aún no ha llegado
+past-no-client = Sin nombre de cliente
+past-bad-amount = «{ $text }» no es un importe
+past-nothing = No se han encontrado visitas. La lista necesita una columna con la fecha y otra con el nombre del cliente.
+past-not-text = Esta aplicación no puede leer ese archivo. Guárdalo como CSV, o copia las celdas y pégalas aquí.
+past-add = Añadir { $visits }
+past-done =
+    { $n ->
+        [one] { $n } visita ya está en la aplicación.
+       *[other] { $n } visitas ya están en la aplicación.
+    }
+past-ask-undo = Esto quita { $visits }, con los clientes, pianos, facturas y pagos que llegaron con ellas. Lo que hayas tocado desde entonces se queda.
+past-undone = Se ha quitado todo.
+past-undone-but =
+    { $n ->
+        [one] Se ha quitado, salvo { $n } visita en la que has trabajado desde entonces.
+       *[other] Se ha quitado, salvo { $n } visitas en las que has trabajado desde entonces.
+    }
+did-bring-in = { $visits } añadidas desde una lista
+past-headings =
+    { $column ->
+        [day] fecha, día, dia, fecha de visita, fecha del servicio
+        [client] cliente, clienta, nombre, nombre del cliente
+        [charge] importe, precio, cobro, cobrado, total, tarifa, coste, costo, monto, pagado
+       *[note] notas, nota, comentarios, comentario, descripción, descripcion, servicio, trabajo, detalles, observaciones, concepto
+    }
+past-paid-words = pago, pagó, pagado, pagada, pagos
+past-way-words =
+    { $how ->
+        [cash] efectivo, metálico, metalico
+        [venmo] venmo
+        [check] cheque
+        [card] tarjeta, crédito, débito, visa, mastercard
+       *[transfer] transferencia, bizum
+    }
+past-tuning-words = afin
 interval =
     { $interval ->
         [third] Tercera mayor
@@ -1576,6 +1637,19 @@ price-remove = Quitar este precio
 address-lists-title = Sugerencias de direcciones
 address-lists-why = Elige los estados donde trabajas. Sus direcciones se guardan en este dispositivo, así que las sugerencias funcionan sin conexión y nadie ve lo que escribes. Toca un estado otra vez para quitarlo.
 address-lists-sources = Datos públicos de Overture Maps, la National Address Database y OpenAddresses. Pueden faltar casas nuevas.
+past-title = Añadir visitas anteriores
+past-why = ¿Tienes una lista de trabajos anteriores, en una hoja de cálculo o en tus notas? Cópiala con sus encabezados y pégala aquí. Verás en qué se convierte antes de que se añada nada.
+past-text = Tu lista
+past-text-example = Fecha, Cliente, Importe, Notas
+past-file = Abrir un archivo CSV
+past-found = Lo que se añadirá
+past-found-why = Cada importe cuenta como pagado en su día, con una factura que no se envía a nadie. Un cliente sin piano recibe uno, para que la visita tenga su sitio.
+past-change = Cambiar la lista
+past-trouble = No se puede añadir
+past-before = Añadido desde una lista
+past-before-why = Toca una para volver a quitarla.
+past-undo = Quitarla
+past-keep = Dejarla
 sweep-first = Toca cada tecla una vez desde { KEY("A0") } hacia arriba, con firmeza, y déjala sonar unos 2 segundos.
 sweep-first-after = Toca otra vez cada tecla desde { KEY("A0") } hacia arriba, ahora que el piano está afinado.
 sweep-go-on = Sigue con { $key }.

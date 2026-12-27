@@ -13,7 +13,7 @@ use opentuner_tuning::{Partial, Plan, Reading, TopReading};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 /// Version of the record format. Records of a newer version are left alone.
 const VERSION: u32 = 1;
@@ -817,6 +817,46 @@ impl Store {
         let id = self.make_piano(name, plain_low);
         self.change_piano(&id, |_| {});
         id
+    }
+    /// Keeps a piano with visits from before the app, under an id that the caller made.
+    pub fn add_piano_as(&mut self, id: &str, name: &str, mut visits: Vec<Visit>) {
+        visits.sort_by(|a, b| a.began.total_cmp(&b.began));
+        visits.iter_mut().for_each(|v| id.clone_into(&mut v.piano));
+        self.pianos.push(Piano { id: id.to_owned(), name: name.to_owned(), aims: Some(self.settings.usual.clone()), visits, ..Piano::default() });
+        self.change_piano(id, |_| {});
+    }
+    pub fn add_visits(&mut self, piano: &str, visits: Vec<Visit>) {
+        self.change_piano(piano, |p| {
+            p.visits.extend(visits);
+            p.visits.sort_by(|a, b| a.began.total_cmp(&b.began));
+        });
+    }
+    /// Takes visits off a piano, which always keeps one to go on with.
+    pub fn remove_visits(&mut self, piano: &str, visits: &HashSet<String>) {
+        let fresh = self.new_visit(false);
+        self.change_piano(piano, |p| {
+            p.visits.retain(|v| !visits.contains(&v.id));
+            if p.visits.iter().all(|v| v.check) {
+                p.visits.push(fresh);
+            }
+        });
+    }
+    /// Lets go of a piano and its visits. There always is one left to open.
+    pub fn remove_piano(&mut self, id: &str) {
+        let Some(at) = self.pianos.iter().position(|p| p.id == id) else { return };
+        let piano = self.pianos.remove(at);
+        for v in &piano.visits {
+            self.bury(format!("visit/{}", v.id));
+        }
+        self.bury(format!("piano/{id}"));
+        self.revision += 1;
+        if self.pianos.is_empty() {
+            self.make_piano(&self.first_piano.clone(), None);
+        }
+        if self.settings.piano == id {
+            self.find_open();
+            self.save_settings();
+        }
     }
 
     // ---- the business ----

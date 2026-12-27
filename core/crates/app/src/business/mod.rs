@@ -12,10 +12,12 @@ mod invoices;
 mod letters;
 mod money;
 mod page;
+mod past;
 mod pay;
 pub mod pdf;
 mod photos;
 mod shop;
+mod table;
 mod today;
 mod visits;
 
@@ -108,6 +110,8 @@ pub struct Desk {
     reminds_of_money: bool,
     /// Whose self-check the file being picked is.
     pub(crate) self_check_of: Option<String>,
+    /// A list of earlier work on its way in.
+    pub(crate) past: past::Past,
     paused: Option<today::Paused>,
     /// By visit.
     struck: HashMap<String, Struck>,
@@ -243,6 +247,7 @@ impl Core {
         self.view_pianos(&mut s.piano);
         self.view_all_pianos(&mut s.pianos);
         self.view_clients(&mut s.clients);
+        self.view_past(&mut s.past);
         self.view_card(&mut s.card);
         self.view_service(&mut s.service);
         self.view_inspection(&mut s.inspection);

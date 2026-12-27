@@ -32,7 +32,10 @@ turn() { adb shell settings put system user_rotation "$1"; sleep 3; }
 business() {
   for s in today clients pianos earnings; do show $s light; shot business-$s; done
   show today light
-  for s in clientInfo card visit inspection invoice report shop prices paying invoicePage due activity clientEdit addressLists newPiano part photo invoiceAdd invoiceLine nudge pay payment refund price reminder; do show $s light; shot business-$s; done
+  for s in clientInfo card visit inspection invoice report shop prices paying invoicePage due activity clientEdit pastWork addressLists newPiano part photo invoiceAdd invoiceLine nudge pay payment refund price reminder; do show $s light; shot business-$s; done
+  show pastWork light --es act "'{\"do\":\"past.setText\",\"value\":\"Date|Customer|Charge|Notes\\n2/23/2025|Ada Bell|75.00|Tuning\\n2/7/2026|Ruth Hale|150.00|Tuning; A=435. Payment via Venmo\\n4/4/2026|Eli Ford|0.00|Follow-up\\nsoon|Eli Ford|80.00|Tuning\"}'"
+  shot business-past-found; see "3 visits for 3 clients"; tap "Add 3 visits"; shot business-past-added; see "3 visits are in the app now."
+  tap "3 visits"; shot business-past-ask; tap "Take it out"; see "It is all out again."
   # leaving the tuning after a strike leads to its visit, and from there to a day with work in it
   show tune light --es act "'{\"do\":\"test.strike\"}'"; sleep 2; tap "Leave the tuning"; shot business-left-tuning; see "Go on tuning"; see "Service notes"
   adb shell input keyevent BACK; sleep 1; shot business-at-work; see "Notes, photos and invoice"

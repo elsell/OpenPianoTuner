@@ -264,6 +264,7 @@ paid-how = [{ $how ->
         [check] Çĥéçķ
         [card] Çåŕð
         [transfer] Ɓåñķ ţŕåñšƒéŕ
+        [none] Ñöţ ñöţéð
        *[other] Åñöţĥéŕ ŵåý
     } on]
 payments = [{ $n ->
@@ -416,6 +417,59 @@ did-give-back = [Ĝåṽé ḿöñéý ƀåçķ ţö { $client } one two t]
 did-inspect = [Ļööķéð öṽéŕ { $piano } one tw]
 did-photo = [Ţööķ þĥöţöš öƒ { $piano } one two]
 someone-deleted = [å ðéļéţéð çļîéñţ one tw]
+clients-count = [{ $n ->
+        [one] { $n } çļîéñţ
+       *[other] { $n } çļîéñţš
+    } on]
+past-summary = [{ $visits } ƒöŕ { $clients }, { $money } îñ åļļ one two thr]
+past-summary-free = [{ $visits } ƒöŕ { $clients } one tw]
+past-known = [{ $n ->
+        [one] { $n } öƒ ţĥéšé çļîéñţš îš îñ ţĥé åþþ åļŕéåðý, åñð ţĥé ṽîšîţš ĝö ţĥéŕé.
+       *[other] { $n } öƒ ţĥéšé çļîéñţš åŕé îñ ţĥé åþþ åļŕéåðý, åñð ţĥé ṽîšîţš ĝö ţĥéŕé.
+    } on]
+past-here = [{ $n ->
+        [one] { $n } ṽîšîţ îš îñ ţĥé åþþ åļŕéåðý åñð îšñ'ţ åððéð åĝåîñ.
+       *[other] { $n } ṽîšîţš åŕé îñ ţĥé åþþ åļŕéåðý åñð åŕéñ'ţ åððéð åĝåîñ.
+    } on]
+past-all-here = [Åļļ öƒ ţĥéšé ṽîšîţš åŕé îñ ţĥé åþþ åļŕéåðý. one two three f]
+past-left-out = [Ļéƒţ öûţ: { $columns }. one tw]
+past-here-badge = [Åļŕéåðý ĥéŕé one]
+past-line = [{ $date }. { $what } one t]
+past-line-number = [Ļîñé { $n } one]
+past-no-day = [Ñö ðåţé on]
+past-bad-day = [“{ $text }” îšñ'ţ å ðåţé one two]
+past-future = [{ $date } îš šţîļļ ţö çöḿé one two]
+past-no-client = [Ñö çļîéñţ'š ñåḿé one tw]
+past-bad-amount = [“{ $text }” îšñ'ţ åñ åḿöûñţ one two]
+past-nothing = [Ñö ṽîšîţš ƒöûñð. Ţĥé ļîšţ ñééðš å çöļûḿñ ŵîţĥ ţĥé ðåţé åñð öñé ŵîţĥ ţĥé çļîéñţ'š ñåḿé. one two three four five six se]
+past-not-text = [Ţĥîš åþþ çåñ'ţ ŕéåð ţĥåţ ƒîļé. Šåṽé îţ åš ÇŠṼ, öŕ çöþý ţĥé çéļļš åñð þåšţé ţĥéḿ ĥéŕé. one two three four five six se]
+past-add = [Åðð { $visits } one]
+past-done = [{ $n ->
+        [one] { $n } ṽîšîţ îš îñ ţĥé åþþ ñöŵ.
+       *[other] { $n } ṽîšîţš åŕé îñ ţĥé åþþ ñöŵ.
+    } on]
+past-ask-undo = [Ţĥîš ţåķéš öûţ { $visits }, ŵîţĥ ţĥé çļîéñţš, þîåñöš, îñṽöîçéš åñð þåýḿéñţš ţĥåţ çåḿé ŵîţĥ ţĥéḿ. Ŵĥåţéṽéŕ ýöû ĥåṽé ŵöŕķéð öñ šîñçé šţåýš. one two three four five six seven eight nine t]
+past-undone = [Îţ îš åļļ öûţ åĝåîñ. one two]
+past-undone-but = [{ $n ->
+        [one] Îţ îš öûţ åĝåîñ, ƀûţ ƒöŕ { $n } ṽîšîţ ţĥåţ ýöû ĥåṽé ŵöŕķéð öñ šîñçé.
+       *[other] Îţ îš öûţ åĝåîñ, ƀûţ ƒöŕ { $n } ṽîšîţš ţĥåţ ýöû ĥåṽé ŵöŕķéð öñ šîñçé.
+    } on]
+did-bring-in = [Åððéð { $visits } ƒŕöḿ å ļîšţ one two]
+past-headings = [{ $column ->
+        [day] ðåţé, ðåý, ṽîšîţéð, šéŕṽîçé ðåţé, ṽîšîţ ðåţé
+        [client] çûšţöḿéŕ, çļîéñţ, ñåḿé, çûšţöḿéŕ ñåḿé, çļîéñţ ñåḿé, ƀîļļ ţö
+        [charge] çĥåŕĝé, þŕîçé, åḿöûñţ, ƒéé, ţöţåļ, çöšţ, çĥåŕĝéð, þåîð, îñçöḿé
+       *[note] ñöţéš, ñöţé, çöḿḿéñţš, çöḿḿéñţ, ðéšçŕîþţîöñ, šéŕṽîçé, ŵöŕķ, ðéţåîļš, ḿéḿö
+    } on]
+past-paid-words = [þåýḿéñţ, þåîð, þåý one tw]
+past-way-words = [{ $how ->
+        [cash] çåšĥ
+        [venmo] ṽéñḿö
+        [check] çĥéçķ, çĥéǫûé
+        [card] çåŕð, çŕéðîţ, ðéƀîţ, ṽîšå, ḿåšţéŕçåŕð, åḿéẋ
+       *[transfer] ţŕåñšƒéŕ, žéļļé, åçĥ, ŵîŕé
+    } on]
+past-tuning-words = [ţûñ, þîţçĥ ŕåîšé one tw]
 interval = [{ $interval ->
         [third] Ṁåĵöŕ ţĥîŕð
         [sixth] Ṁåĵöŕ šîẋţĥ
@@ -1511,6 +1565,19 @@ price-remove = [Ŕéḿöṽé ţĥîš þŕîçé one tw]
 address-lists-title = [Åððŕéšš šûĝĝéšţîöñš one two]
 address-lists-why = [Þîçķ ţĥé šţåţéš ýöû ŵöŕķ îñ. Ţĥéîŕ åððŕéššéš åŕé ķéþţ öñ ţĥîš ðéṽîçé, šö šûĝĝéšţîöñš ŵöŕķ ŵîţĥöûţ å çöññéçţîöñ åñð ñöƀöðý šééš ŵĥåţ ýöû ţýþé. Ţåþ å šţåţé åĝåîñ ţö ţåķé îţ öƒƒ. one two three four five six seven eight nine ten eleven twelv]
 address-lists-sources = [Þûƀļîç åððŕéšš ðåţå ƒŕöḿ Öṽéŕţûŕé Ṁåþš, ţĥé Ñåţîöñåļ Åððŕéšš Ðåţåƀåšé åñð ÖþéñÅððŕéššéš. Ñéŵ ĥöûšéš çåñ ƀé ḿîššîñĝ. one two three four five six seven eight]
+past-title = [Åðð þåšţ ṽîšîţš one t]
+past-why = [Ðö ýöû ĥåṽé å ļîšţ öƒ éåŕļîéŕ ŵöŕķ, îñ å šþŕéåðšĥééţ öŕ ýöûŕ ñöţéš? Çöþý îţ ŵîţĥ îţš ĥéåðîñĝš åñð þåšţé îţ ĥéŕé. Ýöû šéé ŵĥåţ îţ ƀéçöḿéš ƀéƒöŕé åñýţĥîñĝ îš åððéð. one two three four five six seven eight nine ten eleven t]
+past-text = [Ýöûŕ ļîšţ one]
+past-text-example = [Ðåţé, Çļîéñţ, Çĥåŕĝé, Ñöţéš one two t]
+past-file = [Öþéñ å ÇŠṼ ƒîļé one t]
+past-found = [Ŵĥåţ ŵîļļ ƀé åððéð one tw]
+past-found-why = [Éåçĥ çĥåŕĝé çöûñţš åš þåîð öñ îţš ðåý, ŵîţĥ åñ îñṽöîçé ţĥåţ ñöƀöðý îš šéñţ. Å çļîéñţ ŵîţĥöûţ å þîåñö ĝéţš öñé, šö ţĥåţ ţĥé ṽîšîţ ĥåš å þļåçé. one two three four five six seven eight nine ten]
+past-change = [Çĥåñĝé ţĥé ļîšţ one t]
+past-trouble = [Çåñ'ţ ƀé åððéð one t]
+past-before = [Åððéð ƒŕöḿ å ļîšţ one tw]
+past-before-why = [Ţåþ öñé ţö ţåķé îţ öûţ åĝåîñ. one two th]
+past-undo = [Ţåķé îţ öûţ one]
+past-keep = [Ķééþ îţ on]
 sweep-first = [Šţŕîķé éåçĥ ķéý öñçé ƒŕöḿ { KEY("A0") } ûþ, ƒîŕḿļý, åñð ļéţ îţ ŕîñĝ åƀöûţ 2 šéçöñðš. one two three four five six]
 sweep-first-after = [Šţŕîķé éåçĥ ķéý öñçé ḿöŕé ƒŕöḿ { KEY("A0") } ûþ, ñöŵ ţĥåţ îţ îš ţûñéð. one two three four fiv]
 sweep-go-on = [Ĝö öñ ŵîţĥ { $key }. one tw]

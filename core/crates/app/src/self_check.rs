@@ -186,12 +186,15 @@ impl Core {
         let name = export::file_name("self-check", &piano.name, &crate::words::stamp(visit.began, self.device.minutes_from_utc));
         self.hand_over(&name, &about, vec![("strikes", strikes)]);
     }
-    /// The person picked this file: a client's self-check, to be kept as a visit of the piano it was opened for.
+    /// The person picked this file: a list of earlier work, or a client's self-check, to be kept as a visit of the piano it was opened for.
     pub fn opened(&mut self, data: &[u8]) {
         if self.now == 0.0 || self.store.pianos.is_empty() {
             return;
         }
         self.stale = true;
+        if std::mem::take(&mut self.desk.past.wants_file) {
+            return self.past_opened(data);
+        }
         self.effects.push(Effect::Close);
         let piano = self.desk.self_check_of.take();
         let Some((visit, strikes)) = read_file(data) else {

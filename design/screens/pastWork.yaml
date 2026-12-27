@@ -1,0 +1,40 @@
+# A list of earlier work, pasted or from a file. It shows what the list becomes before anything is added, and takes it out again.
+title: past-title
+layout: form
+opensAs: sheet
+body:
+  - section:
+      visible: $past.hasDone
+      children:
+        - text: { text: $past.done }
+  - section:
+      footer: past-why
+      visible: $past.asks
+      children:
+        - textField: { title: past-text, placeholder: past-text-example, long: true, value: $past.text, action: { do: past.setText } }
+        - button: { title: past-file, icon: note, action: { do: past.pickFile } }
+        - text: { text: $past.problem, tone: near, visible: $past.hasProblem }
+  - section:
+      title: past-trouble
+      visible: $past.hasTrouble
+      children:
+        - list: { items: $past.trouble }
+  - section:
+      title: past-found
+      footer: past-found-why
+      visible: $past.has
+      children:
+        - text: { text: $past.summary, style: headline }
+        - text: { text: $past.more, style: detail, tone: secondary, visible: $past.hasMore }
+        - button: { title: $past.add, role: primary, visible: $past.canAdd, action: { do: past.add } }
+        - button: { title: past-change, icon: edit, visible: "!$past.asks", action: { do: past.change } }
+        - list: { items: $past.rows }
+  - section:
+      title: past-before
+      footer: past-before-why
+      visible: $past.hasBefore
+      children:
+        - list: { items: $past.before, visible: "!$past.askUndo", action: { do: past.askUndo } }
+        - text: { text: $past.undo, style: detail, visible: $past.askUndo }
+        - button: { title: past-undo, role: destructive, visible: $past.askUndo, action: { do: past.undo } }
+        - button: { title: past-keep, visible: $past.askUndo, action: { do: past.keep } }

@@ -51,6 +51,15 @@ clients.delete: {}
 clients.reach: { id: text } # call, text, email or map
 clients.addPiano: {}
 
+# A list of earlier visits. Nothing is saved until past.add.
+past.setText: { value: text }
+past.pickFile: {}
+past.change: {} # shows the text again
+past.add: {}
+past.askUndo: { id: text } # one that was added before
+past.undo: {}
+past.keep: {}
+
 card.open: { id: text } # a piano's own page
 card.start: {} # goes on tuning that piano, with a new visit when the last was another day
 card.visit: {} # the same without the tuning: opens the visit itself

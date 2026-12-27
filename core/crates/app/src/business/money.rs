@@ -47,6 +47,9 @@ static CURRENCIES: [(Currency, &str); 27] = [
 /// Regions that write on Letter paper instead of A4.
 // words-ok: their codes
 const LETTER: &str = "US CA MX PH CL CO VE PR";
+/// Regions that write the month before the day.
+// words-ok: their codes
+const MONTH_FIRST: &str = "US PR PH GU VI AS MP FM MH PW";
 
 pub fn currencies() -> impl Iterator<Item = &'static Currency> {
     CURRENCIES.iter().map(|c| &c.0)
@@ -96,6 +99,10 @@ impl Core {
     fn region(&self) -> String {
         let regions = self.device.languages.iter().filter_map(|l| l.split(['-', '_']).skip(1).find(|p| p.len() == 2));
         regions.map(str::to_uppercase).next().unwrap_or_else(|| "US".into())
+    }
+    /// `2/3/2025` is February 3 here, and not the second day of March.
+    pub(super) fn writes_month_first(&self) -> bool {
+        MONTH_FIRST.split(' ').any(|r| r == self.region())
     }
     /// What the person is paid in: what they picked, or what is used where they are.
     pub(super) fn currency(&self) -> &'static Currency {

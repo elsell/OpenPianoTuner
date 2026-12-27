@@ -231,7 +231,7 @@ private final class CoverWords: NSObject, UIActivityItemSource {
         guard let top = UIViewController.inFront else { return }
         let picker = FilePicker(picked)
         open = picker // the browser itself doesn't hold on to it
-        let browser = UIDocumentPickerViewController(forOpeningContentTypes: [.json], asCopy: true)
+        let browser = UIDocumentPickerViewController(forOpeningContentTypes: [.json, .commaSeparatedText, .tabSeparatedText, .plainText], asCopy: true)
         browser.delegate = picker
         top.present(browser, animated: true)
     }

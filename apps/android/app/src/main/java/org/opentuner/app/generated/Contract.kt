@@ -23,7 +23,7 @@ interface Word { val word: String }
 enum class Tone(override val word: String) : Word { Plain("plain"), Secondary("secondary"), Muted("muted"), Accent("accent"), Good("good"), Near("near"), Off("off") }
 enum class Space(override val word: String) : Word { None("none"), Xs("xs"), S("s"), M("m"), L("l"), Xl("xl") }
 enum class IconName(override val word: String) : Word { Home("home"), Sweep("sweep"), Tune("tune"), Check("check"), Octave("octave"), Client("client"), Settings("settings"), Piano("piano"), Previous("previous"), Next("next"), Skip("skip"), Mic("mic"), Recording("recording"), Lock("lock"), Unlock("unlock"), Play("play"), Stop("stop"), Add("add"), Share("share"), More("more"), Restart("restart"), Close("close"), Down("down"), CheckMark("check_mark"), Warning("warning"), Info("info"), Methods("methods"), Plan("plan"), Move("move"), History("history"), Test("test"), SelfCheck("selfCheck"), Present("present"), Larger("larger"), Smaller("smaller"), Whole("whole"), Gift("gift"), Account("account"), People("people"), Person("person"), Calendar("calendar"), Activity("activity"), Note("note"), Edit("edit"), Money("money"), Invoice("invoice"), Camera("camera"), Photo("photo") }
-enum class ScreenId(override val word: String) : Word { Account("account"), Activity("activity"), AddressLists("addressLists"), Advanced("advanced"), Card("card"), Check("check"), Checks("checks"), Client("client"), ClientEdit("clientEdit"), ClientInfo("clientInfo"), Clients("clients"), Due("due"), Earnings("earnings"), Inspection("inspection"), Invoice("invoice"), InvoiceAdd("invoiceAdd"), InvoiceLine("invoiceLine"), InvoicePage("invoicePage"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), NewPianos("newPianos"), News("news"), Nudge("nudge"), Octave("octave"), Part("part"), Pay("pay"), Paying("paying"), Payment("payment"), Photo("photo"), Piano("piano"), PianoSettings("pianoSettings"), Pianos("pianos"), PitchRaise("pitchRaise"), Plan("plan"), Price("price"), Prices("prices"), Recording("recording"), Refund("refund"), Reminder("reminder"), Report("report"), SelfCheck("selfCheck"), Settings("settings"), Shop("shop"), Steps("steps"), Stiffness("stiffness"), Sweep("sweep"), Temperament("temperament"), TestPiano("testPiano"), Today("today"), Tune("tune"), Visit("visit") }
+enum class ScreenId(override val word: String) : Word { Account("account"), Activity("activity"), AddressLists("addressLists"), Advanced("advanced"), Card("card"), Check("check"), Checks("checks"), Client("client"), ClientEdit("clientEdit"), ClientInfo("clientInfo"), Clients("clients"), Due("due"), Earnings("earnings"), Inspection("inspection"), Invoice("invoice"), InvoiceAdd("invoiceAdd"), InvoiceLine("invoiceLine"), InvoicePage("invoicePage"), LastTuning("lastTuning"), Methods("methods"), MoveStrikes("moveStrikes"), NewPiano("newPiano"), NewPianos("newPianos"), News("news"), Nudge("nudge"), Octave("octave"), Part("part"), PastWork("pastWork"), Pay("pay"), Paying("paying"), Payment("payment"), Photo("photo"), Piano("piano"), PianoSettings("pianoSettings"), Pianos("pianos"), PitchRaise("pitchRaise"), Plan("plan"), Price("price"), Prices("prices"), Recording("recording"), Refund("refund"), Reminder("reminder"), Report("report"), SelfCheck("selfCheck"), Settings("settings"), Shop("shop"), Steps("steps"), Stiffness("stiffness"), Sweep("sweep"), Temperament("temperament"), TestPiano("testPiano"), Today("today"), Tune("tune"), Visit("visit") }
 enum class DrawingName(override val word: String) : Word { Meter("meter"), Trace("trace"), BeatWave("beatWave"), TraceBig("traceBig"), BeatWaveBig("beatWaveBig"), Stiffness("stiffness"), Keyboard("keyboard"), TuneCurve("tuneCurve"), TimeChart("timeChart"), SweepKeyboard("sweepKeyboard"), Inharmonicity("inharmonicity"), SweepCurve("sweepCurve"), CheckWave("checkWave"), CheckGauge("checkGauge"), CheckChart("checkChart"), OctaveScale("octaveScale"), OctaveWave("octaveWave"), OctaveKeys("octaveKeys"), ClientPlot("clientPlot"), ClientKeyboard("clientKeyboard"), MethodCurves("methodCurves"), TemperamentCurves("temperamentCurves"), RaiseCurves("raiseCurves"), LastTuning("lastTuning"), Level("level"), Waveform("waveform"), Filtered("filtered"), Spectrum("spectrum"), Spectrogram("spectrogram"), Partials("partials"), Onsets("onsets"), SelfCheckKeyboard("selfCheckKeyboard"), PianoParts("pianoParts"), Earnings("earnings"), InvoicePage("invoicePage"), PayCode("payCode") }
 enum class RowAlign(override val word: String) : Word { Center("center"), Top("top"), Baseline("baseline") }
 enum class TextStyle(override val word: String) : Word { Title("title"), Headline("headline"), Body("body"), Detail("detail"), Label("label") }
@@ -106,6 +106,25 @@ enum class StateKey(override val word: String) : Word {
     ClientsFormNote("clients.formNote"),
     ClientsCanDelete("clients.canDelete"),
     ClientsAskDelete("clients.askDelete"),
+    PastAsks("past.asks"),
+    PastText("past.text"),
+    PastProblem("past.problem"),
+    PastHasProblem("past.hasProblem"),
+    PastHas("past.has"),
+    PastSummary("past.summary"),
+    PastMore("past.more"),
+    PastHasMore("past.hasMore"),
+    PastRows("past.rows"),
+    PastTrouble("past.trouble"),
+    PastHasTrouble("past.hasTrouble"),
+    PastCanAdd("past.canAdd"),
+    PastAdd("past.add"),
+    PastDone("past.done"),
+    PastHasDone("past.hasDone"),
+    PastBefore("past.before"),
+    PastHasBefore("past.hasBefore"),
+    PastAskUndo("past.askUndo"),
+    PastUndo("past.undo"),
     CardTitle("card.title"),
     CardSubtitle("card.subtitle"),
     CardDue("card.due"),
@@ -654,6 +673,25 @@ class LiveState {
     var clientsFormNote: String by mutableStateOf("")
     var clientsCanDelete: Boolean by mutableStateOf(false)
     var clientsAskDelete: Boolean by mutableStateOf(false)
+    var pastAsks: Boolean by mutableStateOf(false)
+    var pastText: String by mutableStateOf("")
+    var pastProblem: String by mutableStateOf("")
+    var pastHasProblem: Boolean by mutableStateOf(false)
+    var pastHas: Boolean by mutableStateOf(false)
+    var pastSummary: String by mutableStateOf("")
+    var pastMore: String by mutableStateOf("")
+    var pastHasMore: Boolean by mutableStateOf(false)
+    var pastRows: List<Row> by mutableStateOf(emptyList<Row>())
+    var pastTrouble: List<Row> by mutableStateOf(emptyList<Row>())
+    var pastHasTrouble: Boolean by mutableStateOf(false)
+    var pastCanAdd: Boolean by mutableStateOf(false)
+    var pastAdd: String by mutableStateOf("")
+    var pastDone: String by mutableStateOf("")
+    var pastHasDone: Boolean by mutableStateOf(false)
+    var pastBefore: List<Row> by mutableStateOf(emptyList<Row>())
+    var pastHasBefore: Boolean by mutableStateOf(false)
+    var pastAskUndo: Boolean by mutableStateOf(false)
+    var pastUndo: String by mutableStateOf("")
     var cardTitle: String by mutableStateOf("")
     var cardSubtitle: String by mutableStateOf("")
     var cardDue: String by mutableStateOf("")
@@ -1225,6 +1263,25 @@ class LiveState {
             "clients.formNote" -> clientsFormNote = v.text()
             "clients.canDelete" -> clientsCanDelete = v.bool()
             "clients.askDelete" -> clientsAskDelete = v.bool()
+            "past.asks" -> pastAsks = v.bool()
+            "past.text" -> pastText = v.text()
+            "past.problem" -> pastProblem = v.text()
+            "past.hasProblem" -> pastHasProblem = v.bool()
+            "past.has" -> pastHas = v.bool()
+            "past.summary" -> pastSummary = v.text()
+            "past.more" -> pastMore = v.text()
+            "past.hasMore" -> pastHasMore = v.bool()
+            "past.rows" -> pastRows = v.jsonArray.map { it.row() }
+            "past.trouble" -> pastTrouble = v.jsonArray.map { it.row() }
+            "past.hasTrouble" -> pastHasTrouble = v.bool()
+            "past.canAdd" -> pastCanAdd = v.bool()
+            "past.add" -> pastAdd = v.text()
+            "past.done" -> pastDone = v.text()
+            "past.hasDone" -> pastHasDone = v.bool()
+            "past.before" -> pastBefore = v.jsonArray.map { it.row() }
+            "past.hasBefore" -> pastHasBefore = v.bool()
+            "past.askUndo" -> pastAskUndo = v.bool()
+            "past.undo" -> pastUndo = v.text()
             "card.title" -> cardTitle = v.text()
             "card.subtitle" -> cardSubtitle = v.text()
             "card.due" -> cardDue = v.text()
@@ -1736,6 +1793,13 @@ class LiveState {
         StateKey.ClientsEmail -> clientsEmail
         StateKey.ClientsAddress -> clientsAddress
         StateKey.ClientsFormNote -> clientsFormNote
+        StateKey.PastText -> pastText
+        StateKey.PastProblem -> pastProblem
+        StateKey.PastSummary -> pastSummary
+        StateKey.PastMore -> pastMore
+        StateKey.PastAdd -> pastAdd
+        StateKey.PastDone -> pastDone
+        StateKey.PastUndo -> pastUndo
         StateKey.CardTitle -> cardTitle
         StateKey.CardSubtitle -> cardSubtitle
         StateKey.CardDue -> cardDue
@@ -2004,6 +2068,15 @@ class LiveState {
         StateKey.ClientsCanAdd -> clientsCanAdd
         StateKey.ClientsCanDelete -> clientsCanDelete
         StateKey.ClientsAskDelete -> clientsAskDelete
+        StateKey.PastAsks -> pastAsks
+        StateKey.PastHasProblem -> pastHasProblem
+        StateKey.PastHas -> pastHas
+        StateKey.PastHasMore -> pastHasMore
+        StateKey.PastHasTrouble -> pastHasTrouble
+        StateKey.PastCanAdd -> pastCanAdd
+        StateKey.PastHasDone -> pastHasDone
+        StateKey.PastHasBefore -> pastHasBefore
+        StateKey.PastAskUndo -> pastAskUndo
         StateKey.CardCanLook -> cardCanLook
         StateKey.CardHasClient -> cardHasClient
         StateKey.CardHasPhotos -> cardHasPhotos
@@ -2198,6 +2271,9 @@ class LiveState {
         StateKey.ClientsVisits -> clientsVisits
         StateKey.ClientsInvoices -> clientsInvoices
         StateKey.ClientsAddressRows -> clientsAddressRows
+        StateKey.PastRows -> pastRows
+        StateKey.PastTrouble -> pastTrouble
+        StateKey.PastBefore -> pastBefore
         StateKey.CardPhotos -> cardPhotos
         StateKey.CardVisits -> cardVisits
         StateKey.ServicePhotos -> servicePhotos
@@ -2320,6 +2396,13 @@ enum class ActionName(override val word: String) : Word {
     ClientsDelete("clients.delete"),
     ClientsReach("clients.reach"),
     ClientsAddPiano("clients.addPiano"),
+    PastSetText("past.setText"),
+    PastPickFile("past.pickFile"),
+    PastChange("past.change"),
+    PastAdd("past.add"),
+    PastAskUndo("past.askUndo"),
+    PastUndo("past.undo"),
+    PastKeep("past.keep"),
     CardOpen("card.open"),
     CardStart("card.start"),
     CardVisit("card.visit"),
