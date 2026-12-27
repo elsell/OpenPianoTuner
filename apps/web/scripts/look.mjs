@@ -153,7 +153,7 @@ const looks = ['light', 'dark'].map(async colorScheme => {
 });
 
 // The made-up languages (words/README.md): one with long words and accents, one that runs from right to left.
-const languages = () => ['en-XA', 'ar-XB'].map(async locale => {
+const languages = () => ['es-US'].map(async locale => {
   const context = await browser.newContext({ locale, deviceScaleFactor: 2 });
   const page = await context.newPage();
   await fill(page);

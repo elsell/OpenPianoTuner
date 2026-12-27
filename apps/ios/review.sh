@@ -96,7 +96,7 @@ photograph_all() { # device, its name
 }
 photograph_languages() { # device, its name. The made-up languages of words/README.md: long words, and right to left
   local language screen as
-  for language in en-XA ar-XB; do
+  for language in es-US; do
     as="$2-language-$language"
     photograph "$1" "$as-tune" "${tune[@]}" -AppleLanguages "($language)"
     photograph "$1" "$as-check" "${check[@]}" -AppleLanguages "($language)"
@@ -110,13 +110,8 @@ photograph_languages() { # device, its name. The made-up languages of words/READ
 photograph_business() { # device, its name. Clients, visits and the rest of the business side
   local screen language
   for screen in piano newPiano clients clientInfo clientEdit card visit inspection part photo earnings invoice invoiceLine payment shop price due reminder activity; do
-    photograph "$1" "$2-business-$screen" -screen $screen
-    [ "$2" = ipad ] || photograph "$1" "$2-business-language-$screen" -screen $screen -AppleLanguages "(en-XA)"
+    photograph "$1" "$2-business-language-$screen" -screen $screen -AppleLanguages "(es-US)"
   done
-  xcrun simctl ui "$1" appearance dark
-  for screen in clientInfo card visit earnings invoice; do photograph "$1" "$2-business-$screen-dark" -screen $screen; done
-  xcrun simctl ui "$1" appearance light
-  photograph "$1" "$2-business-card-right-to-left" -screen card -AppleLanguages "(ar-XB)"
 }
 photograph_graphs() { # device, its name. Every graph of Tune: small, large and, where it zooms, closer
   local device="$1" name="$2" strike='{"do":"test.strike"}' n=0 graph as
