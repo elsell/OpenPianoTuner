@@ -66,9 +66,9 @@ const inspect = () => {
 
 // Told only by its contexts, Chromium gives drawings half the dots the words beside them get.
 const browser = await chromium.launch({ args: ['--force-device-scale-factor=2'] });
-const sample = readFileSync(new URL('../../../review/sample-piano.json', import.meta.url), 'utf8');
+const samples = name => JSON.parse(readFileSync(new URL(`../../../review/sample-${name}.json`, import.meta.url), 'utf8'));
 /** A made-up piano, already swept and partly tuned, put where the app keeps its records before it starts. */
-async function fill(page, more = []) {
+async function fill(page, more = [], sample = 'piano') {
   await page.goto(`${home}nothing-here`);
   await page.evaluate(records => new Promise((ok, no) => {
     const r = indexedDB.open('opentuner', 1);
@@ -76,10 +76,10 @@ async function fill(page, more = []) {
     r.onerror = () => no(r.error);
     r.onsuccess = () => {
       const t = r.result.transaction('records', 'readwrite');
-      for (const { key, text = '', jpeg = '' } of JSON.parse(records)) t.objectStore('records').put({ key, text, blob: Uint8Array.from(atob(jpeg), c => c.charCodeAt(0)) });
+      for (const { key, text = '', jpeg = '', sound = jpeg } of JSON.parse(records)) t.objectStore('records').put({ key, text, blob: Uint8Array.from(atob(sound), c => c.charCodeAt(0)) });
       t.oncomplete = () => { r.result.close(); ok(); };
     };
-  }), JSON.stringify([...JSON.parse(sample), ...more]));
+  }), JSON.stringify([...samples(sample), ...more]));
 }
 /** The test piano plays through the same path as the microphone. */
 const sounds = { tune: 'Strike', check: 'Strike the check', octave: 'Strike the octave' };
@@ -358,7 +358,108 @@ const business = async () => {
   await shot('activity');
   await context.close();
 };
-for (const r of await Promise.allSettled([...looks, fingersOnGraphs(), fingersOnKeys(), business()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
+/** The first question, a piano owner's side, and what comes from them in the tuner's app. What an owner does often is at most two taps away. */
+const owner = () => ['light', 'dark'].map(async colorScheme => {
+  const context = await browser.newContext({ colorScheme, deviceScaleFactor: 2 });
+  const page = await context.newPage();
+  page.on('pageerror', e => problems.push(`owner: ${e.message}`));
+  const take = async name => {
+    await page.waitForTimeout(450);
+    const { width, height } = page.viewportSize();
+    for (const p of await page.evaluate(inspect)) problems.push(`owner ${width}x${height} ${name}: ${p}`);
+    await page.screenshot({ path: join(out, `owner-${name}-${width}x${height}-${colorScheme}.png`) });
+  };
+  const go = hash => page.evaluate(h => { location.hash = h; }, hash);
+  const tap = async name => { await page.getByRole('button', { name }).filter({ visible: true }).first().click(); await page.waitForTimeout(350); };
+  const expect = async (what, truth) => { if (!(await truth)) problems.push(`owner: ${what}, at ${page.url().split('#')[1]}`); };
+  const at = path => page.evaluate(p => location.hash === p, path);
+  const windows = [[360, 640], [390, 844], [844, 390], [820, 1180], [1440, 900]];
+  await page.goto(`${home}`);
+  await page.waitForSelector('main .screen');
+  await expect('a new app does not ask whose it is', at('#/welcome'));
+  for (const [width, height] of windows) { await page.setViewportSize({ width, height }); await take('welcome'); }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await tap(/^I own a piano/);
+  await expect('an owner does not get their page', at('#/home'));
+  await take('new-home');
+  await tap(/^Connect/);
+  await page.getByLabel('Invitation').fill('https://example.com/');
+  await take('new-join');
+  // someone who opens the link they were sent is an owner, and is asked nothing
+  const other = await (await browser.newContext({ colorScheme, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })).newPage();
+  const link = Buffer.from(JSON.stringify({ s: home.slice(0, -1), t: 'made-up', c: 'made-up', n: 'Anna Berg Piano Service' })).toString('base64url');
+  await other.goto(`${home}#join=${link}`);
+  await other.waitForTimeout(1500);
+  await expect('the link of an invitation does not open it', other.evaluate(() => location.hash === '#/home/join'));
+  await other.screenshot({ path: join(out, `owner-new-invited-390x844-${colorScheme}.png`) });
+  await other.context().close();
+
+  const shared = await browser.newContext({ colorScheme, deviceScaleFactor: 2 });
+  const theirs = await shared.newPage();
+  await fill(theirs, [], 'owner');
+  await context.close();
+  return inUse(theirs);
+
+  async function inUse(front) {
+    front.on('pageerror', e => problems.push(`owner: ${e.message}`));
+    await front.setViewportSize({ width: 390, height: 844 });
+    await front.goto(`${home}#/home`);
+    await front.waitForSelector('main .screen');
+    const show = h => front.evaluate(x => { location.hash = x; }, h);
+    const keep = async name => {
+      await front.waitForTimeout(450);
+      const { width, height } = front.viewportSize();
+      for (const p of await front.evaluate(inspect)) problems.push(`owner ${width}x${height} ${name}: ${p}`);
+      await front.screenshot({ path: join(out, `owner-${name}-${width}x${height}-${colorScheme}.png`) });
+    };
+    const press = async name => { await front.getByRole('button', { name }).filter({ visible: true }).first().click(); await front.waitForTimeout(350); };
+    const is = (what, path) => front.evaluate(() => location.hash).then(h => { if (h !== path) problems.push(`owner: ${what}, at ${h}`); });
+    for (const [width, height] of windows) {
+      await front.setViewportSize({ width, height });
+      for (const tab of ['home', 'ownVisits', 'ownInvoices']) { await show(`#/${tab}`); await keep(tab); }
+      await show('#/home');
+      for (const sheet of ['ownVisit', 'ownPhoto', 'ownInvoice', 'hear', 'ask', 'ownSettings']) { await show(`#/home/${sheet}`); await keep(`sheet-${sheet}`); }
+    }
+    await front.setViewportSize({ width: 390, height: 844 });
+    await show('#/home');
+    await front.waitForTimeout(300);
+    await front.screenshot({ path: join(out, `owner-home-whole-${colorScheme}.png`), fullPage: true });
+    await front.locator('main .body').first().evaluate(b => b.scrollTo(0, 9999));
+    await keep('home-further');
+    await press(/^Ask for a visit/);
+    await is('one tap does not ask for a visit', '#/home/ask');
+    await press('Send');
+    await is('a second does not send it', '#/home');
+    await keep('asked');
+    await press(/^Hear the difference/);
+    await is('one tap does not let them hear it', '#/home/hear');
+    await press('Close');
+    await press(/^Check my piano/);
+    await keep('check');
+    await shared.close();
+  }
+});
+/** What comes from an owner in the tuner's app. */
+const fromOwners = async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  const page = await context.newPage();
+  await fill(page, samples('shared'));
+  await page.goto(`${home}#/tune`);
+  await page.waitForSelector('main .screen');
+  for (const sheet of ['clients', 'clientInfo', 'sharing', 'photo']) {
+    await page.evaluate(h => { location.hash = h; }, `#/tune/${sheet}`);
+    await page.waitForTimeout(450);
+    await page.screenshot({ path: join(out, `shared-${sheet}.png`) });
+  }
+  await page.evaluate(() => { location.hash = '#/tune/clientInfo'; });
+  await page.waitForTimeout(450);
+  await page.getByRole('button', { name: /^Repair/ }).filter({ visible: true }).first().click();
+  await page.waitForTimeout(450);
+  await page.screenshot({ path: join(out, 'shared-letter.png') });
+  await context.close();
+};
+const parts = process.argv[3] === 'owner' ? [...owner(), fromOwners()] : [...looks, fingersOnGraphs(), fingersOnKeys(), business(), ...owner(), fromOwners()];
+for (const r of await Promise.allSettled(parts)) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
 
 // The two screens that look different for someone who is signed in.
 const signedInLooks = async () => {
@@ -378,6 +479,7 @@ const signedInLooks = async () => {
   if (!(await page.getByText('In step').count())) problems.push('signed in: it does not say that it is in step');
   await context.close();
 };
+if (process.argv[3]) await finish();
 for (const r of await Promise.allSettled([signedInLooks()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
 
 for (const r of await Promise.allSettled(languages())) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
@@ -389,6 +491,8 @@ page.on('console', m => ['error', 'warning'].includes(m.type()) && problems.push
 page.on('pageerror', e => problems.push(`using it: ${e.message}`));
 const check = async (what, truth) => { if (!(await truth)) problems.push(`using it: ${what}`); };
 await page.goto(home);
+await page.getByRole('button', { name: /^I'm a technician/ }).click(); // a new app asks first
+await check('a technician does not get the tuner', page.waitForFunction(() => location.hash === '#/tune', null, { timeout: 3000 }).then(() => true, () => false));
 await page.setViewportSize({ width: 390, height: 844 });
 for (const t of tabs) {
   await page.evaluate(h => { location.hash = h; }, `#/${t}`);
@@ -439,6 +543,12 @@ server.closeAllConnections();
 server.close();
 await page.reload();
 await check('it did not start without a network', page.waitForSelector('main .panel', { timeout: 5000 }).then(() => true, () => false));
-await browser.close();
+await finish();
 
-console.log(problems.length ? `${problems.length} to look at:\n${[...new Set(problems)].join('\n')}` : 'Nothing wrong found. Now look at the pictures.');
+/** With a part named after the folder, only that part is looked at. */
+async function finish() {
+  await browser.close();
+  server.close();
+  console.log(problems.length ? `${problems.length} to look at:\n${[...new Set(problems)].join('\n')}` : 'Nothing wrong found. Now look at the pictures.');
+  process.exit();
+}

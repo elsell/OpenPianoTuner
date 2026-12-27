@@ -33,7 +33,7 @@ import UniformTypeIdentifiers
         }
         own = pack
         self.pack = pack
-        tab = pack.app.start
+        tab = pack.areas[0].start
         let core = CoreRunner()
         self.core = core
         sound = Sound { core.pass($0) }

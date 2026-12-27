@@ -11,7 +11,7 @@ const view = ref<InstanceType<typeof ScreenView>>();
 const press = (e: KeyboardEvent) => view.value?.shortcut(e);
 onMounted(() => addEventListener('keydown', press));
 onBeforeUnmount(() => removeEventListener('keydown', press));
-watchEffect(() => { document.title = said('page', { screen: read(tabs.find(t => t.screen === tab.value)!.title) }) || 'OpenTuner'; });
+watchEffect(() => { document.title = said('page', { screen: read(tabs.value.find(t => t.screen === tab.value)!.title) }) || 'OpenTuner'; });
 const again = () => location.reload();
 </script>
 
@@ -28,8 +28,8 @@ const again = () => location.reload();
       <button type="button" class="button primary type-headline" @click="again">{{ saidOutside('web-stopped-button') }}</button>
     </template>
   </div>
-  <div v-else-if="ready" class="app">
-    <nav class="tabs" :aria-label="said('screens')">
+  <div v-else-if="ready" class="app" :class="{ alone: tabs.length < 2 }">
+    <nav v-if="tabs.length > 1" class="tabs" :aria-label="said('screens')">
       <a v-for="t in tabs" :key="t.screen" :href="link(t.screen)" :aria-current="t.screen === tab ? 'page' : undefined"><Icon :name="t.icon" /><span class="type-label">{{ read(t.title) }}</span></a>
     </nav>
     <main class="tabbed">
@@ -55,6 +55,8 @@ const again = () => location.reload();
   .tabs a { flex: 0 1 calc(var(--touch) + var(--space-l)); min-height: var(--touch); }
   .tabs a[aria-current] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 }
+/* A part of the app with one tab has nothing to choose from. */
+.app.alone { grid-template: minmax(0, 1fr) / minmax(0, 1fr); padding-bottom: env(safe-area-inset-bottom); }
 .stopped { display: grid; align-content: center; justify-items: center; gap: var(--space-m); height: 100dvh; padding: var(--space-xl); text-align: center; }
 .stopped p { color: var(--text-secondary); }
 </style>

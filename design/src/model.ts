@@ -205,7 +205,7 @@ export function load(root: string, words: Words): Design {
   screens.forEach(walk);
   for (const c of components) if (!used.has(c.name)) fail('catalogue', `no screen uses ${c.name}`);
   for (const d of cat.drawings) if (!usedDrawings.has(d)) fail('catalogue', `no screen uses the drawing ${d}`);
-  for (const a of actions) if (!usedActions.has(a.name) && !['app.close', 'app.tab'].includes(a.name)) fail('actions', `no screen uses ${a.name}`);
+  for (const a of actions) if (!usedActions.has(a.name) && !['app.close', 'app.tab', 'join.open'].includes(a.name)) fail('actions', `no screen uses ${a.name}`);
   for (const s of state) if (!usedState.has(s.path) && s.path !== 'settings.theme' && s.path !== 'client.presenting') fail('state', `no screen shows ${s.path}`);
 
   for (const t of words.english.texts.values()) if (t.file === SCREENS && !usedTexts.has(t.id)) fail(`words/en/${t.file}`, `no screen uses ${t.id}`);

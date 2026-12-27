@@ -120,6 +120,32 @@ struct BannerView: View {
     }
 }
 
+/// A page's own first words: a picture in a circle, what there is to say, and a line under it.
+struct HeroView: View {
+    let n: HeroNode
+    @Environment(LiveState.self) private var live
+
+    var body: some View {
+        let tone = live[n.tone].color
+        VStack(spacing: Space.xs.points) {
+            Image(systemName: live[n.icon].symbol)
+                .font(TypeRole.title.font)
+                .foregroundStyle(tone)
+                .frame(width: Measure.seal, height: Measure.seal)
+                .background(tone.opacity(0.14), in: .circle)
+                .padding(.bottom, Space.s.points)
+                .accessibilityHidden(true)
+            Text(live[n.title]).font(TypeRole.title.font).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
+            if let text = n.text { Text(live[text]).font(TypeRole.body.font).foregroundStyle(Palette.textSecondary) }
+        }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, Space.s.points)
+        .padding(.top, Space.s.points)
+    }
+}
+
 struct EmptyPlaceView: View {
     let n: EmptyNode
     @Environment(LiveState.self) private var live

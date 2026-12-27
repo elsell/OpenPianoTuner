@@ -2301,6 +2301,7 @@ enum class ActionName(override val word: String) : Word {
     LetterSetDay("letter.setDay"),
     LetterAnswer("letter.answer"),
     LetterDone("letter.done"),
+    JoinOpen("join.open"),
     JoinSetLink("join.setLink"),
     JoinGo("join.go"),
     JoinAskLeave("join.askLeave"),

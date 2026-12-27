@@ -36,17 +36,24 @@ struct AppView: View {
         .onChange(of: [live.settingsTheme, live.direction == .rightToLeft ? "rtl" : "ltr"], initial: true) { dress() }
     }
 
-    private var tabs: some View {
-        TabView(selection: Binding { model.tab } set: { model.show(tab: $0) }) {
-            ForEach(model.pack.app.tabs) { tab in
-                Tab(live[tab.title], systemImage: tab.icon.symbol, value: tab.screen) {
-                    NavigationStack { ScreenView(screen: model.pack.screen(tab.screen)) }
+    @ViewBuilder private var tabs: some View {
+        let area = model.pack.area(of: model.tab)
+        if area.tabs.count > 1 {
+            TabView(selection: Binding { model.tab } set: { model.show(tab: $0) }) {
+                ForEach(area.tabs) { tab in
+                    Tab(live[tab.title], systemImage: tab.icon.symbol, value: tab.screen) {
+                        NavigationStack { ScreenView(screen: model.pack.screen(tab.screen)) }
+                    }
                 }
             }
+            .tabViewStyle(.sidebarAdaptable)
+            // The instrument gets the iPad's whole width. The sidebar is a button away.
+            .defaultAdaptableTabBarPlacement(.tabBar)
+            .id(area.start)
+        } else {
+            // A part of the app with one tab has nothing to choose from.
+            NavigationStack { ScreenView(screen: model.pack.screen(model.tab)) }
         }
-        .tabViewStyle(.sidebarAdaptable)
-        // The instrument gets the iPad's whole width. The sidebar is a button away.
-        .defaultAdaptableTabBarPlacement(.tabBar)
     }
     /// The open sheet is a half sheet, and the window is wide enough to show it beside the screen.
     private var beside: Bool { sizeClass == .regular && model.sheet != nil && model.sheet == model.halfSheet }

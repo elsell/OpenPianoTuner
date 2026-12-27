@@ -13,7 +13,7 @@ use super::pages::records;
 use super::portal::{Mirrored, Saved};
 use super::sharing::{CHECK, CheckHead, Invitation, Wish, known_wish};
 use crate::curves::IN_TUNE;
-use crate::generated::{Choice, JoinState, MineState, Row, Screen, Tone, WishState};
+use crate::generated::{Area, Choice, JoinState, MineState, Row, Screen, Tone, WishState};
 use crate::store::{Piano, Visit};
 use crate::words::{Say, say};
 use crate::{Core, Effect, File};
@@ -93,6 +93,16 @@ impl Core {
 
     // ---- connecting ----
 
+    /// Someone opened the link their tuner sent. On a tuner's own device it means nothing.
+    pub(crate) fn join_open(&mut self, link: String) {
+        if self.side == Area::Welcome {
+            self.choose_role(Area::Owner.word());
+        }
+        if self.is_owner() && self.portal.saved.link.is_empty() {
+            self.join_set_link(link);
+            self.effects.push(Effect::Open(Screen::Join));
+        }
+    }
     pub(crate) fn join_set_link(&mut self, typed: String) {
         self.portal.saved.typed = typed;
         (self.own.joining, self.portal.refused) = (false, false);

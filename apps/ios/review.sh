@@ -1,6 +1,6 @@
 #!/bin/bash
 # Photographs the app on an iPhone or an iPad simulator into build/review, so that it can be looked at without a Mac.
-# review.sh iphone|ipad [pictures|graphs|touches|languages|business], or all of them when it isn't said
+# review.sh iphone|ipad [pictures|graphs|touches|languages|business|owner], or all of them when it isn't said
 # Run build-core.sh first. Whatever goes wrong on the way, the pictures taken so far stay there.
 set -uo pipefail
 cd "$(dirname "$0")"
@@ -52,15 +52,15 @@ prepare() { # device
   xcrun simctl bootstatus "$1" -b > /dev/null
   xcrun simctl status_bar "$1" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4
   xcrun simctl install "$1" $products/Debug-iphonesimulator/OpenTuner.app || return 1
-  open_app "$1" -screen tune
+  open_app "$1" -screen welcome
   sleep 3 # the first start after a boot is slow
 }
-fill() { # device, signed-in or nothing. From then on it has a made-up piano that has been worked on
+fill() { # device, signed-in or nothing, then which samples. From then on it has a made-up piano that has been worked on
   local sample
   sample="$(xcrun simctl get_app_container "$1" $app data)/tmp/sample.json"
-  python3 - "${2:-}" > "$sample" << 'P'
+  python3 - "${2:-}" "${@:3}" > "$sample" << 'P'
 import json, sys, time
-records = json.load(open("../../review/sample-piano.json"))
+records = [r for name in sys.argv[2:] or ["piano"] for r in json.load(open(f"../../review/sample-{name}.json"))]
 if sys.argv[1]:
     now = time.time() * 1000
     records.append({"key": "sync", "text": json.dumps({"v": 1, "server": "tuning.example.com", "library": "made-up", "looked": now, "inStep": now})})
@@ -118,6 +118,28 @@ photograph_business() { # device, its name. Clients, visits and the rest of the 
   xcrun simctl ui "$1" appearance light
   photograph "$1" "$2-business-card-right-to-left" -screen card -AppleLanguages "(ar-XB)"
 }
+photograph_owner() { # device, its name. A piano owner's side, and what comes from them in the tuner's app
+  local screen language
+  fill "$1" "" owner
+  for screen in home ownVisits ownInvoices ownVisit ownPhoto ownInvoice hear ask ownSettings; do photograph "$1" "$2-owner-$screen" -screen $screen; done
+  photograph "$1" "$2-owner-selfCheck" -screen home -act '{"do":"client.startSelfCheck"}'
+  xcrun simctl ui "$1" appearance dark
+  for screen in home ownVisit ask; do photograph "$1" "$2-owner-$screen-dark" -screen $screen; done
+  xcrun simctl ui "$1" appearance light
+  if [ "$2" = iphone ]; then
+    for language in en-XA ar-XB; do
+      for screen in home ownVisit ownInvoice ask; do photograph "$1" "$2-owner-language-$language-$screen" -screen $screen -AppleLanguages "($language)"; done
+    done
+    xcrun simctl ui "$1" content_size accessibility-large
+    photograph "$1" "$2-owner-home-large-text" -screen home
+    xcrun simctl ui "$1" content_size large
+    touch_it "$1" "$2-owner" -only-testing:Review/Review/testOwner || failed=1
+  fi
+  fill "$1" "" piano shared
+  for screen in clients clientInfo sharing; do photograph "$1" "$2-shared-$screen" -screen $screen; done
+  photograph "$1" "$2-shared-letter" -screen clientInfo -act '{"do":"letter.open","id":"my5vdms1bbhgb"}'
+  fill "$1"
+}
 photograph_graphs() { # device, its name. Every graph of Tune: small, large and, where it zooms, closer
   local device="$1" name="$2" strike='{"do":"test.strike"}' n=0 graph as
   for graph in curve key time spectrum spectrogram partials stiffness sound filtered rises decisions trace beats; do
@@ -150,6 +172,12 @@ P
 }
 part="${2:-all}" failed=0
 prepare "$device" || exit 1
+if [[ $part = all || $part = owner ]]; then # the first question, and an owner without a technician
+  photograph "$device" "$name-new-welcome" -screen welcome
+  photograph "$device" "$name-new-home" -screen welcome -act '{"do":"role.choose","value":"owner"}'
+  photograph "$device" "$name-new-join" -screen join
+fi
+open_app "$device" -screen welcome -act '{"do":"role.choose","value":"tuner"}'
 if [ "$name" = iphone ] && [[ $part = all || $part = pictures ]]; then # before anything was heard
   for screen in tune sweep octave newPiano; do photograph "$device" "new-$screen" -screen $screen; done
 fi
@@ -157,6 +185,7 @@ fill "$device"
 [[ $part = all || $part = pictures ]] && { photograph_all "$device" "$name" || failed=1; }
 [[ $part = all || $part = languages ]] && { photograph_languages "$device" "$name" || failed=1; }
 [[ $part = all || $part = business ]] && { photograph_business "$device" "$name" || failed=1; }
+[[ $part = all || $part = owner ]] && { photograph_owner "$device" "$name" || failed=1; }
 [[ $part = all || $part = touches ]] && { touch_it "$device" "$name" "${touches[@]/#/-only-testing:Review/Review/}" || failed=1; }
 [[ $part = all || $part = graphs ]] && { photograph_graphs "$device" "$name" || failed=1; }
 exit $failed

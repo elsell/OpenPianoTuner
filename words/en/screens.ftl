@@ -577,11 +577,11 @@ price-remove = Remove this price
 
 ## The first question: who the app is for
 
-welcome-question = Whose piano is it?
-welcome-why = OpenTuner looks different for piano owners and for the technicians who tune for them.
-welcome-owner = My own
+welcome-question = How will you use OpenTuner?
+welcome-why = Piano owners and technicians each get an app of their own.
+welcome-owner = I own a piano
 welcome-owner-why = See how your piano is doing, check it yourself and reach your technician.
-welcome-tuner = My clients'
+welcome-tuner = I'm a technician
 welcome-tuner-why = Tune pianos, keep their history and run your business.
 # Buttons in Settings, while nothing is saved yet.
 role-owner = I own a piano

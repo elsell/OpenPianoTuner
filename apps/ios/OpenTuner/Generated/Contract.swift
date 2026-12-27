@@ -3454,6 +3454,7 @@ enum ActionName: String, Codable {
     case letterSetDay = "letter.setDay"
     case letterAnswer = "letter.answer"
     case letterDone = "letter.done"
+    case joinOpen = "join.open"
     case joinSetLink = "join.setLink"
     case joinGo = "join.go"
     case joinAskLeave = "join.askLeave"

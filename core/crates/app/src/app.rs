@@ -740,6 +740,7 @@ impl Core {
             Action::LetterSetDay { value } => self.letter_day(Day::read(&value)),
             Action::LetterAnswer { id } => self.letter_answer(&id),
             Action::LetterDone => self.letter_done(),
+            Action::JoinOpen { value } => self.join_open(value),
             Action::JoinSetLink { value } => self.join_set_link(value),
             Action::JoinGo => self.join_go(),
             Action::JoinAskLeave => self.join_ask_leave(true),

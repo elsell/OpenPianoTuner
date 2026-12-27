@@ -39,16 +39,41 @@ business() {
   show visit light; swipe_up; swipe_up; shot business-visit-photos; show part light; tap "Choose photos"; sleep 2; shot business-choose; adb shell input keyevent BACK; sleep 1
 }
 
+# A piano owner's side, and what comes from them in the tuner's app.
+owner() {
+  show home light -S --es sample owner; sleep 5
+  for s in home ownVisits ownInvoices ownVisit ownPhoto ownInvoice hear ask ownSettings; do show $s light; shot owner-$s; done
+  show home light; swipe_up; swipe_up; shot owner-home-further
+  for s in home ownVisit ask; do show $s dark; shot owner-$s-dark; done
+  if [ "$kind" = phone ]; then
+    for l in en-XA ar-XB; do for s in home ownVisit ownInvoice ask; do show $s light --es language $l; shot owner-language-$l-$s; done; done
+    show home light --es language en-US
+    adb shell settings put system font_scale 1.6; sleep 3; show home light; shot owner-home-large-text
+    adb shell settings put system font_scale 1.0; sleep 3
+    # How far away is what they do often?
+    show home light; tap "Ask for a visit"; shot owner-touch-1-ask; tap "Send"; shot owner-touch-2-sent; see "Sent"
+    show home light; tap "Hear the difference"; shot owner-touch-3-hear
+    show home light; tap "Check my piano"; shot owner-touch-4-check
+    turn 1; show home light; shot owner-home-standing; turn 0
+  fi
+  show tune light -S --es sample piano,shared; sleep 5
+  for s in clients clientInfo sharing; do show $s light; shot shared-$s; done
+  show clientInfo light --es act "'{\"do\":\"letter.open\",\"id\":\"my5vdms1bbhgb\"}'"; shot shared-letter
+}
+
 adb shell settings put global animator_duration_scale 0
 adb shell settings put system accelerometer_rotation 0
 adb logcat -c
 
 # Before anything was heard, and then a piano that is already swept and tuned.
-show tune light; sleep 5
+show welcome light; sleep 5; shot new-welcome; show welcome dark; shot new-welcome-dark
+show welcome light --es act "'{\"do\":\"role.choose\",\"value\":\"owner\"}'"; shot new-home; show join light; shot new-join
+show home light --es act "'{\"do\":\"role.choose\",\"value\":\"tuner\"}'"
+show tune light; sleep 2
 if [ "$kind" = phone ]; then for s in tune sweep check octave client; do show $s light; shot new-$s; done; fi
-show tune light -S --ez sample true; sleep 5
+show tune light -S --es sample piano; sleep 5
 
-if [ "${ONLY:-}" = business ]; then business; else
+if [ "${ONLY:-}" = business ]; then business; elif [ "${ONLY:-}" = owner ]; then owner; else
 business
 for t in light dark; do for s in tune sweep check octave client; do tab $s $t; shot $s-$t; done; done
 if [ "$kind" = phone ]; then
@@ -122,8 +147,9 @@ else
   show testPiano dark; shot testPiano-standing
   turn 0
 fi
-show tune light -S --ez sample true --ez signedIn true; sleep 5
+show tune light -S --es sample piano --ez signedIn true; sleep 5
 for s in settings account; do show $s light; shot $s-signed-in; done
+owner
 fi
 adb logcat -d > "$out/logcat.txt"
 grep -A25 -E 'Process: com.jsksell.openpianotuner.app|ANR in com.jsksell.openpianotuner.app' "$out/logcat.txt" | head -80

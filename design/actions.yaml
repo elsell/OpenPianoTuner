@@ -245,6 +245,7 @@ letter.open: { id: text } # something an owner sent
 letter.setDay: { value: text } # the day the tuner will come
 letter.answer: { id: text } # call, text or email
 letter.done: {}
+join.open: { value: text } # the app was opened with an invitation's link
 join.setLink: { value: text }
 join.go: {}
 join.askLeave: {}

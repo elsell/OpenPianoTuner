@@ -154,12 +154,15 @@ fun Shell(model: AppModel) {
 private fun Tabs(model: AppModel) {
     val p = LocalPalette.current
     val room = LocalRoom.current
+    val area = model.pack.areaOf(model.tab)
     // Back goes home before it leaves the app, as elsewhere on Android.
-    BackHandler(model.sheets.isEmpty() && model.tab != model.pack.start) { model.showTab(model.pack.start) }
+    BackHandler(model.sheets.isEmpty() && model.tab != area.start) { model.showTab(area.start) }
+    // A part of the app with one tab has nothing to choose from.
+    if (area.tabs.size < 2) return key(model.tab) { Page(model.pack.screen(model.tab)) }
     val type = if (room.sideBySide) NavigationSuiteType.WideNavigationRailCollapsed else NavigationSuiteType.ShortNavigationBarCompact
     NavigationSuiteScaffold(
         navigationItems = {
-            for (t in model.pack.tabs) NavigationSuiteItem(
+            for (t in area.tabs) NavigationSuiteItem(
                 selected = t.screen == model.tab,
                 onClick = { model.showTab(t.screen) },
                 icon = { Symbol(t.icon) },

@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
@@ -140,6 +141,20 @@ fun BannerView(node: ScreenNode.Banner, modifier: Modifier) {
             val action = node.action
             if (title.isNotEmpty() && action != null) TextButton({ act(action) }) { Words(title, TypeRole.Headline, color) }
         }
+    }
+}
+
+/** A page's own first words: a picture in a circle, what there is to say, and a line under it. */
+@Composable
+fun HeroView(node: ScreenNode.Hero, modifier: Modifier) {
+    val p = LocalPalette.current
+    val color = node.tone.tone().color(p)
+    Column(modifier.fillMaxWidth().padding(horizontal = Space.L.dp).padding(top = Space.L.dp, bottom = Space.S.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.Xs.dp)) {
+        Box(Modifier.padding(bottom = Space.S.dp).size(72.dp).background(color.wash(p.background), CircleShape), contentAlignment = Alignment.Center) {
+            Symbol(node.icon.icon(), Modifier.size(36.dp), tint = color)
+        }
+        Words(node.title.words(), TypeRole.Title, p.text, Modifier.semantics { heading() }, align = ComposeAlign.Center)
+        node.text?.words()?.let { Words(it, TypeRole.Body, p.textSecondary, Modifier.widthIn(max = 420.dp), align = ComposeAlign.Center) }
     }
 }
 

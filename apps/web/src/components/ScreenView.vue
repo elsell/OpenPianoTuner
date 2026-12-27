@@ -84,6 +84,9 @@ span.title { display: block; }
 .form > .body { display: flex; flex-direction: column; gap: var(--space-xl); }
 .scroll > .body > *, .form > .body > * { flex: none; }
 
+/* A page of words on a wide window keeps to a width that is easy to read. */
+.tabbed :is(.scroll, .form) { --edge: max(var(--space-m), calc((100% - 46rem) / 2)); }
+
 /* From left to right in every language: its arrows go down and up the keyboard. */
 .bar { direction: ltr; display: flex; justify-content: center; gap: var(--space-s); padding: 0 var(--edge) var(--space-s); }
 .bar > .button { gap: var(--space-xs); min-height: calc(var(--touch) + var(--space-s)); white-space: nowrap; }

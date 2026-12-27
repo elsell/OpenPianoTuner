@@ -76,6 +76,34 @@ import XCTest
         keep("finger-3-swiped")
     }
 
+    /// A piano owner's side: what they do often is no more than two taps away.
+    func testOwner() {
+        XCUIDevice.shared.orientation = .portrait
+        app.launchArguments = ["-screen", "home"]
+        app.launch()
+        let ask = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ask for a visit'")).firstMatch
+        XCTAssert(ask.waitForExistence(timeout: 30), "The owner's first page didn't open")
+        ask.tap()
+        let send = app.buttons["Send"].firstMatch
+        XCTAssert(send.waitForExistence(timeout: 10), "One tap didn't open the wish")
+        keep("owner-touch-1-ask")
+        send.tap()
+        Thread.sleep(forTimeInterval: 1)
+        keep("owner-touch-2-sent")
+        app.launch()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Hear the difference'")).firstMatch.tap()
+        XCTAssert(app.navigationBars["Hear the difference"].waitForExistence(timeout: 10), "One tap didn't open the sound")
+        keep("owner-touch-3-hear")
+        app.buttons["Close"].firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Check my piano'")).firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1)
+        keep("owner-touch-4-check")
+        app.launch()
+        app.buttons["Invoices"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1)
+        keep("owner-touch-5-invoices")
+    }
+
     /// simctl can't turn a device, so these pictures are taken here.
     func testSideways() {
         XCUIDevice.shared.orientation = .landscapeLeft

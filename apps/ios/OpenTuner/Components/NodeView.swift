@@ -15,7 +15,10 @@ struct NodeView: View {
         case .badge(let n): BadgeView(n: n)
         case .banner(let n): BannerView(n: n)
         case .empty(let n): EmptyPlaceView(n: n)
+        case .hero(let n): HeroView(n: n)
         case .button(let n): ButtonView(n: n)
+        case .tiles(let n): TilesView(n: n)
+        case .tile(let n): TileView(n: n)
         case .choice(let n): ChoiceView(n: n)
         case .toggle(let n): ToggleView(n: n)
         case .slider(let n): SliderView(n: n)
@@ -133,6 +136,10 @@ extension LiveState {
 /// The sizes the tokens leave to each platform. Everything else comes from Generated/Tokens.swift.
 enum Measure {
     static let bar: CGFloat = 640
+    /// A page of words on an iPad.
+    static let page: CGFloat = 736
+    /// The circle around the picture that opens a page.
+    static let seal: CGFloat = 72
     /// The controls of a phone held sideways.
     static let side: CGFloat = 88
     /// What an iPad shows beside a screen.

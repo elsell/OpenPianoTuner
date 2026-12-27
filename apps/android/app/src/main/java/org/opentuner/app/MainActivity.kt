@@ -26,8 +26,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before anything touches the model, which starts the core.
-        if (savedInstanceState == null && reviewing && intent.getBooleanExtra("sample", false)) {
-            val sample = assets.open("sample-piano.json").bufferedReader().use { it.readText() }
+        val samples = if (savedInstanceState == null && reviewing) intent.getStringExtra("sample") else null
+        if (samples != null) {
+            val sample = samples.split(',').map { name -> assets.open("sample-$name.json").bufferedReader().use { it.readText() } }
             val now = System.currentTimeMillis()
             val account = if (!intent.getBooleanExtra("signedIn", false)) emptyMap() else mapOf(
                 "sync" to """{"v":1,"server":"tuning.example.com","library":"made-up","looked":$now,"inStep":$now}""",
@@ -119,8 +120,8 @@ class MainActivity : ComponentActivity() {
 
     /**
      * Debug builds can be told what to show, for looking at it: `--es screen settings --es theme dark --es language en-XA`. `--es act '{"do":"test.strike"}'` does
-     * one thing, `--el pace 400` slows drawings, and `--ez sample true` on a fresh start puts a made-up piano in place of what was saved, with `--ez signedIn true` that of
-     * someone who is signed in, without a connection.
+     * one thing, `--el pace 400` slows drawings, and `--es sample piano` on a fresh start puts a made-up piano in place of what was saved (`owner`: what its owner has,
+     * `piano,shared`: with what came back from them), and `--ez signedIn true` someone who is signed in, without a connection.
      */
     private fun review(intent: Intent) {
         if (reviewing) model.review(intent.getStringExtra("language"), intent.getStringExtra("screen"), intent.getStringExtra("theme"), intent.getStringExtra("act"), intent.getLongExtra("pace", 16))

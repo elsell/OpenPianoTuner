@@ -5,7 +5,9 @@ import file from './generated/screens.json';
 import { toCore } from './live.ts';
 
 const pack = file as unknown as Pack;
-export const { start, tabs } = pack.app;
+const { areas } = pack;
+/** The link of an invitation, when the app was opened with one: https://…/#join=… */
+const invitation = location.hash.startsWith('#join=') ? location.href : '';
 const own = Object.fromEntries(pack.screens.map(s => [s.id, s])) as Record<ScreenId, Screen>;
 export const screens = shallowReactive({ ...own });
 let renewed = false;
@@ -16,11 +18,11 @@ export function renew(newer: Screen[]) {
 }
 /** Something couldn't be drawn. If newer screens are in use, they may be why. */
 export const doubt = () => { if (renewed) toCore({ do: 'refuseScreens' }); };
-const isTab = (id: string) => tabs.some(t => t.screen === id);
+const isTab = (id: string) => areas.some(a => a.tabs.some(t => t.screen === id));
 
 function read(): ScreenId[] {
   const ids = location.hash.replace(/^#\/?/, '').split('/').filter((id): id is ScreenId => id in screens);
-  const tab = ids.find(isTab) ?? start;
+  const tab = ids.find(isTab) ?? areas[0]!.start;
   return [tab, ...new Set(ids.filter(id => !isTab(id)))];
 }
 const write = (p: ScreenId[]) => `#/${p.join('/')}`;
@@ -33,6 +35,8 @@ let leaving = false;
 history.replaceState({ depth }, '', write(path.value));
 
 export const tab = computed(() => path.value[0]!);
+/** The tabs of the part of the app that this one belongs to. */
+export const tabs = computed(() => areas.find(a => a.tabs.some(t => t.screen === tab.value))!.tabs);
 export const sheets = computed(() => path.value.slice(1));
 export const link = (id: ScreenId) => write([id]);
 
@@ -94,6 +98,7 @@ export function follow() {
     clearTimeout(quiet);
     quiet = window.setTimeout(() => (echoes = 0), 400);
   }, { immediate: true });
+  if (invitation) act({ do: 'join.open', value: invitation });
 }
 export function coreOpens(id: ScreenId) {
   if (!isTab(id) && !known.includes(id)) known = [...known, id];

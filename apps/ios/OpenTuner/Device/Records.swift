@@ -51,11 +51,11 @@ final class Records: Sendable {
     #if DEBUG
     /// Swaps everything saved for made-up records, to look at a piano that has been worked on.
     func replace(with sample: URL) {
-        struct Line: Decodable { let key: String, text: String?, jpeg: Data? }
+        struct Line: Decodable { let key: String, text: String?, jpeg: Data?, sound: Data? }
         do {
             let lines = try JSONDecoder().decode([Line].self, from: Data(contentsOf: sample))
             queue.async { [self] in try? FileManager.default.removeItem(at: folder) }
-            for line in lines { save(SavedRecord(key: line.key, text: line.text ?? "", blob: line.jpeg ?? Data())) }
+            for line in lines { save(SavedRecord(key: line.key, text: line.text ?? "", blob: line.jpeg ?? line.sound ?? Data())) }
         } catch {
             Log.app.error("Could not read the sample: \(error)")
         }

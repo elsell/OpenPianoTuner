@@ -45,7 +45,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     val live = LiveState()
     var ready by mutableStateOf(false)
         private set
-    var tab by mutableStateOf(pack.start)
+    var tab by mutableStateOf(pack.areas.first().start)
         private set
     /** Screens open over the tab, the newest last. */
     val sheets = mutableStateListOf<ScreenId>()

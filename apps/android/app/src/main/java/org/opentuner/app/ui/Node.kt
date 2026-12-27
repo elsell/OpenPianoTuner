@@ -1,11 +1,16 @@
 package org.opentuner.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
@@ -16,7 +21,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.opentuner.app.generated.ActionCall
@@ -31,6 +38,7 @@ import org.opentuner.app.generated.RowAlign
 import org.opentuner.app.generated.ScreenNode
 import org.opentuner.app.generated.Space
 import org.opentuner.app.generated.Tone
+import org.opentuner.app.generated.Touch
 import org.opentuner.app.generated.TypeRole
 import org.opentuner.app.generated.Wording
 import org.opentuner.app.generated.dp
@@ -72,6 +80,9 @@ fun Node(node: ScreenNode, modifier: Modifier = Modifier) {
         is ScreenNode.DateField -> DateFieldView(node, modifier)
         is ScreenNode.Link -> LinkView(node, modifier)
         is ScreenNode.List -> ListView(node, modifier)
+        is ScreenNode.Hero -> HeroView(node, modifier)
+        is ScreenNode.Tiles -> TilesView(node, modifier)
+        is ScreenNode.Tile -> TileView(node, modifier)
         is ScreenNode.Photos -> PhotosView(node, modifier)
         is ScreenNode.Status -> StatusView(node, modifier)
         is ScreenNode.Reading -> ReadingView(node, modifier)
@@ -112,6 +123,37 @@ private fun RowView(node: ScreenNode.Row, modifier: Modifier) {
                     Node(n, m)
                 }
             }
+        }
+    }
+}
+
+/** Two side by side on a phone, up to four elsewhere. Those of a line share it and are as tall as each other. */
+@Composable
+private fun TilesView(node: ScreenNode.Tiles, modifier: Modifier) {
+    val shown = node.children.filter { it.isVisible() }
+    val side = when {
+        LocalDensity.current.fontScale >= 1.5f && !LocalRoom.current.wide -> 1
+        !LocalRoom.current.wide -> 2
+        shown.size == 4 -> 4
+        else -> 3
+    }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.M.dp)) {
+        for (line in shown.chunked(side)) Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(Space.M.dp)) {
+            for (n in line) Node(n, Modifier.weight(1f).fillMaxHeight())
+        }
+    }
+}
+
+@Composable
+private fun TileView(node: ScreenNode.Tile, modifier: Modifier) {
+    val p = LocalPalette.current
+    val act = LocalAct.current
+    val leads = node.leads.holds()
+    Surface({ act(node.action) }, modifier.semantics { role = Role.Button }, shape = RoundedCornerShape(Radius.panel), color = if (leads) p.accent else p.surface) {
+        Column(Modifier.heightIn(min = Touch.least * 2).padding(Space.L.dp)) {
+            Symbol(node.icon.icon(), Modifier.padding(bottom = Space.S.dp).size(24.dp), tint = if (leads) p.onAccent else p.accent)
+            Words(node.title.words(), TypeRole.Headline, if (leads) p.onAccent else p.text)
+            node.detail?.words()?.let { Words(it, TypeRole.Detail, if (leads) p.onAccent else p.textSecondary) }
         }
     }
 }

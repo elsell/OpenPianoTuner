@@ -6,9 +6,12 @@ struct ScreenView: View {
     @Environment(AppModel.self) private var model
     @Environment(LiveState.self) private var live
     @Environment(\.window) private var window
+    /// What there is on each side of a page that is wider than words are easy to read across.
+    @State private var beside: CGFloat?
 
     var body: some View {
         content
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { beside = $0 > Measure.page + 2 * Space.xl.points ? ($0 - Measure.page) / 2 : nil }
             .background(Palette.background, ignoresSafeAreaEdges: .all)
             .navigationTitle(screen.titleOpens == nil ? live[screen.title] : "")
             .navigationSubtitle(screen.titleOpens == nil ? subtitle : "")
@@ -58,6 +61,7 @@ struct ScreenView: View {
                 .scrollContentBackground(.hidden)
                 // Where no heading comes first, the form would leave a gap for one.
                 .contentMargins(.top, startsWithHeading && screen.top.isEmpty ? nil : Space.s.points, for: .scrollContent)
+                .contentMargins(.horizontal, beside, for: .scrollContent)
                 .scrollDismissesKeyboard(.interactively)
                 .environment(\.place, .form)
         case .scroll:
@@ -65,6 +69,7 @@ struct ScreenView: View {
                 Stack(axis: .vertical, gap: Space.l.points) { Nodes(screen.body) }
                     .padding(Space.l.points)
             }
+            .contentMargins(.horizontal, beside, for: .scrollContent)
             .environment(\.place, .screen)
         case .fixed:
             Fitted(nodes: screen.body)

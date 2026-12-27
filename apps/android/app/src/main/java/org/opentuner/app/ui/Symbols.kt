@@ -47,6 +47,8 @@ private val IconName.drawable: Int
         IconName.Gift -> R.drawable.symbol_redeem
         IconName.Account -> R.drawable.symbol_account_circle
         IconName.People -> R.drawable.symbol_group
+        IconName.Home -> R.drawable.symbol_home
+        IconName.Call -> R.drawable.symbol_call
         IconName.Person -> R.drawable.symbol_person
         IconName.Money -> R.drawable.symbol_payments
         IconName.Invoice -> R.drawable.symbol_receipt_long
