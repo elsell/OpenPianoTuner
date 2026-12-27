@@ -76,6 +76,9 @@ pub struct Addresses {
     asked: Vec<(usize, f64)>,
     /// The state whose list didn't come.
     failed: Option<usize>,
+    /// The states at the top: those kept here and those with addresses of this tuner's. They stay so while the lists are open, or a
+    /// state would jump away from under the finger.
+    top: Vec<usize>,
     /// What was typed last, where, and what fits.
     whose: Whose,
     typed: String,
@@ -157,6 +160,7 @@ impl Core {
     pub(crate) fn address_pick(&mut self, whose: Whose, id: &str) {
         if id == LISTS {
             self.addresses.failed = None;
+            self.addresses.top = self.addresses.held.iter().map(|h| h.state).chain(self.been_to().into_iter().map(|b| b.0)).collect();
             self.desk_changed();
             self.effects.push(Effect::Open(Screen::AddressLists));
         } else if let Some(found) = id.parse::<usize>().ok().and_then(|i| self.addresses.found.get(i)) {
@@ -225,6 +229,8 @@ impl Core {
             None => self.addresses.failed = Some(state),
         }
         self.find_addresses();
+        // nobody touched anything
+        self.stale = true;
         true
     }
     pub(crate) fn addresses_tick(&mut self) {
@@ -234,10 +240,8 @@ impl Core {
     }
     pub(crate) fn view_address_lists(&self, s: &mut AreasState) {
         let a = &self.addresses;
-        let here: Vec<usize> = self.been_to().into_iter().map(|b| b.0).collect();
         let mut order: Vec<usize> = (0..STATES.len()).collect();
-        // those kept here first, then those with addresses of this tuner's
-        order.sort_by_key(|n| (a.holds(*n).is_none(), !here.contains(n), &STATES[*n].name));
+        order.sort_by_key(|n| (!a.top.contains(n), &STATES[*n].name));
         s.list = order
             .into_iter()
             .map(|n| {
