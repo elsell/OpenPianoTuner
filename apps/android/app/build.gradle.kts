@@ -12,6 +12,7 @@ android {
         applicationId = "com.jsksell.openpianotuner.app"
         minSdk = 26
         targetSdk = 37
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") } // what build-core.sh builds: without the core, the app can't start
         versionCode = System.getenv("BUILD_NUMBER")?.toInt() ?: 1
         versionName = System.getenv("VERSION") ?: "0.0.0" // the Deliver workflow works it out (docs/releases.md)
     }
