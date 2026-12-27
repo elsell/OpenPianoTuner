@@ -108,6 +108,15 @@ photograph_languages() { # device, its name. The made-up languages of words/READ
     done
   done
 }
+photograph_years() { # device, its name
+  local n make number
+  while IFS='|' read -r n make number; do
+    photograph "$1" "$2-years-$n" -screen card -act '{"do":"card.setMaker","value":"'"$make"'"}'$'\n{"do":"card.setSerial","value":"'"$number"'"}'
+  done <<< $'1|Yamaha G2|1800000\n2|Broadwood|5000\n3|Samick|IJABG0123\n4|Steinway|234567'
+  photograph "$1" "$2-years-5-taken" -screen card -act '{"do":"card.takeYear","id":"only"}'
+  photograph "$1" "$2-years-6-spanish" -screen card -AppleLanguages "(es)"
+  xcrun simctl ui "$1" appearance dark; photograph "$1" "$2-years-7-dark" -screen card
+}
 photograph_business() { # device, its name. The business side, where the app opens: its tabs, their pages and what opens over them
   local screen language
   local all="today clients pianos earnings clientInfo card visit inspection invoice report shop prices paying invoicePage due activity clientEdit pastWork addressLists newPiano part photo invoiceAdd invoiceLine nudge pay payment refund price reminder"
@@ -176,5 +185,6 @@ fill "$device"
 [[ $part = all || $part = languages ]] && { photograph_languages "$device" "$name" || failed=1; }
 [[ $part = all || $part = business ]] && { photograph_business "$device" "$name" || failed=1; }
 [[ $part = all || $part = touches ]] && { touch_it "$device" "$name" "${touches[@]/#/-only-testing:Review/Review/}" || failed=1; }
+[[ $part = years ]] && { photograph_years "$device" "$name" || failed=1; }
 [[ $part = all || $part = graphs ]] && { photograph_graphs "$device" "$name" || failed=1; }
 exit $failed

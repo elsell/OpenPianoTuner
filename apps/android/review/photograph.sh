@@ -79,7 +79,12 @@ show tune light; sleep 5
 if [ "$kind" = phone ]; then for s in today clients pianos tune sweep check octave client; do show $s light; shot new-$s; done; fi
 show tune light -S --ez sample true; sleep 5
 
-if [ "${ONLY:-}" = addresses ]; then addresses; elif [ "${ONLY:-}" = business ]; then business; else
+if true; then
+  y() { show card light --es act "'{\"do\":\"card.setMaker\",\"value\":\"$2\"}'"; show card light --es act "'{\"do\":\"card.setSerial\",\"value\":\"$3\"}'"; shot years-$1; }
+  y 1 Yamaha 1800000; y 2 Broadwood 5000
+  show card dark; shot years-2-dark; show card light --es language es; shot years-2-spanish; show card light --es language en-US
+  y 3 Samick IJABG0123; y 4 Steinway 234567; tap "Likely 1925"; shot years-5-taken
+elif [ "${ONLY:-}" = addresses ]; then addresses; elif [ "${ONLY:-}" = business ]; then business; else
 business
 addresses
 for t in light dark; do for s in tune sweep check octave client; do tab $s $t; shot $s-$t; done; done

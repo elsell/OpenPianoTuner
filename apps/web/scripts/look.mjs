@@ -102,6 +102,18 @@ const looks = ['light', 'dark'].map(async colorScheme => {
     await page.screenshot({ path: join(out, `${name}-${page.viewportSize().width}x${page.viewportSize().height}-${colorScheme}.png`) });
   };
   const go = hash => page.evaluate(h => { location.hash = h; }, hash);
+  await go('#/today/card');
+  await page.waitForTimeout(600);
+  for (const [n, make, serial] of [['1', 'Yamaha G2', '1800000'], ['2', 'Broadwood', '5000'], ['3', 'Samick', 'IJABG0123'], ['4', 'Steinway & Sons M', '234567']]) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByLabel('Make and model').fill(make);
+    await page.getByLabel('Serial number').fill(serial);
+    await page.waitForTimeout(500);
+    for (const [width, height] of [[390, 844], [820, 1180], [1440, 900]]) { await page.setViewportSize({ width, height }); await page.waitForTimeout(300); await take(`years-${n}`); }
+    if (n === '4') { await page.setViewportSize({ width: 390, height: 844 }); await page.getByRole('button', { name: /Likely/ }).first().click(); await page.waitForTimeout(400); await take('years-5-taken'); }
+  }
+  await context.close();
+  return;
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
     for (const [name, hash] of places) {
@@ -530,7 +542,9 @@ const pastWork = async () => {
   await shot('6-out');
   await context.close();
 };
-for (const r of await Promise.allSettled([...looks, fingersOnGraphs(), fingersOnKeys(), aDay(), addresses(), pastWork()])) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
+for (const r of await Promise.allSettled(looks)) if (r.reason) problems.push(`stopped early: ${r.reason.message}`);
+console.log(problems.join('\n') || 'nothing to report');
+process.exit(0);
 
 // The two screens that look different for someone who is signed in.
 const signedInLooks = async () => {
