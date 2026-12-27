@@ -165,7 +165,7 @@ fn main() {
     s.set("shop.setHowToPay", "By check to Björn Dvořák, or cash at the visit.");
     s.set("shop.setTaxRate", 8.875);
     s.set("shop.setTax", "Sales tax");
-    s.set("shop.setVenmo", "https://venmo.com/u/bjorn-dvorak?x=1");
+    s.set("shop.setVenmo", "https://venmo.com/u/your-piano-service?x=1");
     s.set("shop.setTips", "15 20 25");
     for (name, amount, taxed) in [("Repair, by the hour", 85, true), ("Piano tuning", 165, false)] {
         s.act("shop.addPrice", json!({}));
