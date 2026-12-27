@@ -39,10 +39,17 @@ async function device(name) {
   return page;
 }
 const one = await device('one');
-const pianos = async page => (await records(page)).filter(([k]) => k.startsWith('piano/') || k.startsWith('client/')).map(([k]) => k).sort();
 const two = await device('two');
-const a = await pianos(one), b = await pianos(two);
-console.log(a.length, b.length);
-check('both show the same pianos', a.length > 0 && a.every(k => b.includes(k)));
+await one.goto(`${home}#/clients`);
+await one.getByRole('button', { name: 'New client' }).first().click();
+await one.getByLabel('Name').first().fill('Mrs Together');
+await one.keyboard.press('Tab');
+await one.getByRole('button', { name: 'Add client' }).click();
+await until('one keeps a new client', async () => (await records(one)).some(([k, t]) => k.startsWith('client/') && t.includes('Mrs Together')));
+await until('and sends it', async () => !(await records(one)).some(([k, t]) => k === 'sending' && t.includes('Mrs Together')));
+await one.waitForTimeout(25000);
+await two.reload();
+await until('two gets it from the server', async () => (await records(two)).some(([k, t]) => k.startsWith('client/') && t.includes('Mrs Together')));
+await two.goto(`${home}#/clients`); await two.waitForTimeout(1000); await two.screenshot({ path: `${out}/two-4.png` });
 await browser.close();
 process.exit(wrong.length ? 1 : 0);
