@@ -294,6 +294,10 @@ enum StateKey: String, Decodable {
     case cardMaker = "card.maker"
     case cardSerial = "card.serial"
     case cardYear = "card.year"
+    case cardHasYears = "card.hasYears"
+    case cardYears = "card.years"
+    case cardHasNoYear = "card.hasNoYear"
+    case cardNoYear = "card.noYear"
     case cardPlace = "card.place"
     case cardEvery = "card.every"
     case cardEveryOptions = "card.everyOptions"
@@ -860,6 +864,10 @@ enum StateKey: String, Decodable {
     var cardMaker: String = ""
     var cardSerial: String = ""
     var cardYear: String = ""
+    var cardHasYears: Bool = false
+    var cardYears: [Row] = []
+    var cardHasNoYear: Bool = false
+    var cardNoYear: String = ""
     var cardPlace: String = ""
     var cardEvery: String = ""
     var cardEveryOptions: [Option] = []
@@ -1444,6 +1452,10 @@ enum StateKey: String, Decodable {
         if let v = c.cardMaker { cardMaker = v }
         if let v = c.cardSerial { cardSerial = v }
         if let v = c.cardYear { cardYear = v }
+        if let v = c.cardHasYears { cardHasYears = v }
+        if let v = c.cardYears { cardYears = v }
+        if let v = c.cardHasNoYear { cardHasNoYear = v }
+        if let v = c.cardNoYear { cardNoYear = v }
         if let v = c.cardPlace { cardPlace = v }
         if let v = c.cardEvery { cardEvery = v }
         if let v = c.cardEveryOptions { cardEveryOptions = v }
@@ -1958,6 +1970,7 @@ enum StateKey: String, Decodable {
         case .cardMaker: cardMaker
         case .cardSerial: cardSerial
         case .cardYear: cardYear
+        case .cardNoYear: cardNoYear
         case .cardPlace: cardPlace
         case .cardEvery: cardEvery
         case .cardTunedBefore: cardTunedBefore
@@ -2229,6 +2242,8 @@ enum StateKey: String, Decodable {
         case .pastAskUndo: pastAskUndo
         case .cardCanLook: cardCanLook
         case .cardHasClient: cardHasClient
+        case .cardHasYears: cardHasYears
+        case .cardHasNoYear: cardHasNoYear
         case .cardHasPhotos: cardHasPhotos
         case .serviceCanTune: serviceCanTune
         case .serviceHasClient: serviceHasClient
@@ -2432,6 +2447,7 @@ enum StateKey: String, Decodable {
         case .pastRows: pastRows
         case .pastTrouble: pastTrouble
         case .pastBefore: pastBefore
+        case .cardYears: cardYears
         case .cardPhotos: cardPhotos
         case .cardVisits: cardVisits
         case .servicePhotos: servicePhotos
@@ -2607,6 +2623,10 @@ private struct StateChanges: Decodable {
     let cardMaker: String?
     let cardSerial: String?
     let cardYear: String?
+    let cardHasYears: Bool?
+    let cardYears: [Row]?
+    let cardHasNoYear: Bool?
+    let cardNoYear: String?
     let cardPlace: String?
     let cardEvery: String?
     let cardEveryOptions: [Option]?
@@ -3170,6 +3190,10 @@ private struct StateChanges: Decodable {
         case cardMaker = "card.maker"
         case cardSerial = "card.serial"
         case cardYear = "card.year"
+        case cardHasYears = "card.hasYears"
+        case cardYears = "card.years"
+        case cardHasNoYear = "card.hasNoYear"
+        case cardNoYear = "card.noYear"
         case cardPlace = "card.place"
         case cardEvery = "card.every"
         case cardEveryOptions = "card.everyOptions"
@@ -3704,6 +3728,7 @@ enum ActionName: String, Codable {
     case cardSetMaker = "card.setMaker"
     case cardSetSerial = "card.setSerial"
     case cardSetYear = "card.setYear"
+    case cardTakeYear = "card.takeYear"
     case cardSetPlace = "card.setPlace"
     case cardSetEvery = "card.setEvery"
     case cardSetTunedBefore = "card.setTunedBefore"

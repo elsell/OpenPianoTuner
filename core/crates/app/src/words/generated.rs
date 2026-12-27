@@ -14,7 +14,7 @@ pub static LANGUAGES: [Language; 4] = [
 ];
 
 /// The texts that screens and apps show as they are, with what an app fills in. They get all of them at the start and when the language changes.
-pub static SHOWN: [(&str, &[&str]); 545] = [
+pub static SHOWN: [(&str, &[&str]); 546] = [
     ("app-back", &[]),
     ("app-close", &[]),
     ("app-waiting", &[]),
@@ -239,6 +239,7 @@ pub static SHOWN: [(&str, &[&str]); 545] = [
     ("card-maker-example", &[]),
     ("card-serial", &[]),
     ("card-year", &[]),
+    ("card-years-why", &[]),
     ("card-place", &[]),
     ("card-place-example", &[]),
     ("visit-note", &[]),
@@ -5059,5 +5060,80 @@ pub mod say {
     // Sweep
     pub fn banner_sweep_button() -> Say {
         Say::Message("banner-sweep-button", vec![])
+    }
+
+    // Likely { $year }
+    pub fn years_likely(year: &str) -> Say {
+        Say::Message("years-likely", vec![("year", Say::Text(year.to_owned()))])
+    }
+
+    // Between { $from } and { $to }.
+    pub fn years_between(from: &str, to: &str) -> Say {
+        Say::Message("years-between", vec![("from", Say::Text(from.to_owned())), ("to", Say::Text(to.to_owned()))])
+    }
+
+    // { $kind ->
+    //         [grand] If it is a grand.
+    //         [upright] If it is an upright.
+    //         [grand-and-large-upright] If it is a grand or a large upright.
+    //         [small-upright] If it is a small upright, such as an Acrosonic.
+    //         [square] If it is a square piano.
+    //         [cabinet] If it is a cabinet piano.
+    //         [cottage-upright] If it is a cottage upright.
+    //         [small-grand] If it is one of the small grands first made in 1834.
+    //         [boudoir-grand] If it is a boudoir grand.
+    //         [cottage-grand] If it is a cottage grand.
+    //         [piccolo] If it is a piccolo upright.
+    //         [mini] If it is a Pianette or a Minipiano.
+    //         [early-copy] If it is a copy of an early instrument.
+    //         [later-owner] If it was built for a later owner of the name.
+    //         [paris] Made in Paris.
+    //         [london] Made in London.
+    //         [japan] Made in Japan.
+    //         [china] Made in China.
+    //         [indonesia] Made in Indonesia.
+    //         [taiwan] Made in Taiwan.
+    //         [usa] Made in the United States.
+    //         [england] Made in England.
+    //         [germany] Made in Germany.
+    //        *[other] If it is one of those numbered apart from the others.
+    //     }
+    pub fn years_kind(kind: &'static str) -> Say {
+        Say::Message("years-kind", vec![("kind", Say::Word(one_of(kind, &["grand", "upright", "grand-and-large-upright", "small-upright", "square", "cabinet", "cottage-upright", "small-grand", "boudoir-grand", "cottage-grand", "piccolo", "mini", "early-copy", "later-owner", "other", "paris", "london", "japan", "china", "indonesia", "taiwan", "usa", "england", "germany"])))])
+    }
+
+    // { $check ->
+    //         [pianos] From one source, tried on pianos whose year is known.
+    //         [sources] From more than one source.
+    //         [both] From more than one source, and tried on pianos whose year is known.
+    //        *[none] From one source, with nothing to check it by.
+    //     }
+    pub fn years_check(check: &'static str) -> Say {
+        Say::Message("years-check", vec![("check", Say::Word(one_of(check, &["none", "pianos", "sources", "both"])))])
+    }
+
+    // This maker isn't in the app's table of serial numbers.
+    pub fn years_no_maker() -> Say {
+        Say::Message("years-no-maker", vec![])
+    }
+
+    // The letters in this number aren't in the table, so it can't say the year.
+    pub fn years_letters() -> Say {
+        Say::Message("years-letters", vec![])
+    }
+
+    // This number isn't in the table.
+    pub fn years_no_number() -> Say {
+        Say::Message("years-no-number", vec![])
+    }
+
+    // This number is lower than the first one in the table, which is from about { $year }.
+    pub fn years_below(year: &str) -> Say {
+        Say::Message("years-below", vec![("year", Say::Text(year.to_owned()))])
+    }
+
+    // This number is higher than the last one in the table, which is from about { $year }.
+    pub fn years_past(year: &str) -> Say {
+        Say::Message("years-past", vec![("year", Say::Text(year.to_owned()))])
     }
 }

@@ -1257,6 +1257,7 @@ card-maker = [Ṁåķé åñð ḿöðéļ one t]
 card-maker-example = [Ýåḿåĥå Û1 one]
 card-serial = [Šéŕîåļ ñûḿƀéŕ one t]
 card-year = [Ýéåŕ ƀûîļţ one]
+card-years-why = [Ţĥé åþþ ļööķš ţĥé ýéåŕ ûþ ƒŕöḿ ţĥé ḿåķé åñð ţĥé šéŕîåļ ñûḿƀéŕ, îñ å ţåƀļé îţ ķééþš öñ ţĥîš ðéṽîçé. Ţåþ å ýéåŕ ţö þûţ îţ îñ. one two three four five six seven eight nin]
 card-place = [Ŵĥéŕé îţ šţåñðš one t]
 card-place-example = [Ļîṽîñĝ ŕööḿ one]
 visit-note = [Šéŕṽîçé ñöţéš one t]
@@ -1761,3 +1762,42 @@ banner-plan-button = [Þļåñ o]
 banner-lock = [Ţĥé ţûñîñĝ çûŕṽé îšñ'ţ ļöçķéð. Ļöçķ îţ öñ Šŵééþ šö ţåŕĝéţš çöḿé ƒŕöḿ ţĥé šţŕîñĝš ýöû ḿéåšûŕéð. one two three four five six seven]
 banner-sweep = [Ţĥé ţûñîñĝ çûŕṽé îšñ'ţ ļöçķéð. Šŵééþ ţĥé þîåñö ƒîŕšţ šö ţåŕĝéţš çöḿé ƒŕöḿ îţš öŵñ šţŕîñĝš. one two three four five six sev]
 banner-sweep-button = [Šŵééþ on]
+years-likely = [Ļîķéļý { $year } one t]
+years-between = [Ɓéţŵééñ { $from } åñð { $to }. one two t]
+years-kind = [{ $kind ->
+        [grand] Îƒ îţ îš å ĝŕåñð.
+        [upright] Îƒ îţ îš åñ ûþŕîĝĥţ.
+        [grand-and-large-upright] Îƒ îţ îš å ĝŕåñð öŕ å ļåŕĝé ûþŕîĝĥţ.
+        [small-upright] Îƒ îţ îš å šḿåļļ ûþŕîĝĥţ, šûçĥ åš åñ Åçŕöšöñîç.
+        [square] Îƒ îţ îš å šǫûåŕé þîåñö.
+        [cabinet] Îƒ îţ îš å çåƀîñéţ þîåñö.
+        [cottage-upright] Îƒ îţ îš å çöţţåĝé ûþŕîĝĥţ.
+        [small-grand] Îƒ îţ îš öñé öƒ ţĥé šḿåļļ ĝŕåñðš ƒîŕšţ ḿåðé îñ 1834.
+        [boudoir-grand] Îƒ îţ îš å ƀöûðöîŕ ĝŕåñð.
+        [cottage-grand] Îƒ îţ îš å çöţţåĝé ĝŕåñð.
+        [piccolo] Îƒ îţ îš å þîççöļö ûþŕîĝĥţ.
+        [mini] Îƒ îţ îš å Þîåñéţţé öŕ å Ṁîñîþîåñö.
+        [early-copy] Îƒ îţ îš å çöþý öƒ åñ éåŕļý îñšţŕûḿéñţ.
+        [later-owner] Îƒ îţ ŵåš ƀûîļţ ƒöŕ å ļåţéŕ öŵñéŕ öƒ ţĥé ñåḿé.
+        [paris] Ṁåðé îñ Þåŕîš.
+        [london] Ṁåðé îñ Ļöñðöñ.
+        [japan] Ṁåðé îñ Ĵåþåñ.
+        [china] Ṁåðé îñ Çĥîñå.
+        [indonesia] Ṁåðé îñ Îñðöñéšîå.
+        [taiwan] Ṁåðé îñ Ţåîŵåñ.
+        [usa] Ṁåðé îñ ţĥé Ûñîţéð Šţåţéš.
+        [england] Ṁåðé îñ Éñĝļåñð.
+        [germany] Ṁåðé îñ Ĝéŕḿåñý.
+       *[other] Îƒ îţ îš öñé öƒ ţĥöšé ñûḿƀéŕéð åþåŕţ ƒŕöḿ ţĥé öţĥéŕš.
+    } on]
+years-check = [{ $check ->
+        [pianos] Ƒŕöḿ öñé šöûŕçé, ţŕîéð öñ þîåñöš ŵĥöšé ýéåŕ îš ķñöŵñ.
+        [sources] Ƒŕöḿ ḿöŕé ţĥåñ öñé šöûŕçé.
+        [both] Ƒŕöḿ ḿöŕé ţĥåñ öñé šöûŕçé, åñð ţŕîéð öñ þîåñöš ŵĥöšé ýéåŕ îš ķñöŵñ.
+       *[none] Ƒŕöḿ öñé šöûŕçé, ŵîţĥ ñöţĥîñĝ ţö çĥéçķ îţ ƀý.
+    } on]
+years-no-maker = [Ţĥîš ḿåķéŕ îšñ'ţ îñ ţĥé åþþ'š ţåƀļé öƒ šéŕîåļ ñûḿƀéŕš. one two three four]
+years-letters = [Ţĥé ļéţţéŕš îñ ţĥîš ñûḿƀéŕ åŕéñ'ţ îñ ţĥé ţåƀļé, šö îţ çåñ'ţ šåý ţĥé ýéåŕ. one two three four five si]
+years-no-number = [Ţĥîš ñûḿƀéŕ îšñ'ţ îñ ţĥé ţåƀļé. one two thr]
+years-below = [Ţĥîš ñûḿƀéŕ îš ļöŵéŕ ţĥåñ ţĥé ƒîŕšţ öñé îñ ţĥé ţåƀļé, ŵĥîçĥ îš ƒŕöḿ åƀöûţ { $year }. one two three four five six]
+years-past = [Ţĥîš ñûḿƀéŕ îš ĥîĝĥéŕ ţĥåñ ţĥé ļåšţ öñé îñ ţĥé ţåƀļé, ŵĥîçĥ îš ƒŕöḿ åƀöûţ { $year }. one two three four five six]

@@ -121,6 +121,9 @@ records too, so nothing is only counted.
 - **Addresses**: while one is typed, `core/crates/app/src/addresses/` suggests some from public lists, one for each state, that the device
   keeps ([tools/addresses](../tools/addresses/README.md)). It fetches whole states and never asks anyone about an address, so nobody learns
   what is typed, and it works offline. Which state is up to the person. Houses near the addresses they have written down come first.
+- **The year from a serial number**: `core/crates/app/src/years/` looks it up in a table that lies in the app, made from
+  [piano-years](../piano-years/README.md). A year always comes with how far off it may be and what checks it. When a maker used a number
+  more than once, each year shows with the pianos it is about. Nothing is filled in until the person picks a year.
 
 ## The maths
 

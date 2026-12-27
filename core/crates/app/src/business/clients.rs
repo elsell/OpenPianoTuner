@@ -9,6 +9,7 @@ use crate::addresses::Whose;
 use crate::generated::{CardState, Choice, ClientsState, PianoState, PianosState, Row, Screen, Tone};
 use crate::store::Piano;
 use crate::words::say;
+use crate::years::{self, Answer, Built};
 use crate::{Contact, Core, Effect};
 
 /// From this many pianos on, one is looked for by typing.
@@ -399,8 +400,57 @@ impl Core {
         s.every_options = self.every_options();
         let day = |d: Option<Day>| d.map_or(String::new(), String::from);
         (s.tuned_before, s.next) = (day(card.tuned_before), day(self.next_set(piano, &card)));
+        s.years.clear();
+        s.no_year = String::new();
+        match self.years(&card) {
+            Answer::Built(all) => s.years = all.iter().map(|b| self.year_row(b, &card.year)).collect(),
+            Answer::Nothing => {}
+            Answer::NoMaker => s.no_year = self.word(say::years_no_maker()),
+            Answer::Letters => s.no_year = self.word(say::years_letters()),
+            Answer::NoNumber => s.no_year = self.word(say::years_no_number()),
+            Answer::Below(year) => s.no_year = self.word(say::years_below(&year.to_string())),
+            Answer::Past(year) => s.no_year = self.word(say::years_past(&year.to_string())),
+        }
+        (s.has_years, s.has_no_year) = (!s.years.is_empty(), !s.no_year.is_empty());
         (s.maker, s.serial, s.year, s.place) = (card.maker, card.serial, card.year, card.place);
         s.visits = self.visit_rows(&[piano], false);
+    }
+}
+/// The year from the serial number.
+impl Core {
+    /// When this piano was built, by its serial number. Nothing was built after this year.
+    fn years(&self, card: &Card) -> Answer {
+        let this_year = self.today().date().0 as i32;
+        match years::look_up(&card.maker, &card.serial) {
+            Answer::Built(all) => Answer::Built(all.into_iter().map(|b| Built { year: b.year.min(this_year), to: b.to.min(this_year), ..b }).collect()),
+            other => other,
+        }
+    }
+    fn year_row(&self, b: &Built, written: &str) -> Row {
+        let check = match (b.sources, b.pianos) {
+            (false, false) => "none",
+            (false, true) => "pianos",
+            (true, false) => "sources",
+            (true, true) => "both",
+        };
+        let kind = (b.kind != "only").then(|| self.word(say::years_kind(b.kind)));
+        let words = [kind, Some(self.word(say::years_between(&b.from.to_string(), &b.to.to_string()))), Some(self.word(say::years_check(check)))];
+        Row {
+            id: b.kind.into(),
+            title: self.word(say::years_likely(&b.year.to_string())),
+            detail: words.into_iter().flatten().collect::<Vec<_>>().join(" "),
+            selected: written.trim() == b.year.to_string(),
+            ..Row::default()
+        }
+    }
+    pub(crate) fn card_take_year(&mut self, kind: &str) {
+        let card = self.card(&self.piano_on_desk().id);
+        if let Answer::Built(all) = self.years(&card)
+            && let Some(b) = all.iter().find(|b| b.kind == kind)
+        {
+            let year = b.year.to_string();
+            self.card_set(|c| c.year = year);
+        }
     }
 }
 /// An address in a row or for a map.

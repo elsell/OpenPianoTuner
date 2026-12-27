@@ -42,6 +42,7 @@ mod timing;
 mod tune;
 mod which;
 mod words;
+pub mod years;
 
 pub use app::Core;
 pub use generated::{Drawing, Screen};

@@ -12,6 +12,7 @@ This is early work. [Releases](https://github.com/elsell/OpenPianoTuner/releases
 | `design/` | Every colour, component and screen, written once. The code the apps are compiled from is generated here. |
 | `words/` | Every word people see. A [new language](words/README.md) is added here, once for all three apps. |
 | `core/` | Everything the app does, in Rust: hearing strikes, tuning maths, saved pianos and drawings. |
+| `piano-years/` | Serial numbers of pianos and the years they were built, for more than 200 makers. |
 | `apps/web` | Vue |
 | `apps/ios` | SwiftUI, for iPhone and iPad |
 | `apps/android` | Kotlin and Jetpack Compose, for phones and tablets |

@@ -126,6 +126,10 @@ state:
     maker: text = "Yamaha U1"
     serial: text = ""
     year: text = ""
+    hasYears: bool = false
+    years: { type: rows, sample: [{ id: only, title: "Likely 1984", detail: "Between 1982 and 1987. From one source, with nothing to check it by.", trailing: "", tone: plain, badge: "", selected: false, heading: false }] } # when its maker and serial number say it was built
+    hasNoYear: bool = false
+    noYear: text = "" # why they don't
     place: text = "Living room"
     every: text = "usual"
     everyOptions: { type: options, sample: [{ id: usual, title: "As usual, every 12 months", detail: "" }, { id: "6", title: "6 months", detail: "" }] }

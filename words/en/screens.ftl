@@ -268,6 +268,7 @@ card-maker = Make and model
 card-maker-example = Yamaha U1
 card-serial = Serial number
 card-year = Year built
+card-years-why = The app looks the year up from the make and the serial number, in a table it keeps on this device. Tap a year to put it in.
 card-place = Where it stands
 card-place-example = Living room
 

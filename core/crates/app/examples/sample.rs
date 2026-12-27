@@ -173,6 +173,7 @@ fn main() {
     }
     s.act("app.open", json!({ "screen": "card" }));
     s.set("card.setMaker", json!("Yamaha G2"));
+    s.set("card.setSerial", json!("1800000"));
     s.set("card.setYear", json!("1974"));
     s.set("card.setPlace", json!("Living room"));
     s.act("app.open", json!({ "screen": "visit" }));

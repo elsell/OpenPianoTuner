@@ -516,6 +516,7 @@ impl Core {
             Action::CardSetMaker { value } => self.card_set(|c| c.maker = value),
             Action::CardSetSerial { value } => self.card_set(|c| c.serial = value),
             Action::CardSetYear { value } => self.card_set(|c| c.year = value),
+            Action::CardTakeYear { id } => self.card_take_year(&id),
             Action::CardSetPlace { value } => self.card_set(|c| c.place = value),
             Action::CardSetEvery { value } => self.card_set(|c| c.every = value.parse().ok()),
             Action::CardSetTunedBefore { value } => self.card_set(|c| c.tuned_before = Day::read(&value)),

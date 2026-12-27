@@ -138,6 +138,10 @@ enum class StateKey(override val word: String) : Word {
     CardMaker("card.maker"),
     CardSerial("card.serial"),
     CardYear("card.year"),
+    CardHasYears("card.hasYears"),
+    CardYears("card.years"),
+    CardHasNoYear("card.hasNoYear"),
+    CardNoYear("card.noYear"),
     CardPlace("card.place"),
     CardEvery("card.every"),
     CardEveryOptions("card.everyOptions"),
@@ -705,6 +709,10 @@ class LiveState {
     var cardMaker: String by mutableStateOf("")
     var cardSerial: String by mutableStateOf("")
     var cardYear: String by mutableStateOf("")
+    var cardHasYears: Boolean by mutableStateOf(false)
+    var cardYears: List<Row> by mutableStateOf(emptyList<Row>())
+    var cardHasNoYear: Boolean by mutableStateOf(false)
+    var cardNoYear: String by mutableStateOf("")
     var cardPlace: String by mutableStateOf("")
     var cardEvery: String by mutableStateOf("")
     var cardEveryOptions: List<Option> by mutableStateOf(emptyList<Option>())
@@ -1295,6 +1303,10 @@ class LiveState {
             "card.maker" -> cardMaker = v.text()
             "card.serial" -> cardSerial = v.text()
             "card.year" -> cardYear = v.text()
+            "card.hasYears" -> cardHasYears = v.bool()
+            "card.years" -> cardYears = v.jsonArray.map { it.row() }
+            "card.hasNoYear" -> cardHasNoYear = v.bool()
+            "card.noYear" -> cardNoYear = v.text()
             "card.place" -> cardPlace = v.text()
             "card.every" -> cardEvery = v.text()
             "card.everyOptions" -> cardEveryOptions = v.jsonArray.map { it.option() }
@@ -1810,6 +1822,7 @@ class LiveState {
         StateKey.CardMaker -> cardMaker
         StateKey.CardSerial -> cardSerial
         StateKey.CardYear -> cardYear
+        StateKey.CardNoYear -> cardNoYear
         StateKey.CardPlace -> cardPlace
         StateKey.CardEvery -> cardEvery
         StateKey.CardTunedBefore -> cardTunedBefore
@@ -2079,6 +2092,8 @@ class LiveState {
         StateKey.PastAskUndo -> pastAskUndo
         StateKey.CardCanLook -> cardCanLook
         StateKey.CardHasClient -> cardHasClient
+        StateKey.CardHasYears -> cardHasYears
+        StateKey.CardHasNoYear -> cardHasNoYear
         StateKey.CardHasPhotos -> cardHasPhotos
         StateKey.ServiceCanTune -> serviceCanTune
         StateKey.ServiceHasClient -> serviceHasClient
@@ -2274,6 +2289,7 @@ class LiveState {
         StateKey.PastRows -> pastRows
         StateKey.PastTrouble -> pastTrouble
         StateKey.PastBefore -> pastBefore
+        StateKey.CardYears -> cardYears
         StateKey.CardPhotos -> cardPhotos
         StateKey.CardVisits -> cardVisits
         StateKey.ServicePhotos -> servicePhotos
@@ -2414,6 +2430,7 @@ enum class ActionName(override val word: String) : Word {
     CardSetMaker("card.setMaker"),
     CardSetSerial("card.setSerial"),
     CardSetYear("card.setYear"),
+    CardTakeYear("card.takeYear"),
     CardSetPlace("card.setPlace"),
     CardSetEvery("card.setEvery"),
     CardSetTunedBefore("card.setTunedBefore"),

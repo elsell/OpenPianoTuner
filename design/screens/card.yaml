@@ -35,8 +35,11 @@ body:
         - dateField: { title: card-next-day, value: $card.next, empty: card-next-by-months, action: { do: card.setNext } }
   - section:
       title: card-piano
+      footer: card-years-why
       children:
         - textField: { title: card-maker, placeholder: card-maker-example, value: $card.maker, action: { do: card.setMaker } }
         - textField: { title: card-serial, kind: code, value: $card.serial, action: { do: card.setSerial } }
+        - list: { items: $card.years, visible: $card.hasYears, action: { do: card.takeYear } }
+        - text: { text: $card.noYear, style: detail, tone: secondary, visible: $card.hasNoYear }
         - textField: { title: card-year, kind: code, value: $card.year, action: { do: card.setYear } }
         - textField: { title: card-place, placeholder: card-place-example, value: $card.place, action: { do: card.setPlace } }

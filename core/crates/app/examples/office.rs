@@ -96,6 +96,15 @@ fn main() {
     s.act("app.open", json!({ "screen": "card" }));
     s.set("card.setTunedBefore", "2025-10-31");
     s.set("card.setMaker", "Yamaha U1");
+    s.set("card.setSerial", "H 3500000");
+    s.show(&["card.years", "card.noYear"]);
+    let year = s.first("card.years");
+    s.act("card.takeYear", year);
+    s.is("card.year", "1982");
+    s.set("card.setMaker", "Broadwood");
+    s.set("card.setSerial", "5000");
+    s.show(&["card.years", "card.year"]);
+    s.set("card.setMaker", "Yamaha U1");
     s.show(&["card.title", "card.subtitle", "card.due", "due.list", "due.soon", "due.summary", "clients.list"]);
     let due = s.first("due.list");
     s.act("due.open", due);

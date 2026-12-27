@@ -1325,6 +1325,7 @@ card-maker = Make and model
 card-maker-example = Yamaha U1
 card-serial = Serial number
 card-year = Year built
+card-years-why = The app looks the year up from the make and the serial number, in a table it keeps on this device. Tap a year to put it in.
 card-place = Where it stands
 card-place-example = Living room
 visit-note = Service notes
@@ -1835,3 +1836,44 @@ banner-plan-button = Plan
 banner-lock = The tuning curve isn't locked. Lock it on Sweep so targets come from the strings you measured.
 banner-sweep = The tuning curve isn't locked. Sweep the piano first so targets come from its own strings.
 banner-sweep-button = Sweep
+years-likely = Likely { $year }
+years-between = Between { $from } and { $to }.
+years-kind =
+    { $kind ->
+        [grand] If it is a grand.
+        [upright] If it is an upright.
+        [grand-and-large-upright] If it is a grand or a large upright.
+        [small-upright] If it is a small upright, such as an Acrosonic.
+        [square] If it is a square piano.
+        [cabinet] If it is a cabinet piano.
+        [cottage-upright] If it is a cottage upright.
+        [small-grand] If it is one of the small grands first made in 1834.
+        [boudoir-grand] If it is a boudoir grand.
+        [cottage-grand] If it is a cottage grand.
+        [piccolo] If it is a piccolo upright.
+        [mini] If it is a Pianette or a Minipiano.
+        [early-copy] If it is a copy of an early instrument.
+        [later-owner] If it was built for a later owner of the name.
+        [paris] Made in Paris.
+        [london] Made in London.
+        [japan] Made in Japan.
+        [china] Made in China.
+        [indonesia] Made in Indonesia.
+        [taiwan] Made in Taiwan.
+        [usa] Made in the United States.
+        [england] Made in England.
+        [germany] Made in Germany.
+       *[other] If it is one of those numbered apart from the others.
+    }
+years-check =
+    { $check ->
+        [pianos] From one source, tried on pianos whose year is known.
+        [sources] From more than one source.
+        [both] From more than one source, and tried on pianos whose year is known.
+       *[none] From one source, with nothing to check it by.
+    }
+years-no-maker = This maker isn't in the app's table of serial numbers.
+years-letters = The letters in this number aren't in the table, so it can't say the year.
+years-no-number = This number isn't in the table.
+years-below = This number is lower than the first one in the table, which is from about { $year }.
+years-past = This number is higher than the last one in the table, which is from about { $year }.

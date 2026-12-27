@@ -71,6 +71,7 @@ card.openClient: {}
 card.setMaker: { value: text }
 card.setSerial: { value: text }
 card.setYear: { value: text }
+card.takeYear: { id: text } # one that the serial number says
 card.setPlace: { value: text }
 card.setEvery: { value: text }
 card.setTunedBefore: { value: text }

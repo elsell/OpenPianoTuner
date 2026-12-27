@@ -1329,6 +1329,7 @@ card-maker = Marca y modelo
 card-maker-example = Yamaha U1
 card-serial = Número de serie
 card-year = Año de construcción
+card-years-why = La app busca el año por la marca y el número de serie, en una tabla que guarda en este dispositivo. Toca un año para ponerlo.
 card-place = Dónde está
 card-place-example = Sala de estar
 visit-note = Notas de servicio
@@ -1843,3 +1844,44 @@ banner-plan-button = Plan
 banner-lock = La curva de afinación no está fijada. Fíjala en Barrido para que los objetivos salgan de las cuerdas que has medido.
 banner-sweep = La curva de afinación no está fijada. Haz primero el barrido del piano para que los objetivos salgan de sus propias cuerdas.
 banner-sweep-button = Barrido
+years-likely = Probablemente { $year }
+years-between = Entre { $from } y { $to }.
+years-kind =
+    { $kind ->
+        [grand] Si es de cola.
+        [upright] Si es vertical.
+        [grand-and-large-upright] Si es de cola o un vertical grande.
+        [small-upright] Si es un vertical pequeño, como un Acrosonic.
+        [square] Si es un piano de mesa.
+        [cabinet] Si es un piano de gabinete.
+        [cottage-upright] Si es un vertical bajo de tipo «cottage».
+        [small-grand] Si es uno de los pianos de cola pequeños que empezaron en 1834.
+        [boudoir-grand] Si es un piano de cola «boudoir».
+        [cottage-grand] Si es un piano de cola «cottage».
+        [piccolo] Si es un vertical «piccolo».
+        [mini] Si es un Pianette o un Minipiano.
+        [early-copy] Si es la copia de un instrumento antiguo.
+        [later-owner] Si se fabricó para un dueño posterior de la marca.
+        [paris] Fabricado en París.
+        [london] Fabricado en Londres.
+        [japan] Fabricado en Japón.
+        [china] Fabricado en China.
+        [indonesia] Fabricado en Indonesia.
+        [taiwan] Fabricado en Taiwán.
+        [usa] Fabricado en Estados Unidos.
+        [england] Fabricado en Inglaterra.
+        [germany] Fabricado en Alemania.
+       *[other] Si es uno de los que se numeraron aparte.
+    }
+years-check =
+    { $check ->
+        [pianos] De una sola fuente, probada con pianos de año conocido.
+        [sources] De más de una fuente.
+        [both] De más de una fuente, y probado con pianos de año conocido.
+       *[none] De una sola fuente, sin nada con que comprobarlo.
+    }
+years-no-maker = Esta marca no está en la tabla de números de serie de la app.
+years-letters = Las letras de este número no están en la tabla, así que no se puede saber el año.
+years-no-number = Este número no está en la tabla.
+years-below = Este número es menor que el primero de la tabla, que es de hacia { $year }.
+years-past = Este número es mayor que el último de la tabla, que es de hacia { $year }.

@@ -268,6 +268,7 @@ card-maker = Marca y modelo
 card-maker-example = Yamaha U1
 card-serial = Número de serie
 card-year = Año de construcción
+card-years-why = La app busca el año por la marca y el número de serie, en una tabla que guarda en este dispositivo. Toca un año para ponerlo.
 card-place = Dónde está
 card-place-example = Sala de estar
 
