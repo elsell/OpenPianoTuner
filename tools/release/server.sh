@@ -23,6 +23,25 @@ for try in 1 2 3 4 5; do
   # What a cluster will read. Before the server was ever published there are only the web app's own files.
   [ -d "$work/$base" ] && all=$base || all=${own[0]}
   ${KUSTOMIZE:-kubectl kustomize} "$work/$all" >"$work.yaml"
+  if [ "$what" = server ]; then
+    # Stego names the Job before the image and cluster patches are applied.
+    # Hash the final pod template so Argo can compare immutable Jobs safely.
+    suffix=$(ruby -ryaml -rjson -rdigest -e '
+      jobs = YAML.load_stream(STDIN.read).select { |doc|
+        doc["kind"] == "Job" && doc.dig("metadata", "labels", "app.kubernetes.io/component") == "migration"
+      }
+      abort "Expected one migration Job" unless jobs.size == 1
+      template = jobs.first.fetch("spec").fetch("template")
+      puts Digest::SHA256.hexdigest(JSON.generate(template))[0, 16]
+    ' <"$work.yaml")
+    cat >>"$work/$base/kustomization.yaml" <<PATCH
+  - target: { kind: Job, labelSelector: app.kubernetes.io/component=migration }
+    patch: |
+      - { op: replace, path: /metadata/name, value: opentuner-migrate-$suffix }
+PATCH
+    ${KUSTOMIZE:-kubectl kustomize} "$work/$all" >"$work.yaml"
+    grep -qx "  name: opentuner-migrate-$suffix" "$work.yaml"
+  fi
   if [ $all = "${own[0]}" ] || grep -q apps/web/cluster "$work/$base/kustomization.yaml"; then grep -q "image: $1$" "$work.yaml"; fi
   git -C "$work" add -A
   git -C "$work" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
