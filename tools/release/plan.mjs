@@ -33,9 +33,12 @@ function read(message) {
     : undefined;
   return { subject, kind, bump: breaking || rest.some(l => l.startsWith('BREAKING CHANGE:')) ? 'major' : bump, section, notes, as, wrong };
 }
+/** Commits that are on main with words no release can come of, and what kind each is. Their history stays as it is. Only for one that changes
+ *  nothing for someone using the app: anything else has to be announced. */
+const late = { '7b1c08580': 'build' }; // the names of the server's own jobs
 /** Commits, the oldest first. A merge says nothing of its own. */
 const commits = range => git('log', '--reverse', '--no-merges', '--format=%h%x01%B%x00', range).split('\0').map(c => c.trim()).filter(Boolean)
-  .map(c => { const [hash, message] = c.split('\x01'); return { hash, ...read(message) }; });
+  .map(c => { const [hash, message] = c.split('\x01'); const kind = late[Object.keys(late).find(h => hash.startsWith(h) || h.startsWith(hash))]; return { hash, ...read(kind ? `${kind}: ${message}` : message) }; });
 const complain = bad => stop('These commits aren\'t worded as docs/releases.md asks:', ...bad.map(c => `  ${c.hash} ${c.subject}\n    ${c.wrong}`));
 
 const [mode, given] = process.argv.slice(2);

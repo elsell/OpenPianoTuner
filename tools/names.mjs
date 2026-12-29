@@ -12,6 +12,7 @@ const kept = [
   { says: /opentuner:\/\/signed-in|android:scheme="opentuner"/g }, // where a sign-in page leads back to; the provider has to know it
   { in: /^core\/crates\/app\/src\/sign_in\.rs$/, says: /CLIENT: &str = "opentuner"/g },
   { in: /^(backend\/|docs\/server\.md$|\.github\/workflows\/server-image\.yml$)/, says: new RegExp(old, 'gi') }, // the names of what runs on the live server
+  { in: /^tools\/release\/server\.sh$/, says: /opentuner-migrate-/g }, // a job there
 ];
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
