@@ -5,5 +5,5 @@ resources: [web.yaml]
 images:
   # A build that passed, for whoever tries these files from here. On deploy/server the Web image workflow writes the newest one.
   - name: ghcr.io/elsell/openpianotuner-web
-    newTag: "10"
-    digest: sha256:7906fa530f93b643842a2a3f36cf0cbc17b47cfc5d475ba9ce712b1c937a282b
+    newTag: "11"
+    digest: sha256:c03d459afe1bda3b4d89173919768e702d4b2cb2031687dc7c1ca471f8df906f
