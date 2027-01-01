@@ -297,6 +297,7 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
         work.post {
             tick() // so that nothing just asked for goes unsaved
             ticking = false
+            work.removeCallbacks(beat) // or a quick return would run it beside a new one
         }
     }
 
