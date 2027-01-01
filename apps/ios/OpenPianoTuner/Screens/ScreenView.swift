@@ -12,6 +12,7 @@ struct ScreenView: View {
     @Environment(\.window) private var window
 
     var body: some View {
+        let _ = Probe.add("screen")
         content
             .background(Palette.background, ignoresSafeAreaEdges: .all)
             .navigationTitle(screen.titleOpens == nil ? live[screen.title] : "")
@@ -146,6 +147,8 @@ private struct Fitted: View {
         let gone = ScreenNode.gone(nodes, live, wide: window.isWide)
         let showing = nodes.flatMap { $0.showing(live) }.filter { !gone.contains($0.id) }
         let room = Room(size: size, typeSize: typeSize, showing: showing.map(\.id))
+        let _ = Probe.add(known[room] == nil ? "fit_unknown" : "fit")
+        let _ = known[room] == nil ? Probe.note("no fit for \(size) \(room.showing.count) parts, \(known.count) known") : ()
         // While a new room is worked out the screen stays as it was, so that nothing on it starts over.
         screen(known[room] ?? .some(last), gone)
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
@@ -161,6 +164,7 @@ private struct Fitted: View {
                         }
                     }
                     // Each room is worked out anew: a view that is there already doesn't appear again.
+                    .onAppear { Probe.gauge("measuring", 1) }.onDisappear { Probe.gauge("measuring", -1) }
                     .id(room)
                     .environment(\.measuring, true).opacity(0).allowsHitTesting(false).accessibilityHidden(true)
                 }

@@ -89,14 +89,15 @@ enum Log {
     }
 
     private func frame() {
-        guard !busy else { return }
+        guard !busy else { return Probe.add("skipped") }
         busy = true
         queue.async { [weak self, core, sound] in
-            if let heard = sound?.heard() { core.hear(samples: Data(floats: heard.samples), rate: heard.rate) }
-            let tick = core.tick(now: Date.now.timeIntervalSince1970 * 1000)
+            if let heard = sound?.heard() { Probe.add("samples", Double(heard.samples.count)); Probe.time("hear") { core.hear(samples: Data(floats: heard.samples), rate: heard.rate) } }
+            let tick = Probe.time("tick") { core.tick(now: Date.now.timeIntervalSince1970 * 1000) }
+            Probe.add("pictures", Double(tick.pictures.count)); if let s = tick.state { Probe.add("state#"); Probe.add("state_bytes", Double(s.utf8.count)) }
             Task { @MainActor [weak self] in
                 self?.busy = false
-                self?.take?(tick)
+                Probe.time("take") { self?.take?(tick) }
             }
         }
     }

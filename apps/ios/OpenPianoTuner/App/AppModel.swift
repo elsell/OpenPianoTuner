@@ -33,6 +33,7 @@ import UniformTypeIdentifiers
         guard let url = Bundle.main.url(forResource: "screens", withExtension: "json"), let pack = try? JSONDecoder().decode(Pack.self, from: Data(contentsOf: url)) else {
             fatalError("screens.json doesn't match this app. Run `npm run generate` in design/.")
         }
+        Probe.begin()
         own = pack
         self.pack = pack
         tab = pack.app.start
@@ -61,6 +62,7 @@ import UniformTypeIdentifiers
 
     /// The app is in front, or it has gone away.
     func awake(_ awake: Bool) {
+        Probe.note(awake ? "awake" : "away")
         core.running = awake
         sound.awake(awake)
     }
@@ -159,6 +161,7 @@ import UniformTypeIdentifiers
             // the core says what a sheet is about, as when it is opened by hand
             if pack.screen(screen).opensAs == .tab { open(screen) } else { act(ActionCall(.appOpen, ["screen": .text(screen.rawValue)])) }
         }
+        if let times = Self.argument("cycle").flatMap({ Int($0) }) { Task { await cycle(times) } }
         guard let action = Self.argument("act") else { return isReady() }
         let actions = action.components(separatedBy: "\n")
         for (i, action) in actions.enumerated() {
@@ -171,6 +174,17 @@ import UniformTypeIdentifiers
             try? await Task.sleep(for: .seconds(every))
             core.act(actions[0])
         }
+    }
+    private func cycle(_ times: Int) async {
+        try? await Task.sleep(for: .seconds(15))
+        Probe.note("cycle begins")
+        for _ in 0..<times {
+            for screen in ["check", "tune", "octave", "sweep", "tune", "today", "tune"] {
+                core.act("{\"do\":\"app.open\",\"screen\":\"\(screen)\"}")
+                try? await Task.sleep(for: .milliseconds(600))
+            }
+        }
+        Probe.note("cycle over")
     }
     private func isReady() {
         try? Data().write(to: .temporaryDirectory.appending(path: "ready")) // review.sh waits for this
