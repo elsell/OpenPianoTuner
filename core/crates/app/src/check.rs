@@ -8,7 +8,7 @@ use crate::words::{self, Say, cents, n, number, say};
 use crate::session::clip;
 use crate::store::{Check, KeyStrikes, Strike};
 use crate::tune::Outcome;
-use openpianotuner_dsp::{Interval, IntervalCheck, IntervalReading, IntervalVerdict, KEY_COUNT, Stage, both_sounded, interval_checks, read_interval, synthesize};
+use openpianotuner_dsp::{Interval, IntervalCheck, IntervalReading, IntervalVerdict, KEY_COUNT, PairSearch, Stage, interval_checks, read_interval, synthesize};
 use std::collections::BTreeMap;
 
 /// Beats a second that can be timed well, and the most that can be timed at all.
@@ -225,10 +225,8 @@ impl Core {
     }
     fn hear_two_keys(&self, segment: &openpianotuner_dsp::Segment) -> Option<IntervalCheck> {
         let n = self.tune.taken_key()?;
-        let heard = |c: &IntervalCheck| {
-            let both = both_sounded(segment, self.ear.rate, |p| self.curves.partial(c.lower, p), |p| self.curves.partial(c.upper, p));
-            both.is_struck().then(|| both.weight())
-        };
+        let search = PairSearch::new(segment, self.ear.rate)?;
+        let heard = |c: &IntervalCheck| search.both(|p| self.curves.partial(c.lower, p), |p| self.curves.partial(c.upper, p)).map(|both| both.weight());
         let keys = self.store.by_key(&self.store.visit().id);
         let found = self.checks_with(n, &keys).into_iter().filter(is_heard_on_tune).filter_map(|c| Some((heard(&c)?, c)));
         found.max_by(|a, b| a.0.total_cmp(&b.0)).map(|f| f.1)
