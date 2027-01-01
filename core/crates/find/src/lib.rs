@@ -36,7 +36,7 @@ pub struct Piano {
 impl Piano {
     /// One curve in equal temperament, in the proven crate's steps. `None` when it was refused. The ids are the order of
     /// [`Plan::curves`]: octave blend, interval-weighted, pure twelfths, register mix, six A's, two intervals, least roughness,
-    /// lowest entropy.
+    /// lowest entropy, Reblitz's octaves.
     pub fn curve(&self, id: usize, a4: f64) -> Option<[i64; KEYS]> {
         let b = &self.b;
         if !(200.0..1000.0).contains(&a4)
@@ -63,9 +63,10 @@ impl Piano {
                     .and_then(|widths| octaves::from_octaves(b, &widths)),
             ),
             7 => even(entropy::lowest(b, a4, &levels())),
+            8 => best(fit::BOOK),
             _ => None,
         }?;
-        if id <= 1 && !self.follows_strings {
+        if matches!(id, 0 | 1 | 8) && !self.follows_strings {
             return Some(x);
         }
         let pitch = (a4 * 4_294_967_296.0).round() as u64;

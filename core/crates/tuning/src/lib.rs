@@ -24,7 +24,7 @@ mod raise;
 mod string;
 mod temperament;
 
-pub use curve::{Basis, BeatPair, Curve, CurveMethod};
+pub use curve::{Basis, BeatPair, Curve, CurveMethod, with_newer_curves};
 pub use keyboard::{KeyboardFit, KeyboardModel, SweepGaps, sweep_gaps};
 pub use last_tuning::{
     Air, LastTuning, LastTuningError, MovedString, PastStretch, PastTemperament, SweptKey,

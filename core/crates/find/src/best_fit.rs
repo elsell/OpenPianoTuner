@@ -1,6 +1,5 @@
-//! Solver for "Interval-weighted", "Pure twelfths" and "Two intervals".
+//! Solver for "Interval-weighted", "Pure twelfths", "Two intervals" and "Reblitz's octaves".
 
-use openpianotuner_math::tables::INTERVALS;
 use openpianotuner_math::{A4, KEYS, curve::offset_of, fit};
 
 /// How much smoothness counts at keys i to i + 3 (from 0): the same numbers as the proven crate's.
@@ -8,7 +7,7 @@ fn smoothness(kind: usize, i: usize, lowest_plain: usize) -> f64 {
     let spans_break = i < lowest_plain && i + 4 >= lowest_plain;
     match kind {
         fit::WEIGHTED => 0.0,
-        fit::TWELFTHS if spans_break => 300.0,
+        fit::TWELFTHS | fit::BOOK if spans_break => 300.0,
         _ if spans_break => 30_000.0,
         fit::TWO => 15_000_000.0,
         _ if i + 1 < lowest_plain => 300_000.0,
@@ -21,8 +20,8 @@ fn smoothness(kind: usize, i: usize, lowest_plain: usize) -> f64 {
 pub(crate) fn propose(kind: usize, b: &[u64; KEYS], lowest_plain: usize) -> [i64; KEYS] {
     let mut a = vec![[0.0; KEYS]; KEYS];
     for n in 0..KEYS {
-        for (r, interval) in INTERVALS.iter().enumerate() {
-            let m = n + interval[0] as usize;
+        for r in 0..9 {
+            let m = n + fit::interval(kind, r)[0] as usize;
             if m < KEYS {
                 let w = fit::weight(kind, n, r) as f64;
                 a[n][n] += w;

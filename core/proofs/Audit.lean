@@ -58,6 +58,7 @@ open Tuning
 #print axioms mixed_spec
 #print axioms calm_spec
 #print axioms register_mix_spec
+#print axioms book_recipe
 #print axioms best_fit_spec
 #print axioms best_fit_best
 #print axioms best_fit_close

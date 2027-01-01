@@ -14,6 +14,7 @@ fn named(title: Say, about: Say) -> Named {
 
 pub fn curve(m: CurveMethod) -> Named {
     match m {
+        CurveMethod::ReblitzOctaves => named(say::curve_reblitz(), say::curve_reblitz_about()),
         CurveMethod::OctaveBlend => named(say::curve_blend(), say::curve_blend_about()),
         CurveMethod::IntervalWeighted => named(say::curve_interval_weighted(), say::curve_interval_weighted_about()),
         CurveMethod::PureTwelfths => named(say::curve_pure_twelfths(), say::curve_pure_twelfths_about()),
@@ -27,6 +28,7 @@ pub fn curve(m: CurveMethod) -> Named {
 /// The name of a curve in the middle of a sentence.
 pub fn curve_inside(m: CurveMethod) -> Say {
     match m {
+        CurveMethod::ReblitzOctaves => say::curve_reblitz_inside(),
         CurveMethod::OctaveBlend => say::curve_blend_inside(),
         CurveMethod::IntervalWeighted => say::curve_interval_weighted_inside(),
         CurveMethod::PureTwelfths => say::curve_pure_twelfths_inside(),

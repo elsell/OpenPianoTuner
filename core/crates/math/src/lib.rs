@@ -15,6 +15,7 @@
 #![forbid(unsafe_code)]
 
 pub mod anchors;
+pub mod book;
 pub mod curve;
 pub mod fit;
 pub mod logs;

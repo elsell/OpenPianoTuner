@@ -56,12 +56,10 @@ fn targets(
         strings: Some(list(b, |v| v)),
         ..KeyboardModel::default()
     };
-    let curve = Basis::new(&model, readings).curve(
-        CurveMethod::ALL[method],
-        Temperament::ALL[temperament],
-        a4,
-    );
-    assert_eq!(curve.method, CurveMethod::ALL[method], "refused");
+    // the prototype's curves, in its order: ours has the one it didn't have yet in front
+    let method = CurveMethod::ALL[method + 1];
+    let curve = Basis::new(&model, readings).curve(method, Temperament::ALL[temperament], a4);
+    assert_eq!(curve.method, method, "refused");
     curve.cents.to_vec()
 }
 

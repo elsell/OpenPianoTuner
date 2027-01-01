@@ -1,7 +1,7 @@
 import Tuning.Width
 
 /-! # Locked targets
-A lock keeps the finished numbers of all eight curves. These theorems say that nothing done afterwards, short of unlocking, can move a
+A lock keeps the finished numbers of all nine curves. These theorems say that nothing done afterwards, short of unlocking, can move a
 locked target, whichever curve is in use. -/
 
 open Aeneas Aeneas.Std Result
@@ -105,22 +105,22 @@ def inForce (s : targets.Targets) : Option (Array I64 88#usize) :=
 only if there is no such curve or it leaves a key more than 1200 cents from equal temperament. -/
 theorem targets_spec (s : targets.Targets) :
     targets.Targets.cents s ⦃ r =>
-      (∀ x, s.curve.val < 8 → inForce s = some x → InRange x → ∃ y, r = some y ∧
+      (∀ x, s.curve.val < 9 → inForce s = some x → InRange x → ∃ y, r = some y ∧
         (s.temperament.val < 12 → ∀ n < 88, ent y n = ent x n + tempU (tempH s.temperament.val (n % 12))) ∧
         (12 ≤ s.temperament.val → y = x)) ∧
-      ((8 ≤ s.curve.val ∨ inForce s = none ∨ ∃ x, inForce s = some x ∧ ¬ InRange x) → r = none) ⦄ := by
+      ((9 ≤ s.curve.val ∨ inForce s = none ∨ ∃ x, inForce s = some x ∧ ¬ InRange x) → r = none) ⦄ := by
   unfold targets.Targets.cents
-  have hC : targets.CURVES.val = 8 := by simp [global_simps]
+  have hC : targets.CURVES.val = 9 := by simp [global_simps]
   split
   · rename_i h
-    have h' : 8 ≤ s.curve.val := by scalar_tac
+    have h' : 9 ≤ s.curve.val := by scalar_tac
     simp only [WP.spec_ok]
     exact ⟨fun x h1 => by omega, fun _ => trivial⟩
   · rename_i h
-    have h' : s.curve.val < 8 := by scalar_tac
+    have h' : s.curve.val < 9 := by scalar_tac
     apply WP.spec_bind (Pₘ := fun r => r = inForce s)
-    · have l1 : s.kept.curves.val.length = 8 := by simp
-      have l2 : s.live.curves.val.length = 8 := by simp
+    · have l1 : s.kept.curves.val.length = 9 := by simp
+      have l2 : s.live.curves.val.length = 9 := by simp
       unfold inForce
       split
       · rename_i g

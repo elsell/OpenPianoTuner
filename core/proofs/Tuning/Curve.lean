@@ -1,7 +1,7 @@
 import Tuning.Shift
 
 /-! # The curve
-What the default tuning curve (the octave blend) promises, for any strings: it never fails, A4 sounds the reference pitch, every
+What the octave blend, the default curve until version 0.20, promises, for any strings: it never fails, A4 sounds the reference pitch, every
 octave is beatless at its chosen pair of partials, and the whole curve is the exact mathematical one to a few billionths of a cent. -/
 
 open Aeneas Aeneas.Std Result

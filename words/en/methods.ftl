@@ -2,6 +2,9 @@
 
 ## Tuning curves. `.about` says what it does, `.inside` is its name in the middle of a sentence.
 
+curve-reblitz = Reblitz's octaves
+    .inside = Reblitz's octaves
+    .about = Follows the octave advice in Arthur Reblitz's book on piano servicing: 4:2 octaves without beats in the middle, a little wide on both sides, and the purest octaves from { KEY("C7") } up. The author had no part in it.
 curve-blend = Octave blend
     .inside = octave blend
     .about = Works outward from { KEY("A4") } in octaves: 6:3 and wider in the bass, 4:2 in the middle, easing to 2:1 at the top.

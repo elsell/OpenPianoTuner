@@ -1,7 +1,8 @@
-//! The curves that are a best fit: "Interval-weighted", "Pure twelfths" and "Two intervals". Each has a list of intervals it wants
-//! beatless, with weights, and the last two also want neighbouring keys to change smoothly. An ordinary solver outside this library
+//! The curves that are a best fit: "Interval-weighted", "Pure twelfths", "Two intervals" and "Reblitz's octaves". Each has a list of
+//! intervals it wants beatless, with weights, and all but the first also want neighbouring keys to change smoothly. An ordinary solver outside this library
 //! proposes the curve; `best_fit` accepts it only if it really is the best one. Lean: `best_fit_spec`, `best_fit_best`.
 
+use crate::book::{section, BOOK_INTERVALS, BOOK_WEIGHTS};
 use crate::curve::{interval_width, offset_of};
 use crate::tables::{INTERVALS, WIDTHS};
 use crate::{A4, KEYS};
@@ -10,6 +11,7 @@ use crate::{A4, KEYS};
 pub const WEIGHTED: usize = 0;
 pub const TWELFTHS: usize = 1;
 pub const TWO: usize = 2;
+pub const BOOK: usize = 3;
 
 /// The largest slope `best_fit` accepts: weights are in three-millionths, so this is under two ten-millionths of a cent.
 const FLAT: i128 = 2_147_483_648;
@@ -19,12 +21,19 @@ fn hold(x: i64, hi: i64) -> i64 {
     if x < 0 { 0 } else if x > hi { hi } else { x }
 }
 
+/// Interval r of the curve's list: semitones, partial of the lower key, partial of the upper.
+pub fn interval(kind: usize, r: usize) -> [u64; 3] {
+    if kind == BOOK { BOOK_INTERVALS[r] } else { INTERVALS[r] }
+}
+
 /// How much interval r above key n counts, in three-millionths; 0 where the curve does not use it.
 pub fn weight(kind: usize, n: usize, r: usize) -> i64 {
-    if n + INTERVALS[r][0] as usize >= KEYS {
+    if n + interval(kind, r)[0] as usize >= KEYS {
         0
     } else if kind == WEIGHTED {
         WIDTHS[n][r]
+    } else if kind == BOOK {
+        BOOK_WEIGHTS[section(n)][r]
     } else if kind == TWELFTHS {
         // twelfths from C3 up; 6:3 octaves take over towards A1
         let u = hold(n as i64 - 12, 15);
@@ -39,11 +48,16 @@ pub fn weight(kind: usize, n: usize, r: usize) -> i64 {
     }
 }
 
-/// How far interval r above key n is from what the curve wants: beatless, or for fifths and fourths as wide as equal temperament's.
-fn miss(b: &[u64; KEYS], x: &[i64; KEYS], n: usize, r: usize) -> i64 {
-    let v = INTERVALS[r];
+/// Whether interval r should be as wide as in equal temperament, and not beatless.
+fn tempered(kind: usize, r: usize) -> bool {
+    r >= 7 && kind != BOOK
+}
+
+/// How far interval r above key n is from what the curve wants: beatless, or as wide as equal temperament's.
+fn miss(kind: usize, b: &[u64; KEYS], x: &[i64; KEYS], n: usize, r: usize) -> i64 {
+    let v = interval(kind, r);
     let m = n + v[0] as usize;
-    if r >= 7 {
+    if tempered(kind, r) {
         x[m] + offset_of(b[m], v[2]) - x[n] - offset_of(b[n], v[1])
     } else {
         interval_width(x, b, n, m, v[1], v[2])
@@ -53,12 +67,12 @@ fn miss(b: &[u64; KEYS], x: &[i64; KEYS], n: usize, r: usize) -> i64 {
 /// The same times its weight; 0 where the interval is not used.
 fn pull(kind: usize, b: &[u64; KEYS], x: &[i64; KEYS], n: usize, r: usize) -> i128 {
     let w = weight(kind, n, r);
-    if w == 0 { 0 } else { (w as i128) * (miss(b, x, n, r) as i128) }
+    if w == 0 { 0 } else { (w as i128) * (miss(kind, b, x, n, r) as i128) }
 }
 
 /// What interval r does to key n: the one that ends on it pulls it one way, the one that starts on it the other.
 fn both(kind: usize, b: &[u64; KEYS], x: &[i64; KEYS], n: usize, r: usize) -> i128 {
-    let j = INTERVALS[r][0] as usize;
+    let j = interval(kind, r)[0] as usize;
     let below = if n >= j { pull(kind, b, x, n - j, r) } else { 0 };
     below - pull(kind, b, x, n, r)
 }
@@ -79,7 +93,7 @@ fn smoothness(kind: usize, i: usize, mb: usize) -> i64 {
     if kind == WEIGHTED {
         0
     } else if i + 1 <= mb && i + 4 >= mb {
-        if kind == TWELFTHS { 300 } else { 30_000 }
+        if kind == TWELFTHS || kind == BOOK { 300 } else { 30_000 }
     } else if kind == TWO {
         15_000_000
     } else if i + 1 < mb {
@@ -120,7 +134,7 @@ pub fn slope(kind: usize, b: &[u64; KEYS], mb: usize, x: &[i64; KEYS], n: usize)
 
 /// True when x puts A4 on pitch and nothing pulls on any other key.
 pub fn best_fit(kind: usize, b: &[u64; KEYS], mb: usize, x: &[i64; KEYS]) -> bool {
-    if kind > TWO || mb > KEYS || !crate::curve::valid(b) || !crate::raise::in_range(x) {
+    if kind > BOOK || mb > KEYS || !crate::curve::valid(b) || !crate::raise::in_range(x) {
         return false;
     }
     if first(b, x, A4) != 0 {

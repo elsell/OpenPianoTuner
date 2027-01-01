@@ -4,7 +4,7 @@ use crate::curve::temper;
 use crate::KEYS;
 
 /// How many curves the app offers.
-pub const CURVES: usize = 8;
+pub const CURVES: usize = 9;
 
 /// Everything worked out from one set of readings: each string's inharmonicity and all the curves (None where one was refused).
 #[derive(Clone, Copy)]

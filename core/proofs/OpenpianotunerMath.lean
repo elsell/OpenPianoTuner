@@ -116,7 +116,7 @@ def anchors.small
   anchors.small_loop l 0#usize
 
 /-- [openpianotuner_math::CENT]
-    Source: 'src/lib.rs', lines 34:0-34:36
+    Source: 'src/lib.rs', lines 35:0-35:36
     Visibility: public -/
 @[global_simps, irreducible] def CENT : Std.I64 := 4294967296#i64
 
@@ -396,7 +396,7 @@ def mix.along
   «from» + i5
 
 /-- [openpianotuner_math::B_ONE]
-    Source: 'src/lib.rs', lines 36:0-36:43
+    Source: 'src/lib.rs', lines 37:0-37:43
     Visibility: public -/
 @[global_simps, irreducible] def B_ONE : Std.U64 := 281474976710656#u64
 
@@ -493,7 +493,7 @@ def anchors.set_as
   anchors.set_as_loop b x s 0#usize
 
 /-- [openpianotuner_math::KEYS]
-    Source: 'src/lib.rs', lines 31:0-31:27
+    Source: 'src/lib.rs', lines 32:0-32:27
     Visibility: public -/
 @[global_simps, irreducible] def KEYS : Std.Usize := 88#usize
 
@@ -833,6 +833,109 @@ def anchors.six_as
     else ok none
   else ok none
 
+/-- [openpianotuner_math::book::BOOK_INTERVALS]
+    Source: 'src/book.rs', lines 16:0-26:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def book.BOOK_INTERVALS : Array (Array Std.U64 3#usize) 9#usize :=
+  Array.make 9#usize [
+    Array.make 3#usize [ 12#u64, 2#u64, 1#u64 ],
+    Array.make 3#usize [ 12#u64, 4#u64, 2#u64 ],
+    Array.make 3#usize [ 12#u64, 6#u64, 3#u64 ],
+    Array.make 3#usize [ 19#u64, 3#u64, 1#u64 ],
+    Array.make 3#usize [ 19#u64, 6#u64, 2#u64 ],
+    Array.make 3#usize [ 24#u64, 4#u64, 1#u64 ],
+    Array.make 3#usize [ 24#u64, 8#u64, 2#u64 ],
+    Array.make 3#usize [ 7#u64, 3#u64, 2#u64 ],
+    Array.make 3#usize [ 5#u64, 4#u64, 3#u64 ]
+    ]
+
+/-- [openpianotuner_math::book::BOOK_WEIGHTS]
+    Source: 'src/book.rs', lines 30:0-43:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def book.BOOK_WEIGHTS : Array (Array Std.I64 9#usize) 12#usize :=
+  let a := Array.repeat 9#usize 0#i64
+  Array.make 12#usize [
+    Array.make 9#usize [
+      0#i64, 0#i64, 25000#i64, 0#i64, 50000#i64, 0#i64, 25000#i64, 0#i64, 0#i64
+      ],
+    Array.make 9#usize [
+      0#i64, 100000#i64, 0#i64, 0#i64, 0#i64, 0#i64, 0#i64, 200000#i64,
+      100000#i64
+      ],
+    Array.make 9#usize [
+      0#i64, 200000#i64, 0#i64, 0#i64, 0#i64, 0#i64, 0#i64, 400000#i64,
+      200000#i64
+      ],
+    Array.make 9#usize [
+      0#i64, 3000000#i64, 0#i64, 0#i64, 0#i64, 100000#i64, 0#i64, 200000#i64,
+      100000#i64
+      ],
+    Array.make 9#usize [
+      0#i64, 200000#i64, 0#i64, 200000#i64, 0#i64, 100000#i64, 0#i64,
+      200000#i64, 100000#i64
+      ],
+    Array.make 9#usize [
+      0#i64, 200000#i64, 0#i64, 200000#i64, 0#i64, 100000#i64, 0#i64,
+      400000#i64, 100000#i64
+      ],
+    Array.make 9#usize [
+      100000#i64, 0#i64, 0#i64, 200000#i64, 0#i64, 100000#i64, 0#i64,
+      400000#i64, 200000#i64
+      ],
+    Array.make 9#usize [
+      100000#i64, 0#i64, 0#i64, 200000#i64, 0#i64, 100000#i64, 0#i64, 0#i64,
+      200000#i64
+      ],
+    Array.make 9#usize [
+      100000#i64, 0#i64, 0#i64, 200000#i64, 0#i64, 0#i64, 0#i64, 0#i64, 0#i64
+      ],
+    Array.make 9#usize [
+      100000#i64, 0#i64, 0#i64, 0#i64, 0#i64, 0#i64, 0#i64, 0#i64, 0#i64
+      ],
+    Array.make 9#usize [
+      3000000#i64, 0#i64, 0#i64, 0#i64, 0#i64, 0#i64, 0#i64, 0#i64, 0#i64
+      ], a
+    ]
+
+/-- [openpianotuner_math::book::section]:
+    Source: 'src/book.rs', lines 46:0-72:1
+    Visibility: public -/
+def book.section (n : Std.Usize) : Result Std.Usize := do
+  if n < 21#usize
+  then ok 0#usize
+  else
+    if n < 27#usize
+    then ok 1#usize
+    else
+      if n < 32#usize
+      then ok 2#usize
+      else
+        if n < 37#usize
+        then ok 3#usize
+        else
+          if n < 42#usize
+          then ok 4#usize
+          else
+            if n < 44#usize
+            then ok 5#usize
+            else
+              if n < 49#usize
+              then ok 6#usize
+              else
+                if n < 51#usize
+                then ok 7#usize
+                else
+                  if n < 56#usize
+                  then ok 8#usize
+                  else
+                    if n < 63#usize
+                    then ok 9#usize
+                    else if n < 76#usize
+                         then ok 10#usize
+                         else ok 11#usize
+
 /-- [openpianotuner_math::tables::Q2]
     Source: 'src/tables.rs', lines 4:0-15:2
     Visibility: public -/
@@ -885,7 +988,7 @@ def curve.between
   lo + i4
 
 /-- [openpianotuner_math::A4]
-    Source: 'src/lib.rs', lines 32:0-32:25
+    Source: 'src/lib.rs', lines 33:0-33:25
     Visibility: public -/
 @[global_simps, irreducible] def A4 : Std.Usize := 48#usize
 
@@ -1158,32 +1261,63 @@ def curve.nearest_key (f : Std.U64) (a4 : Std.U64) : Result Std.I64 := do
   i7 + 48#i64
 
 /-- [openpianotuner_math::fit::WEIGHTED]
-    Source: 'src/fit.rs', lines 10:0-10:30
+    Source: 'src/fit.rs', lines 11:0-11:30
     Visibility: public -/
 @[global_simps, irreducible] def fit.WEIGHTED : Std.Usize := 0#usize
 
 /-- [openpianotuner_math::fit::TWELFTHS]
-    Source: 'src/fit.rs', lines 11:0-11:30
+    Source: 'src/fit.rs', lines 12:0-12:30
     Visibility: public -/
 @[global_simps, irreducible] def fit.TWELFTHS : Std.Usize := 1#usize
 
 /-- [openpianotuner_math::fit::TWO]
-    Source: 'src/fit.rs', lines 12:0-12:25
+    Source: 'src/fit.rs', lines 13:0-13:25
     Visibility: public -/
 @[global_simps, irreducible] def fit.TWO : Std.Usize := 2#usize
 
+/-- [openpianotuner_math::fit::BOOK]
+    Source: 'src/fit.rs', lines 14:0-14:26
+    Visibility: public -/
+@[global_simps, irreducible] def fit.BOOK : Std.Usize := 3#usize
+
 /-- [openpianotuner_math::fit::FLAT]
-    Source: 'src/fit.rs', lines 15:0-15:33 -/
+    Source: 'src/fit.rs', lines 17:0-17:33 -/
 @[global_simps, irreducible] def fit.FLAT : Std.I128 := 2147483648#i128
 
 /-- [openpianotuner_math::fit::hold]:
-    Source: 'src/fit.rs', lines 18:0-20:1 -/
+    Source: 'src/fit.rs', lines 20:0-22:1 -/
 def fit.hold (x : Std.I64) (hi : Std.I64) : Result Std.I64 := do
   if x < 0#i64
   then ok 0#i64
   else if x > hi
        then ok hi
        else ok x
+
+/-- [openpianotuner_math::tables::INTERVALS]
+    Source: 'src/tables.rs', lines 148:0-158:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def tables.INTERVALS : Array (Array Std.U64 3#usize) 9#usize :=
+  Array.make 9#usize [
+    Array.make 3#usize [ 12#u64, 2#u64, 1#u64 ],
+    Array.make 3#usize [ 12#u64, 4#u64, 2#u64 ],
+    Array.make 3#usize [ 12#u64, 6#u64, 3#u64 ],
+    Array.make 3#usize [ 12#u64, 8#u64, 4#u64 ],
+    Array.make 3#usize [ 12#u64, 10#u64, 5#u64 ],
+    Array.make 3#usize [ 19#u64, 3#u64, 1#u64 ],
+    Array.make 3#usize [ 24#u64, 4#u64, 1#u64 ],
+    Array.make 3#usize [ 7#u64, 3#u64, 2#u64 ],
+    Array.make 3#usize [ 5#u64, 4#u64, 3#u64 ]
+    ]
+
+/-- [openpianotuner_math::fit::interval]:
+    Source: 'src/fit.rs', lines 25:0-27:1
+    Visibility: public -/
+def fit.interval
+  (kind : Std.Usize) (r : Std.Usize) : Result (Array Std.U64 3#usize) := do
+  if kind = fit.BOOK
+  then Array.index_usize book.BOOK_INTERVALS r
+  else Array.index_usize tables.INTERVALS r
 
 /-- [openpianotuner_math::tables::WIDTHS]
     Source: 'src/tables.rs', lines 161:0-250:2
@@ -1523,29 +1657,12 @@ def tables.WIDTHS : Array (Array Std.I64 9#usize) 88#usize :=
       ], a, a1, a2, a3, a4
     ]
 
-/-- [openpianotuner_math::tables::INTERVALS]
-    Source: 'src/tables.rs', lines 148:0-158:2
-    Visibility: public -/
-@[global_simps, irreducible]
-def tables.INTERVALS : Array (Array Std.U64 3#usize) 9#usize :=
-  Array.make 9#usize [
-    Array.make 3#usize [ 12#u64, 2#u64, 1#u64 ],
-    Array.make 3#usize [ 12#u64, 4#u64, 2#u64 ],
-    Array.make 3#usize [ 12#u64, 6#u64, 3#u64 ],
-    Array.make 3#usize [ 12#u64, 8#u64, 4#u64 ],
-    Array.make 3#usize [ 12#u64, 10#u64, 5#u64 ],
-    Array.make 3#usize [ 19#u64, 3#u64, 1#u64 ],
-    Array.make 3#usize [ 24#u64, 4#u64, 1#u64 ],
-    Array.make 3#usize [ 7#u64, 3#u64, 2#u64 ],
-    Array.make 3#usize [ 5#u64, 4#u64, 3#u64 ]
-    ]
-
 /-- [openpianotuner_math::fit::weight]:
-    Source: 'src/fit.rs', lines 23:0-40:1
+    Source: 'src/fit.rs', lines 30:0-49:1
     Visibility: public -/
 def fit.weight
   (kind : Std.Usize) (n : Std.Usize) (r : Std.Usize) : Result Std.I64 := do
-  let a ← Array.index_usize tables.INTERVALS r
+  let a ← fit.interval kind r
   let i ← Array.index_usize a 0#usize
   let i1 ← lift (UScalar.cast .Usize i)
   let i2 ← n + i1
@@ -1556,28 +1673,45 @@ def fit.weight
     then let a1 ← Array.index_usize tables.WIDTHS n
          Array.index_usize a1 r
     else
-      if kind = fit.TWELFTHS
+      if kind = fit.BOOK
       then
-        let i3 ← lift (UScalar.hcast .I64 n)
-        let i4 ← i3 - 12#i64
-        let u ← fit.hold i4 15#i64
-        if r = 5#usize
-        then let i5 ← 190000#i64 * u
-             150000#i64 + i5
+        let i3 ← book.section n
+        let a1 ← Array.index_usize book.BOOK_WEIGHTS i3
+        Array.index_usize a1 r
+      else
+        if kind = fit.TWELFTHS
+        then
+          let i3 ← lift (UScalar.hcast .I64 n)
+          let i4 ← i3 - 12#i64
+          let u ← fit.hold i4 15#i64
+          if r = 5#usize
+          then let i5 ← 190000#i64 * u
+               150000#i64 + i5
+          else
+            if r = 2#usize
+            then let i5 ← 15#i64 - u
+                 200000#i64 * i5
+            else ok 0#i64
         else
           if r = 2#usize
-          then let i5 ← 15#i64 - u
-               200000#i64 * i5
-          else ok 0#i64
-      else
-        if r = 2#usize
-        then
-          if n < 24#usize
           then
-            let i3 ← lift (UScalar.hcast .I64 n)
-            let i4 ← 27#i64 - i3
-            let i5 ← fit.hold i4 16#i64
-            187500#i64 * i5
+            if n < 24#usize
+            then
+              let i3 ← lift (UScalar.hcast .I64 n)
+              let i4 ← 27#i64 - i3
+              let i5 ← fit.hold i4 16#i64
+              187500#i64 * i5
+            else
+              if r = 6#usize
+              then
+                if n >= 36#usize
+                then
+                  let i3 ← lift (UScalar.hcast .I64 n)
+                  let i4 ← i3 - 32#i64
+                  let i5 ← fit.hold i4 16#i64
+                  187500#i64 * i5
+                else ok 0#i64
+              else ok 0#i64
           else
             if r = 6#usize
             then
@@ -1589,30 +1723,27 @@ def fit.weight
                 187500#i64 * i5
               else ok 0#i64
             else ok 0#i64
-        else
-          if r = 6#usize
-          then
-            if n >= 36#usize
-            then
-              let i3 ← lift (UScalar.hcast .I64 n)
-              let i4 ← i3 - 32#i64
-              let i5 ← fit.hold i4 16#i64
-              187500#i64 * i5
-            else ok 0#i64
-          else ok 0#i64
+
+/-- [openpianotuner_math::fit::tempered]:
+    Source: 'src/fit.rs', lines 52:0-54:1 -/
+def fit.tempered (kind : Std.Usize) (r : Std.Usize) : Result Bool := do
+  if r >= 7#usize
+  then ok (kind != fit.BOOK)
+  else ok false
 
 /-- [openpianotuner_math::fit::miss]:
-    Source: 'src/fit.rs', lines 43:0-51:1 -/
+    Source: 'src/fit.rs', lines 57:0-65:1 -/
 def fit.miss
-  (b : Array Std.U64 88#usize) (x : Array Std.I64 88#usize) (n : Std.Usize)
-  (r : Std.Usize) :
+  (kind : Std.Usize) (b : Array Std.U64 88#usize) (x : Array Std.I64 88#usize)
+  (n : Std.Usize) (r : Std.Usize) :
   Result Std.I64
   := do
-  let v ← Array.index_usize tables.INTERVALS r
+  let v ← fit.interval kind r
   let i ← Array.index_usize v 0#usize
   let i1 ← lift (UScalar.cast .Usize i)
   let m ← n + i1
-  if r >= 7#usize
+  let b1 ← fit.tempered kind r
+  if b1
   then
     let i2 ← Array.index_usize x m
     let i3 ← Array.index_usize b m
@@ -1631,7 +1762,7 @@ def fit.miss
     curve.interval_width x b n m i2 i3
 
 /-- [openpianotuner_math::fit::pull]:
-    Source: 'src/fit.rs', lines 54:0-57:1 -/
+    Source: 'src/fit.rs', lines 68:0-71:1 -/
 def fit.pull
   (kind : Std.Usize) (b : Array Std.U64 88#usize) (x : Array Std.I64 88#usize)
   (n : Std.Usize) (r : Std.Usize) :
@@ -1642,18 +1773,18 @@ def fit.pull
   then ok 0#i128
   else
     let i ← lift (IScalar.cast .I128 w)
-    let i1 ← fit.miss b x n r
+    let i1 ← fit.miss kind b x n r
     let i2 ← lift (IScalar.cast .I128 i1)
     i * i2
 
 /-- [openpianotuner_math::fit::both]:
-    Source: 'src/fit.rs', lines 60:0-64:1 -/
+    Source: 'src/fit.rs', lines 74:0-78:1 -/
 def fit.both
   (kind : Std.Usize) (b : Array Std.U64 88#usize) (x : Array Std.I64 88#usize)
   (n : Std.Usize) (r : Std.Usize) :
   Result Std.I128
   := do
-  let a ← Array.index_usize tables.INTERVALS r
+  let a ← fit.interval kind r
   let i ← Array.index_usize a 0#usize
   let j ← lift (UScalar.cast .Usize i)
   let below ←
@@ -1666,7 +1797,7 @@ def fit.both
   below - i1
 
 /-- [openpianotuner_math::fit::pulls]: loop 0:
-    Source: 'src/fit.rs', lines 70:4-73:5 -/
+    Source: 'src/fit.rs', lines 84:4-87:5 -/
 @[rust_loop]
 def fit.pulls_loop
   (kind : Std.Usize) (b : Array Std.U64 88#usize) (x : Array Std.I64 88#usize)
@@ -1683,7 +1814,7 @@ def fit.pulls_loop
 partial_fixpoint
 
 /-- [openpianotuner_math::fit::pulls]:
-    Source: 'src/fit.rs', lines 67:0-75:1 -/
+    Source: 'src/fit.rs', lines 81:0-89:1 -/
 @[reducible]
 def fit.pulls
   (kind : Std.Usize) (b : Array Std.U64 88#usize) (x : Array Std.I64 88#usize)
@@ -1693,7 +1824,7 @@ def fit.pulls
   fit.pulls_loop kind b x n 0#i128 0#usize
 
 /-- [openpianotuner_math::fit::smoothness]:
-    Source: 'src/fit.rs', lines 78:0-90:1 -/
+    Source: 'src/fit.rs', lines 92:0-104:1 -/
 def fit.smoothness
   (kind : Std.Usize) (i : Std.Usize) (mb : Std.Usize) : Result Std.I64 := do
   if kind = fit.WEIGHTED
@@ -1704,9 +1835,12 @@ def fit.smoothness
     then
       let i2 ← i + 4#usize
       if i2 >= mb
-      then if kind = fit.TWELFTHS
-           then ok 300#i64
-           else ok 30000#i64
+      then
+        if kind = fit.TWELFTHS
+        then ok 300#i64
+        else if kind = fit.BOOK
+             then ok 300#i64
+             else ok 30000#i64
       else
         if kind = fit.TWO
         then ok 15000000#i64
@@ -1721,7 +1855,7 @@ def fit.smoothness
            else ok 1500000#i64
 
 /-- [openpianotuner_math::fit::first]:
-    Source: 'src/fit.rs', lines 92:0-94:1 -/
+    Source: 'src/fit.rs', lines 106:0-108:1 -/
 def fit.first
   (b : Array Std.U64 88#usize) (x : Array Std.I64 88#usize) (n : Std.Usize) :
   Result Std.I64
@@ -1732,7 +1866,7 @@ def fit.first
   i + i2
 
 /-- [openpianotuner_math::fit::bend]:
-    Source: 'src/fit.rs', lines 97:0-104:1 -/
+    Source: 'src/fit.rs', lines 111:0-118:1 -/
 def fit.bend
   (kind : Std.Usize) (b : Array Std.U64 88#usize) (x : Array Std.I64 88#usize)
   (mb : Std.Usize) (i : Std.Usize) :
@@ -1762,7 +1896,7 @@ def fit.bend
       i13 * i14
 
 /-- [openpianotuner_math::fit::slope]:
-    Source: 'src/fit.rs', lines 107:0-119:1
+    Source: 'src/fit.rs', lines 121:0-133:1
     Visibility: public -/
 def fit.slope
   (kind : Std.Usize) (b : Array Std.U64 88#usize) (mb : Std.Usize)
@@ -1797,7 +1931,7 @@ def fit.slope
   else ok s2
 
 /-- [openpianotuner_math::fit::best_fit]: loop 0:
-    Source: 'src/fit.rs', lines 130:4-140:1
+    Source: 'src/fit.rs', lines 144:4-154:1
     Visibility: public -/
 @[rust_loop]
 def fit.best_fit_loop
@@ -1824,14 +1958,14 @@ def fit.best_fit_loop
 partial_fixpoint
 
 /-- [openpianotuner_math::fit::best_fit]:
-    Source: 'src/fit.rs', lines 122:0-140:1
+    Source: 'src/fit.rs', lines 136:0-154:1
     Visibility: public -/
 def fit.best_fit
   (kind : Std.Usize) (b : Array Std.U64 88#usize) (mb : Std.Usize)
   (x : Array Std.I64 88#usize) :
   Result Bool
   := do
-  if kind > fit.TWO
+  if kind > fit.BOOK
   then ok false
   else
     if mb > KEYS
@@ -5689,14 +5823,14 @@ def tables.CHECKS : Array (Array Std.U8 14#usize) 44#usize :=
 /-- [openpianotuner_math::targets::CURVES]
     Source: 'src/targets.rs', lines 7:0-7:28
     Visibility: public -/
-@[global_simps, irreducible] def targets.CURVES : Std.Usize := 8#usize
+@[global_simps, irreducible] def targets.CURVES : Std.Usize := 9#usize
 
 /-- [openpianotuner_math::targets::Plan]
     Source: 'src/targets.rs', lines 11:0-14:1
     Visibility: public -/
 structure targets.Plan where
   b : Array Std.U64 88#usize
-  curves : Array (Option (Array Std.I64 88#usize)) 8#usize
+  curves : Array (Option (Array Std.I64 88#usize)) 9#usize
 
 /-- [openpianotuner_math::targets::{impl core::clone::Clone for openpianotuner_math::targets::Plan}::clone]:
     Source: 'src/targets.rs', lines 10:9-10:14

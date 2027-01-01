@@ -134,6 +134,7 @@ impl Curves {
         self.revision += 1;
         let locked = piano.lock.as_ref().and_then(|l| Some((l, store.kept(&l.id)?)));
         if let Some((lock, kept, plan)) = locked.and_then(|(l, k)| Some((l, k, k.plan()?))) {
+            let plan = tuning::with_newer_curves(plan, kept.lowest_plain.map(key), set.a4);
             self.basis = Basis::Locked(Box::new(plan));
             (self.lowest_plain, self.measured) = (kept.lowest_plain.map(key), lock.keys);
         } else {

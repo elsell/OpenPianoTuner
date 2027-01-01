@@ -14,12 +14,13 @@ use crate::math::{PerKey, steps};
 use crate::string::Reading;
 use crate::temperament::Temperament;
 
-// in the order of the curves in a Plan
 // words-ok below: whose idea each is, for whoever reads the code
 choices! {
     /// How the targets are worked out.
     CurveMethod {
-        /// The default, proven to be worked out exactly.
+        /// The default: the octave advice of a book on piano servicing. What of it is our reading is in `math/src/book.rs`.
+        ReblitzOctaves: "reblitz", "After Reblitz, Piano Servicing, Tuning, and Rebuilding, third edition, chapter 7";
+        /// The default until version 0.20, proven to be worked out exactly.
         OctaveBlend: "blend", "Rigaud, David and Daudet 2013";
         /// Many intervals at once by least squares.
         IntervalWeighted: "iw", "Open Piano Tuner, after Verituner and PianoMeter";
@@ -39,6 +40,22 @@ choices! {
 }
 
 impl CurveMethod {
+    /// Its place among the curves of a [`Plan`]. Locks are saved in that order, so a method never changes its place, and a new one
+    /// goes to the end.
+    fn place(self) -> usize {
+        match self {
+            CurveMethod::OctaveBlend => 0,
+            CurveMethod::IntervalWeighted => 1,
+            CurveMethod::PureTwelfths => 2,
+            CurveMethod::RegisterMix => 3,
+            CurveMethod::SixAs => 4,
+            CurveMethod::TwoIntervals => 5,
+            CurveMethod::LeastRoughness => 6,
+            CurveMethod::LowestEntropy => 7,
+            CurveMethod::ReblitzOctaves => 8,
+        }
+    }
+
     /// Takes far longer than the others: work it out once per change, not once per strike.
     pub fn is_slow(self) -> bool {
         self == CurveMethod::LowestEntropy
@@ -83,11 +100,11 @@ impl Basis {
         }
     }
 
-    /// The targets by one method. Where it can't be worked out for these strings they are the default's, and
-    /// [`Curve::method`] says so.
+    /// The targets by one method. Where it can't be worked out for these strings they are the default's, or the octave blend's,
+    /// which can be for any strings, and [`Curve::method`] says so.
     pub fn curve(&self, method: CurveMethod, temperament: Temperament, a4: f64) -> Curve {
         let targets = |method: CurveMethod| {
-            let id = method as usize;
+            let id = method.place();
             let mut targets = Targets::new(&match self {
                 Basis::Strings(piano) => {
                     let mut plan = Plan {
@@ -106,6 +123,7 @@ impl Basis {
         let default = CurveMethod::default();
         let (method, cents, b) = targets(method)
             .or_else(|| targets(default))
+            .or_else(|| targets(CurveMethod::OctaveBlend))
             .unwrap_or((default, [0; KEYS], [0; KEYS])); // no real strings get here
         Curve {
             method,
@@ -118,6 +136,22 @@ impl Basis {
             inharmonicity: b.map(steps::from_stiffness),
         }
     }
+}
+
+/// A lock from before there were [`CurveMethod::ReblitzOctaves`], with that curve too. It is worked out from nothing but what the
+/// lock kept, so it comes out the same every time, and the curves that were kept stay as they are.
+pub fn with_newer_curves(mut plan: Plan, lowest_plain: Option<Key>, a4: f64) -> Plan {
+    let missing = &mut plan.curves[CurveMethod::ReblitzOctaves.place()];
+    if missing.is_none() {
+        let piano = Piano {
+            b: plan.b,
+            lowest_plain: lowest_plain.map_or(USUAL_BREAK, Key::number) as usize,
+            follows_strings: false,
+            strikes: Vec::new(),
+        };
+        *missing = piano.curve(CurveMethod::ReblitzOctaves.place(), a4);
+    }
+    plan
 }
 
 /// Two keys, and the partials of them that beat against each other.

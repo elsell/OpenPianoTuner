@@ -6,7 +6,8 @@ use serde_json::json;
 use std::time::Instant;
 
 const RATE: f64 = 48_000.0;
-const CURVES: [(&str, &str); 7] = [
+const CURVES: [(&str, &str); 8] = [
+    ("octave blend", "blend"),
     ("many intervals at once", "iw"),
     ("pure twelfths", "p12"),
     ("a mix for each register", "verituner"),
@@ -47,11 +48,11 @@ fn main() {
     };
     timed("asking about a new visit", "piano.startVisit", json!({}));
     // a new visit counts every strike so far
-    timed("a new visit, octave blend", "app.answer", json!({ "yes": true }));
+    timed("a new visit, Reblitz's octaves", "app.answer", json!({ "yes": true }));
     for (what, id) in CURVES {
         timed(what, "methods.setCurve", json!({ "value": id }));
     }
-    timed("locking, which finishes all eight", "sweep.lockCurve", json!({}));
+    timed("locking, which finishes all nine", "sweep.lockCurve", json!({}));
     timed("another curve once locked", "methods.setCurve", json!({ "value": "blend" }));
     let strings = |hz: f64, at: usize| (1..=6).map(|p| (at as f64 * hz * f64::from(p) * std::f64::consts::TAU / RATE).sin() * 0.1 / f64::from(p) * (-(at as f64) / RATE).exp()).sum::<f64>() as f32;
     let screens = [

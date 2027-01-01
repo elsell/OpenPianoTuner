@@ -27,9 +27,9 @@ JavaScript prototype, which isn't in this repository.
 
 In plain words; the exact statements are the theorems named in brackets.
 
-- **It always answers.** For any 88 inharmonicities from 0 to 1 the target curve never crashes or overflows, and it refuses, rather than guesses, anything above 1. (`blend_spec`)
-- **The default curve is the curve we say it is.** Each target is within 4 billionths of a cent of the exact formula, worked out with no rounding at all. (`blend_close`, `recipe_exact`)
-- **The three best-fit curves really are the best fit.** "Many intervals at once", "Pure twelfths" and "Two intervals" each have a list of weighted wishes. An ordinary solver proposes the curve, and proven code checks it before anyone sees it. If it passes, no other curve with A4 on pitch and within 100 cents beats its score by more than 0.005 square cents over the whole piano. That is before the finishing steps below. (`best_fit_spec`, `best_fit_best`)
+- **The default curve, "Reblitz's octaves", is the best fit to our list of its wishes.** The list is the octave advice of a book turned into numbers: which intervals of each key should sound alike or be still, how much each counts, and that neighbouring keys should change smoothly. The proofs say that the app uses exactly that list (`book_recipe`), and that no other curve fits it better, as explained two points below. (`best_fit_spec`)
+- **The octave blend always answers, and is the curve we say it is.** It was the default until version 0.20, and stands in if the default is ever refused. For any 88 inharmonicities from 0 to 1 it never crashes or overflows, and it refuses, rather than guesses, anything above 1. (`blend_spec`) Each target is within 4 billionths of a cent of the exact formula, worked out with no rounding at all. (`blend_close`, `recipe_exact`)
+- **The four best-fit curves really are the best fit.** "Reblitz's octaves", "Many intervals at once", "Pure twelfths" and "Two intervals" each have a list of weighted wishes. An ordinary solver proposes the curve, and proven code checks it before anyone sees it. If it passes, no other curve with A4 on pitch and within 100 cents beats its score by more than 0.005 square cents over the whole piano. That is before the finishing steps below. (`best_fit_spec`, `best_fit_best`)
 - **"A mix for each register" and "Six A's" follow their recipes**, step by step: the temperament octave, every weighted mix, all six smoothing rounds, every A and every key between. (`mixed_spec`, `register_mix_spec`, `anchors_spec`, `six_as_spec`)
 - **"Least roughness" picks the smoothest octave of all it tries.** For each octave it tries every quarter of a cent, from 4 narrow to at most 60 wide. By the published roughness formula, worked out with no rounding, no other width it tried is smoother than the one it picks by more than 2 millionths, where two partials at full loudness come to at most about a fifth. Then it moves at most a quarter of a cent towards the better neighbour. It always ends, and it builds the curve from those widths exactly as described. (`widths_spec`, `roughness_spec`, `pair_spec`, `from_octaves_spec`, `steady_between`)
 - **"Tightest partials" only ever gets tighter while it searches.** It starts from a fixed recipe of octaves. Every move brings the partials of the whole piano closer together, by the exact entropy and not only by the app's rounding of it. No key goes further from its start than its leash, from 5 cents at A4 to 30 at the ends, and A4 stays. It always ends. If it came to rest, no key can do better by moving up to 6 cents alone, apart from a sliver far too small to matter. The three searches are then averaged, and the difference from the start is steadied by straight lines, each the best fit to the keys around it. The result is never more than 56 cents from the start. (`settled_spec`, `settled_entropy`, `entropy_eq`, `visits_perm`, `guess_spec`, `steadied_spec`, `fitAt_best`, `tightest_spec`)
@@ -38,7 +38,7 @@ In plain words; the exact statements are the theorems named in brackets.
 - **Temperaments** never move the A's or change the width of an octave, and equal temperament changes nothing. (`temper_spec`, `temper_keeps`)
 - **Pitch raise is bounded.** The extra is never past the cap you set, never more than 38% of the worst reading at or below that key, never lowers a flat piano, and is zero on a piano already at pitch. (`raise_spec`, `raise_at_pitch`, `cap_all_spec`)
 - **The bridge-based pitch raise** has the same caps, is never the wrong way, never pulls more than the worst reading it counts, and ignores strings that are already done. (`bridge_spec`, `bridge_done`, `bridge_at_pitch`)
-- **Locked targets don't move, with any of the eight curves.** A lock keeps the finished numbers of every curve, so new readings, dropped readings, and switching curves or temperaments and back all leave them exactly as they were. (`locked_targets_fixed`, `lock_keeps_now`)
+- **Locked targets don't move, with any of the nine curves.** A lock keeps the finished numbers of every curve, so new readings, dropped readings, and switching curves or temperaments and back all leave them exactly as they were. (`locked_targets_fixed`, `lock_keeps_now`)
 - **Tuning orders** cover the temperament strings once each and only ever tune from a string that is already done. (`sanderson_good`, `cerisano_good`, `roeder_good`, `checks_good`)
 
 ## What is not proven, and can't be
@@ -48,6 +48,7 @@ In plain words; the exact statements are the theorems named in brackets.
 - that a real string follows the stiff-string formula. Bridges, false beats, rust and wound strings all bend it;
 - that the inharmonicity we measured is the piano's true one. Every target depends on it, and an error in it passes straight into the targets;
 - that the microphone heard the right string, or that a strike was found at all;
+- that our list for "Reblitz's octaves" is what the book means. It is written for the ear: it names 4:2 octaves from F3 to F4 and from A3 to A4, and says which intervals should sound alike and which a little wide or narrow. How much each counts, and which partials to go by below F♯2, is our reading (`crates/math/src/book.rs`). The author had no part in it;
 - that a piano tuned this way sounds best, or which of the curves does;
 - that the octaves "Least roughness" picks sound smoothest to you. It goes by a formula from listening tests with plain tones, and by how loud each partial of the piano was when it was measured;
 - that "Tightest partials" finds the tightest tuning there is. It is like walking uphill in fog: it stops where every step leads down, and a higher hill may stand elsewhere. Trying every combination of 88 keys would take longer than the piano will last. That is why it walks three times, visiting the keys in another order each time, and takes the average;
@@ -76,6 +77,7 @@ Those need recordings and tuners' ears, so they belong in measured comparisons a
 
 | Method | Correct means | Status |
 |---|---|---|
+| Reblitz's octaves | The best fit to our numbers for the book's advice | Checked. That the numbers are what the book means is our reading |
 | Octave blend | Exactly the recipe: mixed octave types, joined smoothly | Proven |
 | Many intervals at once, Pure twelfths, Two intervals | The best fit to a weighted list of wishes | Checked |
 | A mix for each register, Six A's | Follows the recipe step by step | Proven |

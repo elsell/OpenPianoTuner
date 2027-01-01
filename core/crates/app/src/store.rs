@@ -9,7 +9,7 @@ use crate::curves::Table;
 use crate::sounds::Sounds;
 use crate::{Effect, Record};
 use openpianotuner_dsp::{Key, StrikeReading};
-use openpianotuner_tuning::{Partial, Plan, Reading, TopReading};
+use openpianotuner_tuning::{CurveMethod, Partial, Plan, Reading, TopReading};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -385,7 +385,7 @@ pub struct Aims {
 impl Default for Aims {
     fn default() -> Self {
         let s = str::to_owned;
-        Aims { a4: 440.0, curve: s("blend"), keyboard_fit: s("rigaud"), string_fit: s("robust"), temperament: s("equal"), raise: s("off"), cap: s("usual") }
+        Aims { a4: 440.0, curve: CurveMethod::default().id().into(), keyboard_fit: s("rigaud"), string_fit: s("robust"), temperament: s("equal"), raise: s("off"), cap: s("usual") }
     }
 }
 impl Aims {
@@ -655,8 +655,29 @@ impl Store {
             self.settings.usual = self.settings.usual.without_raise();
             self.save_settings();
         }
+        self.follow_default_curve();
         // chosen before settings were shared
         self.share_settings(self.settings.changed);
+    }
+    /// The octave blend was the default until version 0.20, and every device wrote it down. It gives way to the default of today for
+    /// pianos still to come, unless someone picked it: a setting that was ever picked has a record of its own. Pianos keep the curve
+    /// they have, apart from one nobody did anything with yet.
+    fn follow_default_curve(&mut self) {
+        let old = CurveMethod::OctaveBlend.id();
+        if self.settings.usual.curve != old || self.others.contains_key("setting/curve") {
+            return;
+        }
+        let new = CurveMethod::default().id();
+        self.settings.usual.curve = new.into();
+        self.write_settings();
+        for at in 0..self.pianos.len() {
+            let untouched = self.pianos[at].changed == 0.0 && self.pianos[at].lock.is_none() && self.strikes_of(&self.pianos[at]).next().is_none();
+            if let Some(aims) = self.pianos[at].aims.as_mut().filter(|a| untouched && a.curve == old) {
+                aims.curve = new.into();
+                let p = self.pianos[at].clone();
+                self.put(format!("piano/{}", p.id), &p, Vec::new());
+            }
+        }
     }
     /// Writes visits and locks that were saved inside their piano as records of their own.
     fn renew(&mut self) {

@@ -2896,6 +2896,21 @@ pub mod say {
         Say::Message("language-auto", vec![])
     }
 
+    // Reblitz's octaves
+    pub fn curve_reblitz() -> Say {
+        Say::Message("curve-reblitz", vec![])
+    }
+
+    // Reblitz's octaves
+    pub fn curve_reblitz_inside() -> Say {
+        Say::Message("curve-reblitz.inside", vec![])
+    }
+
+    // Follows the octave advice in Arthur Reblitz's book on piano servicing: 4:2 octaves without beats in the middle, a little wide on both sides, and the purest octaves from { KEY("C7") } up. The author had no part in it.
+    pub fn curve_reblitz_about() -> Say {
+        Say::Message("curve-reblitz.about", vec![])
+    }
+
     // Octave blend
     pub fn curve_blend() -> Say {
         Say::Message("curve-blend", vec![])

@@ -1,4 +1,4 @@
-//! Partials of a stiff string, the octave blend curve (the app's default), temperaments, and what to compare on it.
+//! Partials of a stiff string, the octave blend curve (the app's default until version 0.20), temperaments, and what to compare on it.
 
 use crate::logs::{cents_between, log2_q44, shift_cents};
 use crate::tables::{Q2, TEMPER};
