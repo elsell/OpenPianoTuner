@@ -30,7 +30,7 @@ const server = createServer((request, response) => {
     const file = readFileSync(path);
     response.writeHead(200, { 'content-type': kinds[extname(path)] ?? 'application/octet-stream' }).end(file);
   } catch {
-    response.writeHead(404).end();
+    response.writeHead(200, { 'content-type': 'text/html' }).end('<p>nothing');
   }
 });
 await new Promise(done => server.listen(0, '127.0.0.1', done));
