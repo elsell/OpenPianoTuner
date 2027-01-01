@@ -94,10 +94,12 @@ final class Sound: @unchecked Sendable {
             engine.connect(engine.inputNode, to: sink, format: format)
             engine.prepare()
             try engine.start()
+            Probe.note("mic open at \(format.sampleRate)")
             input = engine
             ears.withLock { $0 = new }
             report(.mic(.on))
         } catch {
+            Probe.note("mic failed \(error)")
             Log.app.error("Could not start the microphone: \(error)")
             wanted = false
             report(.mic(.off))
@@ -105,6 +107,7 @@ final class Sound: @unchecked Sendable {
     }
     private func shut() {
         guard let engine = input else { return }
+        Probe.note("mic shut")
         engine.stop()
         input = nil
         ears.withLock { $0 = nil }
@@ -169,6 +172,7 @@ final class Sound: @unchecked Sendable {
         if began { shut(); hush() } else { open() }
     }
     private func startOver() {
+        Probe.note("sound changed")
         // Only an engine that has stopped needs it: the speaker's engine reports its own changes here too.
         if let input, !input.isRunning { shut(); open() }
         if let output, !output.isRunning { ended(sounds) }

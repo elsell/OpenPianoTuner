@@ -1,0 +1,45 @@
+name: Lag
+# Trial only, never on main.
+on:
+  push:
+    branches: ['work/lag-look*']
+concurrency:
+  group: lag-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  ios:
+    strategy:
+      fail-fast: false
+      matrix: { device: [iphone, ipad] }
+    runs-on: xcode-27
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        id: core
+        with:
+          path: apps/ios/build/core
+          key: ios27-core-${{ hashFiles('core/**', 'apps/ios/build-core.sh') }}
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        if: steps.core.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            core/target
+          key: ios-cargo-${{ hashFiles('core/Cargo.lock') }}-${{ github.run_id }}
+          restore-keys: |
+            ios-cargo-${{ hashFiles('core/Cargo.lock') }}-
+            ios-cargo-
+      - if: steps.core.outputs.cache-hit != 'true'
+        run: apps/ios/build-core.sh sim
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        if: steps.core.outputs.cache-hit != 'true'
+        with:
+          path: apps/ios/build/core
+          key: ${{ steps.core.outputs.cache-primary-key }}
+      - run: apps/ios/lag.sh ${{ matrix.device }}
+      - if: ${{ !cancelled() && hashFiles('apps/ios/build/lag/*.png') != '' }}
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: tools/post-pictures.sh lag-${{ matrix.device }} apps/ios/build/lag

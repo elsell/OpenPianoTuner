@@ -24,6 +24,8 @@ import SwiftUI
             all.removeAll { $0.id == id }
         }
         rooms[name] = all
+        Probe.add("place")
+        Probe.most("rooms", Double(rooms.values.reduce(0) { $0 + $1.count }))
         placed(name, all.last?.size ?? .zero)
     }
 }
@@ -41,7 +43,7 @@ struct InkView: View {
     var body: some View {
         let picture = pictures.box(name).picture
         Canvas { context, _ in
-            if let picture { Self.draw(picture, in: &context) }
+            if let picture { Probe.time("ink") { Self.draw(picture, in: &context) } }
         }
         // The core has already placed the words for this size.
         .dynamicTypeSize(.large)
