@@ -109,8 +109,18 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
         }
     }
 
+    private var ticks = 0
+    private var spent = 0L
+    private var said = 0L
     private fun tick() {
+        val from = System.nanoTime()
         val t = core.tick(System.currentTimeMillis().toDouble())
+        ticks++
+        spent += System.nanoTime() - from
+        if (from - said > 1_000_000_000) {
+            android.util.Log.i("probe", "ticks $ticks in ${(from - said) / 1_000_000} ms, ${spent / 1_000_000} ms at work")
+            ticks = 0; spent = 0; said = from
+        }
         val effects = t.effects.filterNot(::keep)
         if (t.words == null && t.screens == null && t.state == null && t.pictures.isEmpty() && effects.isEmpty()) return
         synchronized(mail) {
