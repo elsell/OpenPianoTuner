@@ -176,18 +176,11 @@ if [ "$name" = iphone ] && [[ $part = all || $part = pictures ]]; then # before 
   for screen in today clients pianos tune sweep octave newPiano; do photograph "$device" "new-$screen" -screen $screen; done
 fi
 if [ $part = curve ]; then
-  for screen in methods newPianos; do photograph "$device" "$name-new-$screen" -tab tune -screen $screen; done
-  fill "$device"
-  for screen in methods newPianos; do
-    photograph "$device" "$name-old-$screen" -tab tune -screen $screen
-    photograph "$device" "$name-old-$screen-spanish" -tab tune -screen $screen -AppleLanguages "(es)"
-  done
-  photograph "$device" "$name-old-tune" "${tune[@]}"
-  photograph "$device" "$name-picked-methods" -screen methods -act '{"do":"methods.setCurve","value":"reblitz"}'
-  photograph "$device" "$name-picked-tune" "${tune[@]}"
-  photograph "$device" "$name-picked-methods-spanish" -screen methods -AppleLanguages "(es)"
-  xcrun simctl ui "$device" appearance dark
-  photograph "$device" "$name-picked-methods-dark" -screen methods
+  # a fresh install, photographed again and again: does the graph come, and when?
+  open_app "$device" -tab tune -screen methods
+  for n in 1 2 3 4 5 6; do sleep 3; xcrun simctl io "$device" screenshot "$out/$name-new-methods-$n.png" 2> /dev/null; done
+  open_app "$device" -tab tune -screen methods
+  for n in 1 2 3; do sleep 4; xcrun simctl io "$device" screenshot "$out/$name-again-methods-$n.png" 2> /dev/null; done
   exit $failed
 fi
 fill "$device"
