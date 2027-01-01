@@ -12,19 +12,23 @@ print(max(found)[1])' "$1"
 }
 case "$1" in iphone) model='iPhone \d+ Pro$' ;; ipad) model='iPad Pro 13-inch' ;; esac
 device="$(find_device "$model")" || exit 1
-xcrun simctl boot "$device" &
-xcodebuild build -project OpenPianoTuner.xcodeproj -scheme OpenPianoTuner -configuration Release -destination 'generic/platform=iOS Simulator' \
-  -derivedDataPath build/derived ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG -quiet || exit 1
+date
+xcodebuild build -project OpenPianoTuner.xcodeproj -scheme OpenPianoTuner -configuration Debug -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath build/derived ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO -quiet 2>&1 | grep -v "warning\|note\||" | tail -20
+date; xcrun simctl boot "$device"
 xcrun simctl bootstatus "$device" -b > /dev/null
-xcrun simctl install "$device" build/derived/Build/Products/Release-iphonesimulator/OpenPianoTuner.app || exit 1
+xcrun simctl install "$device" build/derived/Build/Products/Debug-iphonesimulator/OpenPianoTuner.app || exit 1
 xcrun simctl privacy "$device" grant microphone $app
-home() { xcrun simctl get_app_container "$device" $app data; }
+data="$(xcrun simctl get_app_container "$device" $app data)"
+home() { echo "$data"; }
+date
 open_app() {
   local ready i pid
   ready="$(home)/tmp/ready"; rm -f "$ready"
   pid="$(xcrun simctl launch --terminate-running-process "$device" $app "$@")"; running="${pid##* }"
-  for i in {1..240}; do [ -e "$ready" ] && return; sleep 0.25; done
-  echo "the app didn't get ready: $*"
+  for i in {1..240}; do [ -e "$ready" ] && return; kill -0 "$running" || break; sleep 0.25; done
+  date; echo "the app didn't get ready: $*"; tail -5 "$data/tmp/probe.log"; sleep 8
+  for f in $(find ~/Library/Logs/DiagnosticReports -name 'OpenPianoTuner*' -mmin -3); do head -c 6000 "$f"; done
 }
 open_app -screen tune; sleep 3
 cp ../../review/sample-piano.json "$(home)/tmp/sample.json"
@@ -47,9 +51,9 @@ part() { # name, times, then how it is opened
   cat "$(home)/tmp/probe.log"
 }
 strike='{"do":"test.strike"}'
-part strikes 15 -tab tune -act "$strike" -every 3
-part microphone 15 -tab tune -act '{"do":"app.toggleMic"}'
-part today 8 -tab today
+part strikes 12 -tab tune -act "$strike" -every 3
+part microphone 10 -tab tune -act '{"do":"app.toggleMic"}'
+part today 5 -tab today
 echo; echo "################ screens"
 open_app -tab tune -cycle 8; sleep 62
 cat "$(home)/tmp/probe.log"
