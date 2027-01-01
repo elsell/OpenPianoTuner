@@ -1,4 +1,5 @@
 //! What a tick costs before and after the app was left and opened again many times.
+#[allow(unused_imports)]
 use openpianotuner_app::{Core, Device, Drawing, Mic, Record};
 use serde_json::{Value, json};
 use std::time::Instant;
@@ -11,6 +12,7 @@ fn sound(at: usize) -> Vec<f32> {
         ((1..=6).map(|p| (t * 440.8 * f64::from(p) * std::f64::consts::TAU).sin() * 0.1 / f64::from(p)).sum::<f64>() * (-t).exp() + noise) as f32
     }).collect()
 }
+#[allow(dead_code)]
 impl S {
     fn act(&mut self, name: &str, mut a: Value) { a["do"] = name.into(); self.core.act(&a.to_string()); }
     fn run(&mut self, name: &str, seconds: usize, mic: bool) {
@@ -46,17 +48,29 @@ fn main() {
     let f = Instant::now(); s.core.tick(now); println!("first tick {:.1} ms", f.elapsed().as_secs_f64() * 1e3);
     s.act("app.tab", json!({ "tab": "tune" }));
     for d in [Drawing::Meter, Drawing::Trace, Drawing::Keyboard, Drawing::TuneCurve] { s.core.place(d, 360.0, 150.0); }
-    s.run("tune, silent, mic off", 5, false);
-    s.core.mic(Mic::On);
-    s.run("mic on, strikes", 15, true);
-    for round in 1..=4 {
-        for i in 0..10 {
-            let gap = [2e3, 30e3, 600e3][i % 3];
-            s.core.mic(Mic::Off); s.now += 16.0; s.core.tick(s.now); s.now += gap; s.core.mic(Mic::On);
-            s.run(&format!("  back {} after {:.0} s", (round - 1) * 10 + i + 1, gap / 1e3), 1 + i % 4, true);
+    // a visit that fills up: every key from the middle out, tuned as it goes, by the test piano
+    let mut order: Vec<i32> = (0..36).flat_map(|i| [49 + i, 48 - i]).filter(|k| (17..=84).contains(k)).collect();
+    order.truncate(60);
+    let mut firsts = vec![];
+    for (i, k) in order.iter().enumerate() {
+        s.act("test.setKey", json!({ "value": k.to_string() }));
+        s.act("test.setOff", json!({ "value": 0.5 }));
+        s.act("test.strike", json!({}));
+        let (mut longest, mut over, mut first) = (0f64, 0, None);
+        for f in 0..60 * 4 {
+            s.now += 1000.0 / 60.0;
+            let from = Instant::now();
+            let t = s.core.tick(s.now);
+            let ms = from.elapsed().as_secs_f64() * 1e3;
+            longest = longest.max(ms);
+            over += usize::from(ms > 16.0);
+            if first.is_none() && t.state.as_ref().is_some_and(|s| s.contains("\"tune.strong\":true")) { first = Some(f as f64 * 1000.0 / 60.0 + ms); }
         }
-        s.run(&format!("after {} switches", round * 10), 15, true);
+        firsts.push((longest, over, first.unwrap_or(0.0)));
+        if (i + 1) % 12 == 0 {
+            let some = &firsts[i - 11..];
+            let mean = |f: &dyn Fn(&(f64, usize, f64)) -> f64| some.iter().map(f).sum::<f64>() / 12.0;
+            println!("strikes {:>2} to {:>2}: longest stop {:.0} ms on average, {:.0} at most; frames late {:.1}; number settled after {:.0} ms", i - 10, i + 1, mean(&|v| v.0), some.iter().map(|v| v.0).fold(0.0, f64::max), mean(&|v| v.1 as f64), mean(&|v| v.2));
+        }
     }
-    for d in Drawing::ALL { s.core.place(d, 360.0, 150.0); }
-    s.run("every drawing placed", 15, true);
 }

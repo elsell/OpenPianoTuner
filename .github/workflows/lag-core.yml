@@ -7,10 +7,14 @@ permissions:
   contents: read
 jobs:
   core:
+    strategy: { matrix: { ref: [main, work/lag] } }
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    defaults: { run: { working-directory: core } }
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { path: trial }
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { path: app, ref: '${{ matrix.ref }}' }
+      - run: cp trial/core/crates/app/examples/switching.rs app/core/crates/app/examples/
       - run: cargo run --release -p openpianotuner-app --example switching -- ../review/sample-piano.json
-      - run: cargo run --release -p openpianotuner-app --example switching -- ../review/sample-piano.json 10
+        working-directory: app/core
