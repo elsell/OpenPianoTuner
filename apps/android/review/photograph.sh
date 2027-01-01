@@ -80,87 +80,15 @@ adb logcat -c
 
 # Before anything was heard, and then a piano that is already swept and tuned.
 show tune light; sleep 5
-if [ "$kind" = phone ]; then for s in today clients pianos tune sweep check octave client; do show $s light; shot new-$s; done; fi
+for s in methods newPianos; do show $s light; shot new-$s; done
 show tune light -S --ez sample true; sleep 5
 
-if [ "${ONLY:-}" = addresses ]; then addresses; elif [ "${ONLY:-}" = business ]; then business; else
-business
-addresses
-for t in light dark; do for s in tune sweep check octave client; do tab $s $t; shot $s-$t; done; done
-if [ "$kind" = phone ]; then
-  tab tune light
-  for s in settings account newPianos advanced methods stiffness plan pitchRaise temperament piano pianoSettings testPiano; do show $s light; shot $s-light; swipe_up; swipe_up; shot $s-light-further; done
-  for s in recording lastTuning newPiano checks; do show $s light; shot $s-light; done
-  tab tune dark
-  for s in settings testPiano; do show $s dark; shot $s-dark; done
-
-  adb shell settings put system font_scale 1.6; sleep 3
-  for s in tune sweep check; do tab $s light; shot $s-large-text; done
-  show settings light; shot settings-large-text
-  adb shell settings put system font_scale 1.0; sleep 3
-
-  # The made-up languages of words/README.md: long words, and right to left.
-  for l in en-XA ar-XB; do
-    for s in tune sweep check octave client; do
-      show $s light --es language $l; case $s in tune) a=test ;; *) a=$s ;; esac
-      case $s in tune | check | octave) show $s light --es language $l --es act "'{\"do\":\"$a.strike\"}'" ;; esac
-      shot language-$l-$s
-    done
-    for s in settings account newPianos advanced methods stiffness plan pitchRaise temperament piano pianoSettings testPiano recording lastTuning; do show $s light --es language $l; shot language-$l-$s; done
-    for g in key rises beats; do show tune light --es language $l --es act "'{\"do\":\"tune.showGraph\",\"value\":\"$g\"}'"; shot language-$l-graph-$g; done
-  done
-  show tune light --es language en-US --es act "'{\"do\":\"tune.showGraph\",\"value\":\"curve\"}'"
-
-  # Every graph of Tune, small and large, each reached by a swipe from the one before.
-  tab tune light
-  for g in Curve Key Time Spectrum Spectrogram Partials Stiffness Sound "One partial" Strikes Decisions Trace Beats; do
-    n=$((${n:-0} + 1)) file=graph-$(printf %02d $n)-$(tr 'A-Z ' 'a-z-' <<< "$g")
-    # Struck again, so that there is something to see.
-    tab tune light; shot $file-small
-    tap "Make $g larger"; shot $file-large; see "Make $g smaller"
-    tap "Make $g smaller"
-    middle=$(dump "Make $g larger") && adb shell input swipe 900 $((${middle#* } + 150)) 200 $((${middle#* } + 150)) 250; sleep 1
-  done
-
-  # Does touching it work?
-  tab tune light; words tune; see "Cents of this key over the last six seconds. Tap to enlarge"
-  tap Beats; shot touch-1-beats; see "The strings of this key beating against each other. Tap to enlarge"
-  tap Check; shot touch-2-check-tab; see "Upper key"
-  tap "Practice piano"; tap Settings; shot touch-3-settings; see "New pianos"
-  tap Close; shot touch-4-closed; see "Upper key"
-  tap "Practice piano"; shot touch-5-pianos; see "New piano"
-  adb shell input keyevent BACK; sleep 1.5; shot touch-6-back; see "Upper key"
-  show tune light; tap "Test piano"; tap Strike; tap Beats; shot touch-7-behind-test-piano; see "The strings of this key beating against each other. Tap to enlarge"; see Strike
-  tap Trace; tap Close
-
-  # The small keyboard: a finger lands, leaves it and slides on.
-  show check light; keys=$(dump "The two keys of this check. Tap a key to make it the upper one, or slide along to the one you want") && adb shell input swipe 200 ${keys#* } 800 $((${keys#* } + 200)) 600; sleep 1; shot touch-8-slid
-  show methods light; tap "Show this sweep"; shot touch-9-sweep-on-curves; for i in 1 2 3 4 5; do swipe_up; done; tap "Light stretch table"; shot touch-10-table
-
-  show tune light; tap "Tuning plan"; shot touch-11-plan; see "Pitch raise"
-
-  # What Android finds by the app's own name: the file it shares, and the way back from signing in.
-  show pianoSettings light; for i in 1 2 3; do swipe_up; done; tap "Export this piano"; shot touch-12-share
-  adb shell input keyevent BACK; sleep 1.5
-  adb shell "am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'opentuner://signed-in?error=trial'" | grep -E 'Status|Activity'; sleep 1; shot touch-13-back-from-sign-in
-
-  turn 1
-  for s in tune sweep check octave client; do tab $s light; shot $s-lying; done
-  show methods light; shot methods-lying
-  show testPiano light; shot testPiano-lying
-  turn 0
-else
-  tab tune light
-  for s in settings account advanced methods testPiano; do show $s light; shot $s-light; done
-  tap Close; words tune; tap Sweep; shot touch-1-sweep-tab; see "Strike this key"
-  turn 1
-  for s in tune sweep check client; do tab $s light; shot $s-standing; done
-  show testPiano dark; shot testPiano-standing
-  turn 0
-fi
-show tune light -S --ez sample true --ez signedIn true; sleep 5
-for s in settings account; do show $s light; shot $s-signed-in; done
-fi
+for s in methods newPianos; do show $s light; shot old-$s; show $s light --es language es; shot old-$s-spanish; done
+show tune light --es language en-US --es act "'{\"do\":\"test.strike\"}'"; shot old-tune
+show methods light; tap "Reblitz's octaves"; shot picked-methods; swipe_up 7; shot picked-methods-further
+tab tune light; shot picked-tune
+show methods light --es language es; shot picked-methods-spanish
+show methods dark --es language en-US; shot picked-methods-dark
 adb logcat -d > "$out/logcat.txt"
 grep -A25 -E 'Process: com.jsksell.openpianotuner.app|ANR in com.jsksell.openpianotuner.app' "$out/logcat.txt" | head -80
 adb shell dumpsys gfxinfo com.jsksell.openpianotuner.app | sed -n '/Total frames/,/99th/p'
