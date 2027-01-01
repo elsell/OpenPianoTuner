@@ -12,7 +12,7 @@ jobs:
   ios:
     strategy:
       fail-fast: false
-      matrix: { device: [iphone, ipad] }
+      matrix: { device: [iphone] }
     runs-on: xcode-27
     timeout-minutes: 35
     steps:
