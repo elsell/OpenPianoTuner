@@ -56,6 +56,11 @@ async function fill(page, more = []) {
 
 const context = await browser.newContext({ viewport: { width: 1180, height: 820 } });
 const page = await context.newPage(), other = await context.newPage();
+await page.addInitScript(() => {
+  const Plain = window.Worker;
+  window.ticks = [];
+  window.Worker = class extends Plain { constructor(...a) { super(...a); this.addEventListener('message', e => { if (e.data?.do === 'tick') window.ticks.push(performance.now()); }); } };
+});
 await page.bringToFront();
 await fill(page);
 await page.goto(home);
@@ -68,8 +73,11 @@ async function measure(name, strikes) {
   await cdp.send('HeapProfiler.collectGarbage');
   const from = await metrics();
   await page.evaluate(() => { const g = window.gaps = []; let last = performance.now(); const step = now => { if (window.gaps !== g) return; g.push(now - last); last = now; requestAnimationFrame(step); }; requestAnimationFrame(step); });
+  await page.evaluate(() => { window.ticks = []; });
   for (let i = 0; i < 4; i++) { if (strikes) await page.getByRole('button', { name: 'Strike', exact: true }).click(); await wait(3000); }
   const gaps = (await page.evaluate(() => { const g = window.gaps; window.gaps = null; return g; })).slice(2).sort((a, b) => a - b);
+  const stops = await page.evaluate(() => window.ticks.slice(1).map((t, i) => t - window.ticks[i]).sort((a, b) => b - a));
+  console.log(`   new pictures: ${stops.length + 1} in 12 s, longest stops ${stops.slice(0, 8).map(s => s.toFixed(0)).join(', ')} ms`);
   const to = await metrics(), ms = k => Math.round((to[k] - from[k]) * 1000);
   console.log(`${name.padEnd(36)} frames ${gaps.length}, median ${gaps[gaps.length >> 1].toFixed(1)} ms, 95% ${gaps[Math.floor(gaps.length * .95)].toFixed(1)}, longest ${gaps.at(-1).toFixed(0)}, over 25 ms: ${gaps.filter(g => g > 25).length} | main thread ${ms('TaskDuration')} ms (script ${ms('ScriptDuration')}, layout ${ms('LayoutDuration')}) | heap ${(to.JSHeapUsedSize / 1e6).toFixed(1)} MB, nodes ${to.Nodes}, listeners ${to.JSEventListeners}`);
 }
@@ -80,14 +88,4 @@ await measure('strikes, before', true);
 let hidden; for (let i = 0; i < 20; i++) hidden = await away(700);
 console.log('the page was hidden while away:', hidden);
 await measure('strikes, after 20 switches', true);
-for (let i = 0; i < 6; i++) { await cdp.send('Page.setWebLifecycleState', { state: 'frozen' }); await wait(1500); await cdp.send('Page.setWebLifecycleState', { state: 'active' }); await wait(500); }
-await measure('strikes, after 6 freezes', true);
-await go('#/tune'); await wait(800);
-await page.getByRole('button', { name: 'Listen', exact: true }).first().click(); await wait(2000);
-await measure('microphone, before', false);
-for (let i = 0; i < 20; i++) await away(700);
-await measure('microphone, after 20 switches', false);
-for (let i = 0; i < 15; i++) for (const t of ['check', 'tune', 'octave', 'sweep', 'today', 'tune']) { await go(`#/${t}`); await wait(150); }
-await wait(1000);
-await measure('microphone, after 90 screens', false);
 await browser.close(); server.close();

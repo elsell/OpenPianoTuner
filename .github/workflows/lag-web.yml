@@ -10,11 +10,16 @@ permissions:
   contents: write # keeps the pictures (tools/post-pictures.sh)
 jobs:
   look:
+    strategy: { matrix: { ref: [main, work/lag] } }
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults: { run: { working-directory: apps/web } }
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { ref: '${{ matrix.ref }}' }
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { path: trial }
+      - run: cp ../../trial/apps/web/scripts/lag.mjs scripts/
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with: { node-version: 24, cache: npm, cache-dependency-path: apps/web/package-lock.json }
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
