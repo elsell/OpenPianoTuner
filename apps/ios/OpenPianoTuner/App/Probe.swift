@@ -32,7 +32,7 @@ enum Probe {
         file = try? FileHandle(forWritingTo: url)
         let t = DispatchSource.makeTimerSource(queue: queue)
         t.schedule(deadline: .now() + 1, repeating: 1)
-        t.setEventHandler {
+        t.setEventHandler { @Sendable in
             let all = sums.withLock { s in defer { s = [:] }; return s }, now = gauges.withLock { $0 }
             var use = rusage()
             getrusage(RUSAGE_SELF, &use)
