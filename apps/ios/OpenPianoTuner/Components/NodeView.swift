@@ -107,6 +107,13 @@ extension ScreenNode {
         return Set(nodes.flatMap { node in node.isBig(live) ? Array(gone(node.inside, live, wide: wide)) : node.showing(live).filter { $0.yields != nil }.map(\.id) })
     }
 
+    /// The length of each banner that shows now, in steps of about half a line on a phone.
+    @MainActor func banners(_ live: LiveState) -> [Int] {
+        guard shows(live) else { return [] }
+        if case .banner(let n) = self { return [live[n.text].count / 24] }
+        return inside.flatMap { $0.banners(live) }
+    }
+
     /// This part and all the parts in it that show now.
     @MainActor func showing(_ live: LiveState) -> [NodeBase] {
         guard shows(live) else { return [] }

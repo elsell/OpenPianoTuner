@@ -1,8 +1,11 @@
 //! Two keys struck together: whether both sounded, going by the partials that only one of them has.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+
 use crate::math::{db, ratio, samples};
 use crate::onset::Segment;
-use crate::tone::{find_peak, power_at};
+use crate::tone::{Peak, find_peak, power_at, powers_at};
 
 /// Partials of each key looked at, and those of the other key that may cover them.
 const LOOKED_AT: u32 = 10;
@@ -63,54 +66,112 @@ impl Pair {
     }
 }
 
-/// Looks for two keys in one strike. `lower` and `upper` give the frequency in Hz of a partial of each key.
-pub fn both_sounded(
-    segment: &Segment,
+/// One strike, made ready to look for a second key in it.
+///
+/// Many pairs are looked for in one strike, and nearly always only one key sounded. So a pair is given up as soon as one of its keys
+/// can't have been struck, and a partial that several pairs have is measured once.
+pub struct PairSearch {
     sample_rate: f64,
-    lower: impl Fn(u32) -> f64,
-    upper: impl Fn(u32) -> f64,
-) -> Pair {
-    let x = segment.audio.as_slice();
-    let onset = segment.info.pre_roll as i64;
-    let len = samples(LENGTH, sample_rate).min(x.len() as i64 - onset - samples(FROM, sample_rate));
-    if len < samples(0.25, sample_rate) {
-        return Default::default();
+    after: Vec<f64>,
+    before: Vec<f64>,
+    bin: f64,
+    highest: f64,
+    /// Peaks and partials by the frequency they were looked for at.
+    peaks: RefCell<HashMap<u64, Peak>>,
+    partials: RefCell<HashMap<u64, Partial>>,
+}
+
+/// One partial in a strike.
+#[derive(Clone, Copy)]
+struct Partial {
+    frequency: f64,
+    level: f64,
+    /// It stands out, and wasn't there before the strike.
+    rose: bool,
+}
+
+impl PairSearch {
+    /// None when the strike is too short to tell.
+    pub fn new(segment: &Segment, sample_rate: f64) -> Option<PairSearch> {
+        let x = segment.audio.as_slice();
+        let onset = segment.info.pre_roll as i64;
+        let len = samples(LENGTH, sample_rate).min(x.len() as i64 - onset - samples(FROM, sample_rate));
+        if len < samples(0.25, sample_rate) {
+            return None;
+        }
+        // up to 20 ms before the onset, which may have been noticed late
+        let quiet = onset - samples(0.02, sample_rate);
+        Some(PairSearch {
+            sample_rate,
+            after: hann(x, onset + samples(FROM, sample_rate), len),
+            before: hann(x, 0, quiet.max(0)),
+            bin: sample_rate / len as f64,
+            highest: HIGHEST.min(0.45 * sample_rate),
+            peaks: RefCell::default(),
+            partials: RefCell::default(),
+        })
     }
-    let after = hann(x, onset + samples(FROM, sample_rate), len);
-    // up to 20 ms before the onset, which may have been noticed late
-    let quiet = onset - samples(0.02, sample_rate);
-    let before = hann(x, 0, quiet.max(0));
-    let bin = sample_rate / len as f64;
-    let highest = HIGHEST.min(0.45 * sample_rate);
-    let one = |own: &dyn Fn(u32) -> f64, other: &dyn Fn(u32) -> f64| -> Vec<(f64, f64, bool)> {
-        (1..=LOOKED_AT)
-            .map(own)
-            .filter(|f| *f < highest)
-            .filter(|f| (1..=COVERED_BY).all(|k| (other(k) - f).abs() > (3.0 * bin).max(f * (ratio(2.0 * REACH) - 1.0))))
-            .map(|f| {
-                let peak = find_peak(&after, sample_rate, f, REACH);
-                let level = db(peak.power);
-                let beside = [-7.0, -5.5, -4.0, 4.0, 5.5, 7.0].map(|b| db(power_at(&after, sample_rate, peak.frequency + b * bin)));
-                let floor = middle(beside);
-                // the shorter the sound before, the less power a steady tone has in it
-                let was = if before.len() < 1000 { f64::NEG_INFINITY } else { db(power_at(&before, sample_rate, peak.frequency)) + 20.0 * (after.len() as f64 / before.len() as f64).log10() };
-                (f, level, level - floor > STANDS_OUT && level - was > ROSE)
-            })
-            .collect()
-    };
-    let found = [one(&lower, &upper), one(&upper, &lower)];
-    // a partial that both have counts once
-    let covered = |f: f64| (1..=LOOKED_AT).any(|k| (lower(k) - f).abs() < 3.0 * bin);
-    let all = (1..=LOOKED_AT).map(&lower).chain((1..=LOOKED_AT).map(&upper).filter(|f| !covered(*f))).filter(|f| *f < highest);
-    let powers: Vec<f64> = all.map(|f| find_peak(&after, sample_rate, f, REACH).power).collect();
-    let top = powers.iter().map(|p| db(*p)).fold(f64::NEG_INFINITY, f64::max);
-    let [lower, upper] = found.map(|list| {
-        let is_heard = |p: &&(f64, f64, bool)| p.2 && p.1 - top > DEEPEST;
-        let heard = list.iter().filter(is_heard);
-        let from_first = list.iter().find(|p| p.0 > PLAIN).is_some_and(|p| is_heard(&p));
-        Sounded { own: list.len(), heard: heard.clone().count(), from_first, level: heard.map(|p| p.1 - top).fold(f64::NEG_INFINITY, f64::max) }
-    });
-    Pair { lower, upper, explains: powers.iter().map(|p| p.sqrt()).sum() }
+
+    /// How well two keys explain the strike, if both were struck. `lower` and `upper` give the frequency in Hz of a partial of each key.
+    pub fn both(&self, lower: impl Fn(u32) -> f64, upper: impl Fn(u32) -> f64) -> Option<Pair> {
+        let own = [self.own(&lower, &upper), self.own(&upper, &lower)];
+        if !own.iter().all(|o| self.may_be_struck(o)) {
+            return None;
+        }
+        let found = own.map(|o| o.into_iter().map(|f| self.partial(f)).collect::<Vec<_>>());
+        // a partial that both have counts once
+        let covered = |f: f64| (1..=LOOKED_AT).any(|k| (lower(k) - f).abs() < 3.0 * self.bin);
+        let all = (1..=LOOKED_AT).map(&lower).chain((1..=LOOKED_AT).map(&upper).filter(|f| !covered(*f))).filter(|f| *f < self.highest);
+        let powers: Vec<f64> = all.map(|f| self.peak(f).power).collect();
+        let top = powers.iter().map(|p| db(*p)).fold(f64::NEG_INFINITY, f64::max);
+        let [lower, upper] = found.map(|list| {
+            let is_heard = |p: &&Partial| p.rose && p.level - top > DEEPEST;
+            let heard = list.iter().filter(is_heard);
+            let from_first = list.iter().find(|p| p.frequency > PLAIN).is_some_and(|p| is_heard(&p));
+            Sounded { own: list.len(), heard: heard.clone().count(), from_first, level: heard.map(|p| p.level - top).fold(f64::NEG_INFINITY, f64::max) }
+        });
+        Some(Pair { lower, upper, explains: powers.iter().map(|p| p.sqrt()).sum() }).filter(Pair::is_struck)
+    }
+
+    /// The partials that one key has and the other hasn't.
+    fn own(&self, own: impl Fn(u32) -> f64, other: impl Fn(u32) -> f64) -> Vec<f64> {
+        let is_free = |f: &f64| (1..=COVERED_BY).all(|k| (other(k) - f).abs() > (3.0 * self.bin).max(f * (ratio(2.0 * REACH) - 1.0)));
+        (1..=LOOKED_AT).map(own).filter(|f| *f < self.highest).filter(is_free).collect()
+    }
+    /// What `Sounded::is_struck` needs at least, however loud the partials are. The first one that doesn't rise settles it most times.
+    fn may_be_struck(&self, own: &[f64]) -> bool {
+        if !own.iter().find(|f| **f > PLAIN).is_some_and(|f| self.partial(*f).rose) {
+            return false;
+        }
+        let needed = (3 * own.len().min(4)).div_ceil(4).max(2);
+        let mut heard = 0;
+        own.iter().enumerate().any(|(i, f)| {
+            // not when those left can't make up for it any more
+            if heard + own.len() - i >= needed {
+                heard += usize::from(self.partial(*f).rose);
+            }
+            heard >= needed
+        })
+    }
+
+    fn peak(&self, f: f64) -> Peak {
+        *self.peaks.borrow_mut().entry(f.to_bits()).or_insert_with(|| find_peak(&self.after, self.sample_rate, f, REACH))
+    }
+    fn partial(&self, f: f64) -> Partial {
+        *self.partials.borrow_mut().entry(f.to_bits()).or_insert_with(|| {
+            let peak = self.peak(f);
+            let level = db(peak.power);
+            let beside = powers_at(&self.after, self.sample_rate, [-7.0, -5.5, -4.0, 4.0, 5.5, 7.0].map(|b| peak.frequency + b * self.bin));
+            let floor = middle(beside.map(db));
+            // the shorter the sound before, the less power a steady tone has in it
+            let was = if self.before.len() < 1000 {
+                f64::NEG_INFINITY
+            } else {
+                db(power_at(&self.before, self.sample_rate, peak.frequency)) + 20.0 * (self.after.len() as f64 / self.before.len() as f64).log10()
+            };
+            Partial { frequency: f, level, rose: level - floor > STANDS_OUT && level - was > ROSE }
+        })
+    }
 }
 
 fn hann(x: &[f32], from: i64, len: i64) -> Vec<f64> {

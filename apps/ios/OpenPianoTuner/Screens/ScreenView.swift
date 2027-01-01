@@ -119,43 +119,56 @@ struct ScreenView: View {
     }
 }
 
+/// What was left out of a `fixed` screen, for each room it was worked out for. Trying every way costs much more than a frame, so it
+/// outlives the screen: whoever goes back and forth between screens waits for it once.
+@MainActor @Observable final class Fits {
+    /// The parts that leave, or nothing where all of them stay and the screen scrolls.
+    typealias Aside = Set<String>?
+
+    struct Room: Hashable {
+        let size: CGSize
+        let typeSize: DynamicTypeSize
+        let showing: [String]
+        /// How long the banners are, roughly: another line takes its room from the rest.
+        let banners: [Int]
+    }
+    fileprivate(set) var known: [Room: Aside] = [:]
+
+    /// Other screens or words need another room.
+    func forget() { known = [:] }
+}
+
 /// The body of a `fixed` screen: as tall as the window, with the parts that `yields` names left out where there is no room for them.
 private struct Fitted: View {
     let nodes: [ScreenNode]
+    @Environment(AppModel.self) private var model
     @Environment(LiveState.self) private var live
     @Environment(\.window) private var window
     @Environment(\.dynamicTypeSize) private var typeSize
-    /// What was left out, for each room it was worked out for. Trying them all costs too much to do with every new number.
-    @State private var known: [Room: Aside] = [:]
     /// What was left out last, on a screen that didn't have to scroll.
     @State private var last: Set<String> = []
     /// What this view really gets. A window says its new size before its bars have taken theirs, and a screen worked out for the
     /// moment in between would keep parts away, or scroll, for good.
     @State private var size = CGSize.zero
 
-    /// The parts that leave, or nothing where all of them stay and the screen scrolls.
-    private typealias Aside = Set<String>?
-
-    private struct Room: Hashable {
-        let size: CGSize
-        let typeSize: DynamicTypeSize
-        let showing: [String]
-    }
+    private typealias Aside = Fits.Aside
 
     var body: some View {
+        let fits = model.fits
         let gone = ScreenNode.gone(nodes, live, wide: window.isWide)
         let showing = nodes.flatMap { $0.showing(live) }.filter { !gone.contains($0.id) }
-        let room = Room(size: size, typeSize: typeSize, showing: showing.map(\.id))
+        let room = Fits.Room(size: size, typeSize: typeSize, showing: showing.map(\.id), banners: nodes.flatMap { $0.banners(live) })
         // While a new room is worked out the screen stays as it was, so that nothing on it starts over.
-        screen(known[room] ?? .some(last), gone)
+        screen(fits.known[room] ?? .some(last), gone)
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
             .onGeometryChange(for: CGSize.self, of: { $0.size }) { size = $0 }
             .overlay(alignment: .top) {
-                if size != .zero, known[room] == nil {
+                // A window that opens says it has no width or height at first.
+                if size.width > 0, size.height > 0, fits.known[room] == nil {
                     ViewThatFits(in: .vertical) {
                         ForEach(asides(showing), id: \.self) { aside in
                             screen(aside, gone).onAppear {
-                                known.updateValue(aside, forKey: room)
+                                fits.known.updateValue(aside, forKey: room)
                                 if let aside { last = aside }
                             }
                         }
