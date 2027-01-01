@@ -9,6 +9,7 @@ import UniformTypeIdentifiers
     private(set) var pack: Pack
     @ObservationIgnored let live = LiveState()
     @ObservationIgnored let pictures = Pictures()
+    @ObservationIgnored let fits = Fits()
     @ObservationIgnored private let core: CoreRunner
     @ObservationIgnored private let sound: Sound
     @ObservationIgnored private let signInPage = SignInPage()
@@ -74,9 +75,11 @@ import UniformTypeIdentifiers
 
     private func take(_ tick: Tick) {
         if let words = tick.words {
+            fits.forget()
             do { try live.speak(Data(words.utf8)) } catch { assertionFailure("The core sent words this app can't read: \(error)") }
         }
         if let screens = tick.screens {
+            fits.forget()
             do { pack = try own.with(screens) } catch {
                 Log.app.error("The core sent screens this app can't show: \(error)")
                 core.refuseScreens()
