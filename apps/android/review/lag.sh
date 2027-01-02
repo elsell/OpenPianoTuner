@@ -15,13 +15,11 @@ measure() {
   adb shell dumpsys meminfo $pkg | grep -E "TOTAL PSS|Views:" | sed 's/^/   /'
 }
 again() { for ((i = 0; i < $1; i++)); do adb shell input keyevent HOME; sleep "$2"; start; sleep "$2"; done; }
-start "--ez sample true --es screen tune"; sleep 8
-for mode in sound silence; do
-  measure "$mode, before" $mode
-  again 10 1; measure "$mode, after 10 switches" $mode
-done
-strike; again 15 0.2; measure "sound, after 15 quick switches" sound
-start "--es act '{\"do\":\"app.toggleMic\"}'"; sleep 2; measure "microphone on, before" silence
-again 10 1; measure "microphone on, after 10 switches" silence
-adb shell "for i in 1 2 3 4 5 6 7 8; do input keyevent HOME; am start -n $main; done" > /dev/null; sleep 3
-measure "after 8 switches without a pause" silence
+part() { # name
+  echo "== $1"; adb logcat -c
+  for i in 1 2 3 4 5 6 7 8; do adb shell input keyevent HOME; sleep 2; start; sleep 3; done
+  adb logcat -d -s probe:I | sed 's/.*probe *: //'
+}
+start "--ez sample true --es screen today"; sleep 8; part today
+start "--es screen tune"; sleep 5; part tune
+start "--es act '{\"do\":\"app.toggleMic\"}'"; sleep 3; part microphone

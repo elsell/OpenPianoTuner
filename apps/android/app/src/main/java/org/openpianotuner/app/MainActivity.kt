@@ -51,9 +51,22 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private var came = 0L
+    private fun probe(text: String) { android.util.Log.i("probe", text) }
     override fun onStart() {
+        if (came == 0L) {
+            var from = 0L
+            android.os.Looper.getMainLooper().setMessageLogging { line ->
+                val now = System.nanoTime()
+                if (line.startsWith(">")) from = now
+                else if (now - from > 20_000_000 && now - came < 2_500_000_000) probe("busy ${(now - from) / 1_000_000} ms, ${(now - came) / 1_000_000} ms after coming: ${line.take(110)}")
+            }
+        }
+        came = System.nanoTime()
         super.onStart()
+        val from = System.nanoTime()
         model.runner.start()
+        probe("comes, the runner's start took ${(System.nanoTime() - from) / 1_000_000} ms")
     }
 
     override fun onStop() {
