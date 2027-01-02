@@ -1,6 +1,6 @@
 # Trial only: what the main thread does in the samples of several returns. tree.py <files>
 import re, sys, collections
-total = busy = 0; app = collections.Counter(); tree = collections.Counter(); files = 0
+total = 0; kinds = {k: [0, collections.Counter()] for k in ('pictures for the switcher', 'everything else')}; files = 0
 for f in sys.argv[1:]:
     text = open(f, errors="replace").read()
     if "Call graph:" not in text: continue
@@ -25,13 +25,13 @@ for f in sys.argv[1:]:
             own = n - inner
             path = names + [short]
             if own > 0 and not ("mach_msg2_trap" in short and any("__CFRunLoopServiceMachPort" in x for x in path)):
-                busy += own
-                for x in set(path):
-                    app[x] += own
-                tree[tuple(path[10:])] += own
+                kind = kinds['pictures for the switcher' if any("napshot" in x and "UIKitCore" in x for x in path) else 'everything else']
+                kind[0] += own
+                for x in set(path): kind[1][x] += own
             stack.append((d, short))
-print(f"{files} samples, {total} looks, {busy} of them at work")
-print("-- the app's own functions, with all they call")
-for name, n in [x for x in app.most_common() if "<OpenPianoTuner" in x[0]][:45]: print(f"{n:6} {name[:170]}")
-print("-- the system's functions, with all they call")
-for name, n in [x for x in app.most_common() if "<OpenPianoTuner" not in x[0]][:110]: print(f"{n:6} {name[:150]}")
+print(f"{files} samples, {total} looks")
+for name, (busy, app) in kinds.items():
+    print(f"==== {name}: {busy} looks at work")
+    for who, ours in (("the app's own", True), ("the system's", False)):
+        print(f"-- {who} functions, with all they call")
+        for x, n in [y for y in app.most_common() if ("<OpenPianoTuner" in y[0]) == ours and y[1] * 50 > busy][:60 if ours else 130]: print(f"{n:6} {x[:160]}")
