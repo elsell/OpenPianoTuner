@@ -159,11 +159,7 @@ private struct Fitted: View {
         let gone = ScreenNode.gone(nodes, live, wide: window.isWide)
         let showing = nodes.flatMap { $0.showing(live) }.filter { !gone.contains($0.id) }
         let room = Fits.Room(size: size, typeSize: typeSize, showing: showing.map(\.id), banners: nodes.flatMap { $0.banners(live) })
-<<<<<<< HEAD
         let _ = Probe.add(fits.known[room] == nil ? "fit_unknown" : "fit")
-        let _ = fits.known[room] == nil ? Probe.note("no fit for \(size) \(room.showing.count) parts, \(fits.known.count) known") : ()
-=======
->>>>>>> origin/main
         // While a new room is worked out the screen stays as it was, so that nothing on it starts over.
         screen(fits.known[room] ?? .some(last), gone)
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
