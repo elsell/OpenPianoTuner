@@ -2,7 +2,7 @@ name: Lag on Android
 # Builds the app and photographs it on a phone and a tablet. The pictures are for a person to look at; nothing is compared.
 on:
   push:
-    branches: ['work/lag-android*']
+    branches: [work/lag-android-same]
 permissions:
   contents: write # keeps the pictures (tools/post-pictures.sh)
 concurrency:
@@ -11,7 +11,7 @@ concurrency:
 jobs:
   look:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 50
     env:
       IMAGE: system-images;android-36;google_apis;x86_64
       ANDROID_AVD_HOME: /home/runner/.android/avd
@@ -46,7 +46,14 @@ jobs:
         run: |
           export JAVA_HOME=$JAVA_HOME_21_X64
           rustup target add aarch64-linux-android x86_64-linux-android
-          ./gradlew assembleDebug --console=plain
+          cd ../..; git fetch -q --depth=1 origin main work/return
+          for app in main new; do
+            from=origin/main; [ $app = new ] && from=origin/work/return
+            git checkout -q $from -- apps/android/app
+            (cd apps/android && ./gradlew assembleDebug --console=plain | tail -3)
+            cp apps/android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/$app.apk"
+          done
+          cd apps/android
           for so in app/build/core/jniLibs/*/libopenpianotuner.so; do echo "$so $(readelf -lW "$so" | awk '$1 == "LOAD" { print $NF }' | sort -u | tr '\n' ' ')"; done
       # Also after a build that failed, so the next one starts warm.
       - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
@@ -74,8 +81,7 @@ jobs:
             echo no | avdmanager create avd --force -n "$name" -k "$IMAGE" -d "${kind#*:}" > "$log" 2>&1 || { cat "$log"; exit 1; }
             emulator -avd "$name" -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 2560 -cores 2 >> "$log" 2>&1 &
             timeout 240 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done; while ! pm path android > /dev/null 2>&1; do sleep 1; done' || { tail -40 "$log"; exit 1; }
-            adb install -g apps/android/app/build/outputs/apk/debug/app-debug.apk
-            apps/android/review/lag.sh
+            apps/android/review/same.sh
             adb emu kill; wait
             avdmanager delete avd -n "$name"
           done
