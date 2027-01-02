@@ -4,7 +4,6 @@ import SwiftUI
 struct AppView: View {
     @Environment(AppModel.self) private var model
     @Environment(LiveState.self) private var live
-    @Environment(\.scenePhase) private var phase
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
@@ -30,7 +29,7 @@ struct AppView: View {
             }
         }
         .tint(Palette.accent)
-        .onChange(of: phase, initial: true) { model.awake(phase != .background) }
+        .background { Presence() }
         .environment(\.locale, live.locale)
         .environment(\.layoutDirection, live.direction)
         .onChange(of: [live.settingsTheme, live.direction == .rightToLeft ? "rtl" : "ltr"], initial: true) { dress() }
@@ -70,6 +69,17 @@ struct AppView: View {
                 window.traitOverrides.layoutDirection = live.rightToLeft ? .rightToLeft : .leftToRight
             }
         }
+    }
+}
+
+/// Tells the model whether the app is in front. A view of its own, or the tabs and all their bars would be made again three times
+/// whenever someone goes to another app and comes back.
+private struct Presence: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var phase
+
+    var body: some View {
+        Color.clear.onChange(of: phase, initial: true) { model.awake(phase != .background) }
     }
 }
 
