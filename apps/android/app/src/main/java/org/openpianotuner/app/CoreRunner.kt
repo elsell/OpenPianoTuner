@@ -250,7 +250,10 @@ class CoreRunner(private val app: Application, private val screen: Screen) {
             screen.ask(Ask.Microphone)
             return
         }
-        tellMic(if (microphone.start()) Mic.ON else Mic.REFUSED)
+        microphone.start { opened ->
+            // Stopped in the meantime, the core has been told that it is off, and that has to stay the last word.
+            work.post { if (!opened) core.mic(Mic.REFUSED) else if (microphone.isOn) core.mic(Mic.ON) }
+        }
     }
 
     fun micAnswered(yes: Boolean) = if (yes) startMic() else tellMic(Mic.REFUSED)
