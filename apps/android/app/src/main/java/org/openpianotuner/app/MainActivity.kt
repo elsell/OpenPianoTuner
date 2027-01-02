@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             LaunchedEffect(Unit) { model.asks.collect(::answer) }
-            Shell(model)
+            if (intent.getBooleanExtra("blank", false)) androidx.compose.material3.Text("Blank") else Shell(model)
         }
         if (savedInstanceState == null) {
             cameBack(intent)
@@ -52,6 +52,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private var came = 0L
+    private val all = HashMap<String, Int>()
+    private fun tell() {
+        synchronized(all) {
+            val best = all.entries.sortedByDescending { it.value }
+            for (e in best.filter { "openpianotuner" in it.key }.take(25) + best.filter { "openpianotuner" !in it.key }.take(70)) probe("stack ${e.value} ${e.key}")
+            all.clear()
+        }
+    }
     private fun probe(text: String) { android.util.Log.i("probe", text) }
     override fun onStart() {
         if (came == 0L) {
@@ -63,6 +71,21 @@ class MainActivity : ComponentActivity() {
             }
         }
         came = System.nanoTime()
+        val main = android.os.Looper.getMainLooper().thread
+        kotlin.concurrent.thread {
+            val seen = HashMap<String, Int>()
+            var looks = 0
+            val until = System.nanoTime() + 1_500_000_000
+            while (System.nanoTime() < until) {
+                val stack = main.stackTrace
+                if (stack.isNotEmpty() && stack[0].methodName != "nativePollOnce") {
+                    looks++
+                    stack.map { it.className.removePrefix("androidx.compose.") + "." + it.methodName }.toSet().forEach { seen[it] = (seen[it] ?: 0) + 1 }
+                }
+                Thread.sleep(4)
+            }
+            synchronized(all) { for ((k, v) in seen) all[k] = (all[k] ?: 0) + v; all["looks"] = (all["looks"] ?: 0) + looks }
+        }
         super.onStart()
         val from = System.nanoTime()
         model.runner.start()
@@ -136,6 +159,7 @@ class MainActivity : ComponentActivity() {
      * someone who is signed in, without a connection.
      */
     private fun review(intent: Intent) {
+        if (intent.hasExtra("tell")) return tell()
         if (reviewing) model.review(intent.getStringExtra("language"), intent.getStringExtra("screen"), intent.getStringExtra("theme"), intent.getStringExtra("act"), intent.getLongExtra("pace", 16))
     }
 

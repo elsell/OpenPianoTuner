@@ -18,8 +18,10 @@ again() { for ((i = 0; i < $1; i++)); do adb shell input keyevent HOME; sleep "$
 part() { # name
   echo "== $1"; adb logcat -c
   for i in 1 2 3 4 5 6 7 8; do adb shell input keyevent HOME; sleep 2; start; sleep 3; done
+  start "--es tell yes"; sleep 2
   adb logcat -d -s probe:I | sed 's/.*probe *: //'
 }
 start "--ez sample true --es screen today"; sleep 8; part today
 start "--es screen tune"; sleep 5; part tune
 start "--es act '{\"do\":\"app.toggleMic\"}'"; sleep 3; part microphone
+adb shell am force-stop $pkg; start "--ez blank true"; sleep 8; part blank
