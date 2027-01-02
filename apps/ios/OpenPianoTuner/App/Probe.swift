@@ -45,15 +45,35 @@ enum Probe {
         let w = Watch()
         w.begin()
         watch = w
+        for (name, word) in [(UIApplication.willResignActiveNotification, "resigns"), (UIApplication.didEnterBackgroundNotification, "in the back"),
+                             (UIApplication.willEnterForegroundNotification, "comes"), (UIApplication.didBecomeActiveNotification, "active")] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { @Sendable _ in
+                note(word)
+                if word == "comes" { MainActor.assumeIsolated { watch?.came() } }
+            }
+        }
+        // How long the main thread is at work without a pause, as against waiting for its next turn.
+        var woke = 0.0
+        let observer = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.afterWaiting.rawValue | CFRunLoopActivity.beforeWaiting.rawValue, true, 0) { _, what in
+            let now = CACurrentMediaTime()
+            if what == .afterWaiting { woke = now } else if woke > 0, now - woke > 0.02 {
+                note(String(format: "busy %.0f ms", (now - woke) * 1000))
+            }
+        }
+        CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
     }
     @MainActor private final class Watch: NSObject {
-        private var last = 0.0
+        private var last = 0.0, cameAt = 0.0, first = false
+        func came() { cameAt = CACurrentMediaTime(); first = true }
         func begin() {
             CADisplayLink(target: self, selector: #selector(step)).add(to: .main, forMode: .common)
         }
         @objc func step(_ link: CADisplayLink) {
             let now = CACurrentMediaTime(), gap = (now - last) * 1000
             last = now
+            if cameAt > 0, now - cameAt < 2.5 {
+                if first { first = false; Probe.note(String(format: "first frame %.0f ms after it came", (now - cameAt) * 1000)) } else if gap > 25 { Probe.note(String(format: "gap %.0f ms", gap)) }
+            }
             guard gap < 1000 else { return }
             Probe.add("frames")
             if gap > 25 { Probe.add("late") }

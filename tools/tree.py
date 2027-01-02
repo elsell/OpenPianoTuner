@@ -1,10 +1,37 @@
-# Trial only: the heaviest places of the main thread and the core's thread in what `sample` wrote.
-import re, sys
-text = open(sys.argv[1], errors="replace").read()
-for thread in re.split(r"\n(?=    \d+ Thread_)", text.split("Call graph:")[1].split("Total number in stack")[0]):
-    head = thread.strip().split("\n")[0]
-    if not any(w in head for w in ("main-thread", "openpianotuner.core")): continue
-    print(head.strip()[:120])
-    for line in thread.split("\n")[1:]:
-        m = re.match(r"^([ +!:|]*)(\d+) (.*)", line)
-        if m and int(m[2]) >= 40 and len(m[1]) < 130: print(f"{len(m[1]) // 2:3} {m[2]:>5} {re.sub(r'  .in .*?.  .*', '', m[3])[:150]}")
+# Trial only: what the main thread does in the samples of several returns. tree.py <files>
+import re, sys, collections
+total = busy = 0; app = collections.Counter(); tree = collections.Counter(); files = 0
+for f in sys.argv[1:]:
+    text = open(f, errors="replace").read()
+    if "Call graph:" not in text: continue
+    files += 1
+    for thread in re.split(r"\n(?=    \d+ Thread_)", text.split("Call graph:")[1].split("Total number in stack")[0]):
+        lines = thread.strip("\n").split("\n")
+        if "main-thread" not in lines[0]: continue
+        rows = []
+        for line in lines[1:]:
+            m = re.match(r"^([ +!:|]*)(\d+) (.*)", line)
+            if m: rows.append((len(m[1]) // 2, int(m[2]), re.sub(r"\s+\[0x.*", "", m[3])))
+        total += int(re.match(r"\s*(\d+)", lines[0])[1])
+        stack = []
+        for i, (d, n, name) in enumerate(rows):
+            while stack and stack[-1][0] >= d: stack.pop()
+            names = [s[1] for s in stack]
+            inner = 0
+            for e, k, _ in rows[i + 1:]:
+                if e <= d: break
+                if e == d + 1: inner += k
+            short = re.sub(r"  \(in (.*?)\).*", r"  <\1>", name)
+            own = n - inner
+            path = names + [short]
+            if own > 0 and not ("mach_msg2_trap" in short and any("__CFRunLoopServiceMachPort" in x for x in path)):
+                busy += own
+                for x in set(path):
+                    app[x] += own
+                tree[tuple(path[10:])] += own
+            stack.append((d, short))
+print(f"{files} samples, {total} looks, {busy} of them at work")
+print("-- the app's own functions, with all they call")
+for name, n in [x for x in app.most_common() if "<OpenPianoTuner" in x[0]][:45]: print(f"{n:6} {name[:170]}")
+print("-- the system's functions, with all they call")
+for name, n in [x for x in app.most_common() if "<OpenPianoTuner" not in x[0]][:110]: print(f"{n:6} {name[:150]}")

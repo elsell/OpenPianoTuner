@@ -6,10 +6,14 @@ struct OpenPianoTunerApp: App {
 
     var body: some Scene {
         WindowGroup {
+            if ProcessInfo.processInfo.arguments.contains("-blank") {
+                Text(verbatim: "Blank").onAppear { model.awake(false) }
+            } else {
             AppView()
                 .environment(model)
                 .environment(model.live)
                 .environment(model.pictures)
+            }
         }
         .commands {
             CommandGroup(replacing: .newItem) {}

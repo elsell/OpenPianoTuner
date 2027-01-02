@@ -33,28 +33,21 @@ open_app() {
 open_app -screen tune; sleep 3
 cp ../../review/sample-piano.json "$(home)/tmp/sample.json"
 open_app -sample "$(home)/tmp/sample.json"; sleep 3
-look() { # the name: what the main thread does for three seconds
-  sample "$running" 3 1 -file $out/$1.txt > /dev/null 2>&1
-  echo "### $1: memory $(ps -o rss= -p "$running") KB"
-}
-mark() { echo "==== $1" >> "$(home)/tmp/marks"; echo "-------- $1" >> "$log"; }
-away() { xcrun simctl launch "$device" com.apple.Preferences > /dev/null; sleep "${1:-1.5}"; xcrun simctl launch "$device" $app > /dev/null; sleep "${1:-1.5}"; }
 part() { # name, times, then how it is opened
   echo; echo "################ $1"
-  open_app "${@:3}"
-  sleep 12; look "$1-before"; xcrun simctl io "$device" screenshot $out/$1-before.png 2> /dev/null
-  echo "left and opened $2 times from second $(tail -1 "$(home)/tmp/probe.log" | cut -c1-8)"
-  for ((i = 0; i < $2; i++)); do [ $i = 3 ] && { (sleep 2; sample "$running" 5 1 -file $out/$1-return.txt > /dev/null 2>&1) & }; away; done
-  echo "over at second $(tail -1 "$(home)/tmp/probe.log" | cut -c1-8)"
-  sleep 12; look "$1-after"; xcrun simctl io "$device" screenshot $out/$1-after.png 2> /dev/null
+  open_app "${@:3}"; sleep 6
+  for ((i = 0; i < $2; i++)); do
+    xcrun simctl launch "$device" com.apple.Preferences > /dev/null; sleep 3
+    if ((i % 2)); then (sample "$running" 3 1 -mayDie -file $out/$1-return$i.txt > /dev/null 2>&1) & sleep 1; fi
+    xcrun simctl launch "$device" $app > /dev/null; sleep 4
+  done
+  xcrun simctl io "$device" screenshot $out/$1-after.png 2> /dev/null
   kill -0 "$running" || echo "THE APP CLOSED"
-  cat "$(home)/tmp/probe.log"
+  cat "$(home)/tmp/probe.log" | grep -v "no fit"
+  echo; echo "######## $1"; python3 ../../tools/tree.py $out/$1-return*.txt
 }
-strike='{"do":"test.strike"}'
-part strikes 8 -tab tune -act "$strike" -every 3
-part microphone 6 -tab tune -act '{"do":"app.toggleMic"}'
-part today 5 -tab today
-echo; echo "################ screens"
-open_app -tab tune -cycle 8; sleep 62
-cat "$(home)/tmp/probe.log"
-for f in $out/*.txt; do echo; echo "######## $f"; python3 ../../tools/tree.py $f; done
+part blank 8 -blank
+part today 8 -tab today
+part tune 8 -tab tune
+part strikes 8 -tab tune -act '{"do":"test.strike"}' -every 3
+part microphone 8 -tab tune -act '{"do":"app.toggleMic"}'
