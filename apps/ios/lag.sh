@@ -36,20 +36,15 @@ open_app -sample "$(home)/tmp/sample.json"; sleep 3
 part() { # name, then how it is opened
   echo; echo "################ $1"; date
   open_app "${@:2}"; sleep 7
-  for ((i = 0; i < 6; i++)); do
-    if ((i % 2)); then sample "$running" 9 1 -file $out/$1-return$i.txt > $out/said.txt 2>&1 & fi
-    ((i % 2)) && sleep 1.5
+  for i in {1..10}; do
     xcrun simctl launch "$device" com.apple.Preferences > /dev/null; sleep 2.5
-    xcrun simctl launch "$device" $app > /dev/null; sleep 4
-    if ((i % 2)); then wait %% 2> /dev/null; tail -2 $out/said.txt; sleep 1; fi
+    xcrun simctl launch "$device" $app > /dev/null; sleep 3
   done
-  xcrun simctl io "$device" screenshot $out/$1-after.png 2> /dev/null
   kill -0 "$running" || echo "THE APP CLOSED"
   grep -v "no fit" "$(home)/tmp/probe.log"
-  echo; echo "######## $1"; python3 ../../tools/tree.py $out/$1-return*.txt
 }
-part new -tab tune
-part old -tab tune -old
+for round in 1 2 3; do
+  part new$round -tab tune
+  part old$round -tab tune -old
+done
 part blank -blank
-part today -tab today
-part microphone -tab tune -act '{"do":"app.toggleMic"}'
